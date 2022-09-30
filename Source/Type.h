@@ -1,0 +1,291 @@
+//!
+//! @file   Type.h
+//! @author KanjiMachine
+//! @brief  Lightweight reference to a type info object and with a safer API.
+//!
+
+#pragma once
+
+#include "Tags.h"
+
+// KM.Common
+#include <KM/BitMask.h>
+#include <KM/Traits.h>
+#include <KM/Uuid.h>
+
+// C++
+#include <functional>
+#include <span>
+#include <string_view>
+
+namespace km::rtti
+{
+class CvrType;
+class Function;
+class Object;
+class Variable;
+}
+
+namespace km::rtti::info
+{
+class ExtendableInfo;
+class FormalArgumentInfo;
+struct TypeInfo;
+}
+
+namespace km::rtti
+{
+class KM_RTTI_API Type
+{
+	friend class CvrType;
+	friend class Function;
+	friend class Object;
+	friend class info::FormalArgumentInfo;
+	friend struct info::ExtendableInfo;
+
+public:
+	Type(info::TypeInfo* t_pInfo = nullptr) noexcept;
+	Type(Type const&) noexcept = default;
+	Type(Type&&) noexcept;
+	~Type() noexcept = default;
+
+	Type& operator=(Type const&) noexcept = default;
+	Type& operator=(Type&&) noexcept;
+
+	static Type Invalid() noexcept { return Type(); }
+
+	bool IsValid() const noexcept { return m_pInfo != nullptr; }
+
+	bool IsVoid() const;
+	bool IsArithmetic() const;
+	bool IsPointer() const;
+	bool IsEnum() const;
+	bool IsClass() const;
+	bool IsUnion() const;
+	bool IsFunction() const;
+	bool IsMemberPointer() const;
+	bool IsMemberObjectPointer() const;
+	bool IsMemberFunctionPointer() const;
+
+	std::string_view GetName() const;
+	std::size_t GetSize() const;
+	std::size_t GetAlignment() const;
+
+	bool IsDefaultConstructible() const;
+	bool IsCopyConstructible() const;
+	bool IsMoveConstructible() const;
+	bool IsDestructible() const;
+	bool IsCopyAssignable() const;
+	bool IsMoveAssignable() const;
+
+	//! @brief Allocate an object of this type and perform default initialization.
+	//! The created object MUST be destroyed later with Destroy().
+	//! @return A pointer to the created object, or nullptr if this type is invalid or not default constructible.
+	void* Create(DefaultConstructTag) const;
+
+	//! @brief Allocate an object of this type and perform value initialization.
+	//! The created object MUST be destroyed later with Destroy().
+	//! @return A pointer to the created object, or nullptr if this type is invalid or not default constructible.
+	void* Create(ValueConstructTag) const;
+
+	//! @brief Allocate an object of this type and perform copy initialization from another object of the same type.
+	//! The created object MUST be destroyed later with Destroy().
+	//! @return A pointer to the created object, or nullptr if this type is invalid or not copy constructible.
+	void* Create(CopyConstructTag, void const* t_pOther) const;
+
+	//! @brief Allocate an object of this type and perform move initialization from another object of the same type.
+	//! The created object MUST be destroyed later with Destroy().
+	//! @return A pointer to the created object, or nullptr if this type is invalid or not move constructible.
+	void* Create(MoveConstructTag, void* t_pOther) const;
+
+	//! @brief Destroy an object of this type that was created with Create().
+	//! @param t_pObject A pointer to the created object.
+	void Destroy(void* t_pObject) const;
+
+	//! @brief Get the pointee type for this pointer type.
+	//! @return The pointee type.
+	CvrType GetPointeeType() const;
+
+	//! @brief Get the underlying type for this enum type.
+	//! @return The underlying type.
+	Type GetUnderlyingType() const;
+
+	//! @brief Get the amount of enumerators for this enum type.
+	//! @return The amount of enumerators.
+	std::size_t GetEnumeratorsCount() const;
+
+	//! @brief Get the value of the enumerator at t_index for this enum type.
+	//! @return An Object holding the enumerator's value on success, an empty object otherwise.
+	Object GetEnumeratorValue(std::size_t t_index) const;
+
+	//! @brief Get the name of the enumerator at t_index for this enum type.
+	//! @return A string view holding the enumerator's name on success, an empty string view otherwise.
+	std::string_view GetEnumeratorName(std::size_t t_index) const;
+
+	//! @brief Get the amount of base classes of this class type.
+	//! @return The amount of base classes on success; 0 otherwise.
+	std::size_t GetBaseClassesCount() const;
+
+	//! @brief Get the base class at index.
+	//! @param t_index The index of the base class to get.
+	//! @return The base class' type on success; an invalid type otherwise.
+	Type GetBaseClass(std::size_t t_index) const;
+
+	//! @brief Cast a pointer to an object of this class type to one of its base class types (upcasting).
+	//! @param t_type The base type to cast to.
+	//! @param t_pObject Pointer to the object of this type to cast.
+	//! @param t_onlyDirectCast If true, then only cast to direct base classes is performed.
+	//! @return A pointer to the base class type, or nullptr if the cast was not possible.
+	void* CastToBase(Type t_type, void* t_pObject, bool t_onlyDirectCast = false) const;
+
+	//! @brief Cast a pointer to an object of this class type to one of its base class types (upcasting).
+	//! @param t_type The base type to cast to.
+	//! @param t_pObject Pointer to the object of this type to cast.
+	//! @param t_onlyDirectCast If true, then only cast to direct base classes is performed.
+	//! @return A pointer to the base class type, or nullptr if the cast was not possible.
+	void const* CastToBase(Type t_type, void const* t_pObject, bool t_onlyDirectCast = false) const;
+
+	//! @brief Cast a pointer to an object of this class type to one of its derived class types (downcasting).
+	//! @param t_type The derived type to cast to.
+	//! @param t_pObject Pointer to the object of this type to cast.
+	//! @param t_onlyDirectCast If true, then only cast to direct derived classes is performed.
+	//! @return A pointer to the derived class type, or nullptr if the cast was not possible.
+	void* CastToDerived(Type t_type, void* t_pObject, bool t_onlyDirectCast = false) const;
+
+	//! @brief Cast a pointer to an object of this class type to one of its derived class types (downcasting).
+	//! @param t_type The derived type to cast to.
+	//! @param t_pObject Pointer to the object of this type to cast.
+	//! @param t_onlyDirectCast If true, then only cast to direct derived classes is performed.
+	//! @return A pointer to the derived class type, or nullptr if the cast was not possible.
+	void const* CastToDerived(Type t_type, void const* t_pObject, bool t_onlyDirectCast = false) const;
+
+	//! @brief Get the amount of member variables in this class type (base classes excluded).
+	//! @return The amount of member variables in this class type on success; 0 otherwise.
+	std::size_t GetVariablesCount() const;
+
+	//! @brief Get the member variable at t_index.
+	//! Base classes are excluded.
+	//! @param t_index The index of the variable.
+	//! @return The member variable on success; an invalid variable otherwise.
+	Variable GetVariable(std::size_t t_index) const;
+
+	//! @brief Find the (static or non-static) member variable named t_name in this class.
+	//! @param t_memberName The name of the member to lookup.
+	//! @param t_checkBaseClasses If true, then the variable will be searched also in the base classes (if not found in this class).
+	//! @return The member variable on success; an invalid variable otherwise.
+	Variable FindVariable(std::string_view t_memberName, bool t_checkBaseClasses = true) const;
+
+	//! @brief Get the amount of member functions in this class type (base classes excluded).
+	//! @return The amount of member functions in this class type on success; 0 otherwise.
+	std::size_t GetFunctionsCount() const;
+
+	//! @brief Get the member function at t_index.
+	//! Base classes are excluded.
+	//! @param t_index The index of the function.
+	//! @return The member function on success; an invalid function otherwise.
+	Function GetFunction(std::size_t t_index) const;
+
+	//! @brief Find the (static or non-static) member function named t_name in this class.
+	//! @param t_memberName The name of the member to lookup.
+	//! @param t_checkBaseClasses If true, then the function will be searched also in the base classes (if not found in this class).
+	//! @return The member function on success; an invalid function otherwise.
+	Function FindFunction(std::string_view t_memberName, bool t_checkBaseClasses = true) const;
+
+	//! @brief Get the return type for this function type.
+	//! @return The return type, or an invalid type if this type is not a function type.
+	CvrType GetReturnType() const;
+
+	//! @brief Get the argument types for this function type.
+	//! @return A span with the argument types, or an empty span if this type is not a function type.
+	std::span<CvrType const> GetArgumentTypes() const;
+
+	//! @brief Get custom data attached to this type.
+	//! @param t_dataUuid The UUID of the data object to retrieve.
+	//! @return A const reference to the data, or an empty object if no data with the given UUID was found.
+	Object GetData(km::Uuid t_dataUuid) const;
+
+	std::size_t GetHash() const noexcept { return std::hash<info::TypeInfo*>{}(m_pInfo); }
+
+	bool operator==(Type const& t_other) const { return m_pInfo == t_other.m_pInfo; }
+	bool operator!=(Type const& t_other) const { return m_pInfo != t_other.m_pInfo; }
+	bool operator<(Type const& t_other) const { return m_pInfo < t_other.m_pInfo; }
+	bool operator<=(Type const& t_other) const { return m_pInfo <= t_other.m_pInfo; }
+	bool operator>(Type const& t_other) const { return m_pInfo > t_other.m_pInfo; }
+	bool operator>=(Type const& t_other) const { return m_pInfo >= t_other.m_pInfo; }
+
+	operator bool() const { return IsValid(); }
+
+private:
+	bool CastToBase(void const*& t_pResult, Type t_type, void const* t_pObject, bool t_onlyDirectCast) const;
+	bool CastToDerived(void const*& t_pResult, Type t_type, void const* t_pObject, bool t_onlyDirectCast) const;
+
+protected:
+	info::TypeInfo* m_pInfo;
+};
+
+class KM_RTTI_API CvrType
+{
+	enum class ETrait : size_t
+	{
+		None            = 0,
+		Const           = bitsz(0),
+		Volatile        = bitsz(1),
+		Reference       = bitsz(2),
+		RValueReference = bitsz(3)
+	};
+	KM_DEFINE_CLASS_BITMASK_TYPE(Traits, ETrait)
+
+public:
+	CvrType();
+	explicit CvrType(Type t_type, bool t_isConst = false, bool t_isVolatile = false, bool t_isReference = false, bool t_isRValueReference = false);
+
+	static CvrType Invalid() { return {}; }
+
+	bool IsValid() const { return (m_pInfo != nullptr); }
+
+	Type GetUnqualifiedType() const { return { m_pInfo }; }
+	bool IsConst() const { return m_cvrTraits.HasAny(ETrait::Const); }
+	bool IsVolatile() const { return m_cvrTraits.HasAny(ETrait::Volatile); }
+	bool IsReference() const { return m_cvrTraits.HasAny(ETrait::Reference); }
+	bool IsLValueReference() const { return m_cvrTraits.HasAny(ETrait::Reference) && !m_cvrTraits.HasAny(ETrait::RValueReference); }
+	bool IsRValueReference() const { return m_cvrTraits.HasAll(ETrait::Reference | ETrait::RValueReference); }
+
+	CvrType AddConst() const;
+	CvrType AddVolatile() const;
+	CvrType AddLValueReference() const;
+	CvrType AddRValueReference() const;
+
+	CvrType RemoveConst() const;
+	CvrType RemoveVolatile() const;
+	CvrType RemoveReference() const;
+
+	std::size_t GetHash() const noexcept { return std::hash<info::TypeInfo*>{}(m_pInfo) ^ std::hash<Traits>{}(m_cvrTraits); }
+
+	bool operator==(CvrType const& t_other) const { return (m_pInfo == t_other.m_pInfo) && (m_cvrTraits == t_other.m_cvrTraits); }
+	bool operator!=(CvrType const& t_other) const { return (m_pInfo != t_other.m_pInfo) || (m_cvrTraits != t_other.m_cvrTraits); }
+	bool operator<(CvrType const& t_other)  const { return (m_pInfo < t_other.m_pInfo) || ((m_pInfo == t_other.m_pInfo) && (m_cvrTraits < t_other.m_cvrTraits)); }
+	bool operator<=(CvrType const& t_other) const { return (m_pInfo < t_other.m_pInfo) || ((m_pInfo == t_other.m_pInfo) && (m_cvrTraits <= t_other.m_cvrTraits)); }
+	bool operator>(CvrType const& t_other)  const { return (m_pInfo > t_other.m_pInfo) || ((m_pInfo == t_other.m_pInfo) && (m_cvrTraits > t_other.m_cvrTraits)); }
+	bool operator>=(CvrType const& t_other) const { return (m_pInfo > t_other.m_pInfo) || ((m_pInfo == t_other.m_pInfo) && (m_cvrTraits >= t_other.m_cvrTraits)); }
+
+	operator bool() const { return IsValid(); }
+
+private:
+	info::TypeInfo* m_pInfo;
+	Traits          m_cvrTraits;
+};
+}
+
+//! Specialization of std::hash for km::rtti::Type.
+template<>
+struct std::hash<km::rtti::Type>
+{
+	std::size_t operator()(km::rtti::Type const& t_type) const noexcept { return t_type.GetHash(); }
+};
+
+//! Specialization of std::hash for km::rtti::CvrType.
+template<>
+struct std::hash<km::rtti::CvrType>
+{
+	std::size_t operator()(km::rtti::CvrType const& t_type) const noexcept { return t_type.GetHash(); }
+};

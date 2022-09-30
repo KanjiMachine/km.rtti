@@ -1,0 +1,38 @@
+//!
+//! @file   FormalArgumentInfoExtender.cc
+//! @author KanjiMachine
+//! @brief  FormalArgumentInfo extension mechanism.
+//!
+
+#include "FormalArgumentInfoExtender.h"
+
+#include "Info/FormalArgumentInfo.h"
+
+namespace km::rtti::extenders
+{
+FormalArgumentInfoExtender::FormalArgumentInfoExtender(info::FormalArgumentInfo* t_pInfo) :
+  InfoExtender(t_pInfo)
+{
+}
+
+FormalArgumentInfoExtender::~FormalArgumentInfoExtender()
+{
+}
+
+bool FormalArgumentInfoExtender::SetDefaultValue(Object&& t_defaultValue)
+{
+  info::FormalArgumentInfo* const pInfo = GetInfo();
+  if (pInfo == nullptr)
+  {
+    return false;
+  }
+
+  pInfo->SetDefaultValue(std::move(t_defaultValue));
+  return true;
+}
+
+info::FormalArgumentInfo* FormalArgumentInfoExtender::GetInfo() const
+{
+  return static_cast<info::FormalArgumentInfo*>(m_pInfo);
+}
+}

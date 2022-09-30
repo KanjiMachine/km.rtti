@@ -1,0 +1,601 @@
+//!
+//! @file   System.inl
+//! @author KanjiMachine
+//! @brief  RTTI system and global registry API.
+//!
+
+#pragma once
+
+#include "Type.h"
+
+#include "Info/ExtendableInfo.h"
+#include "Info/FunctionInfo.h"
+#include "Info/SafeInfoPointer.h"
+#include "Info/TypeInfo.h"
+#include "Info/VariableInfo.h"
+
+// KM.Common
+#include <KM/ConstexprUtils.h>
+#include <KM/Traits.h>
+
+// C++
+#include <memory>
+#include <new>
+#include <string_view>
+#include <tuple>
+#include <type_traits>
+#include <vector>
+
+namespace km::rtti::extenders
+{
+template<typename T>
+class NativeTypeInfoExtender;
+}
+
+namespace km::rtti
+{
+namespace detail
+{
+//! @brief Native type node extender list node.
+//! It contains an extender function that will be executed by TypeNode<T>::CreateTypeInfo()
+//! at the end of the initialization process.
+template<typename T>
+class TypeExtenderNode
+{
+public:
+	using ExtenderFunction = void(*)();
+
+public:
+	TypeExtenderNode(ExtenderFunction t_fnExtender);
+	TypeExtenderNode(TypeExtenderNode const&) = delete;
+	TypeExtenderNode(TypeExtenderNode&&) = delete;
+	~TypeExtenderNode();
+
+	TypeExtenderNode& operator=(TypeExtenderNode const&) = delete;
+	TypeExtenderNode& operator=(TypeExtenderNode&&) = delete;
+
+	void Execute() const;
+
+	TypeExtenderNode const* GetNext() const { return m_pNext; }
+
+private:
+	//! @brief The extender function.
+	ExtenderFunction  m_fnExtender;
+	TypeExtenderNode* m_pNext;
+	TypeExtenderNode* m_pPrevious;
+};
+
+//! @brief Namespace class that provides implementation details for queryType() and queryCvrType().
+struct SystemPrivate
+{
+	// NativeTypeInfoExtender needs access to GetTypeInfo().
+	template<typename T>
+	friend class extenders::NativeTypeInfoExtender;
+
+	friend class System;
+
+	// TypeExtenderNode needs access to TypeNode.
+	template<typename T>
+	friend class TypeExtenderNode;
+
+public:
+	template<typename T>
+	static Type GetType();
+
+	template<auto PVariable, typename = std::enable_if_t<km::traits::kIsVariablePointerType<decltype(PVariable)>>>
+	static Variable GetVariable();
+
+	template<auto PFunction, typename = std::enable_if_t<km::traits::kIsFunctionPointerType<decltype(PFunction)>>>
+	static Function GetFunction();
+
+private:
+	template<typename T>
+	static info::TypeInfo* GetTypeInfo();
+
+	template<auto PVariable>
+	static info::VariableInfo* GetVariableInfo();
+
+	template<auto PFunction>
+	static info::FunctionInfo* GetFunctionInfo();
+
+	//! @brief Node object that is part of a (static) list built during static initialization.
+	//! It provides a way for the System to know all the info being registered statically,
+	//! so that their info object can be created and initialized upon system startup.
+	class KM_RTTI_API StaticNode
+	{
+		friend class System;
+
+	public:
+		using CreateInfoFunction = void(*)(info::InfoPointer<info::ExtendableSafeInfo>&);
+
+		StaticNode(CreateInfoFunction t_fnCreateInfo);
+		StaticNode(StaticNode const&) = delete;
+		StaticNode(StaticNode&&) = delete;
+		~StaticNode();
+
+		StaticNode& operator=(StaticNode const&) = delete;
+		StaticNode& operator=(StaticNode&&) = delete;
+
+		info::ExtendableSafeInfo* GetOrCreateInfo();
+
+	private:
+		void DeleteInfo();
+
+	private:
+		static StaticNode* s_pStaticNodeList;
+
+	private:
+		info::InfoPointer<info::ExtendableSafeInfo> m_pInfo;
+		StaticNode*                                 m_pNext;
+		StaticNode*                                 m_pPrevious;
+		CreateInfoFunction                          m_fnCreateInfo;
+	};
+
+	template<typename ...TTypes>
+	static std::vector<CvrType> TypeListToCvrTypeVector(traits::TypeList<TTypes...>);
+
+	//! @brief Implementation of a static node for a specific native C++ type.
+	template<typename T>
+	class TypeNode : StaticNode
+	{
+		friend struct TypeExtenderNode<T>;
+
+	public:
+		static info::TypeInfo* GetTypeInfo();
+
+	private:
+		TypeNode() : StaticNode(&CreateTypeInfo) {}
+
+		static std::string_view GetName();
+		static void CreateTypeInfo(info::InfoPointer<info::ExtendableSafeInfo>&);
+
+	private:
+		//! @brief Unused static variable whose only purpose is to enforce initialization of the TypeNode object during
+		//! static initialization, which otherwise wouldn't happen until the very first call of TypeNode<T>::GetTypeInfo().
+		//! This ensures that all the statically registered types are available immediately upon system startup without the
+		//! need to wait for the first queryType<T>() call.
+		inline static char s_init = (GetTypeInfo(), 0);
+		//! @brief List of extenders for this native node.
+		inline static TypeExtenderNode<T>* s_pExtendersList = nullptr;
+	};
+
+	//! Custom type info object for native enumerations.
+	template<typename TEnum, typename = std::enable_if_t<std::is_enum_v<TEnum>>>
+	struct NativeEnumTypeInfo : public info::TypeInfo
+	{
+		NativeEnumTypeInfo();
+
+		std::vector<std::tuple<TEnum, std::string_view>> enumeratorsInfo;
+	};
+
+	//! @brief Implementation of a static node for a specific native C++ global variable.
+	//! SFINAE check on PVariable is omitted in order to get a shorter string in GetName(); the check happens through a static_assert.
+	template<auto PVariable>
+	class VariableNode : StaticNode
+	{
+		static_assert(km::traits::kIsVariablePointerType<decltype(PVariable)>, "PVariable must be a pointer to non-member variable.");
+
+	public:
+		static info::VariableInfo* GetVariableInfo();
+
+	private:
+		VariableNode() : StaticNode(&CreateVariableInfo) {}
+
+		static std::string_view GetName();
+		static void CreateVariableInfo(info::InfoPointer<info::ExtendableSafeInfo>&);
+
+	private:
+		//! @see NativeNode::s_init.
+		inline static char s_init = (GetVariableInfo(), 0);
+	};
+
+	//! @brief Implementation of a static node for a specific native C++ global function.
+	//! SFINAE check on PFunction is omitted in order to get a shorter string in GetName(); the check happens through a static_assert.
+	template<auto PFunction>
+	class FunctionNode : StaticNode
+	{
+		static_assert(km::traits::kIsFunctionPointerType<decltype(PFunction)>, "PFunction must be a pointer to non-member function.");
+
+	public:
+		static info::FunctionInfo* GetFunctionInfo();
+
+	private:
+		FunctionNode() : StaticNode(&CreateFunctionInfo) {}
+
+		static std::string_view GetName();
+		static void CreateFunctionInfo(info::InfoPointer<info::ExtendableSafeInfo>&);
+
+	private:
+		//! @see NativeNode::s_init.
+		inline static char s_init = (GetFunctionInfo(), 0);
+	};
+};
+
+template<typename T>
+TypeExtenderNode<T>::TypeExtenderNode(ExtenderFunction t_fnExtender) :
+	m_fnExtender(t_fnExtender),
+	m_pNext(SystemPrivate::TypeNode<T>::s_pExtendersList),
+	m_pPrevious(nullptr)
+{
+	// Add this to the static list.
+	SystemPrivate::TypeNode<T>::s_pExtendersList = this;
+	if (m_pNext)
+	{
+		m_pNext->m_pPrevious = this;
+	}
+
+	// Execute the extender immediately if the TypeInfo has been already initialized.
+	if (SystemPrivate::TypeNode<T>::GetTypeInfo())
+	{
+		Execute();
+	}
+}
+
+template<typename T>
+TypeExtenderNode<T>::~TypeExtenderNode()
+{
+	// Remove this from the static list.
+	if (m_pPrevious == nullptr)
+	{
+		// This was the first object in the list.
+		SystemPrivate::TypeNode<T>::s_pExtendersList = m_pNext;
+	}
+	else
+	{
+		m_pPrevious->m_pNext = m_pNext;
+	}
+
+	if (m_pNext)
+	{
+		m_pNext->m_pPrevious = m_pPrevious;
+	}
+}
+
+template<typename T>
+void TypeExtenderNode<T>::Execute() const
+{
+	if (m_fnExtender)
+	{
+		m_fnExtender();
+	}
+}
+
+template<typename T>
+Type SystemPrivate::GetType()
+{
+	return { GetTypeInfo<T>() };
+}
+
+template<auto PVariable, typename>
+Variable SystemPrivate::GetVariable()
+{
+	return { GetVariableInfo<PVariable>() };
+}
+
+template<auto PFunction, typename>
+Function SystemPrivate::GetFunction()
+{
+	return { GetFunctionInfo<PFunction>() };
+}
+
+template<typename T>
+info::TypeInfo* SystemPrivate::GetTypeInfo()
+{
+	// Function types decay to function pointers, which would cause an infinite recursion when determing the pointee's type.
+	using DecayType = std::conditional_t<std::is_function_v<T>, T, std::decay_t<T>>;
+	return TypeNode<DecayType>::GetTypeInfo();
+}
+
+template<auto PVariable>
+info::VariableInfo* SystemPrivate::GetVariableInfo()
+{
+	return VariableNode<PVariable>::GetVariableInfo();
+}
+
+template<auto PFunction>
+info::FunctionInfo* SystemPrivate::GetFunctionInfo()
+{
+	return FunctionNode<PFunction>::GetFunctionInfo();
+}
+
+template<typename ...TTypes>
+std::vector<CvrType> SystemPrivate::TypeListToCvrTypeVector(traits::TypeList<TTypes...>)
+{
+	return { queryCvrType<TTypes>()... };
+}
+
+template<typename T>
+info::TypeInfo* SystemPrivate::TypeNode<T>::GetTypeInfo()
+{
+	// Using a static variables inside a function allows to "control" the initialization order of these objects,
+	// thus handling initialization dependencies between TypeInfo objects.
+	static TypeNode<T> s_node;
+	return static_cast<info::TypeInfo*>(s_node.GetOrCreateInfo());
+}
+
+template<typename T>
+std::string_view SystemPrivate::TypeNode<T>::GetName()
+{
+#ifdef __FUNCTION__
+	// This is the format of __FUNCTION__ (MSVC/VS 2019 implementation detail).
+	// km::rtti::detail::SystemPrivate::TypeNode<{{type}}>::GetName
+	constexpr std::size_t kFunctionNameLength = km::strlen(__FUNCTION__);
+	constexpr std::size_t kPrefixLength = km::strlen("km::rtti::detail::SystemPrivate::TypeNode<");
+	constexpr std::size_t kSuffixLength = km::strlen(">::GetName");
+	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
+	return { __FUNCTION__ + kPrefixLength, kLength };
+#else
+	// This is the format of __PRETTY_FUNCTION__ (as of Cygwin GCC 11.3)
+	// static std::string_view km::rtti::detail::SystemPrivate::TypeNode<T>::GetName() [with T = {{type}}; std::string_view = std::basic_string_view<char>]
+	constexpr std::size_t kFunctionNameLength = km::strlen(__PRETTY_FUNCTION__);
+	constexpr std::size_t kPrefixLength = km::strlen("static std::string_view km::rtti::detail::SystemPrivate::TypeNode<T>::GetName() [with T = ");
+	constexpr std::size_t kSuffixLength = km::strlen("; std::string_view = std::basic_string_view<char>]");
+	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
+	return { __PRETTY_FUNCTION__ + kPrefixLength, kLength };
+#endif
+}
+
+template<typename T>
+void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::InfoPointer<info::ExtendableSafeInfo>& t_pInfo)
+{
+	if constexpr (std::is_void_v<T>)
+	{
+		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::Void));
+	}
+	else if constexpr (std::is_arithmetic_v<T>)
+	{
+		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::Arithmetic));
+	}
+	else if constexpr (std::is_pointer_v<T>)
+	{
+		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::Pointer));
+	}
+	else if constexpr (std::is_enum_v<T>)
+	{
+		t_pInfo.Assign(info::InfoPointer<NativeEnumTypeInfo<T>>(std::in_place));
+	}
+	else if constexpr (std::is_class_v<T>)
+	{
+		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::Class));
+	}
+	else if constexpr (std::is_union_v<T>)
+	{
+		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::Union));
+	}
+	else if constexpr (std::is_function_v<T>)
+	{
+		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::Function));
+	}
+	else if constexpr (std::is_member_object_pointer_v<T>)
+	{
+		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::MemberObjectPointer));
+	}
+	else if constexpr (std::is_member_function_pointer_v<T>)
+	{
+		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::MemberFunctionPointer));
+	}
+	else
+	{
+		static_assert(std::is_same_v<T, T>, "The type belongs to an unknown category. Cannot provide info for this type.");
+	}
+	auto const pInfo = static_cast<info::TypeInfo*>(t_pInfo.Get());
+
+	pInfo->name = GetName();
+
+	if constexpr (!std::is_void_v<T>)
+	{
+		pInfo->traits =
+			(info::TypeInfo::ETrait::DefaultConstructible * std::is_default_constructible_v<T>) |
+			(info::TypeInfo::ETrait::CopyConstructible    * std::is_copy_constructible_v<T>) |
+			(info::TypeInfo::ETrait::MoveConstructible    * std::is_move_constructible_v<T>) |
+			(info::TypeInfo::ETrait::Destructible         * std::is_destructible_v<T>) |
+			(info::TypeInfo::ETrait::CopyAssignable       * std::is_copy_assignable_v<T>) |
+			(info::TypeInfo::ETrait::MoveAssignable       * std::is_move_assignable_v<T>);
+
+		if constexpr (!std::is_function_v<T>)
+		{
+			pInfo->size = sizeof(T);
+			pInfo->alignment = alignof(T);
+		}
+
+		if constexpr (km::traits::kHasClassSpecificOperatorNew<T, std::align_val_t>)
+		{
+			pInfo->fnAllocator = [](const info::TypeInfo&, std::size_t t_size, std::size_t t_alignment) -> void* { return T::operator new(t_size, std::align_val_t{ t_alignment }); };
+		}
+		else if constexpr (km::traits::kHasClassSpecificOperatorNew<T>)
+		{
+			// The class-specific allocator function has higher precedence than the alignment-aware global allocator function,
+			// even if there's no version accepting std::align_val_t. The reason is that the class-specific allocator is
+			// considered more "knowledgeable" about the type than the alignment-aware global allocator. This matches the
+			// resolution rules for operator new, and it basically means we're still providing the custom allocator function.
+			pInfo->fnAllocator = [](const info::TypeInfo&, std::size_t t_size, std::size_t /*t_alignment*/) -> void* { return T::operator new(t_size); };
+		}
+
+		if constexpr (km::traits::kHasClassSpecificOperatorDelete<T, std::align_val_t>)
+		{
+			pInfo->fnDeallocator = [](const info::TypeInfo&, void* t_pBlock, std::size_t t_alignment) -> void* { return T::operator delete(t_pBlock, std::align_val_t{ t_alignment }); };
+		}
+		else if constexpr (km::traits::kHasClassSpecificOperatorDelete<T>)
+		{
+			// See the comment about the alignment-unaware class-specific allocator.
+			pInfo->fnDeallocator = [](const info::TypeInfo&, void* t_pBlock, std::size_t /*t_alignment*/) { return T::operator delete(t_pBlock); };
+		}
+		else if constexpr (km::traits::kHasClassSpecificOperatorDelete<T, std::size_t, std::align_val_t>)
+		{
+			// The size-aware deallocator function has less precedence over the size-unaware one if both are defined, matching the resolution rules for operator delete.
+			pInfo->fnDeallocator = [](const info::TypeInfo&, void* t_pBlock, std::size_t t_alignment) -> void* { return T::operator delete(t_pBlock, sizeof(T), std::align_val_t{ t_alignment }); };
+		}
+		else if constexpr (km::traits::kHasClassSpecificOperatorDelete<T, std::size_t>)
+		{
+			pInfo->fnDeallocator = [](const info::TypeInfo&, void* t_pBlock, std::size_t /*t_alignment*/) { return T::operator delete(t_pBlock, sizeof(T)); };
+		}
+
+		if constexpr (std::is_default_constructible_v<T> && !std::is_trivially_default_constructible_v<T>)
+		{
+			// Perform non-allocating construction.
+			pInfo->fnDefaultConstructor = [](const info::TypeInfo&, void* pAddress, bool t_valueInitialize) { t_valueInitialize ? ::new (pAddress) T{} : ::new (pAddress) T; };
+		}
+
+		if constexpr (std::is_copy_constructible_v<T> && !std::is_trivially_copy_constructible_v<T>)
+		{
+			// Perform non-allocating construction.
+			pInfo->fnCopyConstructor = [](const info::TypeInfo&, void* pAddress, void const* pOther) { ::new (pAddress) T(*static_cast<T const*>(pOther)); };
+		}
+
+		if constexpr (std::is_move_constructible_v<T> && !std::is_trivially_move_constructible_v<T>)
+		{
+			// Perform non-allocating construction.
+			pInfo->fnMoveConstructor = [](const info::TypeInfo&, void* pAddress, void* pOther) { ::new (pAddress) T(std::move(*static_cast<T*>(pOther))); };
+		}
+
+		if constexpr (std::is_destructible_v<T> && !std::is_trivially_destructible_v<T>)
+		{
+			// Perform non-allocating destruction.
+			pInfo->fnDestructor = [](const info::TypeInfo&, void* pObject) { static_cast<T*>(pObject)->~T(); };
+		}
+
+		if constexpr (std::is_copy_assignable_v<T> && !std::is_trivially_copy_assignable_v<T>)
+		{
+			pInfo->fnCopyAssignmentOperator = [](const info::TypeInfo&, void* pObject, void const* pOther) { *static_cast<T*>(pObject) = *static_cast<T const*>(pOther); };
+		}
+
+		if constexpr (std::is_move_assignable_v<T> && !std::is_trivially_move_assignable_v<T>)
+		{
+			pInfo->fnMoveAssignmentOperator = [](const info::TypeInfo&, void* pObject, void* pOther) { *static_cast<T*>(pObject) = std::move(*static_cast<T*>(pOther)); };
+		}
+
+		// Category-specific properties.
+		if constexpr (std::is_pointer_v<T>)
+		{
+			pInfo->pointerSpecific.pointeeType = queryCvrType<std::remove_pointer_t<T>>();
+		}
+		else if constexpr (std::is_enum_v<T>)
+		{
+			pInfo->enumSpecific.underlyingType = queryType<std::underlying_type_t<T>>();
+		}
+		else if constexpr (std::is_function_v<T>)
+		{
+			using FunctionTraits = traits::FunctionTraits<std::decay_t<T>>;
+			pInfo->functionSpecific.returnType = queryCvrType<typename FunctionTraits::ReturnType>();
+			pInfo->functionSpecific.argumentsTypes = TypeListToCvrTypeVector(typename FunctionTraits::ArgumentTypes{});
+		}
+	}
+
+	// Go through the extenders list and execute each extender function.
+	for (TypeExtenderNode<T> const* pNode = s_pExtendersList; pNode != nullptr; pNode = pNode->GetNext())
+	{
+		pNode->Execute();
+	}
+}
+
+template<typename TEnum, typename U>
+SystemPrivate::NativeEnumTypeInfo<TEnum, U>::NativeEnumTypeInfo() :
+	TypeInfo(ECategory::Enum)
+{
+}
+
+template<auto PVariable>
+info::VariableInfo* SystemPrivate::VariableNode<PVariable>::GetVariableInfo()
+{
+	static VariableNode<PVariable> s_node;
+	return static_cast<info::VariableInfo*>(s_node.GetOrCreateInfo());
+}
+
+template<auto PVariable>
+std::string_view SystemPrivate::VariableNode<PVariable>::GetName()
+{
+#ifdef __FUNCTION__
+	// This is the format of __FUNCTION__ (MSVC/VS 2019 implementation detail).
+	// km::rtti::detail::SystemPrivate::VariableNode<&{{variable}}>::GetName
+	constexpr std::size_t kFunctionNameLength = km::strlen(__FUNCTION__);
+	constexpr std::size_t kPrefixLength = km::strlen("km::rtti::detail::SystemPrivate::VariableNode<&");
+	constexpr std::size_t kSuffixLength = km::strlen(">::GetName");
+	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
+	return { __FUNCTION__ + kPrefixLength, kLength };
+#else
+	// @todo Format with Cygwin GCC 11.3.
+	constexpr std::size_t kFunctionNameLength = km::strlen(__PRETTY_FUNCTION__);
+	return { __PRETTY_FUNCTION__, kFunctionNameLength };
+#endif
+}
+
+template<auto PVariable>
+void SystemPrivate::VariableNode<PVariable>::CreateVariableInfo(info::InfoPointer<info::ExtendableSafeInfo>& t_pInfo)
+{
+	t_pInfo.Assign(info::InfoPointer<info::VariableInfo>(std::in_place));
+	auto const pInfo = static_cast<info::VariableInfo*>(t_pInfo.Get());
+
+	pInfo->name = GetName();
+	pInfo->type = queryCvrType<std::remove_pointer_t<decltype(PVariable)>>();
+	pInfo->fnAccess = [](info::VariableInfo const&, void const* /*t_pObject*/) -> void const* { return std::addressof(*PVariable); };
+
+	// @todo Extenders list.
+}
+
+template<auto PFunction>
+info::FunctionInfo* SystemPrivate::FunctionNode<PFunction>::GetFunctionInfo()
+{
+	static FunctionNode<PFunction> s_node;
+	return static_cast<info::FunctionInfo*>(s_node.GetOrCreateInfo());
+}
+
+template<auto PFunction>
+std::string_view SystemPrivate::FunctionNode<PFunction>::GetName()
+{
+#ifdef __FUNCTION__
+	// This is the format of __FUNCTION__ (MSVC/VS 2019 implementation detail).
+	// km::rtti::detail::SystemPrivate::FunctionNode<&{{variable}}>::GetName
+	constexpr std::size_t kFunctionNameLength = km::strlen(__FUNCTION__);
+	constexpr std::size_t kPrefixLength = km::strlen("km::rtti::detail::SystemPrivate::FunctionNode<&");
+	constexpr std::size_t kSuffixLength = km::strlen(">::GetName");
+	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
+	return { __FUNCTION__ + kPrefixLength, kLength };
+#else
+	// @todo Format with Cygwin GCC 11.3.
+	constexpr std::size_t kFunctionNameLength = km::strlen(__PRETTY_FUNCTION__);
+	return { __PRETTY_FUNCTION__, kFunctionNameLength };
+#endif
+}
+
+template<auto PFunction>
+void SystemPrivate::FunctionNode<PFunction>::CreateFunctionInfo(info::InfoPointer<info::ExtendableSafeInfo>& t_pInfo)
+{
+	t_pInfo.Assign(info::InfoPointer<info::FunctionInfo>(std::in_place));
+	auto const pInfo = static_cast<info::FunctionInfo*>(t_pInfo.Get());
+
+	pInfo->name = GetName();
+	pInfo->type = queryType<std::remove_pointer_t<decltype(PFunction)>>();
+	// @todo Function invoke proxy. See NativeTypeInfoExtender for how to do it.
+	pInfo->fnInvoke = [](info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, std::span<void* const> t_arguments) -> void const* { return nullptr; };
+
+	// @todo Extenders list.
+}
+}
+
+namespace global_registry
+{
+template<typename T>
+Type queryType()
+{
+	return detail::SystemPrivate::GetType<T>();
+}
+
+template<typename T>
+CvrType queryCvrType()
+{
+	return CvrType(queryType<T>(), std::is_const_v<std::remove_reference_t<T>>, std::is_volatile_v<std::remove_reference_t<T>>, std::is_reference_v<T>, std::is_rvalue_reference_v<T>);
+}
+
+template<auto PVariable, typename>
+Variable queryVariable()
+{
+	return detail::SystemPrivate::GetVariable<PVariable>();
+}
+
+template<auto PFunction, typename>
+Function queryFunction()
+{
+	return detail::SystemPrivate::GetFunction<PFunction>();
+}
+}
+}

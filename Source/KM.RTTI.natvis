@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
+
+  <Type Name="km::rtti::System">
+    <Intrinsic Name="GetPrivate" Expression="*((KM.RTTI.dll!km::rtti::System::Private*)m_pPrivate)" />
+    <DisplayString>KM.RTTI System</DisplayString>
+    <Expand>
+      <Item Name="Global Registry">GetPrivate().globalRegistry</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::Registry">
+    <Intrinsic Name="GetPrivate" Expression="*((KM.RTTI.dll!km::rtti::Registry::Private*)m_pPrivate)" />
+    <Intrinsic Name="GetTypesCount" Expression="GetPrivate().types._Mypair._Myval2._Mylast - GetPrivate().types._Mypair._Myval2._Myfirst" />
+    <Intrinsic Name="GetVariablesCount" Expression="GetPrivate().variables._Mypair._Myval2._Mylast - GetPrivate().variables._Mypair._Myval2._Myfirst" />
+    <Intrinsic Name="GetFunctionsCount" Expression="GetPrivate().functions._Mypair._Myval2._Mylast - GetPrivate().functions._Mypair._Myval2._Myfirst" />
+    <DisplayString>KM.RTTI Registry [ Types: {GetTypesCount()} | Variables: {GetVariablesCount()} | Functions: {GetFunctionsCount()} ]</DisplayString>
+    <Expand>
+      <Item Name="Types">GetPrivate().types</Item>
+      <Item Name="Variables">GetPrivate().variables</Item>
+      <Item Name="Functions">GetPrivate().functions</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::info::SafeInfoPointer">
+    <Intrinsic Name="IsEmpty" Expression="m_pInfo == nullptr" />
+    <DisplayString Condition="IsEmpty()">&lt;Empty&gt;</DisplayString>
+    <DisplayString Condition="!IsEmpty()">{*m_pInfo}</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="!IsEmpty()">*m_pInfo</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::info::InfoPointer&lt;*&gt;">
+    <Intrinsic Name="IsEmpty" Expression="m_pInfo == nullptr" />
+    <DisplayString Condition="IsEmpty()">&lt;Empty&gt;</DisplayString>
+    <DisplayString Condition="!IsEmpty()">{*($T1*)m_pInfo}</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="!IsEmpty()">*($T1*)m_pInfo</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::info::TypeInfo">
+    <!-- This is a trick that solves the issue with STL containers and pImpl types that needs to be prefixed with the DLL name
+         in order to be visualized correctly regardless of which module the code is located in. -->
+    <Intrinsic Name="This" Expression="(KM.RTTI.dll!km::rtti::info::TypeInfo*)this" />
+    <DisplayString>{name,s8b}</DisplayString>
+    <Expand>
+      <Item Name="Category">category</Item>
+      <Item Name="Traits">traits</Item>
+      <Item Name="Size">size</Item>
+      <Item Name="Alignment">alignment</Item>
+      <Item Name="Pointee Type" Condition="category == ECategory::Pointer">pointerSpecific.pointeeType</Item>
+      <Item Name="Underlying Type" Condition="category == ECategory::Enum">enumSpecific.underlyingType</Item>
+      <Item Name="Base Classes" Condition="category == ECategory::Class">This()->classSpecific.baseClasses</Item>
+      <Item Name="Variables" Condition="category == ECategory::Class">This()->classSpecific.variables</Item>
+      <Item Name="Functions" Condition="category == ECategory::Class">This()->classSpecific.functions</Item>
+      <Item Name="Return Type" Condition="category == ECategory::Function">functionSpecific.returnType</Item>
+      <Item Name="Argument Types" Condition="category == ECategory::Function">This()->functionSpecific.argumentsTypes</Item>
+      <Synthetic Name="Operations">
+        <Expand>
+          <Item Name="Custom Allocator">fnAllocator</Item>
+          <Item Name="Custom Deallocator">fnDeallocator</Item>
+          <Item Name="Custom Default Constructor">fnDefaultConstructor</Item>
+          <Item Name="Custom Copy Constructor">fnCopyConstructor</Item>
+          <Item Name="Custom Move Constructor">fnMoveConstructor</Item>
+          <Item Name="Custom Destructor">fnDestructor</Item>
+          <Item Name="Custom Copy Assignment Operator">fnCopyAssignmentOperator</Item>
+          <Item Name="Custom Move Assignment Operator">fnMoveAssignmentOperator</Item>
+          <Item Name="Get Enumerators Properties Function" Condition="category == ECategory::Enum">enumSpecific.fnGetEnumeratorsProperties</Item>
+        </Expand>
+      </Synthetic>
+      <Item Name="Additional Data">This()->m_data</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::Type">
+    <Intrinsic Name="IsValid" Expression="m_pInfo != nullptr" />
+    <DisplayString Condition="!IsValid()">&lt;Invalid type&gt;</DisplayString>
+    <DisplayString Condition="IsValid()">{*m_pInfo}</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="IsValid()">*m_pInfo</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::CvrType">
+    <Intrinsic Name="IsValid" Expression="m_pInfo != nullptr" />
+    <DisplayString Condition="m_cvrTraits.m_value == ETrait::None">{*m_pInfo}</DisplayString>
+    <DisplayString Condition="m_cvrTraits.m_value == ETrait::Const">{*m_pInfo} const</DisplayString>
+    <DisplayString Condition="m_cvrTraits.m_value == ETrait::Volatile">{*m_pInfo} volatile</DisplayString>
+    <DisplayString Condition="m_cvrTraits.m_value == (ETrait::Const | ETrait::Volatile)">{*m_pInfo} const volatile</DisplayString>
+    <DisplayString Condition="m_cvrTraits.m_value == ETrait::Reference">{*m_pInfo}&amp;</DisplayString>
+    <DisplayString Condition="m_cvrTraits.m_value == (ETrait::Const | ETrait::Reference)">{*m_pInfo} const&amp;</DisplayString>
+    <DisplayString Condition="m_cvrTraits.m_value == (ETrait::Volatile | ETrait::Reference)">{*m_pInfo} volatile&amp;</DisplayString>
+    <DisplayString Condition="m_cvrTraits.m_value == (ETrait::Const | ETrait::Volatile | ETrait::Reference)">{*m_pInfo} const volatile&amp;</DisplayString>
+    <DisplayString Condition="m_cvrTraits.m_value == (ETrait::Reference | ETrait::RValueReference)">{*m_pInfo}&amp;&amp;</DisplayString>
+    <DisplayString Condition="m_cvrTraits.m_value == (ETrait::Const | ETrait::Reference | ETrait::RValueReference)">{*m_pInfo} const&amp;&amp;</DisplayString>
+    <DisplayString Condition="m_cvrTraits.m_value == (ETrait::Volatile | ETrait::Reference | ETrait::RValueReference)">{*m_pInfo} volatile&amp;&amp;</DisplayString>
+    <DisplayString Condition="m_cvrTraits.m_value == (ETrait::Const | ETrait::Volatile | ETrait::Reference | ETrait::RValueReference)">{*m_pInfo} const volatile&amp;&amp;</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="IsValid()">*m_pInfo</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::info::BaseClassInfo">
+    <DisplayString>{type}</DisplayString>
+    <Expand>
+      <Item Name="Type">type</Item>
+      <Item Name="Type Cast Function">fnTypeCast</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::info::VariableInfo">
+    <Intrinsic Name="This" Expression="(KM.RTTI.dll!km::rtti::info::VariableInfo*)this" />
+    <Intrinsic Name="IsGlobal" Expression="objectType.m_pInfo == nullptr" />
+    <Intrinsic Name="IsMember" Expression="objectType.m_pInfo != nullptr" />
+    <Intrinsic Name="IsStaticMember" Expression="IsMember() &amp;&amp; (traits.m_value &amp; ETrait::Static)" />
+    <Intrinsic Name="IsNonStaticMember" Expression="IsMember() &amp;&amp; !(traits.m_value &amp; ETrait::Static)" />
+    <DisplayString Condition="IsGlobal()">{name,s8b}</DisplayString>
+    <DisplayString Condition="IsStaticMember()">static {objectType}::{name,s8b}</DisplayString>
+    <DisplayString Condition="IsNonStaticMember()">{objectType}::{name,s8b}</DisplayString>
+    <Expand>
+      <Item Condition="IsMember()" Name="Object Type">objectType</Item>
+      <Item Name="Type">type</Item>
+      <Item Name="Access Function">fnAccess</Item>
+      <Item Name="Additional Data">This()->m_data</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::Variable">
+    <Intrinsic Name="IsValid" Expression="m_pInfo != nullptr" />
+    <DisplayString Condition="!IsValid()">&lt;Invalid variable&gt;</DisplayString>
+    <DisplayString Condition="IsValid()">{*m_pInfo}</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="IsValid()">*m_pInfo</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::info::FunctionInfo">
+    <Intrinsic Name="This" Expression="(KM.RTTI.dll!km::rtti::info::FunctionInfo*)this" />
+    <Intrinsic Name="IsGlobal" Expression="objectType.m_pInfo == nullptr" />
+    <Intrinsic Name="IsMember" Expression="objectType.m_pInfo != nullptr" />
+    <Intrinsic Name="IsStaticMember" Expression="IsMember() &amp;&amp; (traits.m_value &amp; ETrait::Static)" />
+    <Intrinsic Name="IsNonStaticMember" Expression="IsMember() &amp;&amp; !(traits.m_value &amp; ETrait::Static)" />
+    <Intrinsic Name="IsConst" Expression="IsNonStaticMember() &amp;&amp; (traits.m_value &amp; ETrait::Const)" />
+    <DisplayString Condition="IsGlobal()">{name,s8b}</DisplayString>
+    <DisplayString Condition="IsStaticMember()">static {objectType}::{name,s8b}(...)</DisplayString>
+    <DisplayString Condition="IsConst()">{objectType}::{name,s8b}(...) const</DisplayString>
+    <DisplayString Condition="IsNonStaticMember()">{objectType}::{name,s8b}(...)</DisplayString>
+    <Expand>
+      <Item Name="Type">type</Item>
+      <Item Condition="IsMember()" Name="Object Type">objectType</Item>
+      <Item Condition="IsNonStaticMember()" Name="Is const?">IsConst()</Item>
+      <Item Name="Formal Arguments">This()->formalArguments</Item>
+      <Item Name="Invoke Proxy Function">fnInvoke</Item>
+      <Item Name="Additional Data">This()->m_data</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::Function">
+    <Intrinsic Name="IsValid" Expression="m_pInfo != nullptr" />
+    <DisplayString Condition="!IsValid()">&lt;Invalid function&gt;</DisplayString>
+    <DisplayString Condition="IsValid()">{*m_pInfo}</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="IsValid()">*m_pInfo</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::info::FormalArgumentInfo">
+    <Intrinsic Name="This" Expression="(KM.RTTI.dll!km::rtti::info::FormalArgumentInfo*)this" />
+    <DisplayString>{name,s8b}</DisplayString>
+    <Expand>
+      <Item Name="Default Value">defaultValue</Item>
+      <Item Name="Additional Data">This()->m_data</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::extenders::NativeTypeInfoExtender&lt;*&gt;">
+    <Intrinsic Name="IsValid" Expression="m_pInfo != nullptr" />
+    <DisplayString Condition="!IsValid()">&lt;Invalid native type extender&gt;</DisplayString>
+    <DisplayString Condition="IsValid()">Extender for "{(km::rtti::TypeInfo&amp;)(*m_pInfo)}"</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="IsValid()">(km::rtti::TypeInfo&amp;)(*m_pInfo)</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <Type Name="km::rtti::Object">
+    <Intrinsic Name="IsEmpty" Expression="m_type.m_pInfo == nullptr" />
+    <Intrinsic Name="IsLocal" Expression="(bool)(m_traits.m_value &amp; ETrait::Local)" />
+    <Intrinsic Name="GetData" Expression="(void*)(IsLocal() ? (&amp;m_storage.localData) : (m_storage.pData))" />
+    <!-- For certain known types we can provide a more in-depth visualizer that displays the actual value stored in the object. Unfortunately this cannot be done for every type. -->
+    <Intrinsic Name="IsBool" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "bool", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar8T" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char8_t", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar16T" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char16_t", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar32T" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char32_t", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsWCharT" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "wchar_t", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsUnsignedInt" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "unsigned int", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsUnsignedChar" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "unsigned char", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsUnsignedShort" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "unsigned short", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsUnsignedLong" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "unsigned long", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsSignedInt" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "int", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsSignedChar" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "signed char", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsSignedShort" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "short", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsSignedLong" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "long", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsUInt64" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "unsigned __int64", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsInt64" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "__int64", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsFloat" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "float", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsDouble" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "double", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsLongDouble" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "long double", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsVoidPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "void*", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsCharPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char*", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsConstCharPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "const char*", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar8TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char8_t*", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsConstChar8TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "const char8_t*", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar16TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char16_t*", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsConstChar16TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "const char16_t*", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar32TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char32_t*", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsConstChar32TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "const char32_t*", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsWCharTPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "wchar_t*", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsConstWCharTPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "const wchar_t*", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdString" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string&lt;char,struct std::char_traits&lt;char&gt;,class std::allocator&lt;char&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdU8String" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string&lt;char8_t,struct std::char_traits&lt;char8_t&gt;,class std::allocator&lt;char8_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdU16String" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string&lt;char16_t,struct std::char_traits&lt;char16_t&gt;,class std::allocator&lt;char16_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdU32String" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string&lt;char32_t,struct std::char_traits&lt;char32_t&gt;,class std::allocator&lt;char32_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdWString" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string&lt;wchar_t,struct std::char_traits&lt;wchar_t&gt;,class std::allocator&lt;wchar_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdStringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string_view&lt;char,struct std::char_traits&lt;char&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdU8StringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string_view&lt;char8_t,struct std::char_traits&lt;char8_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdU16StringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string_view&lt;char16_t,struct std::char_traits&lt;char16_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdU32StringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string_view&lt;char32_t,struct std::char_traits&lt;char32_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdWStringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string_view&lt;wchar_t,struct std::char_traits&lt;wchar_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsKmUuid" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class km::Uuid", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsKmTriState" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "enum km::TriState", m_type.m_pInfo->name._Mysize) == 0)' />
+    <DisplayString Condition="IsEmpty()">&lt;Empty object&gt;</DisplayString>
+    <DisplayString Condition="IsBool()">[bool] {*(bool*)GetData()}</DisplayString>
+    <DisplayString Condition="IsChar()">[char] {*(char*)GetData()}</DisplayString>
+    <DisplayString Condition="IsChar8T()">[char] {*(char8_t*)GetData()}</DisplayString>
+    <DisplayString Condition="IsChar16T()">[char] {*(char16_t*)GetData()}</DisplayString>
+    <DisplayString Condition="IsChar32T()">[char] {*(char32_t*)GetData()}</DisplayString>
+    <DisplayString Condition="IsWCharT()">[char] {*(wchar_t*)GetData()}</DisplayString>
+    <DisplayString Condition="IsUnsignedInt()">[unsigned int] {*(unsigned int*)GetData()}</DisplayString>
+    <DisplayString Condition="IsUnsignedChar()">[unsigned char] {*(unsigned char*)GetData()}</DisplayString>
+    <DisplayString Condition="IsUnsignedShort()">[unsigned short] {*(unsigned short*)GetData()}</DisplayString>
+    <DisplayString Condition="IsUnsignedLong()">[unsigned long] {*(unsigned long*)GetData()}</DisplayString>
+    <DisplayString Condition="IsSignedInt()">[int] {*(int*)GetData()}</DisplayString>
+    <DisplayString Condition="IsSignedChar()">[signed char] {*(signed char*)GetData()}</DisplayString>
+    <DisplayString Condition="IsSignedShort()">[unsigned short] {*(short*)GetData()}</DisplayString>
+    <DisplayString Condition="IsSignedLong()">[unsigned long] {*(long*)GetData()}</DisplayString>
+    <DisplayString Condition="IsUInt64()">[uint64_t] {*(unsigned __int64*)GetData()}</DisplayString>
+    <DisplayString Condition="IsInt64()">[int64_t] {*(__int64*)GetData()}</DisplayString>
+    <DisplayString Condition="IsFloat()">[float] {*(float*)GetData()}</DisplayString>
+    <DisplayString Condition="IsDouble()">[double] {*(double*)GetData()}</DisplayString>
+    <DisplayString Condition="IsLongDouble()">[long double] {*(long double*)GetData()}</DisplayString>
+    <DisplayString Condition="IsVoidPointer()">[void*] {*(void**)GetData()}</DisplayString>
+    <DisplayString Condition="IsCharPointer()">[char*] {*(char**)GetData()}</DisplayString>
+    <DisplayString Condition="IsConstCharPointer()">[const char*] {*(const char**)GetData()}</DisplayString>
+    <DisplayString Condition="IsChar8TPointer()">[char8_t*] {*(char8_t**)GetData()}</DisplayString>
+    <DisplayString Condition="IsConstChar8TPointer()">[const char8_t*] {*(const char8_t**)GetData()}</DisplayString>
+    <DisplayString Condition="IsChar8TPointer()">[char8_t*] {*(char8_t**)GetData()}</DisplayString>
+    <DisplayString Condition="IsConstChar8TPointer()">[const char8_t*] {*(const char8_t**)GetData()}</DisplayString>
+    <DisplayString Condition="IsChar16TPointer()">[char16_t*] {*(char16_t**)GetData()}</DisplayString>
+    <DisplayString Condition="IsConstChar16TPointer()">[const char16_t*] {*(const char16_t**)GetData()}</DisplayString>
+    <DisplayString Condition="IsChar32TPointer()">[char32_t*] {*(char32_t**)GetData()}</DisplayString>
+    <DisplayString Condition="IsConstChar32TPointer()">[const char32_t*] {*(const char32_t**)GetData()}</DisplayString>
+    <DisplayString Condition="IsWCharTPointer()">[wchar_t*] {*(wchar_t**)GetData()}</DisplayString>
+    <DisplayString Condition="IsConstWCharTPointer()">[const wchar_t*] {*(const wchar_t**)GetData()}</DisplayString>
+    <DisplayString Condition="IsStdString()">[std::string] {*(std::string*)GetData()}</DisplayString>
+    <!--<DisplayString Condition="IsStdU8String()">[std::u8string] {*(std::u8string*)GetData()}</DisplayString>-->
+    <!--<DisplayString Condition="IsStdU16String()">[std::u16string] {*(std::u16string*)GetData()}</DisplayString>-->
+    <!--<DisplayString Condition="IsStdU32String()">[std::u32string] {*(std::u32string*)GetData()}</DisplayString>-->
+    <DisplayString Condition="IsStdWString()">[std::wstring] {*(std::wstring*)GetData()}</DisplayString>
+    <DisplayString Condition="IsStdStringView()">[std::string_view] {*(std::string_view*)GetData()}</DisplayString>
+    <!--<DisplayString Condition="IsStdU8StringView()">[std::u8string_view] {*(std::u8string_view*)GetData()}</DisplayString>-->
+    <!--<DisplayString Condition="IsStdU16StringView()">[std::u16string_view] {*(std::u16string_view*)GetData()}</DisplayString>-->
+    <!--<DisplayString Condition="IsStdU32StringView()">[std::u32string_view] {*(std::u32string_view*)GetData()}</DisplayString>-->
+    <!--<DisplayString Condition="IsStdWStringView()">[std::wstring_view] {*(std::wstring_view*)GetData()}</DisplayString>-->
+    <DisplayString Condition="IsKmUuid()">[km::Uuid] {*(km::Uuid*)GetData()}</DisplayString>
+    <!--<DisplayString Condition="IsKmTriState()">[km::TriState] {*(km::TriState*)GetData()}</DisplayString>-->
+    <DisplayString Condition="!IsEmpty()">Object [{m_type}]</DisplayString>
+    <Expand>
+      <Item Condition="!IsEmpty()" Name="Type">m_type</Item>
+      <Item Condition="!IsEmpty()" Name="Traits">m_traits</Item>
+      <Item Condition="!IsEmpty()" Name="Data pointer">GetData()</Item>
+      <Item Condition='IsBool()' Name="Data">*(bool*)GetData()</Item>
+      <Item Condition='IsChar()' Name="Data">*(char*)GetData()</Item>
+      <Item Condition='IsChar8T()' Name="Data">*(char8_t*)GetData()</Item>
+      <Item Condition='IsChar16T()' Name="Data">*(char16_t*)GetData()</Item>
+      <Item Condition='IsChar32T()' Name="Data">*(char32_t*)GetData()</Item>
+      <Item Condition='IsWCharT()' Name="Data">*(wchar_t*)GetData()</Item>
+      <Item Condition='IsUnsignedInt()' Name="Data">*(unsigned int*)GetData()</Item>
+      <Item Condition='IsUnsignedChar()' Name="Data">*(unsigned char*)GetData()</Item>
+      <Item Condition='IsUnsignedShort()' Name="Data">*(unsigned short*)GetData()</Item>
+      <Item Condition='IsUnsignedLong()' Name="Data">*(unsigned long*)GetData()</Item>
+      <Item Condition='IsSignedInt()' Name="Data">*(int*)GetData()</Item>
+      <Item Condition='IsSignedChar()' Name="Data">*(signed char*)GetData()</Item>
+      <Item Condition='IsSignedShort()' Name="Data">*(short*)GetData()</Item>
+      <Item Condition='IsSignedLong()' Name="Data">*(long*)GetData()</Item>
+      <Item Condition='IsUInt64()' Name="Data">*(unsigned __int64*)GetData()</Item>
+      <Item Condition='IsInt64()' Name="Data">*(__int64*)GetData()</Item>
+      <Item Condition='IsFloat()' Name="Data">*(float*)GetData()</Item>
+      <Item Condition='IsDouble()' Name="Data">*(double*)GetData()</Item>
+      <Item Condition='IsLongDouble()' Name="Data">*(long double*)GetData()</Item>
+      <Item Condition='IsVoidPointer()' Name="Data">*(void**)GetData()</Item>
+      <Item Condition='IsCharPointer()' Name="Data">*(char**)GetData()</Item>
+      <Item Condition='IsConstCharPointer()' Name="Data">*(const char**)GetData()</Item>
+      <Item Condition='IsChar8TPointer()' Name="Data">*(char8_t**)GetData()</Item>
+      <Item Condition='IsConstChar8TPointer()' Name="Data">*(const char8_t**)GetData()</Item>
+      <Item Condition='IsChar16TPointer()' Name="Data">*(char16_t**)GetData()</Item>
+      <Item Condition='IsConstChar16TPointer()' Name="Data">*(const char16_t**)GetData()</Item>
+      <Item Condition='IsChar32TPointer()' Name="Data">*(char32_t**)GetData()</Item>
+      <Item Condition='IsConstChar32TPointer()' Name="Data">*(const char32_t**)GetData()</Item>
+      <Item Condition='IsWCharTPointer()' Name="Data">*(wchar_t**)GetData()</Item>
+      <Item Condition='IsConstWCharTPointer()' Name="Data">*(const wchar_t**)GetData()</Item>
+      <Item Condition='IsStdString()' Name="Data">*(std::string*)GetData()</Item>
+      <!--<Item Condition='IsStdU8String()' Name="Data">*(std::u8string*)GetData()</Item>-->
+      <!--<Item Condition='IsStdU16String()' Name="Data">*(std::u16string*)GetData()</Item>-->
+      <!--<Item Condition='IsStdU32String()' Name="Data">*(std::u32string*)GetData()</Item>-->
+      <Item Condition='IsStdWString()' Name="Data">*(std::wstring*)GetData()</Item>
+      <Item Condition='IsStdStringView()' Name="Data">*(std::string_view*)GetData()</Item>
+      <!--<Item Condition='IsStdU8StringView()' Name="Data">*(std::u8string_view*)GetData()</Item>-->
+      <!--<Item Condition='IsStdU16StringView()' Name="Data">*(std::u16string_view*)GetData()</Item>-->
+      <!--<Item Condition='IsStdU32StringView()' Name="Data">*(std::u32string_view*)GetData()</Item>-->
+      <!--<Item Condition='IsStdWStringView()' Name="Data">*(std::wstring_view*)GetData()</Item>-->
+      <Item Condition='IsKmUuid()' Name="Data">*(km::Uuid*)GetData()</Item>
+      <!--<Item Condition='IsKmTriState()' Name="Data">*(km::TriState*)GetData()</Item>-->
+    </Expand>
+  </Type>
+
+
+</AutoVisualizer>

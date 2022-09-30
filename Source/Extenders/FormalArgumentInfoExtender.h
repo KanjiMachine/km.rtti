@@ -1,0 +1,50 @@
+//!
+//! @file   FormalArgumentInfoExtender.h
+//! @author KanjiMachine
+//! @brief  FormalArgumentInfo extension mechanism.
+//!
+
+#pragma once
+
+#include "InfoExtender.h"
+
+// C++
+#include <type_traits>
+#include <utility>
+
+namespace km::rtti
+{
+class Object;
+}
+
+namespace km::rtti::info
+{
+class FormalArgumentInfo;
+}
+
+namespace km::rtti::extenders
+{
+//! @brief Class that provides a mechanism to extend existing FormalArgumentInfo objects with info that cannot be retrieved automatically.
+//! This class can be used also to attach custom data to a FormalArgumentInfo object.
+class KM_RTTI_API FormalArgumentInfoExtender : public InfoExtender
+{
+public:
+  explicit FormalArgumentInfoExtender(info::FormalArgumentInfo* t_pInfo);
+  ~FormalArgumentInfoExtender();
+
+  //! @brief Set the default value for the formal argument.
+  //! @param t_defaultValue An object containing the default value for the formal argument.
+  bool SetDefaultValue(Object&& t_defaultValue);
+
+  //! @brief Set the default value for the formal argument.
+  //! The value will be constructed in place.
+  //! @param t_args The arguments forwarded to the default value's constructor.
+  template<typename TDefaultValue, typename ...TArgs>
+  bool SetDefaultValue(std::in_place_type_t<TDefaultValue>, TArgs&& ...t_args);
+
+private:
+  info::FormalArgumentInfo* GetInfo() const;
+};
+}
+
+#include "FormalArgumentInfoExtender.inl"
