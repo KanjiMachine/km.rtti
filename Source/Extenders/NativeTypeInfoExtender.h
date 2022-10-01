@@ -69,10 +69,7 @@ private:
   static void const* TypeCast(info::TypeInfo const&, Type t_type, bool t_castToBase, void const* t_pObject);
 
   template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
-  static operations::FunctionInvoke NonStaticInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>);
-
-  template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
-  static operations::FunctionInvoke StaticInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>);
+  static operations::FunctionInvoke MakeNonStaticInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>);
 };
 }
 

@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "DefaultData.h"
+
 #include "Object.h"
 #include "System.h"
 #include "Type.h"

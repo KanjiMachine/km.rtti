@@ -70,12 +70,12 @@ static CvrType queryCvrType();
 
 //! @brief Get the variable object for a specific global variable.
 //! @return The requested variable.
-template<auto PVariable, typename = std::enable_if_t<km::traits::kIsVariablePointerType<decltype(PVariable)>>>
+template<auto PVariable, typename = std::enable_if_t<traits::kIsVariablePointerType<std::remove_reference_t<decltype(PVariable)>>>>
 static Variable queryVariable();
 
 //! @brief Get the function object for a specific global function.
 //! @return The requested function.
-template<auto PFunction, typename = std::enable_if_t<km::traits::kIsFunctionPointerType<decltype(PFunction)>>>
+template<auto PFunction, typename = std::enable_if_t<traits::kIsFunctionPointerType<std::remove_reference_t<decltype(PFunction)>>>>
 static Function queryFunction();
 }
 

@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "System.h"
+
 #include "Type.h"
 
 #include "Info/ExtendableInfo.h"
@@ -70,9 +72,9 @@ struct SystemPrivate
 {
 	// NativeTypeInfoExtender needs access to GetTypeInfo().
 	template<typename T>
-	friend class extenders::NativeTypeInfoExtender;
+	friend class km::rtti::extenders::NativeTypeInfoExtender;
 
-	friend class System;
+	friend class km::rtti::System;
 
 	// TypeExtenderNode needs access to TypeNode.
 	template<typename T>
@@ -103,7 +105,7 @@ private:
 	//! so that their info object can be created and initialized upon system startup.
 	class KM_RTTI_API StaticNode
 	{
-		friend class System;
+		friend class km::rtti::System;
 
 	public:
 		using CreateInfoFunction = void(*)(info::InfoPointer<info::ExtendableSafeInfo>&);
@@ -160,20 +162,27 @@ private:
 	};
 
 	//! Custom type info object for native enumerations.
-	template<typename TEnum, typename = std::enable_if_t<std::is_enum_v<TEnum>>>
+	// We don't use SFINAE here since it's private API.
+	template<typename TEnum>
 	struct NativeEnumTypeInfo : public info::TypeInfo
 	{
+		static_assert(std::is_enum_v<TEnum>, "NativeEnumTypeInfo requires TEnum to be an enum type.");
+
 		NativeEnumTypeInfo();
 
 		std::vector<std::tuple<TEnum, std::string_view>> enumeratorsInfo;
 	};
 
 	//! @brief Implementation of a static node for a specific native C++ global variable.
-	//! SFINAE check on PVariable is omitted in order to get a shorter string in GetName(); the check happens through a static_assert.
+	//! Not using SFINAE for private APIs makes the string returned by GetName() a bit shorter.
 	template<auto PVariable>
 	class VariableNode : StaticNode
 	{
-		static_assert(km::traits::kIsVariablePointerType<decltype(PVariable)>, "PVariable must be a pointer to non-member variable.");
+		//! If PVariable is a pointer to non-const variable then decltype(PVariable) yields a pointer type (which is expected),
+		//! but if PVariable is a pointer to const variable then decltype(PVariable) yields a reference to pointer type when compiling with MSVC;
+		//! I think this is a bug in the MSVC compiler; however using std::remove_reference_t<> works as an easy workaround.
+		using PointerType = std::remove_reference_t<decltype(PVariable)>;
+		static_assert(km::traits::kIsVariablePointerType<PointerType>, "PVariable must be a pointer to non-member variable.");
 
 	public:
 		static info::VariableInfo* GetVariableInfo();
@@ -183,6 +192,7 @@ private:
 
 		static std::string_view GetName();
 		static void CreateVariableInfo(info::InfoPointer<info::ExtendableSafeInfo>&);
+		static void const* AccessProxy(info::VariableInfo const&, void const* t_pObject);
 
 	private:
 		//! @see NativeNode::s_init.
@@ -190,11 +200,13 @@ private:
 	};
 
 	//! @brief Implementation of a static node for a specific native C++ global function.
-	//! SFINAE check on PFunction is omitted in order to get a shorter string in GetName(); the check happens through a static_assert.
+	//! Not using SFINAE for private APIs makes the string returned by GetName() a bit shorter.
 	template<auto PFunction>
 	class FunctionNode : StaticNode
 	{
-		static_assert(km::traits::kIsFunctionPointerType<decltype(PFunction)>, "PFunction must be a pointer to non-member function.");
+		//! See VariableNode for the reason why we use std::remove_reference_t<> here.
+		using PointerType = std::remove_reference_t<decltype(PFunction)>;
+		static_assert(km::traits::kIsFunctionPointerType<PointerType>, "PFunction must be a pointer to non-member function.");
 
 	public:
 		static info::FunctionInfo* GetFunctionInfo();
@@ -209,6 +221,9 @@ private:
 		//! @see NativeNode::s_init.
 		inline static char s_init = (GetFunctionInfo(), 0);
 	};
+
+	template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
+	static operations::FunctionInvoke MakeFunctionInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>);
 };
 
 template<typename T>
@@ -488,8 +503,8 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::InfoPointer<info::Extendab
 	}
 }
 
-template<typename TEnum, typename U>
-SystemPrivate::NativeEnumTypeInfo<TEnum, U>::NativeEnumTypeInfo() :
+template<typename TEnum>
+SystemPrivate::NativeEnumTypeInfo<TEnum>::NativeEnumTypeInfo() :
 	TypeInfo(ECategory::Enum)
 {
 }
@@ -526,10 +541,18 @@ void SystemPrivate::VariableNode<PVariable>::CreateVariableInfo(info::InfoPointe
 	auto const pInfo = static_cast<info::VariableInfo*>(t_pInfo.Get());
 
 	pInfo->name = GetName();
-	pInfo->type = queryCvrType<std::remove_pointer_t<decltype(PVariable)>>();
-	pInfo->fnAccess = [](info::VariableInfo const&, void const* /*t_pObject*/) -> void const* { return std::addressof(*PVariable); };
+	pInfo->type = queryCvrType<std::remove_pointer_t<PointerType>>();
+	// There's a bug in the MSVC compiler that prevents us from using a lambda here.
+	// When using a lamdba the template paramter PVariable "loses" the pointer type, although decltype(PVariable) still gives a (potentially reference to) pointer type.
+	pInfo->fnAccess = &AccessProxy;
 
 	// @todo Extenders list.
+}
+
+template<auto PVariable>
+void const* SystemPrivate::VariableNode<PVariable>::AccessProxy(info::VariableInfo const&, void const* /*t_pObject*/)
+{
+	return PVariable;
 }
 
 template<auto PFunction>
@@ -563,12 +586,44 @@ void SystemPrivate::FunctionNode<PFunction>::CreateFunctionInfo(info::InfoPointe
 	t_pInfo.Assign(info::InfoPointer<info::FunctionInfo>(std::in_place));
 	auto const pInfo = static_cast<info::FunctionInfo*>(t_pInfo.Get());
 
+	using Traits = km::traits::FunctionTraits<PointerType>;
+
 	pInfo->name = GetName();
-	pInfo->type = queryType<std::remove_pointer_t<decltype(PFunction)>>();
-	// @todo Function invoke proxy. See NativeTypeInfoExtender for how to do it.
-	pInfo->fnInvoke = [](info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, std::span<void* const> t_arguments) -> void const* { return nullptr; };
+	pInfo->type = queryType<std::remove_pointer_t<PointerType>>();
+	pInfo->fnInvoke = MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
 
 	// @todo Extenders list.
+}
+
+template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
+operations::FunctionInvoke SystemPrivate::MakeFunctionInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>)
+{
+	using PointerType = std::remove_reference_t<decltype(PFunction)>;
+	static_assert(km::traits::kIsFunctionPointerType<PointerType>, "PFunction must be a pointer to non-member function.");
+
+	using Traits = km::traits::FunctionTraits<PointerType>;
+	using ReturnType = typename Traits::ReturnType;
+	static_assert(std::is_same_v<km::traits::TypeList<TArgs...>, typename Traits::ArgumentTypes>);
+
+	return [](info::FunctionInfo const&, void* t_pReturnValue, void* /*t_pThis*/, std::span<void* const> t_arguments) -> void const*
+	{
+		if constexpr (std::is_void_v<ReturnType>)
+		{
+			// The function has no return value; return nullptr.
+			PFunction(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...);
+			return nullptr;
+		}
+		else if constexpr (std::is_lvalue_reference_v<ReturnType>)
+		{
+			// Return a pointer to the referenced object.
+			return &(PFunction(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...));
+		}
+		else
+		{
+			// Perform in-place construction of the return value on t_pReturnValue.
+			return ::new (t_pReturnValue) ReturnType(PFunction(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...));
+		}
+	};
 }
 }
 

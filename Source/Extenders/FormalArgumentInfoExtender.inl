@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "FormalArgumentInfoExtender.h"
+
 #include "../Object.h"
 #include "../System.h"
 

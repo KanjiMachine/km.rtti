@@ -118,7 +118,7 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_n
     pFunctionInfo->traits =
       (info::FunctionInfo::ETrait::Const * Traits::kObjectIsConst);
     pFunctionInfo->type = queryType<typename Traits::FunctionType>();
-    pFunctionInfo->fnInvoke = NonStaticInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
+    pFunctionInfo->fnInvoke = MakeNonStaticInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
   }
   else if constexpr (std::is_pointer_v<PointerType>)
   {
@@ -127,7 +127,7 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_n
     using Traits = km::traits::FunctionTraits<PointerType>;
     pFunctionInfo->traits = info::FunctionInfo::ETrait::Static;
     pFunctionInfo->type = queryType<typename Traits::FunctionType>();
-    pFunctionInfo->fnInvoke = StaticInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
+    pFunctionInfo->fnInvoke = detail::SystemPrivate::MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
   }
   else
   {
@@ -187,7 +187,7 @@ void const* NativeTypeInfoExtender<T>::TypeCast(info::TypeInfo const&, Type, boo
 
 template<typename T>
 template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
-operations::FunctionInvoke NativeTypeInfoExtender<T>::NonStaticInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>)
+operations::FunctionInvoke NativeTypeInfoExtender<T>::MakeNonStaticInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>)
 {
   using PointerType = decltype(PFunction);
   using Traits = km::traits::MemberFunctionPointerTraits<PointerType>;
@@ -202,11 +202,11 @@ operations::FunctionInvoke NativeTypeInfoExtender<T>::NonStaticInvokeProxy(km::t
       // The function has no return value; return nullptr.
       if constexpr (Traits::kObjectIsRValueReference)
       {
-        (std::move(static_cast<ObjectType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<TArgs*>(t_arguments[KIndexes]))...);
+        (std::move(static_cast<ObjectType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...);
       }
       else
       {
-        ((*static_cast<ObjectType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<TArgs*>(t_arguments[KIndexes]))...);
+        ((*static_cast<ObjectType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...);
       }
       return nullptr;
     }
@@ -215,11 +215,11 @@ operations::FunctionInvoke NativeTypeInfoExtender<T>::NonStaticInvokeProxy(km::t
       // Return a pointer to the referenced object.
       if constexpr (Traits::kObjectIsRValueReference)
       {
-        return &((std::move(static_cast<ObjectType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<TArgs*>(t_arguments[KIndexes]))...));
+        return &((std::move(static_cast<ObjectType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...));
       }
       else
       {
-        return &(((*static_cast<ObjectType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<TArgs*>(t_arguments[KIndexes]))...));
+        return &(((*static_cast<ObjectType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...));
       }
     }
     else
@@ -227,42 +227,12 @@ operations::FunctionInvoke NativeTypeInfoExtender<T>::NonStaticInvokeProxy(km::t
       // Perform in-place construction of the return value on t_pReturnValue.
       if constexpr (Traits::kObjectIsRValueReference)
       {
-        return ::new (t_pReturnValue) ReturnType((std::move(static_cast<ObjectType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<TArgs*>(t_arguments[KIndexes]))...));
+        return ::new (t_pReturnValue) ReturnType((std::move(static_cast<ObjectType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...));
       }
       else
       {
-        return ::new (t_pReturnValue) ReturnType(((*static_cast<ObjectType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<TArgs*>(t_arguments[KIndexes]))...));
+        return ::new (t_pReturnValue) ReturnType(((*static_cast<ObjectType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...));
       }
-    }
-  };
-}
-
-template<typename T>
-template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
-operations::FunctionInvoke NativeTypeInfoExtender<T>::StaticInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>)
-{
-  using PointerType = decltype(PFunction);
-  using Traits = km::traits::FunctionTraits<PointerType>;
-  using ReturnType = typename Traits::ReturnType;
-  static_assert(std::is_same_v<km::traits::TypeList<TArgs...>, typename Traits::ArgumentTypes>);
-
-  return [](info::FunctionInfo const&, void* t_pReturnValue, void* /*t_pThis*/, std::span<void* const> t_arguments) -> void const*
-  {
-    if constexpr (std::is_void_v<ReturnType>)
-    {
-      // The function has no return value; return nullptr.
-      PFunction(std::forward<TArgs>(*static_cast<TArgs*>(t_arguments[KIndexes]))...);
-      return nullptr;
-    }
-    else if constexpr (std::is_lvalue_reference_v<ReturnType>)
-    {
-      // Return a pointer to the referenced object.
-      return &(PFunction(std::forward<TArgs>(*static_cast<TArgs*>(t_arguments[KIndexes]))...));
-    }
-    else
-    {
-      // Perform in-place construction of the return value on t_pReturnValue.
-      return ::new (t_pReturnValue) ReturnType(PFunction(std::forward<TArgs>(*static_cast<TArgs*>(t_arguments[KIndexes]))...));
     }
   };
 }

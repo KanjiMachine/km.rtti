@@ -4,8 +4,6 @@
 //! @brief  Function formal argument info object.
 //!
 
-#pragma once
-
 #include "FormalArgumentInfo.h"
 
 namespace km::rtti::info

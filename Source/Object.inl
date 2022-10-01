@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "Object.h"
+
 #include "System.h"
 
 namespace km::rtti

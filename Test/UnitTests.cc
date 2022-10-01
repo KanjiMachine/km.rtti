@@ -1287,13 +1287,64 @@ KM_TEST("KM/RTTI/Variable/Invalid")
   KM_TEST_REQUIRED(Variable::Invalid() == Variable());
 }
 
+//! @brief Global non-const variable for unit tests.
+int g_globalVariable = 1;
+
+//! @brief Global const variable for unit tests.
+int const g_globalConstVariable = 2;
+
 // Test that reflected global variables can be accessed correctly.
 KM_TEST("KM/RTTI/Variable/Global")
 {
   System rttiSystem;
 
-  // @todo We need a global registry for variables.
-  KM_TEST_FAILED;
+  // Non-const global variable.
+  Variable const globalVariable = queryVariable<std::addressof(g_globalVariable)>();
+  KM_TEST_REQUIRED(globalVariable.IsValid());
+  // The name of global variables is implementation-defined.
+  KM_TEST_REQUIRED(globalVariable.GetType() == queryCvrType<decltype(g_globalVariable)>());
+  KM_TEST_REQUIRED(!globalVariable.GetObjectType().IsValid());
+  KM_TEST_REQUIRED(globalVariable.IsGlobal());
+  KM_TEST_REQUIRED(!globalVariable.IsMember());
+  KM_TEST_REQUIRED(!globalVariable.IsStaticMember());
+  // Access to non-const global variables must yield a non-const reference to the actual global variable.
+  // @todo Access test could be moved to its own test, where we verify it for both global and member variables.
+  Object const globalVariableObject = globalVariable.Access();
+  KM_TEST_REQUIRED(!globalVariableObject.IsEmpty());
+  KM_TEST_REQUIRED(globalVariableObject.GetType() == globalVariable.GetType().GetUnqualifiedType());
+  KM_TEST_REQUIRED(!globalVariableObject.IsConst());
+  KM_TEST_REQUIRED(globalVariableObject.IsReference());
+  KM_TEST_REQUIRED(globalVariableObject.Cast<decltype(g_globalVariable)>() == std::addressof(g_globalVariable));
+  // The syntax that accepts an instance object must yield the same results.
+  Object const globalVariableObject2 = globalVariable.Access({});
+  KM_TEST_REQUIRED(!globalVariableObject2.IsEmpty());
+  KM_TEST_REQUIRED(globalVariableObject2.GetType() == globalVariable.GetType().GetUnqualifiedType());
+  KM_TEST_REQUIRED(!globalVariableObject2.IsConst());
+  KM_TEST_REQUIRED(globalVariableObject2.IsReference());
+  KM_TEST_REQUIRED(globalVariableObject2.Cast<decltype(g_globalVariable)>() == std::addressof(g_globalVariable));
+
+  // Const global variable.
+  Variable const globalConstVariable = queryVariable<std::addressof(g_globalConstVariable)>();
+  KM_TEST_REQUIRED(globalConstVariable.IsValid());
+  KM_TEST_REQUIRED(globalConstVariable.GetType() == queryCvrType<decltype(g_globalConstVariable)>());
+  KM_TEST_REQUIRED(!globalConstVariable.GetObjectType().IsValid());
+  KM_TEST_REQUIRED(globalConstVariable.IsGlobal());
+  KM_TEST_REQUIRED(!globalConstVariable.IsMember());
+  KM_TEST_REQUIRED(!globalConstVariable.IsStaticMember());
+  // Access to const global variables must yield a const reference to the actual global variable.
+  Object const globalConstVariableObject = globalConstVariable.Access();
+  KM_TEST_REQUIRED(!globalConstVariableObject.IsEmpty());
+  KM_TEST_REQUIRED(globalConstVariableObject.GetType() == globalConstVariable.GetType().GetUnqualifiedType());
+  KM_TEST_REQUIRED(globalConstVariableObject.IsConst());
+  KM_TEST_REQUIRED(globalConstVariableObject.IsReference());
+  KM_TEST_REQUIRED(globalConstVariableObject.Cast<decltype(g_globalConstVariable)>() == std::addressof(g_globalConstVariable));
+  // The syntax that accepts an instance object must yield the same results.
+  Object const globalConstVariableObject2 = globalConstVariable.Access({});
+  KM_TEST_REQUIRED(!globalConstVariableObject2.IsEmpty());
+  KM_TEST_REQUIRED(globalConstVariableObject2.GetType() == globalConstVariable.GetType().GetUnqualifiedType());
+  KM_TEST_REQUIRED(globalConstVariableObject2.IsConst());
+  KM_TEST_REQUIRED(globalConstVariableObject2.IsReference());
+  KM_TEST_REQUIRED(globalConstVariableObject2.Cast<decltype(g_globalConstVariable)>() == std::addressof(g_globalConstVariable));
 }
 
 struct TestVariable
@@ -1444,13 +1495,46 @@ KM_TEST("KM/RTTI/Function/Invalid")
   KM_TEST_REQUIRED(Function::Invalid() == Function());
 }
 
+//! @brief Test global function with void return type and parameters with different types and cvr qualifiers.
+void testGlobalMethod(int /*t_myIntParam*/, float& /*t_myFloatReferenceParam*/, char const& /*t_myCharConstReferenceParam*/)
+{
+}
+
+//! @brief Test global function with non-void return type and no parameters.
+//! The use of static should not make any difference.
+static bool testGlobalFunction()
+{
+  return true;
+}
+
 // Test that reflected global functions can be accessed correctly.
 KM_TEST("KM/RTTI/Function/Global")
 {
   System rttiSystem;
 
-  // @todo We need a global registry for functions.
-  KM_TEST_FAILED;
+  const Function globalMethod = queryFunction<std::addressof(testGlobalMethod)>();
+  KM_TEST_REQUIRED(globalMethod.IsValid());
+  // The name of global functions is implementation-defined.
+  KM_TEST_REQUIRED(globalMethod.GetType() == queryType<void(int, float&, char const&)>());
+  KM_TEST_REQUIRED(!globalMethod.GetObjectType().IsValid());
+  KM_TEST_REQUIRED(!globalMethod.GetObjectCvrType().IsValid());
+  KM_TEST_REQUIRED(globalMethod.IsGlobal());
+  KM_TEST_REQUIRED(globalMethod.IsInvokable());
+  KM_TEST_REQUIRED(!globalMethod.IsMember());
+  KM_TEST_REQUIRED(!globalMethod.IsStaticMember());
+  KM_TEST_REQUIRED(!globalMethod.IsConst());
+
+  const Function globalFunction = queryFunction<std::addressof(testGlobalFunction)>();
+  KM_TEST_REQUIRED(globalFunction.IsValid());
+  // The name of global functions is implementation-defined.
+  KM_TEST_REQUIRED(globalFunction.GetType() == queryType<bool()>());
+  KM_TEST_REQUIRED(!globalFunction.GetObjectType().IsValid());
+  KM_TEST_REQUIRED(!globalFunction.GetObjectCvrType().IsValid());
+  KM_TEST_REQUIRED(globalFunction.IsGlobal());
+  KM_TEST_REQUIRED(globalFunction.IsInvokable());
+  KM_TEST_REQUIRED(!globalFunction.IsMember());
+  KM_TEST_REQUIRED(!globalFunction.IsStaticMember());
+  KM_TEST_REQUIRED(!globalFunction.IsConst());
 }
 
 struct TestFunction

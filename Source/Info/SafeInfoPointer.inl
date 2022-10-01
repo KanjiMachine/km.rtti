@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "SafeInfoPointer.h"
+
 namespace km::rtti::info
 {
 template<typename TInfo>
