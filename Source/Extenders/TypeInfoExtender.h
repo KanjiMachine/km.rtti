@@ -10,9 +10,11 @@
 #include "../Info/Operations.h"
 #include "../Info/SafeInfoPointer.h"
 
+// KM.Common
+#include <KM/Span.h>
+
 // C++
 #include <memory>
-#include <span>
 
 namespace km::rtti
 {
@@ -46,7 +48,7 @@ public:
   bool SetEnumeratorsProperties(operations::GetEnumeratorsProperties t_fnGetEnumeratorsProperties);
 
   //! @brief Add base classes for this class type.
-  bool AddBaseClasses(std::span<info::BaseClassInfo const> t_baseClasses);
+  bool AddBaseClasses(Span<info::BaseClassInfo const> t_baseClasses);
 
   //! @brief Add a member variable for this class type.
   VariableInfoExtender AddVariable(info::VariableInfoPointer t_pMemberVariableInfo);

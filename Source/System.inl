@@ -611,7 +611,7 @@ operations::FunctionInvoke SystemPrivate::MakeFunctionInvokeProxy(km::traits::Ty
 	using ReturnType = typename Traits::ReturnType;
 	static_assert(std::is_same_v<km::traits::TypeList<TArgs...>, typename Traits::ArgumentTypes>);
 
-	return [](info::FunctionInfo const&, void* t_pReturnValue, void* /*t_pThis*/, std::span<void* const> t_arguments) -> void const*
+	return [](info::FunctionInfo const&, void* t_pReturnValue, void* /*t_pThis*/, Span<void* const> t_arguments) -> void const*
 	{
 		if constexpr (std::is_void_v<ReturnType>)
 		{

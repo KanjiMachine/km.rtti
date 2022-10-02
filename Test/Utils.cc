@@ -96,7 +96,7 @@ std::string getTypeName(CvrType t_type, bool t_inline = false)
 //! @brief Display a boolean value as YES/NO.
 //! @param t_value The boolean value to display.
 //! @return Either the string "YES" or "NO", depending on t_value.
-const char* yesOrNo(bool t_value)
+char const* yesOrNo(bool t_value)
 {
   return t_value ? "YES" : "NO";
 }
@@ -104,14 +104,14 @@ const char* yesOrNo(bool t_value)
 //! @return A string with the list of enumerators for t_type.
 std::string getEnumerators(Type t_type)
 {
-  const size_t count = t_type.GetEnumeratorsCount();
+  std::size_t const count = t_type.GetEnumeratorsCount();
   if (count == 0)
   {
     return "<Empty>";
   }
 
   std::string list;
-  for (size_t i = 0; i < count; ++i)
+  for (std::size_t i = 0; i < count; ++i)
   {
     if (!list.empty())
     {
@@ -125,7 +125,7 @@ std::string getEnumerators(Type t_type)
 //! @return A string with the list of base types for t_type.
 std::string getBaseClasses(Type t_type)
 {
-  const size_t count = t_type.GetBaseClassesCount();
+  std::size_t const count = t_type.GetBaseClassesCount();
   if (count == 0)
   {
     return "<None>";
@@ -149,7 +149,7 @@ std::string getBaseClasses(Type t_type)
 //! @return A string with the list of argument types for t_type.
 std::string getArgumentTypes(Type t_type, bool t_inline = false)
 {
-  const std::span<const CvrType> argumentTypes = t_type.GetArgumentTypes();
+  Span<CvrType const> const argumentTypes = t_type.GetArgumentTypes();
   if (argumentTypes.empty())
   {
     return t_inline ? "" : "<None>";
@@ -174,10 +174,32 @@ void dumpRegistry(Logger& t_logger, const Registry& t_registry)
   Span<Type const> const types = t_registry.GetTypes();
   t_logger.Log() << "Types: " << types.size();
   {
-    const Logger::IndentScope typesScope(t_logger);
-    for (const Type type : types)
+    Logger::IndentScope const typesScope(t_logger);
+    for (Type const type : types)
     {
       dumpType(t_logger, type);
+    }
+  }
+
+  // Variables.
+  Span<Variable const> const variables = t_registry.GetVariables();
+  t_logger.Log() << "Variables: " << variables.size();
+  {
+    Logger::IndentScope const variablesScope(t_logger);
+    for (Variable const variable : variables)
+    {
+      dumpVariable(t_logger, variable);
+    }
+  }
+
+  // Functions.
+  Span<Function const> const functions = t_registry.GetFunctions();
+  t_logger.Log() << "Functions: " << functions.size();
+  {
+    Logger::IndentScope const functionsScope(t_logger);
+    for (Function const function : functions)
+    {
+      dumpFunction(t_logger, function);
     }
   }
 }
@@ -186,7 +208,7 @@ void dumpType(Logger& t_logger, Type t_type)
 {
   t_logger.Log() << getTypeName(t_type, true);
 
-  const Logger::IndentScope typeScope(t_logger);
+  Logger::IndentScope const typeScope(t_logger);
 
   t_logger.Log() << "Is void? " << yesOrNo(t_type.IsVoid());
   t_logger.Log() << "Is arithmetic? " << yesOrNo(t_type.IsArithmetic());
@@ -220,7 +242,7 @@ void dumpType(Logger& t_logger, Type t_type)
   {
     t_logger.Log() << "Base classes: " << getBaseClasses(t_type);
 
-    const size_t variablesCount = t_type.GetVariablesCount();
+    std::size_t const variablesCount = t_type.GetVariablesCount();
     if (variablesCount == 0)
     {
       t_logger.Log("Member variables: <None>");
@@ -229,14 +251,14 @@ void dumpType(Logger& t_logger, Type t_type)
     {
       t_logger.Log() << "Member variables: " << variablesCount;
 
-      const Logger::IndentScope variablesScope(t_logger);
-      for (size_t i = 0; i < variablesCount; ++i)
+      Logger::IndentScope const variablesScope(t_logger);
+      for (std::size_t i = 0; i < variablesCount; ++i)
       {
         dumpVariable(t_logger, t_type.GetVariable(i));
       }
     }
 
-    const size_t functionsCount = t_type.GetFunctionsCount();
+    size_t const functionsCount = t_type.GetFunctionsCount();
     if (functionsCount == 0)
     {
       t_logger.Log("Member functions: <None>");
@@ -245,8 +267,8 @@ void dumpType(Logger& t_logger, Type t_type)
     {
       t_logger.Log() << "Member functions: " << functionsCount;
 
-      const Logger::IndentScope variablesScope(t_logger);
-      for (size_t i = 0; i < functionsCount; ++i)
+      Logger::IndentScope const variablesScope(t_logger);
+      for (std::size_t i = 0; i < functionsCount; ++i)
       {
         dumpFunction(t_logger, t_type.GetFunction(i));
       }
@@ -268,7 +290,7 @@ void dumpVariable(Logger& t_logger, Variable t_variable)
     getTypeName(t_variable.GetType(), true) << " " <<
     t_variable.GetName();
 
-  const Logger::IndentScope dataScope(t_logger);
+  Logger::IndentScope const dataScope(t_logger);
   t_logger.Log() << "Name: '" << t_variable.GetName() << "'";
   t_logger.Log() << "Type: " << getTypeName(t_variable.GetType());
   t_logger.Log() << "Object type: " << getTypeName(t_variable.GetObjectType());
@@ -281,7 +303,7 @@ void dumpVariable(Logger& t_logger, Variable t_variable)
 
 void dumpFunction(Logger& t_logger, Function t_function)
 {
-  const Type functionType = t_function.GetType();
+  Type const functionType = t_function.GetType();
 
   t_logger.Log() <<
     (t_function.IsStaticMember() ? "static " : "") <<
@@ -290,7 +312,7 @@ void dumpFunction(Logger& t_logger, Function t_function)
     getArgumentTypes(functionType, true) << ")" <<
     (t_function.IsConst() ? " const" : "");
 
-  const Logger::IndentScope dataScope(t_logger);
+  Logger::IndentScope const dataScope(t_logger);
   t_logger.Log() << "Name: '" << t_function.GetName() << "'";
   t_logger.Log() << "Type: " << getTypeName(t_function.GetType());
   t_logger.Log() << "Object type: " << getTypeName(t_function.GetObjectType());

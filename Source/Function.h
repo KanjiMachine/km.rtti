@@ -7,11 +7,11 @@
 #pragma once
 
 // KM.Common
+#include <KM/Span.h>
 #include <KM/Uuid.h>
 
 // C++
 #include <functional>
-#include <span>
 #include <string_view>
 
 namespace km::rtti
@@ -72,12 +72,12 @@ public:
 
 	//! @brief Invoke this global or static member function with the given arguments.
 	//! @return An object containing the function's return value (if applicable) on success, an empty object otherwise.
-	Object Invoke(std::span<Object const> t_arguments) const;
+	Object Invoke(Span<Object const> t_arguments) const;
 
 	//! @brief Invoke this function with the given arguments.
 	//! If the function is a non-static member, then t_thisObject must contain a value that can be casted to this function's object type.
 	//! @return An object containing the function's return value (if applicable) on success, an empty object otherwise.
-	Object Invoke(Object const& t_thisObject, std::span<Object const> t_arguments) const;
+	Object Invoke(Object const& t_thisObject, Span<Object const> t_arguments) const;
 
 	//! @brief Get custom data attached to this function.
 	//! @param t_dataUuid The UUID of the data object to retrieve.
@@ -96,7 +96,7 @@ public:
 	operator bool() const { return IsValid(); }
 
 private:
-	Object InvokeInternal(void* t_pThis, std::span<Object const> t_arguments) const;
+	Object InvokeInternal(void* t_pThis, Span<Object const> t_arguments) const;
 
 protected:
 	info::FunctionInfo* m_pInfo;

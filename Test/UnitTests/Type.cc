@@ -8,6 +8,7 @@
 
 // KM.Common
 #include <KM/Span.h>
+#include <KM/SpanUtils.h>
 #include <KM/Traits.h>
 
 // KM.RTTI
@@ -278,7 +279,7 @@ KM_TYPED_TEST(NativeTypesProperties, "KM/RTTI/Type/NativeTypesProperties")
     expectedArgumentTypes = typeListToCvrTypeVector(typename FunctionTraits::ArgumentTypes{});
   }
   KM_TEST_REQUIRED(type.GetReturnType() == expectedReturnType);
-  KM_TEST_REQUIRED(areSpansEqual<CvrType const>(type.GetArgumentTypes(), expectedArgumentTypes));
+  KM_TEST_REQUIRED(areSpansEqual<CvrType const>(type.GetArgumentTypes(), ToSpan(expectedArgumentTypes)));
 }
 // Test with all the fundamental types.
 KM_TYPED_TEST_INSTANCE(NativeTypesProperties, void)

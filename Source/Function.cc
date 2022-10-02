@@ -11,6 +11,9 @@
 
 #include "Info/FunctionInfo.h"
 
+// KM.Common
+#include <KM/SpanUtils.h>
+
 // C++
 #include <array>
 #include <vector>
@@ -181,7 +184,7 @@ private:
 };
 
 template<typename TOutVector, typename TValuesVector>
-bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsPassedByValue, std::vector<CvrType> const& t_formalArgumentsTypes, std::span<Object const> t_actualArguments)
+bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsPassedByValue, std::vector<CvrType> const& t_formalArgumentsTypes, Span<Object const> t_actualArguments)
 {
 	// No need for SFINAE here.
 	static_assert(std::is_same_v<void*, typename TOutVector::value_type>, "t_outArguments must contain elements of type 'void*'.");
@@ -252,7 +255,7 @@ bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsP
 	return true;
 }
 
-Object Call(info::FunctionInfo const& t_info, CvrType t_returnType, void* t_pThis, std::span<void* const> t_arguments)
+Object Call(info::FunctionInfo const& t_info, CvrType t_returnType, void* t_pThis, Span<void* const> t_arguments)
 {
 	// How we call the function proxy depends on whether the function returns by value or reference.
 	if (t_returnType.GetUnqualifiedType().IsVoid())
@@ -300,7 +303,7 @@ Object Call(info::FunctionInfo const& t_info, CvrType t_returnType, void* t_pThi
 }
 }
 
-Object Function::Invoke(std::span<Object const> t_arguments) const
+Object Function::Invoke(Span<Object const> t_arguments) const
 {
 	if ((IsGlobal() || IsStaticMember()) && IsInvokable())
 	{
@@ -310,7 +313,7 @@ Object Function::Invoke(std::span<Object const> t_arguments) const
 	return {};
 }
 
-Object Function::Invoke(Object const& t_thisObject, std::span<Object const> t_arguments) const
+Object Function::Invoke(Object const& t_thisObject, Span<Object const> t_arguments) const
 {
 	if (!IsNonStaticMember())
 	{
@@ -341,7 +344,7 @@ Object Function::Invoke(Object const& t_thisObject, std::span<Object const> t_ar
 	return {};
 }
 
-Object Function::InvokeInternal(void* t_pThis, std::span<Object const> t_arguments) const
+Object Function::InvokeInternal(void* t_pThis, Span<Object const> t_arguments) const
 {
 #if KM_RTTI_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION
 	// The purpose of this function is to optimize function calls by avoiding dynamic allocations when possible.
@@ -361,7 +364,7 @@ Object Function::InvokeInternal(void* t_pThis, std::span<Object const> t_argumen
 		if (detail_Function::GetArgumentsSpan(arguments, argumentsByValue, functionTypeInfo.functionSpecific.argumentsTypes, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return detail_Function::Call(*m_pInfo, functionTypeInfo.functionSpecific.returnType, t_pThis, arguments);
+			return detail_Function::Call(*m_pInfo, functionTypeInfo.functionSpecific.returnType, t_pThis, ToSpan(arguments));
 		}
 	}
 
@@ -373,7 +376,7 @@ Object Function::InvokeInternal(void* t_pThis, std::span<Object const> t_argumen
 		if (detail_Function::GetArgumentsSpan(arguments, argumentsByValue, functionTypeInfo.functionSpecific.argumentsTypes, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return detail_Function::Call(*m_pInfo, functionTypeInfo.functionSpecific.returnType, t_pThis, arguments);
+			return detail_Function::Call(*m_pInfo, functionTypeInfo.functionSpecific.returnType, t_pThis, ToSpan(arguments));
 		}
 	}
 
@@ -385,7 +388,7 @@ Object Function::InvokeInternal(void* t_pThis, std::span<Object const> t_argumen
 		if (detail_Function::GetArgumentsSpan(arguments, argumentsByValue, functionTypeInfo.functionSpecific.argumentsTypes, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return detail_Function::Call(*m_pInfo, functionTypeInfo.functionSpecific.returnType, t_pThis, arguments);
+			return detail_Function::Call(*m_pInfo, functionTypeInfo.functionSpecific.returnType, t_pThis, ToSpan(arguments));
 		}
 	}
 
@@ -397,7 +400,7 @@ Object Function::InvokeInternal(void* t_pThis, std::span<Object const> t_argumen
 		if (detail_Function::GetArgumentsSpan(arguments, argumentsByValue, functionTypeInfo.functionSpecific.argumentsTypes, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return detail_Function::Call(*m_pInfo, functionTypeInfo.functionSpecific.returnType, t_pThis, arguments);
+			return detail_Function::Call(*m_pInfo, functionTypeInfo.functionSpecific.returnType, t_pThis, ToSpan(arguments));
 		}
 	}
 
@@ -410,7 +413,7 @@ Object Function::InvokeInternal(void* t_pThis, std::span<Object const> t_argumen
 		if (detail_Function::GetArgumentsSpan(arguments, argumentsByValue, functionTypeInfo.functionSpecific.argumentsTypes, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return detail_Function::Call(*m_pInfo, functionTypeInfo.functionSpecific.returnType, t_pThis, arguments);
+			return detail_Function::Call(*m_pInfo, functionTypeInfo.functionSpecific.returnType, t_pThis, ToSpan(arguments));
 		}
 #if KM_RTTI_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION
 		break;

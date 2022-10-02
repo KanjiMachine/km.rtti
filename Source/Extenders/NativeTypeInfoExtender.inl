@@ -20,7 +20,6 @@
 // C++
 #include <array>
 #include <memory>
-#include <span>
 #include <string_view>
 #include <type_traits>
 
@@ -34,16 +33,16 @@ NativeTypeInfoExtender<T>::NativeTypeInfoExtender() :
 
 template<typename T>
 template<typename, typename>
-bool NativeTypeInfoExtender<T>::AddEnumerators(std::span<std::tuple<T, std::string_view> const> t_enumerators)
+bool NativeTypeInfoExtender<T>::AddEnumerators(Span<std::tuple<T, std::string_view> const> t_enumerators)
 {
-  auto* const pInfo = static_cast<detail::SystemPrivate::NativeEnumTypeInfo<T>*>(m_pInfo);
+  auto const pInfo = static_cast<detail::SystemPrivate::NativeEnumTypeInfo<T>*>(m_pInfo);
   if (pInfo == nullptr)
   {
     return false;
   }
 
   pInfo->enumeratorsInfo.reserve(pInfo->enumeratorsInfo.size() + t_enumerators.size());
-  for (auto const& info : t_enumerators)
+  for (std::tuple<T, std::string_view> const& info : t_enumerators)
   {
     pInfo->enumeratorsInfo.push_back(info);
   }
@@ -57,7 +56,7 @@ bool NativeTypeInfoExtender<T>::AddBaseClasses()
 {
   static_assert((std::is_base_of_v<TBaseTypes, T> && ...), "TBaseTypes must be base classes of type T. Make sure T is a complete type.");
   const std::array<info::BaseClassInfo, sizeof...(TBaseTypes)> baseTypes{ info::BaseClassInfo{ queryType<TBaseTypes>(), &TypeCast<TBaseTypes> }... };
-  return TypeInfoExtender::AddBaseClasses(baseTypes);
+  return TypeInfoExtender::AddBaseClasses(ToSpan(baseTypes));
 }
 
 template<typename T>
@@ -195,7 +194,7 @@ operations::FunctionInvoke NativeTypeInfoExtender<T>::MakeNonStaticInvokeProxy(k
   using ReturnType = typename Traits::ReturnType;
   static_assert(std::is_same_v<km::traits::TypeList<TArgs...>, typename Traits::ArgumentTypes>);
 
-  return [](info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, std::span<void* const> t_arguments) -> void const*
+  return [](info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, Span<void* const> t_arguments) -> void const*
   {
     if constexpr (std::is_void_v<ReturnType>)
     {

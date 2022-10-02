@@ -25,27 +25,27 @@
 
 namespace km::rtti::test
 {
-template<typename ...Types>
-std::vector<CvrType> typeListToCvrTypeVector(traits::TypeList<Types...>)
+template<typename ...TTypes>
+std::vector<CvrType> typeListToCvrTypeVector(traits::TypeList<TTypes...>)
 {
-  return { queryCvrType<Types>()... };
+  return { queryCvrType<TTypes>()... };
 }
 
 template<typename TContainer, typename TValue>
-bool isInContainer(const TContainer& t_container, const TValue& t_value)
+bool isInContainer(TContainer const& t_container, TValue const& t_value)
 {
   return std::find(t_container.cbegin(), t_container.cend(), t_value) != t_container.cend();
 }
 
 template<typename T>
-bool areSpansEqual(std::span<T> t_left, std::span<T> t_right)
+bool areSpansEqual(Span<T> t_left, Span<T> t_right)
 {
   if (t_left.size() != t_right.size())
   {
     return false;
   }
 
-  for (size_t i = 0; i < t_left.size(); ++i)
+  for (std::size_t i = 0; i < t_left.size(); ++i)
   {
     if (t_left[i] != t_right[i])
     {
@@ -59,15 +59,15 @@ bool areSpansEqual(std::span<T> t_left, std::span<T> t_right)
 template<typename TReference>
 void dumpData(Logger& t_logger, TReference t_reference)
 {
-  const std::string_view label = default_data::Label::Get(t_reference);
-  const std::string_view description = default_data::Description::Get(t_reference);
-  const Uuid             persistentId = default_data::PersistentId::Get(t_reference);
+  std::string_view const label        = default_data::Label::Get(t_reference);
+  std::string_view const description  = default_data::Description::Get(t_reference);
+  Uuid  const            persistentId = default_data::PersistentId::Get(t_reference);
 
   if (!label.empty() || !description.empty() || (persistentId != Uuid::Nil()))
   {
     t_logger.Log("Additional data:");
 
-    const Logger::IndentScope dataScope(t_logger);
+    Logger::IndentScope const dataScope(t_logger);
     if (!label.empty())
     {
       t_logger.Log() << "Label: '" << label << "'";

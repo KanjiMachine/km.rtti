@@ -7,10 +7,10 @@
 #pragma once
 
 // KM.Common
+#include <KM/Span.h>
 #include <KM/Traits.h>
 
 // C++
-#include <span>
 #include <vector>
 
 namespace km::test
@@ -31,16 +31,16 @@ namespace km::rtti::test
 {
 using namespace km::test;
 
-template<typename ...Types>
-std::vector<CvrType> typeListToCvrTypeVector(traits::TypeList<Types...>);
+template<typename ...TTypes>
+std::vector<CvrType> typeListToCvrTypeVector(traits::TypeList<TTypes...>);
 
 template<typename TContainer, typename TValue>
-bool isInContainer(const TContainer& t_container, const TValue& t_value);
+bool isInContainer(TContainer const& t_container, TValue const& t_value);
 
 template<typename T>
-bool areSpansEqual(std::span<T> t_left, std::span<T> t_right);
+bool areSpansEqual(Span<T> t_left, Span<T> t_right);
 
-void dumpRegistry(Logger& t_logger, const Registry& t_registry);
+void dumpRegistry(Logger& t_logger, Registry const& t_registry);
 
 void dumpType(Logger& t_logger, Type t_type);
 

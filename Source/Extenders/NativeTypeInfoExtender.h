@@ -8,6 +8,9 @@
 
 #include "TypeInfoExtender.h"
 
+// KM.Common
+#include <KM/Span.h>
+
 // C++
 #include <type_traits>
 #include <tuple>
@@ -47,7 +50,7 @@ public:
   explicit NativeTypeInfoExtender();
 
   template<typename U = T, typename = std::enable_if_t<std::is_enum_v<U>>>
-  bool AddEnumerators(std::span<std::tuple<T, std::string_view> const> t_enumerators);
+  bool AddEnumerators(Span<std::tuple<T, std::string_view> const> t_enumerators);
 
   template<typename ...TBaseTypes, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
   bool AddBaseClasses();

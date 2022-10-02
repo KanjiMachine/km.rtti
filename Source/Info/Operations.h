@@ -6,9 +6,11 @@
 
 #pragma once
 
+// KM.Common
+#include <KM/Span.h>
+
 // C++
 #include <cstddef>
-#include <span>
 
 namespace km::rtti
 {
@@ -68,5 +70,5 @@ using VariableAccess = void const*(*)(info::VariableInfo const&, void const* t_p
 //! @param t_pThis Pointer to the object on which the non-static member function is invoked; for global and static member function, this is nullptr.
 //! @param t_arguments The function's actual arguments.
 //! @return A pointer to the referenced object returned by the function (only if the function returns by reference)/a pointer to the return value (only if the function returns by value) on success; nullptr otherwise.
-using FunctionInvoke = void const*(*)(info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, std::span<void* const> t_arguments);
+using FunctionInvoke = void const*(*)(info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, Span<void* const> t_arguments);
 }

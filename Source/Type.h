@@ -10,12 +10,12 @@
 
 // KM.Common
 #include <KM/BitMask.h>
+#include <KM/Span.h>
 #include <KM/Traits.h>
 #include <KM/Uuid.h>
 
 // C++
 #include <functional>
-#include <span>
 #include <string_view>
 
 namespace km::rtti
@@ -197,7 +197,7 @@ public:
 
 	//! @brief Get the argument types for this function type.
 	//! @return A span with the argument types, or an empty span if this type is not a function type.
-	std::span<CvrType const> GetArgumentTypes() const;
+	Span<CvrType const> GetArgumentTypes() const;
 
 	//! @brief Get custom data attached to this type.
 	//! @param t_dataUuid The UUID of the data object to retrieve.

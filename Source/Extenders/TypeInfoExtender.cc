@@ -36,7 +36,7 @@ bool TypeInfoExtender::SetEnumeratorsProperties(operations::GetEnumeratorsProper
   return true;
 }
 
-bool TypeInfoExtender::AddBaseClasses(std::span<info::BaseClassInfo const> t_baseClasses)
+bool TypeInfoExtender::AddBaseClasses(Span<info::BaseClassInfo const> t_baseClasses)
 {
   // Only classes can have base types.
   info::TypeInfo* const pInfo = GetTypeInfo();

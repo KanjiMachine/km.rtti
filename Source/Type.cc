@@ -14,6 +14,9 @@
 #include "Info/TypeInfo.h"
 #include "Info/VariableInfo.h"
 
+// KM.Common
+#include <KM/SpanUtils.h>
+
 // C++
 #include <cstring>
 #include <new>
@@ -691,11 +694,11 @@ CvrType Type::GetReturnType() const
 	return {};
 }
 
-std::span<CvrType const> Type::GetArgumentTypes() const
+Span<CvrType const> Type::GetArgumentTypes() const
 {
 	if (IsFunction())
 	{
-		return m_pInfo->functionSpecific.argumentsTypes;
+		return ToSpan(m_pInfo->functionSpecific.argumentsTypes);
 	}
 
 	return {};
