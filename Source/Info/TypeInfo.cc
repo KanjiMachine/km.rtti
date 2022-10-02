@@ -47,7 +47,8 @@ static bool TypeInfoDataHandler(ExtendableInfo& t_info, DataHandler const& t_han
 }
 
 TypeInfo::TypeInfo(ECategory t_category) :
-	ExtendableSafeInfo(&detail_TypeInfo::TypeInfoDataHandler),
+	SafeInfo(),
+	ExtendableInfo(&detail_TypeInfo::TypeInfoDataHandler),
 	category(t_category),
 	traits(ETrait::None),
 	name(),

@@ -49,10 +49,10 @@ public:
   bool AddBaseClasses(std::span<info::BaseClassInfo const> t_baseClasses);
 
   //! @brief Add a member variable for this class type.
-  VariableInfoExtender AddVariable(info::InfoPointer<info::VariableInfo> t_pMemberVariableInfo);
+  VariableInfoExtender AddVariable(info::VariableInfoPointer t_pMemberVariableInfo);
 
   //! @brief Add a member function for this class type.
-  FunctionInfoExtender AddFunction(info::InfoPointer<info::FunctionInfo> t_pMemberFunctionInfo);
+  FunctionInfoExtender AddFunction(info::FunctionInfoPointer t_pMemberFunctionInfo);
 
 private:
   info::TypeInfo* GetTypeInfo() const;

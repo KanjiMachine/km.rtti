@@ -9,6 +9,7 @@
 #include "ExtendableInfo.h"
 #include "Operations.h"
 #include "SafeInfo.h"
+#include "SafeInfoPointer.h"
 #include "../Type.h"
 
 // KM.Common
@@ -28,7 +29,7 @@ namespace km::rtti::info
 {
 //! @brief Class that collects information about a function.
 //! Functions can be either global or (static and non-static) member of a class.
-struct KM_RTTI_API FunctionInfo : ExtendableSafeInfo
+struct KM_RTTI_API FunctionInfo : SafeInfo, ExtendableInfo
 {
 	//! @brief Function traits.
 	enum class ETrait : std::size_t
@@ -63,4 +64,6 @@ struct KM_RTTI_API FunctionInfo : ExtendableSafeInfo
 	//! @brief The proxy that executes the function.
 	operations::FunctionInvoke fnInvoke;
 };
+
+using FunctionInfoPointer = InfoPointer<FunctionInfo>;
 }

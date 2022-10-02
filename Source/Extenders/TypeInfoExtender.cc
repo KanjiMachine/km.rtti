@@ -62,7 +62,7 @@ bool TypeInfoExtender::AddBaseClasses(std::span<info::BaseClassInfo const> t_bas
   return true;
 }
 
-VariableInfoExtender TypeInfoExtender::AddVariable(info::InfoPointer<info::VariableInfo> t_pMemberVariableInfo)
+VariableInfoExtender TypeInfoExtender::AddVariable(info::VariableInfoPointer t_pMemberVariableInfo)
 {
   // Only classes can have member variables.
   info::TypeInfo* const pInfo = GetTypeInfo();
@@ -86,7 +86,7 @@ VariableInfoExtender TypeInfoExtender::AddVariable(info::InfoPointer<info::Varia
   return VariableInfoExtender(pInfo->classSpecific.variables.back().Get());
 }
 
-FunctionInfoExtender TypeInfoExtender::AddFunction(info::InfoPointer<info::FunctionInfo> t_pMemberFunctionInfo)
+FunctionInfoExtender TypeInfoExtender::AddFunction(info::FunctionInfoPointer t_pMemberFunctionInfo)
 {
   // Only classes can have member variables.
   info::TypeInfo* const pInfo = GetTypeInfo();

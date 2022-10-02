@@ -9,6 +9,7 @@
 #include "ExtendableInfo.h"
 #include "Operations.h"
 #include "SafeInfo.h"
+#include "SafeInfoPointer.h"
 #include "../Type.h"
 
 // KM.Common
@@ -18,7 +19,7 @@ namespace km::rtti::info
 {
 //! @brief Class that collects information and operators for a variable.
 //! Variables can be either global or (static and non-static) member of a class.
-struct KM_RTTI_API VariableInfo : ExtendableSafeInfo
+struct KM_RTTI_API VariableInfo : SafeInfo, ExtendableInfo
 {
 	//! @brief Variable traits.
 	enum class ETrait : std::size_t
@@ -49,4 +50,6 @@ struct KM_RTTI_API VariableInfo : ExtendableSafeInfo
 	//! @brief Function that performs access to the variable.
 	operations::VariableAccess fnAccess;
 };
+
+using VariableInfoPointer = InfoPointer<VariableInfo>;
 }

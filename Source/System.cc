@@ -55,7 +55,7 @@ SystemPrivate::StaticNode::~StaticNode()
   }
 }
 
-info::ExtendableSafeInfo* SystemPrivate::StaticNode::GetOrCreateInfo()
+info::SafeInfo* SystemPrivate::StaticNode::GetOrCreateInfo()
 {
   // Don't initialize the info object if the global registry is not available yet.
   if (m_pInfo || (detail::s_pGlobalRegistry == nullptr))

@@ -28,7 +28,8 @@ static bool FunctionInfoDataHandler(ExtendableInfo& t_info, DataHandler const& t
 }
 
 FunctionInfo::FunctionInfo(Type t_objectType) :
-  ExtendableSafeInfo(&detail_FunctionInfo::FunctionInfoDataHandler),
+  SafeInfo(),
+  ExtendableInfo(&detail_FunctionInfo::FunctionInfoDataHandler),
   objectType(t_objectType),
   traits(ETrait::None),
   name(),

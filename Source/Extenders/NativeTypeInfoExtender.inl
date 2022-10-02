@@ -72,7 +72,7 @@ VariableInfoExtender NativeTypeInfoExtender<T>::AddVariable(std::string_view t_n
   static_assert(PVariable != nullptr, "Pointer to member variable must be non-null.");
   using PointerType = decltype(PVariable);
 
-  auto pVariableInfo = info::InfoPointer<info::VariableInfo>(std::in_place, queryType<T>());
+  auto pVariableInfo = info::VariableInfoPointer(std::in_place, queryType<T>());
   pVariableInfo->name = t_name;
   if constexpr (std::is_member_object_pointer_v<PointerType>)
   {
@@ -109,7 +109,7 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_n
   static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
   using PointerType = decltype(PFunction);
 
-  auto pFunctionInfo = info::InfoPointer<info::FunctionInfo>(std::in_place, queryType<T>());
+  auto pFunctionInfo = info::FunctionInfoPointer(std::in_place, queryType<T>());
   pFunctionInfo->name = t_name;
   if constexpr (std::is_member_function_pointer_v<PointerType>)
   {

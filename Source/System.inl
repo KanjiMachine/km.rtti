@@ -108,7 +108,7 @@ private:
 		friend class km::rtti::System;
 
 	public:
-		using CreateInfoFunction = void(*)(info::InfoPointer<info::ExtendableSafeInfo>&);
+		using CreateInfoFunction = void(*)(info::SafeInfoPointer&);
 
 		StaticNode(CreateInfoFunction t_fnCreateInfo);
 		StaticNode(StaticNode const&) = delete;
@@ -118,7 +118,7 @@ private:
 		StaticNode& operator=(StaticNode const&) = delete;
 		StaticNode& operator=(StaticNode&&) = delete;
 
-		info::ExtendableSafeInfo* GetOrCreateInfo();
+		info::SafeInfo* GetOrCreateInfo();
 
 	private:
 		void DeleteInfo();
@@ -127,10 +127,10 @@ private:
 		static StaticNode* s_pStaticNodeList;
 
 	private:
-		info::InfoPointer<info::ExtendableSafeInfo> m_pInfo;
-		StaticNode*                                 m_pNext;
-		StaticNode*                                 m_pPrevious;
-		CreateInfoFunction                          m_fnCreateInfo;
+		info::SafeInfoPointer m_pInfo;
+		StaticNode*           m_pNext;
+		StaticNode*           m_pPrevious;
+		CreateInfoFunction    m_fnCreateInfo;
 	};
 
 	template<typename ...TTypes>
@@ -149,7 +149,7 @@ private:
 		TypeNode() : StaticNode(&CreateTypeInfo) {}
 
 		static std::string_view GetName();
-		static void CreateTypeInfo(info::InfoPointer<info::ExtendableSafeInfo>&);
+		static void CreateTypeInfo(info::SafeInfoPointer&);
 
 	private:
 		//! @brief Unused static variable whose only purpose is to enforce initialization of the TypeNode object during
@@ -191,7 +191,7 @@ private:
 		VariableNode() : StaticNode(&CreateVariableInfo) {}
 
 		static std::string_view GetName();
-		static void CreateVariableInfo(info::InfoPointer<info::ExtendableSafeInfo>&);
+		static void CreateVariableInfo(info::SafeInfoPointer&);
 
 	private:
 		//! @see NativeNode::s_init.
@@ -217,7 +217,7 @@ private:
 		FunctionNode() : StaticNode(&CreateFunctionInfo) {}
 
 		static std::string_view GetName();
-		static void CreateFunctionInfo(info::InfoPointer<info::ExtendableSafeInfo>&);
+		static void CreateFunctionInfo(info::SafeInfoPointer&);
 
 	private:
 		//! @see NativeNode::s_init.
@@ -353,7 +353,7 @@ std::string_view SystemPrivate::TypeNode<T>::GetName()
 }
 
 template<typename T>
-void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::InfoPointer<info::ExtendableSafeInfo>& t_pInfo)
+void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::SafeInfoPointer& t_pInfo)
 {
 	if constexpr (std::is_void_v<T>)
 	{
@@ -541,9 +541,9 @@ std::string_view SystemPrivate::VariableNode<PVariable>::GetName()
 }
 
 template<auto PVariable>
-void SystemPrivate::VariableNode<PVariable>::CreateVariableInfo(info::InfoPointer<info::ExtendableSafeInfo>& t_pInfo)
+void SystemPrivate::VariableNode<PVariable>::CreateVariableInfo(info::SafeInfoPointer& t_pInfo)
 {
-	t_pInfo.Assign(info::InfoPointer<info::VariableInfo>(std::in_place));
+	t_pInfo.Assign(info::VariableInfoPointer(std::in_place));
 	auto const pInfo = static_cast<info::VariableInfo*>(t_pInfo.Get());
 
 	pInfo->name = GetName();
@@ -587,9 +587,9 @@ std::string_view SystemPrivate::FunctionNode<PFunction>::GetName()
 }
 
 template<auto PFunction>
-void SystemPrivate::FunctionNode<PFunction>::CreateFunctionInfo(info::InfoPointer<info::ExtendableSafeInfo>& t_pInfo)
+void SystemPrivate::FunctionNode<PFunction>::CreateFunctionInfo(info::SafeInfoPointer& t_pInfo)
 {
-	t_pInfo.Assign(info::InfoPointer<info::FunctionInfo>(std::in_place));
+	t_pInfo.Assign(info::FunctionInfoPointer(std::in_place));
 	auto const pInfo = static_cast<info::FunctionInfo*>(t_pInfo.Get());
 
 	using Traits = km::traits::FunctionTraits<PointerType>;

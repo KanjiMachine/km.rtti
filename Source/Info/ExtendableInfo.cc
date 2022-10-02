@@ -146,14 +146,4 @@ void ExtendableInfo::SafeInfoHandler(SafeInfo& t_info, void* t_pState)
 {
   static_cast<ExtendableInfo*>(t_pState)->RemoveDataByType({ &static_cast<TypeInfo&>(t_info) });
 }
-
-ExtendableSafeInfo::ExtendableSafeInfo(FnDataHandler t_fnDataHandler) :
-  ExtendableInfo(t_fnDataHandler),
-  SafeInfo()
-{
-}
-
-ExtendableSafeInfo::~ExtendableSafeInfo()
-{
-}
 }

@@ -40,7 +40,7 @@ struct BaseClassInfo
 //! @brief Class that collects information and operators for a type.
 //! When a TypeInfo object is created, it automatically registers itself in the global type registry
 //! and deregisters upon destruction.
-struct KM_RTTI_API TypeInfo : ExtendableSafeInfo
+struct KM_RTTI_API TypeInfo : SafeInfo, ExtendableInfo
 {
 	//! @brief The type's category.
 	enum class ECategory : std::size_t

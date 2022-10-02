@@ -10,6 +10,12 @@
 
 namespace km::rtti::info
 {
+template<typename TInfo, typename>
+void SafeInfoPointer::Assign(InfoPointer<TInfo>&& t_other)
+{
+  operator=(std::move(t_other));
+}
+
 template<typename TInfo>
 InfoPointer<TInfo>::InfoPointer() :
   SafeInfoPointer()

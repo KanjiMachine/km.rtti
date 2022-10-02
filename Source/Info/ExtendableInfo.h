@@ -7,7 +7,6 @@
 #pragma once
 
 #include "DataHandler.h"
-#include "SafeInfo.h"
 
 // KM.Common
 #include <KM/Uuid.h>
@@ -19,6 +18,11 @@
 namespace km::rtti
 {
 class Object;
+}
+
+namespace km::rtti::info
+{
+class SafeInfo;
 }
 
 namespace km::rtti::info
@@ -56,19 +60,5 @@ private:
 	FnDataHandler m_fnDataHandler;
 	//! @brief Map that stores arbitrary custom data.
 	DataMap m_data;
-};
-
-//! @brief Base class for info objects that are both extendable and provide cleanup handlers.
-//! This type can be used with SafeInfoPointer.
-class KM_RTTI_API ExtendableSafeInfo : public ExtendableInfo, public SafeInfo
-{
-public:
-	ExtendableSafeInfo(FnDataHandler t_fnDataHandler);
-	ExtendableSafeInfo(ExtendableSafeInfo const&) = delete;
-	ExtendableSafeInfo(ExtendableSafeInfo&&) = delete;
-	~ExtendableSafeInfo();
-
-	ExtendableSafeInfo& operator=(ExtendableSafeInfo const&) = delete;
-	ExtendableSafeInfo& operator=(ExtendableSafeInfo&&) = delete;
 };
 }

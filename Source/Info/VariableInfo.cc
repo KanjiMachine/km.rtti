@@ -26,7 +26,8 @@ static bool VariableInfoDataHandler(ExtendableInfo& t_info, DataHandler const& t
 }
 
 VariableInfo::VariableInfo(Type t_objectType) :
-  ExtendableSafeInfo(&detail_VariableInfo::VariableInfoDataHandler),
+  SafeInfo(),
+  ExtendableInfo(&detail_VariableInfo::VariableInfoDataHandler),
   objectType(t_objectType),
   traits(ETrait::None),
   name(),

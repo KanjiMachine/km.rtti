@@ -12,6 +12,7 @@
 namespace km::rtti::info
 {
 class SafeInfo;
+template<typename TInfo> class InfoPointer;
 }
 
 namespace km::rtti::info
@@ -37,6 +38,10 @@ public:
   void Reset() { Reset(nullptr, nullptr); }
   void Reset(SafeInfo* t_pInfo, Deleter t_fnDeleter);
 
+  //! @brief Move-assign a typed info pointer.
+  template<typename TInfo, typename = std::enable_if_t<std::is_base_of_v<SafeInfo, TInfo>>>
+  void Assign(InfoPointer<TInfo>&& t_other);
+
   void Swap(SafeInfoPointer& t_other);
 
   SafeInfo* operator->() const { return Get(); }
@@ -55,6 +60,8 @@ class InfoPointer : private SafeInfoPointer
 {
   static_assert(std::is_base_of_v<SafeInfo, TInfo>, "TInfo must be SafeInfo or derive from it.");
 
+  friend class SafeInfoPointer;
+
   template<typename UInfo>
   friend class InfoPointer;
 
@@ -69,13 +76,13 @@ public:
   InfoPointer& operator=(InfoPointer const&) = delete;
   InfoPointer& operator=(InfoPointer&&);
 
-  //! @brief Move-assign a pointer with a different type, as long as the other type is TInfo or a class derived from it.
-  template<typename UInfo, typename = std::enable_if_t<std::is_base_of_v<TInfo, UInfo>>>
-  void Assign(InfoPointer<UInfo>&& t_other);
-
   TInfo* Get() const { return static_cast<TInfo*>(SafeInfoPointer::Get()); }
 
   void Reset() { SafeInfoPointer::Reset(); }
+
+  //! @brief Move-assign a pointer with a different type, as long as the other type is TInfo or a class derived from it.
+  template<typename UInfo, typename = std::enable_if_t<std::is_base_of_v<TInfo, UInfo>>>
+  void Assign(InfoPointer<UInfo>&& t_other);
 
   void Swap(InfoPointer& t_other);
 
