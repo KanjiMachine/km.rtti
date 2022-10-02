@@ -40,7 +40,7 @@ int main(int t_argc, char** t_pArgv)
     const char* szFailureFileName = __FILE__;
     int failureLineNumber = __LINE__;
     std::cout << "Running test '" << test.name << "'..." << std::endl;
-    std::unique_ptr<km::test::Test> pTest = test.fnFactory(&logDevice);
+    std::shared_ptr<km::test::Test> pTest = test.fnFactory(&logDevice);
     if (pTest)
     {
       isSuccessful = pTest->Run("", szFailureFileName, failureLineNumber);

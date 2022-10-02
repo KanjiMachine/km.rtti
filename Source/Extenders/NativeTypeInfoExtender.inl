@@ -87,7 +87,7 @@ VariableInfoExtender NativeTypeInfoExtender<T>::AddVariable(std::string_view t_n
     // Note that there's no way to verify that the variable is a static member variable (e.g. it could be a global one).
     pVariableInfo->traits = info::VariableInfo::ETrait::Static;
     pVariableInfo->type = queryCvrType<std::remove_pointer_t<PointerType>>();
-    pVariableInfo->fnAccess = [](info::VariableInfo const&, void const* /*t_pObject*/) -> void const* { return std::addressof(*PVariable); };
+    pVariableInfo->fnAccess = &detail::SystemPrivate::VariableAccessProxy<PVariable>;
   }
   else
   {

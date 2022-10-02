@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "Utils.h"
+
 // KM.Common
 #include <KM/Uuid.h>
 
@@ -27,6 +29,12 @@ template<typename ...Types>
 std::vector<CvrType> typeListToCvrTypeVector(traits::TypeList<Types...>)
 {
   return { queryCvrType<Types>()... };
+}
+
+template<typename TContainer, typename TValue>
+bool isInContainer(const TContainer& t_container, const TValue& t_value)
+{
+  return std::find(t_container.cbegin(), t_container.cend(), t_value) != t_container.cend();
 }
 
 template<typename T>

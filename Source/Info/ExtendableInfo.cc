@@ -20,9 +20,16 @@ ExtendableInfo::ExtendableInfo(FnDataHandler t_fnDataHandler) :
 
 ExtendableInfo::~ExtendableInfo()
 {
-  for (auto it = m_data.cbegin(); it != m_data.cend(); ++it)
+  for (auto it = m_data.cbegin(); it != m_data.cend();)
   {
-    RemoveData(it);
+    Type const dataType = it->second.first.GetType();
+    if (dataType.IsValid())
+    {
+      // Remove the registered cleanup handler for the object's type (if still present).
+      dataType.m_pInfo->RemoveHandler({ &SafeInfoHandler, this });
+    }
+
+    it = RemoveData(it);
   }
 }
 
@@ -117,7 +124,7 @@ ExtendableInfo::DataMap::iterator ExtendableInfo::RemoveData(DataMap::const_iter
 
 void ExtendableInfo::RemoveDataByType(Type t_type)
 {
-  for (auto it = m_data.begin(); it != m_data.end();)
+  for (auto it = m_data.cbegin(); it != m_data.cend();)
   {
     if (it->second.first.GetType() == t_type)
     {
@@ -130,6 +137,9 @@ void ExtendableInfo::RemoveDataByType(Type t_type)
       ++it;
     }
   }
+
+  // Remove the previously registered cleanup handler (if still present).
+  t_type.m_pInfo->RemoveHandler({ &SafeInfoHandler, this });
 }
 
 void ExtendableInfo::SafeInfoHandler(SafeInfo& t_info, void* t_pState)

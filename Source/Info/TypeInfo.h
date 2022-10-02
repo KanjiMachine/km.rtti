@@ -152,4 +152,6 @@ struct KM_RTTI_API TypeInfo : ExtendableSafeInfo
 		} functionSpecific;
 	};
 };
+
+using TypeInfoPointer = InfoPointer<TypeInfo>;
 }

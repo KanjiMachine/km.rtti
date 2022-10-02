@@ -24,10 +24,16 @@ target_link_libraries(
 km_target_sources(
 	km_rtti_unit_tests
 	"main.cc"
-	"UnitTests.cc"
 	"Utils.cc"
 	"Utils.h"
 	"Utils.inl"
+	# Unit tests.
+	"UnitTests/Function.cc"
+	"UnitTests/Object.cc"
+	"UnitTests/System.cc"
+	"UnitTests/Type.cc"
+	"UnitTests/TypeInfo.cc"
+	"UnitTests/Variable.cc"
 )
 
 add_test(

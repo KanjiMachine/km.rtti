@@ -34,6 +34,9 @@ using namespace km::test;
 template<typename ...Types>
 std::vector<CvrType> typeListToCvrTypeVector(traits::TypeList<Types...>);
 
+template<typename TContainer, typename TValue>
+bool isInContainer(const TContainer& t_container, const TValue& t_value);
+
 template<typename T>
 bool areSpansEqual(std::span<T> t_left, std::span<T> t_right);
 

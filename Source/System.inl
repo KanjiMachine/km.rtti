@@ -192,12 +192,14 @@ private:
 
 		static std::string_view GetName();
 		static void CreateVariableInfo(info::InfoPointer<info::ExtendableSafeInfo>&);
-		static void const* AccessProxy(info::VariableInfo const&, void const* t_pObject);
 
 	private:
 		//! @see NativeNode::s_init.
 		inline static char s_init = (GetVariableInfo(), 0);
 	};
+
+	template<auto PVariable>
+	static void const* VariableAccessProxy(info::VariableInfo const&, void const* t_pObject);
 
 	//! @brief Implementation of a static node for a specific native C++ global function.
 	//! Not using SFINAE for private APIs makes the string returned by GetName() a bit shorter.
@@ -544,13 +546,13 @@ void SystemPrivate::VariableNode<PVariable>::CreateVariableInfo(info::InfoPointe
 	pInfo->type = queryCvrType<std::remove_pointer_t<PointerType>>();
 	// There's a bug in the MSVC compiler that prevents us from using a lambda here.
 	// When using a lamdba the template paramter PVariable "loses" the pointer type, although decltype(PVariable) still gives a (potentially reference to) pointer type.
-	pInfo->fnAccess = &AccessProxy;
+	pInfo->fnAccess = &VariableAccessProxy<PVariable>;
 
 	// @todo Extenders list.
 }
 
 template<auto PVariable>
-void const* SystemPrivate::VariableNode<PVariable>::AccessProxy(info::VariableInfo const&, void const* /*t_pObject*/)
+void const* SystemPrivate::VariableAccessProxy(info::VariableInfo const&, void const* /*t_pObject*/)
 {
 	return PVariable;
 }
