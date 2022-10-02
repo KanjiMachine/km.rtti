@@ -357,39 +357,40 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::InfoPointer<info::Extendab
 {
 	if constexpr (std::is_void_v<T>)
 	{
-		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::Void));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::Void));
 	}
 	else if constexpr (std::is_arithmetic_v<T>)
 	{
-		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::Arithmetic));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::Arithmetic));
 	}
 	else if constexpr (std::is_pointer_v<T>)
 	{
-		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::Pointer));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::Pointer));
 	}
 	else if constexpr (std::is_enum_v<T>)
 	{
+		// Native enums use their own TypeInfo implementation that stores the enumerators info.
 		t_pInfo.Assign(info::InfoPointer<NativeEnumTypeInfo<T>>(std::in_place));
 	}
 	else if constexpr (std::is_class_v<T>)
 	{
-		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::Class));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::Class));
 	}
 	else if constexpr (std::is_union_v<T>)
 	{
-		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::Union));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::Union));
 	}
 	else if constexpr (std::is_function_v<T>)
 	{
-		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::Function));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::Function));
 	}
 	else if constexpr (std::is_member_object_pointer_v<T>)
 	{
-		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::MemberObjectPointer));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::MemberObjectPointer));
 	}
 	else if constexpr (std::is_member_function_pointer_v<T>)
 	{
-		t_pInfo.Assign(info::InfoPointer<info::TypeInfo>(std::in_place, info::TypeInfo::ECategory::MemberFunctionPointer));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::MemberFunctionPointer));
 	}
 	else
 	{
@@ -401,11 +402,13 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::InfoPointer<info::Extendab
 
 	if constexpr (!std::is_void_v<T>)
 	{
+		// Native abstract types can have virtual destructors, but they're useless for RTTI so we don't reflect them.
+		// In addition, omitting the destructor makes them non-creatable in the RTTI API.
 		pInfo->traits =
 			(info::TypeInfo::ETrait::DefaultConstructible * std::is_default_constructible_v<T>) |
 			(info::TypeInfo::ETrait::CopyConstructible    * std::is_copy_constructible_v<T>) |
 			(info::TypeInfo::ETrait::MoveConstructible    * std::is_move_constructible_v<T>) |
-			(info::TypeInfo::ETrait::Destructible         * std::is_destructible_v<T>) |
+			(info::TypeInfo::ETrait::Destructible         * std::is_destructible_v<T> * !std::is_abstract_v<T>) |
 			(info::TypeInfo::ETrait::CopyAssignable       * std::is_copy_assignable_v<T>) |
 			(info::TypeInfo::ETrait::MoveAssignable       * std::is_move_assignable_v<T>);
 
@@ -465,9 +468,10 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::InfoPointer<info::Extendab
 			pInfo->fnMoveConstructor = [](const info::TypeInfo&, void* pAddress, void* pOther) { ::new (pAddress) T(std::move(*static_cast<T*>(pOther))); };
 		}
 
-		if constexpr (std::is_destructible_v<T> && !std::is_trivially_destructible_v<T>)
+		if constexpr (std::is_destructible_v<T> && !std::is_trivially_destructible_v<T> && !std::is_abstract_v<T>)
 		{
 			// Perform non-allocating destruction.
+			// The destructor is omitted for abstract types.
 			pInfo->fnDestructor = [](const info::TypeInfo&, void* pObject) { static_cast<T*>(pObject)->~T(); };
 		}
 

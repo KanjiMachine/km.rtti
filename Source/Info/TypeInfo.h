@@ -64,7 +64,7 @@ struct KM_RTTI_API TypeInfo : ExtendableSafeInfo
 		DefaultConstructible = bitsz(1), //!< The type is default constructible. If fnDefaultConstructor is nullptr then it's trivially default constructible.
 		CopyConstructible    = bitsz(2), //!< The type is copy constructible. If fnCopyConstructor is nullptr then it's trivially copy constructible.
 		MoveConstructible    = bitsz(3), //!< The type is move constructible. If fnMoveConstructor is nullptr then it's trivially move constructible.
-		Destructible         = bitsz(4), //!< The type is destructible. If fnDestructor is nullptr then it's trivially destructible.
+		Destructible         = bitsz(4), //!< The type is destructible. If fnDestructor is nullptr then it's trivially destructible. Non-destructible types cannot be created via the RTTI API (although references to them can be). Native abstract types must omit their destructor as it serves no purpose in RTTI.
 		CopyAssignable       = bitsz(5), //!< The type is copy assignable. It fnCopyAssignmentOperator is nullptr then it's trivially copy assignable.
 		MoveAssignable       = bitsz(6)  //!< The type is move assignable. It fnMoveAssignmentOperator is nullptr then it's trivially move assignable.
 	};

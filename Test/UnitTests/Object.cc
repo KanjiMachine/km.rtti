@@ -95,6 +95,25 @@ private:
 };
 static_assert(!std::is_destructible_v<TestNoDestructor>, "TestNoDestructor must be non-destructible.");
 
+//! @brief Abstract types are not destructible in RTTI.
+struct TestAbstract
+{
+  virtual ~TestAbstract() = 0;
+
+  static std::unique_ptr<TestAbstract> Make()
+  {
+    // We need a concrete implementation of the abstract type.
+    struct Concrete : TestAbstract {};
+    return std::make_unique<Concrete>();
+  }
+
+};
+static_assert(std::is_abstract_v<TestAbstract>, "TestAbstract must be abstract.");
+
+TestAbstract::~TestAbstract()
+{
+}
+
 struct TestNoCopyAssign
 {
   TestNoCopyAssign() = default;
@@ -142,6 +161,8 @@ KM_TEST("KM/RTTI/Object/DefaultConstruct")
   KM_TEST_REQUIRED(!Object().Create(kDefaultConstruct, queryType<TestNoDefaultConstructor>()));
   // - Non destructible type.
   KM_TEST_REQUIRED(!Object().Create(kDefaultConstruct, queryType<TestNoDestructor>()));
+  // - Abstract type (which is non-destructible in RTTI).
+  KM_TEST_REQUIRED(!Object().Create(kDefaultConstruct, queryType<TestAbstract>()));
   // - Already created.
   KM_TEST_REQUIRED(!Object::MakeDefault<float>().Create(kDefaultConstruct, queryType<int>()));
 }
@@ -172,6 +193,8 @@ KM_TEST("KM/RTTI/Object/ValueConstruct")
   KM_TEST_REQUIRED(!Object().Create(kValueConstruct, queryType<TestNoDefaultConstructor>()));
   // - Non destructible type.
   KM_TEST_REQUIRED(!Object().Create(kValueConstruct, queryType<TestNoDestructor>()));
+  // - Abstract type (which is non-destructible in RTTI).
+  KM_TEST_REQUIRED(!Object().Create(kValueConstruct, queryType<TestAbstract>()));
   // - Already created.
   KM_TEST_REQUIRED(!Object::MakeDefault<float>().Create(kValueConstruct, queryType<int>()));
 }
@@ -207,6 +230,11 @@ KM_TEST("KM/RTTI/Object/CopyConstruct")
   {
     auto const pNonDestructible = TestNoDestructor::Make();
     KM_TEST_REQUIRED(!Object().Create(kCopyConstruct, queryType<TestNoDestructor>(), pNonDestructible.get()));
+  }
+  // - Abstract type (which is non-destructible in RTTI).
+  {
+    auto const pAbstract = TestAbstract::Make();
+    KM_TEST_REQUIRED(!Object().Create(kCopyConstruct, queryType<TestAbstract>(), pAbstract.get()));
   }
   // - Already created.
   KM_TEST_REQUIRED(!Object::MakeDefault<float>().Create(kCopyConstruct, source));
@@ -244,7 +272,12 @@ KM_TEST("KM/RTTI/Object/MoveConstruct")
   // - Non destructible type.
   {
     auto const pNonDestructible = TestNoDestructor::Make();
-    KM_TEST_REQUIRED(!Object().Create(kCopyConstruct, queryType<TestNoDestructor>(), pNonDestructible.get()));
+    KM_TEST_REQUIRED(!Object().Create(kMoveConstruct, queryType<TestNoDestructor>(), pNonDestructible.get()));
+  }
+  // - Abstract type (which is non-destructible in RTTI).
+  {
+    auto const pAbstract = TestAbstract::Make();
+    KM_TEST_REQUIRED(!Object().Create(kMoveConstruct, queryType<TestAbstract>(), pAbstract.get()));
   }
   // - Already created.
   KM_TEST_REQUIRED(!Object::MakeDefault<float>().Create(kMoveConstruct, std::move(anotherSource)));
@@ -293,6 +326,18 @@ KM_TEST("KM/RTTI/Object/Reference")
     KM_TEST_REQUIRED(nonDestructibleObject.Cast<TestNoDestructor>() == pNonDestructible.get());
   }
 
+  // Reference to abstract type (which is non-destructible in RTTI) is allowed.
+  {
+    auto const pAbstract = TestAbstract::Make();
+    Object abstractObject;
+    KM_TEST_REQUIRED(abstractObject.Create(kReferenceConstruct, queryType<TestAbstract>(), pAbstract.get()));
+    KM_TEST_REQUIRED(!abstractObject.IsEmpty());
+    KM_TEST_REQUIRED(abstractObject.GetType() == queryType<TestAbstract>());
+    KM_TEST_REQUIRED(!abstractObject.IsConst());
+    KM_TEST_REQUIRED(abstractObject.IsReference());
+    KM_TEST_REQUIRED(abstractObject.Cast<TestAbstract>() == pAbstract.get());
+  }
+
   // These cases should fail.
   // - Invalid type.
   KM_TEST_REQUIRED(!Object().Create(kReferenceConstruct, Type(), &source));
@@ -333,6 +378,19 @@ KM_TEST("KM/RTTI/Object/ConstReference")
     KM_TEST_REQUIRED(nonDestructibleObject.Cast<TestNoDestructor const>() == pNonDestructible.get());
   }
 
+  // Const reference to abstract type (which is non-destructible in RTTI) is allowed.
+  {
+    auto const pAbstract = TestAbstract::Make();
+    Object abstractObject;
+    KM_TEST_REQUIRED(abstractObject.Create(kConstReferenceConstruct, queryType<TestAbstract>(), pAbstract.get()));
+    KM_TEST_REQUIRED(!abstractObject.IsEmpty());
+    KM_TEST_REQUIRED(abstractObject.GetType() == queryType<TestAbstract>());
+    KM_TEST_REQUIRED(abstractObject.IsConst());
+    KM_TEST_REQUIRED(abstractObject.IsReference());
+    KM_TEST_REQUIRED(abstractObject.Cast<TestAbstract>() == nullptr);
+    KM_TEST_REQUIRED(abstractObject.Cast<TestAbstract const>() == pAbstract.get());
+  }
+
   // These cases should fail.
   // - Invalid type.
   KM_TEST_REQUIRED(!Object().Create(kConstReferenceConstruct, Type(), &source));
@@ -364,6 +422,8 @@ KM_TEST("KM/RTTI/Object/UninitializedConstruct")
   KM_TEST_REQUIRED(!Object().Create(kUninitializedConstruct, Type()));
   // - Non destructible type.
   KM_TEST_REQUIRED(!Object().Create(kUninitializedConstruct, queryType<TestNoDestructor>()));
+  // - Abstract type (which is non-destructible in RTTI).
+  KM_TEST_REQUIRED(!Object().Create(kUninitializedConstruct, queryType<TestAbstract>()));
   // - Already created.
   KM_TEST_REQUIRED(!Object::MakeDefault<float>().Create(kUninitializedConstruct, queryType<int>()));
 }

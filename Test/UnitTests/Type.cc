@@ -241,7 +241,7 @@ KM_TYPED_TEST(NativeTypesProperties, "KM/RTTI/Type/NativeTypesProperties")
   KM_TEST_REQUIRED(type.IsDefaultConstructible() == std::is_default_constructible_v<T>);
   KM_TEST_REQUIRED(type.IsCopyConstructible() == std::is_copy_constructible_v<T>);
   KM_TEST_REQUIRED(type.IsMoveConstructible() == std::is_move_constructible_v<T>);
-  KM_TEST_REQUIRED(type.IsDestructible() == std::is_destructible_v<T>);
+  KM_TEST_REQUIRED(type.IsDestructible() == (std::is_destructible_v<T> && !std::is_abstract_v<T>)); // Native abstract types are non-destructible in RTTI, which also prevents them from being created.
   KM_TEST_REQUIRED(type.IsCopyAssignable() == std::is_copy_assignable_v<T>);
   KM_TEST_REQUIRED(type.IsMoveAssignable() == std::is_move_assignable_v<T>);
 
