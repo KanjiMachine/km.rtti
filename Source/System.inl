@@ -28,6 +28,14 @@
 #include <type_traits>
 #include <vector>
 
+//! @brief Force the compiler/linker to not discard a variable/function even if it's not used.
+//! We use this attribute to make sure that static variables with initializers with side effects are never discarded.
+//! A note about the attributes:
+//! - [[maybe_unused]] Standard attribute that informs the compiler to not omit warnings if the given name is unused.
+//! - [[gnu::used]] (GCC, Clang) Forces the compiler to not discard the symbol, even if it appears as unused.
+//! - [[gnu::retain]] (GCC, Clang) Forces the linker to not discard the symbol, even if it appears as unused. It seems like it's supported only for ELF targets, so we omit it for the moment.
+#define KM_USED [[maybe_unused, gnu::used/*, gnu::retain*/]]
+
 namespace km::rtti::extenders
 {
 template<typename T>
@@ -156,7 +164,7 @@ private:
 		//! static initialization, which otherwise wouldn't happen until the very first call of TypeNode<T>::GetTypeInfo().
 		//! This ensures that all the statically registered types are available immediately upon system startup without the
 		//! need to wait for the first queryType<T>() call.
-		inline static char s_init = (GetTypeInfo(), 0);
+		KM_USED inline static char s_init = (GetTypeInfo(), 0);
 		//! @brief List of extenders for this native node.
 		inline static TypeExtenderNode<T>* s_pExtendersList = nullptr;
 	};
@@ -195,7 +203,7 @@ private:
 
 	private:
 		//! @see NativeNode::s_init.
-		inline static char s_init = (GetVariableInfo(), 0);
+		KM_USED inline static char s_init = (GetVariableInfo(), 0);
 	};
 
 	template<auto PVariable>
@@ -221,7 +229,7 @@ private:
 
 	private:
 		//! @see NativeNode::s_init.
-		inline static char s_init = (GetFunctionInfo(), 0);
+		KM_USED inline static char s_init = (GetFunctionInfo(), 0);
 	};
 
 	template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
@@ -534,9 +542,13 @@ std::string_view SystemPrivate::VariableNode<PVariable>::GetName()
 	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
 	return { __FUNCTION__ + kPrefixLength, kLength };
 #else
-	// @todo Format with Cygwin GCC 11.3.
+	// This is the format of __PRETTY_FUNCTION__  (Cygwin GCC 11.3 implementation detail).
+	// static std::string_view km::rtti::detail::SystemPrivate::VariableNode<PVariable>::GetName() [with auto PVariable = (& {{variable}}); std::string_view = std::basic_string_view<char>]
 	constexpr std::size_t kFunctionNameLength = km::strlen(__PRETTY_FUNCTION__);
-	return { __PRETTY_FUNCTION__, kFunctionNameLength };
+	constexpr std::size_t kPrefixLength = km::strlen("static std::string_view km::rtti::detail::SystemPrivate::VariableNode<PVariable>::GetName() [with auto PVariable = (& ");
+	constexpr std::size_t kSuffixLength = km::strlen("); std::string_view = std::basic_string_view<char>]");
+	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
+	return { __PRETTY_FUNCTION__ + kPrefixLength, kLength };
 #endif
 }
 
@@ -580,9 +592,13 @@ std::string_view SystemPrivate::FunctionNode<PFunction>::GetName()
 	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
 	return { __FUNCTION__ + kPrefixLength, kLength };
 #else
-	// @todo Format with Cygwin GCC 11.3.
+	// This is the format of __PRETTY_FUNCTION__ (Cygwin GCC 11.3 implementation detail).
+	// static std::string_view km::rtti::detail::SystemPrivate::FunctionNode<PFunction>::GetName() [with auto PFunction = {{function}}; std::string_view = std::basic_string_view<char>]
 	constexpr std::size_t kFunctionNameLength = km::strlen(__PRETTY_FUNCTION__);
-	return { __PRETTY_FUNCTION__, kFunctionNameLength };
+	constexpr std::size_t kPrefixLength = km::strlen("static std::string_view km::rtti::detail::SystemPrivate::FunctionNode<PFunction>::GetName() [with auto PFunction = ");
+	constexpr std::size_t kSuffixLength = km::strlen("; std::string_view = std::basic_string_view<char>]");
+	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
+	return { __PRETTY_FUNCTION__ + kPrefixLength, kLength };
 #endif
 }
 

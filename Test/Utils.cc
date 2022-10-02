@@ -285,10 +285,20 @@ void dumpType(Logger& t_logger, Type t_type)
 
 void dumpVariable(Logger& t_logger, Variable t_variable)
 {
-  t_logger.Log() <<
-    (t_variable.IsStaticMember() ? "static " : "") <<
-    getTypeName(t_variable.GetType(), true) << " " <<
-    t_variable.GetName();
+  if (t_variable.IsGlobal())
+  {
+    // Print global variables names differently.
+    t_logger.Log() <<
+      (t_variable.IsStaticMember() ? "static " : "") <<
+      t_variable.GetName();
+  }
+  else
+  {
+    t_logger.Log() <<
+      (t_variable.IsStaticMember() ? "static " : "") <<
+      getTypeName(t_variable.GetType(), true) << " " <<
+      t_variable.GetName();
+  }
 
   Logger::IndentScope const dataScope(t_logger);
   t_logger.Log() << "Name: '" << t_variable.GetName() << "'";
@@ -305,12 +315,22 @@ void dumpFunction(Logger& t_logger, Function t_function)
 {
   Type const functionType = t_function.GetType();
 
-  t_logger.Log() <<
-    (t_function.IsStaticMember() ? "static " : "") <<
-    getTypeName(functionType.GetReturnType(), true) << " " <<
-    t_function.GetName() << "(" <<
-    getArgumentTypes(functionType, true) << ")" <<
-    (t_function.IsConst() ? " const" : "");
+  if (t_function.IsGlobal())
+  {
+    // Print global functions names differently.
+    t_logger.Log() <<
+      (t_function.IsStaticMember() ? "static " : "") <<
+      t_function.GetName();
+  }
+  else
+  {
+    t_logger.Log() <<
+      (t_function.IsStaticMember() ? "static " : "") <<
+      getTypeName(functionType.GetReturnType(), true) << " " <<
+      t_function.GetName() << "(" <<
+      getArgumentTypes(functionType, true) << ")" <<
+      (t_function.IsConst() ? " const" : "");
+  }
 
   Logger::IndentScope const dataScope(t_logger);
   t_logger.Log() << "Name: '" << t_function.GetName() << "'";
