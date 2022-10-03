@@ -5,8 +5,7 @@
 //!
 
 // KM.Test
-#include <KM/Test/LogDevice.h>
-#include <KM/Test/Test.h>
+#include <KM/Test/RunnerFramework.h>
 
 // C++
 #include <iomanip>
@@ -31,16 +30,16 @@ int main(int t_argc, char** t_pArgv)
 
   int testCount = 0;
   int successfulTests = 0;
-  std::vector<std::tuple<std::string, const char*, int>> failedTests;
+  std::vector<std::tuple<std::string, char const*, int>> failedTests;
 
-  for (const km::test::Record& test : km::test::getTests())
+  for (km::test::Record const& test : km::test::getAllTests())
   {
     ++testCount;
     bool isSuccessful = false;
-    const char* szFailureFileName = __FILE__;
-    int failureLineNumber = __LINE__;
+    char const* szFailureFileName = "";
+    int failureLineNumber = 0;
     std::cout << "Running test '" << test.name << "'..." << std::endl;
-    std::shared_ptr<km::test::Test> pTest = test.fnFactory(&logDevice);
+    std::shared_ptr<km::test::Test> const pTest = test.fnFactory(&logDevice);
     if (pTest)
     {
       isSuccessful = pTest->Run("", szFailureFileName, failureLineNumber);
@@ -57,7 +56,7 @@ int main(int t_argc, char** t_pArgv)
     }
   }
 
-  const float successRate = ((testCount > 0) ? (float(successfulTests) / float(testCount)) : 1.f) * 100.f;
+  float const successRate = ((testCount > 0) ? (float(successfulTests) / float(testCount)) : 1.f) * 100.f;
 
   std::cout << "All tests have been run. Here are some stats:\n"
     "  Successful tests: " << successfulTests << "/" << testCount << "\n"
@@ -66,7 +65,7 @@ int main(int t_argc, char** t_pArgv)
   if (!failedTests.empty())
   {
     std::cout << "The following tests have failed:\n";
-    for (const auto& failedTest : failedTests)
+    for (auto const& failedTest : failedTests)
     {
       std::cout << "- '" << std::get<0>(failedTest) << "'\n    File '" << std::get<1>(failedTest) << "', line " << std::get<2>(failedTest) << "\n";
     }

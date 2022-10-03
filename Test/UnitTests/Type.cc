@@ -19,7 +19,7 @@
 #include <KM/RTTI/Type.h>
 
 // KM.Test
-#include <KM/Test/Test.h>
+#include <KM/Test/TestFramework.h>
 
 namespace km::rtti::test
 {
@@ -224,9 +224,9 @@ KM_TYPED_TEST(NativeTypesProperties, "KM/RTTI/Type/NativeTypesProperties")
 {
   System const rttiSystem;
 
-  Type const type = queryType<THIS_TYPE>();
+  Type const type = queryType<KM_TEST_TYPE>();
 
-  using T = std::remove_cv_t<std::remove_reference_t<THIS_TYPE>>;
+  using T = std::remove_cv_t<std::remove_reference_t<KM_TEST_TYPE>>;
 
   KM_TEST_REQUIRED(type.IsValid());
   KM_TEST_REQUIRED(type.IsVoid() == std::is_void_v<T>);
@@ -427,9 +427,9 @@ KM_TYPED_TEST(CvrTypeNativeTypesProperties, "KM/RTTI/CvrType/NativeTypesProperti
 {
   System const rttiSystem;
 
-  CvrType const type = queryCvrType<THIS_TYPE>();
+  CvrType const type = queryCvrType<KM_TEST_TYPE>();
 
-  using T = THIS_TYPE;
+  using T = KM_TEST_TYPE;
 
   KM_TEST_REQUIRED(type.IsValid());
   KM_TEST_REQUIRED(type.GetUnqualifiedType() == queryType<std::remove_cv_t<std::remove_reference_t<T>>>());

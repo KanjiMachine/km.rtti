@@ -18,6 +18,7 @@
 
 // KM.Common
 #include <KM/ConstexprUtils.h>
+#include <KM/MacroUtils.h>
 #include <KM/Traits.h>
 
 // C++
@@ -27,14 +28,6 @@
 #include <tuple>
 #include <type_traits>
 #include <vector>
-
-//! @brief Force the compiler/linker to not discard a variable/function even if it's not used.
-//! We use this attribute to make sure that static variables with initializers with side effects are never discarded.
-//! A note about the attributes:
-//! - [[maybe_unused]] Standard attribute that informs the compiler to not omit warnings if the given name is unused.
-//! - [[gnu::used]] (GCC, Clang) Forces the compiler to not discard the symbol, even if it appears as unused.
-//! - [[gnu::retain]] (GCC, Clang) Forces the linker to not discard the symbol, even if it appears as unused. It seems like it's supported only for ELF targets, so we omit it for the moment.
-#define KM_USED [[maybe_unused, gnu::used/*, gnu::retain*/]]
 
 namespace km::rtti::extenders
 {

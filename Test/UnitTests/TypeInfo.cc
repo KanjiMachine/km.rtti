@@ -15,7 +15,7 @@
 #include <KM/RTTI/Type.h>
 
 // KM.Test
-#include <KM/Test/Test.h>
+#include <KM/Test/TestFramework.h>
 
 // C++
 #include <memory>
