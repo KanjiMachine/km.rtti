@@ -22,12 +22,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 # Place all the target outputs in a common directory.
 # This makes things easier when debugging the projects from the IDE because all
 # the built dependencies are in a common place (no need to set PATH for them).
-set(KM_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Output")
+set(KM_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Output/$<CONFIG>")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
+set(CMAKE_PDB_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
 # Put all the projects under a common IDE filter.
-set(CMAKE_FOLDER "KM")
+set(CMAKE_FOLDER "KM/RTTI")
 # All the exported targets will be prefixed with this namespace.
 set(KM_EXPORT_NAMESPACE "KM::")
 # The CMake files will be installed under this prefix.
