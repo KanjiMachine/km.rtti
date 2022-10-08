@@ -17,8 +17,7 @@
 #include <KM/RTTI/System.h>
 
 // KM.Test
-#include <KM/Test/LogDevice.h>
-#include <KM/Test/Test.h>
+#include <KM/Test/TestFramework.h>
 
 // C++
 #include <string_view>
