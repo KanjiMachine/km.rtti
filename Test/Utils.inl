@@ -18,6 +18,7 @@
 
 // KM.Test
 #include <KM/Test/LogDevice.h>
+#include <KM/Test/Test.h>
 
 // C++
 #include <string_view>
@@ -57,28 +58,28 @@ bool areSpansEqual(Span<T> t_left, Span<T> t_right)
 }
 
 template<typename TReference>
-void dumpData(Logger& t_logger, TReference t_reference)
+void dumpData(TReference t_reference)
 {
   std::string_view const label        = default_data::Label::Get(t_reference);
   std::string_view const description  = default_data::Description::Get(t_reference);
-  Uuid  const            persistentId = default_data::PersistentId::Get(t_reference);
+  Uuid const             persistentId = default_data::PersistentId::Get(t_reference);
 
   if (!label.empty() || !description.empty() || (persistentId != Uuid::Nil()))
   {
-    t_logger.Log("Additional data:");
+    log("Additional data:");
 
-    Logger::IndentScope const dataScope(t_logger);
+    LogIndent const dataScope;
     if (!label.empty())
     {
-      t_logger.Log() << "Label: '" << label << "'";
+      log() << "Label: '" << label << "'";
     }
     if (!description.empty())
     {
-      t_logger.Log() << "Description: " << description;
+      log() << "Description: " << description;
     }
     if (persistentId != Uuid::Nil())
     {
-      t_logger.Log() << "Persistent ID: " << persistentId.ToString();
+      log() << "Persistent ID: " << persistentId.ToString();
     }
   }
 }

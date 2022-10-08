@@ -86,6 +86,6 @@ KM_TEST("KM/RTTI/System/DumpGlobalRegistry")
 {
   System const rttiSystem;
 
-  dumpRegistry(*this, global_registry::get());
+  dumpRegistry(global_registry::get());
 }
 }

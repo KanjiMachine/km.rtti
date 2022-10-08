@@ -15,7 +15,6 @@
 
 namespace km::test
 {
-class Logger;
 }
 
 namespace km::rtti
@@ -40,16 +39,16 @@ bool isInContainer(TContainer const& t_container, TValue const& t_value);
 template<typename T>
 bool areSpansEqual(Span<T> t_left, Span<T> t_right);
 
-void dumpRegistry(Logger& t_logger, Registry const& t_registry);
+void dumpRegistry(Registry const& t_registry);
 
-void dumpType(Logger& t_logger, Type t_type);
+void dumpType(Type t_type);
 
-void dumpVariable(Logger& t_logger, Variable t_variable);
+void dumpVariable(Variable t_variable);
 
-void dumpFunction(Logger& t_logger, Function t_function);
+void dumpFunction(Function t_function);
 
 template<typename TReference>
-void dumpData(Logger& t_logger, TReference t_reference);
+void dumpData(TReference t_reference);
 }
 
 #include "Utils.inl"

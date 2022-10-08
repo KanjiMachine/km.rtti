@@ -168,163 +168,163 @@ std::string getArgumentTypes(Type t_type, bool t_inline = false)
 }
 }
 
-void dumpRegistry(Logger& t_logger, const Registry& t_registry)
+void dumpRegistry(Registry const& t_registry)
 {
   // Types.
   Span<Type const> const types = t_registry.GetTypes();
-  t_logger.Log() << "Types: " << types.size();
+  log() << "Types: " << types.size();
   {
-    Logger::IndentScope const typesScope(t_logger);
+    LogIndent const typesScope;
     for (Type const type : types)
     {
-      dumpType(t_logger, type);
+      dumpType(type);
     }
   }
 
   // Variables.
   Span<Variable const> const variables = t_registry.GetVariables();
-  t_logger.Log() << "Variables: " << variables.size();
+  log() << "Variables: " << variables.size();
   {
-    Logger::IndentScope const variablesScope(t_logger);
+    LogIndent const variablesScope;
     for (Variable const variable : variables)
     {
-      dumpVariable(t_logger, variable);
+      dumpVariable(variable);
     }
   }
 
   // Functions.
   Span<Function const> const functions = t_registry.GetFunctions();
-  t_logger.Log() << "Functions: " << functions.size();
+  log() << "Functions: " << functions.size();
   {
-    Logger::IndentScope const functionsScope(t_logger);
+    LogIndent const functionsScope;
     for (Function const function : functions)
     {
-      dumpFunction(t_logger, function);
+      dumpFunction(function);
     }
   }
 }
 
-void dumpType(Logger& t_logger, Type t_type)
+void dumpType(Type t_type)
 {
-  t_logger.Log() << getTypeName(t_type, true);
+  log() << getTypeName(t_type, true);
 
-  Logger::IndentScope const typeScope(t_logger);
+  LogIndent const typeScope;
 
-  t_logger.Log() << "Is void? " << yesOrNo(t_type.IsVoid());
-  t_logger.Log() << "Is arithmetic? " << yesOrNo(t_type.IsArithmetic());
-  t_logger.Log() << "Is pointer? " << yesOrNo(t_type.IsPointer());
-  t_logger.Log() << "Is enum? " << yesOrNo(t_type.IsEnum());
-  t_logger.Log() << "Is class? " << yesOrNo(t_type.IsClass());
-  t_logger.Log() << "Is union? " << yesOrNo(t_type.IsUnion());
-  t_logger.Log() << "Is function? " << yesOrNo(t_type.IsFunction());
-  t_logger.Log() << "Is member pointer? " << yesOrNo(t_type.IsMemberPointer());
-  t_logger.Log() << "Is member object pointer? " << yesOrNo(t_type.IsMemberObjectPointer());
-  t_logger.Log() << "Is member function pointer? " << yesOrNo(t_type.IsMemberFunctionPointer());
-  t_logger.Log() << "Is default constructible? " << yesOrNo(t_type.IsDefaultConstructible());
-  t_logger.Log() << "Is copy constructible? " << yesOrNo(t_type.IsCopyConstructible());
-  t_logger.Log() << "Is move constructible? " << yesOrNo(t_type.IsMoveConstructible());
-  t_logger.Log() << "Is destructible? " << yesOrNo(t_type.IsDestructible());
-  t_logger.Log() << "Is copy assignable? " << yesOrNo(t_type.IsCopyAssignable());
-  t_logger.Log() << "Is move assignable? " << yesOrNo(t_type.IsMoveAssignable());
-  t_logger.Log() << "Size: " << t_type.GetSize();
-  t_logger.Log() << "Alignment: " << t_type.GetAlignment();
+  log() << "Is void? " << yesOrNo(t_type.IsVoid());
+  log() << "Is arithmetic? " << yesOrNo(t_type.IsArithmetic());
+  log() << "Is pointer? " << yesOrNo(t_type.IsPointer());
+  log() << "Is enum? " << yesOrNo(t_type.IsEnum());
+  log() << "Is class? " << yesOrNo(t_type.IsClass());
+  log() << "Is union? " << yesOrNo(t_type.IsUnion());
+  log() << "Is function? " << yesOrNo(t_type.IsFunction());
+  log() << "Is member pointer? " << yesOrNo(t_type.IsMemberPointer());
+  log() << "Is member object pointer? " << yesOrNo(t_type.IsMemberObjectPointer());
+  log() << "Is member function pointer? " << yesOrNo(t_type.IsMemberFunctionPointer());
+  log() << "Is default constructible? " << yesOrNo(t_type.IsDefaultConstructible());
+  log() << "Is copy constructible? " << yesOrNo(t_type.IsCopyConstructible());
+  log() << "Is move constructible? " << yesOrNo(t_type.IsMoveConstructible());
+  log() << "Is destructible? " << yesOrNo(t_type.IsDestructible());
+  log() << "Is copy assignable? " << yesOrNo(t_type.IsCopyAssignable());
+  log() << "Is move assignable? " << yesOrNo(t_type.IsMoveAssignable());
+  log() << "Size: " << t_type.GetSize();
+  log() << "Alignment: " << t_type.GetAlignment();
 
   if (t_type.IsPointer())
   {
-    t_logger.Log() << "Pointee type: " << getTypeName(t_type.GetPointeeType());
+    log() << "Pointee type: " << getTypeName(t_type.GetPointeeType());
   }
   if (t_type.IsEnum())
   {
-    t_logger.Log() << "Underlying type: " << getTypeName(t_type.GetUnderlyingType());
-    t_logger.Log() << "Enumerators: " << getEnumerators(t_type);
+    log() << "Underlying type: " << getTypeName(t_type.GetUnderlyingType());
+    log() << "Enumerators: " << getEnumerators(t_type);
   }
   if (t_type.IsClass())
   {
-    t_logger.Log() << "Base classes: " << getBaseClasses(t_type);
+    log() << "Base classes: " << getBaseClasses(t_type);
 
     std::size_t const variablesCount = t_type.GetVariablesCount();
     if (variablesCount == 0)
     {
-      t_logger.Log("Member variables: <None>");
+      log("Member variables: <None>");
     }
     else
     {
-      t_logger.Log() << "Member variables: " << variablesCount;
+      log() << "Member variables: " << variablesCount;
 
-      Logger::IndentScope const variablesScope(t_logger);
+      LogIndent const variablesScope;
       for (std::size_t i = 0; i < variablesCount; ++i)
       {
-        dumpVariable(t_logger, t_type.GetVariable(i));
+        dumpVariable(t_type.GetVariable(i));
       }
     }
 
     size_t const functionsCount = t_type.GetFunctionsCount();
     if (functionsCount == 0)
     {
-      t_logger.Log("Member functions: <None>");
+      log("Member functions: <None>");
     }
     else
     {
-      t_logger.Log() << "Member functions: " << functionsCount;
+      log() << "Member functions: " << functionsCount;
 
-      Logger::IndentScope const variablesScope(t_logger);
+      LogIndent const functionsScope;
       for (std::size_t i = 0; i < functionsCount; ++i)
       {
-        dumpFunction(t_logger, t_type.GetFunction(i));
+        dumpFunction(t_type.GetFunction(i));
       }
     }
   }
   if (t_type.IsFunction() || t_type.IsMemberFunctionPointer())
   {
-    t_logger.Log() << "Return type: " << getTypeName(t_type.GetReturnType());
-    t_logger.Log() << "Argument types: " << getArgumentTypes(t_type);
+    log() << "Return type: " << getTypeName(t_type.GetReturnType());
+    log() << "Argument types: " << getArgumentTypes(t_type);
   }
 
-  dumpData(t_logger, t_type);
+  dumpData(t_type);
 }
 
-void dumpVariable(Logger& t_logger, Variable t_variable)
+void dumpVariable(Variable t_variable)
 {
   if (t_variable.IsGlobal())
   {
     // Print global variables names differently.
-    t_logger.Log() <<
+    log() <<
       (t_variable.IsStaticMember() ? "static " : "") <<
       t_variable.GetName();
   }
   else
   {
-    t_logger.Log() <<
+    log() <<
       (t_variable.IsStaticMember() ? "static " : "") <<
       getTypeName(t_variable.GetType(), true) << " " <<
       t_variable.GetName();
   }
 
-  Logger::IndentScope const dataScope(t_logger);
-  t_logger.Log() << "Name: '" << t_variable.GetName() << "'";
-  t_logger.Log() << "Type: " << getTypeName(t_variable.GetType());
-  t_logger.Log() << "Object type: " << getTypeName(t_variable.GetObjectType());
-  t_logger.Log() << "Is global? " << yesOrNo(t_variable.IsGlobal());
-  t_logger.Log() << "Is member? " << yesOrNo(t_variable.IsMember());
-  t_logger.Log() << "Is static member? " << yesOrNo(t_variable.IsStaticMember());
-  t_logger.Log() << "Is non-static member? " << yesOrNo(t_variable.IsNonStaticMember());
-  dumpData(t_logger, t_variable);
+  LogIndent const dataScope;
+  log() << "Name: '" << t_variable.GetName() << "'";
+  log() << "Type: " << getTypeName(t_variable.GetType());
+  log() << "Object type: " << getTypeName(t_variable.GetObjectType());
+  log() << "Is global? " << yesOrNo(t_variable.IsGlobal());
+  log() << "Is member? " << yesOrNo(t_variable.IsMember());
+  log() << "Is static member? " << yesOrNo(t_variable.IsStaticMember());
+  log() << "Is non-static member? " << yesOrNo(t_variable.IsNonStaticMember());
+  dumpData(t_variable);
 }
 
-void dumpFunction(Logger& t_logger, Function t_function)
+void dumpFunction(Function t_function)
 {
   Type const functionType = t_function.GetType();
 
   if (t_function.IsGlobal())
   {
     // Print global functions names differently.
-    t_logger.Log() <<
+    log() <<
       (t_function.IsStaticMember() ? "static " : "") <<
       t_function.GetName();
   }
   else
   {
-    t_logger.Log() <<
+    log() <<
       (t_function.IsStaticMember() ? "static " : "") <<
       getTypeName(functionType.GetReturnType(), true) << " " <<
       t_function.GetName() << "(" <<
@@ -332,17 +332,17 @@ void dumpFunction(Logger& t_logger, Function t_function)
       (t_function.IsConst() ? " const" : "");
   }
 
-  Logger::IndentScope const dataScope(t_logger);
-  t_logger.Log() << "Name: '" << t_function.GetName() << "'";
-  t_logger.Log() << "Type: " << getTypeName(t_function.GetType());
-  t_logger.Log() << "Object type: " << getTypeName(t_function.GetObjectType());
-  t_logger.Log() << "Object cvr-type: " << getTypeName(t_function.GetObjectCvrType());
-  t_logger.Log() << "Is global? " << yesOrNo(t_function.IsGlobal());
-  t_logger.Log() << "Is member? " << yesOrNo(t_function.IsMember());
-  t_logger.Log() << "Is static member? " << yesOrNo(t_function.IsStaticMember());
-  t_logger.Log() << "Is non-static member? " << yesOrNo(t_function.IsNonStaticMember());
-  t_logger.Log() << "Is const? " << yesOrNo(t_function.IsConst());
-  t_logger.Log() << "Is invokable? " << yesOrNo(t_function.IsInvokable());
-  dumpData(t_logger, t_function);
+  LogIndent const dataScope;
+  log() << "Name: '" << t_function.GetName() << "'";
+  log() << "Type: " << getTypeName(t_function.GetType());
+  log() << "Object type: " << getTypeName(t_function.GetObjectType());
+  log() << "Object cvr-type: " << getTypeName(t_function.GetObjectCvrType());
+  log() << "Is global? " << yesOrNo(t_function.IsGlobal());
+  log() << "Is member? " << yesOrNo(t_function.IsMember());
+  log() << "Is static member? " << yesOrNo(t_function.IsStaticMember());
+  log() << "Is non-static member? " << yesOrNo(t_function.IsNonStaticMember());
+  log() << "Is const? " << yesOrNo(t_function.IsConst());
+  log() << "Is invokable? " << yesOrNo(t_function.IsInvokable());
+  dumpData(t_function);
 }
 }
