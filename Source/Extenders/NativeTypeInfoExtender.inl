@@ -1,5 +1,5 @@
 //!
-//! @file   NativeTypeInfoExtender.inl
+//! @file   Extenders/NativeTypeInfoExtender.inl
 //! @author KanjiMachine
 //! @brief  TypeInfo extension mechanism for native C++ types.
 //!

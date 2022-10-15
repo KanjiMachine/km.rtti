@@ -33,6 +33,8 @@ namespace km::rtti::extenders
 {
 template<typename T>
 class NativeTypeInfoExtender;
+template<auto PVariable>
+class NativeVariableInfoExtender;
 }
 
 namespace km::rtti
@@ -70,9 +72,7 @@ private:
 	ExtenderNode* m_pPrevious;
 };
 
-//! @brief Native type node extender list node.
-//! It contains an extender function that will be executed by TypeNode<T>::CreateTypeInfo()
-//! at the end of the initialization process.
+//! @brief Extender node for a C++ type.
 template<typename T>
 class TypeExtenderNode : public ExtenderNode
 {
@@ -85,6 +85,22 @@ public:
 	TypeExtenderNode& operator=(TypeExtenderNode const&) = delete;
 	TypeExtenderNode& operator=(TypeExtenderNode&&) = delete;
 };
+
+//! @brief Extender node for a C++ non-member variable.
+template<auto PVariable>
+class VariableExtenderNode : public ExtenderNode
+{
+	static_assert(traits::kIsVariablePointerType<std::remove_reference_t<decltype(PVariable)>>, "PVariable must be a pointer to non-member variable.");
+
+public:
+	VariableExtenderNode(Callback t_fnCallback);
+	VariableExtenderNode(VariableExtenderNode const&) = delete;
+	VariableExtenderNode(VariableExtenderNode&&) = delete;
+	~VariableExtenderNode();
+
+	VariableExtenderNode& operator=(VariableExtenderNode const&) = delete;
+	VariableExtenderNode& operator=(VariableExtenderNode&&) = delete;
+};
 }
 
 namespace detail
@@ -92,24 +108,32 @@ namespace detail
 //! @brief Namespace class that provides implementation details for queryType() and queryCvrType().
 struct SystemPrivate
 {
+	friend class rtti::System;
+
 	// NativeTypeInfoExtender needs access to GetTypeInfo().
 	template<typename T>
 	friend class rtti::extenders::NativeTypeInfoExtender;
 
-	friend class rtti::System;
+	// NativeVariableInfoExtender needs access to GetVariableInfo().
+	template<auto PVariable>
+	friend class rtti::extenders::NativeVariableInfoExtender;
 
 	// TypeExtenderNode needs access to TypeNode.
 	template<typename T>
 	friend class rtti::extenders::detail::TypeExtenderNode;
 
+	// VariableExtenderNode needs access to VariableNode.
+	template<auto PVariable>
+	friend class rtti::extenders::detail::VariableExtenderNode;
+
 public:
 	template<typename T>
 	static Type GetType();
 
-	template<auto PVariable, typename = std::enable_if_t<km::traits::kIsVariablePointerType<decltype(PVariable)>>>
+	template<auto PVariable, typename = std::enable_if_t<traits::kIsVariablePointerType<decltype(PVariable)>>>
 	static Variable GetVariable();
 
-	template<auto PFunction, typename = std::enable_if_t<km::traits::kIsFunctionPointerType<decltype(PFunction)>>>
+	template<auto PFunction, typename = std::enable_if_t<traits::kIsFunctionPointerType<decltype(PFunction)>>>
 	static Function GetFunction();
 
 private:
@@ -127,7 +151,7 @@ private:
 	//! so that their info object can be created and initialized upon system startup.
 	class KM_RTTI_API StaticNode
 	{
-		friend class km::rtti::System;
+		friend class rtti::System;
 
 	public:
 		using CreateInfoFunction = void(*)(info::SafeInfoPointer&);
@@ -204,7 +228,9 @@ private:
 		//! but if PVariable is a pointer to const variable then decltype(PVariable) yields a reference to pointer type when compiling with MSVC;
 		//! I think this is a bug in the MSVC compiler; however using std::remove_reference_t<> works as an easy workaround.
 		using PointerType = std::remove_reference_t<decltype(PVariable)>;
-		static_assert(km::traits::kIsVariablePointerType<PointerType>, "PVariable must be a pointer to non-member variable.");
+		static_assert(traits::kIsVariablePointerType<PointerType>, "PVariable must be a pointer to non-member variable.");
+
+		friend class extenders::detail::VariableExtenderNode<PVariable>;
 
 	public:
 		static info::VariableInfo* GetVariableInfo();
@@ -218,6 +244,8 @@ private:
 	private:
 		//! @see NativeNode::s_init.
 		KM_USED inline static char s_init = (GetVariableInfo(), 0);
+		//! @brief List of extenders for this native node.
+		inline static extenders::detail::ExtenderNode* s_pExtendersList = nullptr;
 	};
 
 	template<auto PVariable>
@@ -230,7 +258,7 @@ private:
 	{
 		//! See VariableNode for the reason why we use std::remove_reference_t<> here.
 		using PointerType = std::remove_reference_t<decltype(PFunction)>;
-		static_assert(km::traits::kIsFunctionPointerType<PointerType>, "PFunction must be a pointer to non-member function.");
+		static_assert(traits::kIsFunctionPointerType<PointerType>, "PFunction must be a pointer to non-member function.");
 
 	public:
 		static info::FunctionInfo* GetFunctionInfo();
@@ -247,7 +275,7 @@ private:
 	};
 
 	template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
-	static operations::FunctionInvoke MakeFunctionInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>);
+	static operations::FunctionInvoke MakeFunctionInvokeProxy(traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>);
 };
 }
 
@@ -271,6 +299,26 @@ template<typename T>
 TypeExtenderNode<T>::~TypeExtenderNode()
 {
 	RemoveFromNodeList(rtti::detail::SystemPrivate::TypeNode<T>::s_pExtendersList);
+}
+
+template<auto PVariable>
+VariableExtenderNode<PVariable>::VariableExtenderNode(Callback t_fnCallback) :
+	ExtenderNode(t_fnCallback)
+{
+	// Add this to the static list.
+	AddToNodeList(rtti::detail::SystemPrivate::VariableNode<PVariable>::s_pExtendersList);
+
+	// Execute the extender immediately if the VariableInfo has been already initialized.
+	if (rtti::detail::SystemPrivate::VariableNode<PVariable>::GetVariableInfo())
+	{
+		Execute();
+	}
+}
+
+template<auto PVariable>
+VariableExtenderNode<PVariable>::~VariableExtenderNode()
+{
+	RemoveFromNodeList(rtti::detail::SystemPrivate::VariableNode<PVariable>::s_pExtendersList);
 }
 }
 
@@ -417,11 +465,11 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::SafeInfoPointer& t_pInfo)
 			pInfo->alignment = alignof(T);
 		}
 
-		if constexpr (km::traits::kHasClassSpecificOperatorNew<T, std::align_val_t>)
+		if constexpr (traits::kHasClassSpecificOperatorNew<T, std::align_val_t>)
 		{
 			pInfo->fnAllocator = [](const info::TypeInfo&, std::size_t t_size, std::size_t t_alignment) -> void* { return T::operator new(t_size, std::align_val_t{ t_alignment }); };
 		}
-		else if constexpr (km::traits::kHasClassSpecificOperatorNew<T>)
+		else if constexpr (traits::kHasClassSpecificOperatorNew<T>)
 		{
 			// The class-specific allocator function has higher precedence than the alignment-aware global allocator function,
 			// even if there's no version accepting std::align_val_t. The reason is that the class-specific allocator is
@@ -430,21 +478,21 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::SafeInfoPointer& t_pInfo)
 			pInfo->fnAllocator = [](const info::TypeInfo&, std::size_t t_size, std::size_t /*t_alignment*/) -> void* { return T::operator new(t_size); };
 		}
 
-		if constexpr (km::traits::kHasClassSpecificOperatorDelete<T, std::align_val_t>)
+		if constexpr (traits::kHasClassSpecificOperatorDelete<T, std::align_val_t>)
 		{
 			pInfo->fnDeallocator = [](const info::TypeInfo&, void* t_pBlock, std::size_t t_alignment) -> void* { return T::operator delete(t_pBlock, std::align_val_t{ t_alignment }); };
 		}
-		else if constexpr (km::traits::kHasClassSpecificOperatorDelete<T>)
+		else if constexpr (traits::kHasClassSpecificOperatorDelete<T>)
 		{
 			// See the comment about the alignment-unaware class-specific allocator.
 			pInfo->fnDeallocator = [](const info::TypeInfo&, void* t_pBlock, std::size_t /*t_alignment*/) { return T::operator delete(t_pBlock); };
 		}
-		else if constexpr (km::traits::kHasClassSpecificOperatorDelete<T, std::size_t, std::align_val_t>)
+		else if constexpr (traits::kHasClassSpecificOperatorDelete<T, std::size_t, std::align_val_t>)
 		{
 			// The size-aware deallocator function has less precedence over the size-unaware one if both are defined, matching the resolution rules for operator delete.
 			pInfo->fnDeallocator = [](const info::TypeInfo&, void* t_pBlock, std::size_t t_alignment) -> void* { return T::operator delete(t_pBlock, sizeof(T), std::align_val_t{ t_alignment }); };
 		}
-		else if constexpr (km::traits::kHasClassSpecificOperatorDelete<T, std::size_t>)
+		else if constexpr (traits::kHasClassSpecificOperatorDelete<T, std::size_t>)
 		{
 			pInfo->fnDeallocator = [](const info::TypeInfo&, void* t_pBlock, std::size_t /*t_alignment*/) { return T::operator delete(t_pBlock, sizeof(T)); };
 		}
@@ -555,7 +603,11 @@ void SystemPrivate::VariableNode<PVariable>::CreateVariableInfo(info::SafeInfoPo
 	// When using a lamdba the template paramter PVariable "loses" the pointer type, although decltype(PVariable) still gives a (potentially reference to) pointer type.
 	pInfo->fnAccess = &VariableAccessProxy<PVariable>;
 
-	// @todo Extenders list.
+	// Go through the extenders list and execute each extender function.
+	for (extenders::detail::ExtenderNode const* pNode = s_pExtendersList; pNode != nullptr; pNode = pNode->GetNext())
+	{
+		pNode->Execute();
+	}
 }
 
 template<auto PVariable>
@@ -599,7 +651,7 @@ void SystemPrivate::FunctionNode<PFunction>::CreateFunctionInfo(info::SafeInfoPo
 	t_pInfo.Assign(info::FunctionInfoPointer(std::in_place));
 	auto const pInfo = static_cast<info::FunctionInfo*>(t_pInfo.Get());
 
-	using Traits = km::traits::FunctionTraits<PointerType>;
+	using Traits = traits::FunctionTraits<PointerType>;
 
 	pInfo->name = GetName();
 	pInfo->type = queryType<std::remove_pointer_t<PointerType>>();
@@ -609,14 +661,14 @@ void SystemPrivate::FunctionNode<PFunction>::CreateFunctionInfo(info::SafeInfoPo
 }
 
 template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
-operations::FunctionInvoke SystemPrivate::MakeFunctionInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>)
+operations::FunctionInvoke SystemPrivate::MakeFunctionInvokeProxy(traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>)
 {
 	using PointerType = std::remove_reference_t<decltype(PFunction)>;
-	static_assert(km::traits::kIsFunctionPointerType<PointerType>, "PFunction must be a pointer to non-member function.");
+	static_assert(traits::kIsFunctionPointerType<PointerType>, "PFunction must be a pointer to non-member function.");
 
-	using Traits = km::traits::FunctionTraits<PointerType>;
+	using Traits = traits::FunctionTraits<PointerType>;
 	using ReturnType = typename Traits::ReturnType;
-	static_assert(std::is_same_v<km::traits::TypeList<TArgs...>, typename Traits::ArgumentTypes>);
+	static_assert(std::is_same_v<traits::TypeList<TArgs...>, typename Traits::ArgumentTypes>);
 
 	return [](info::FunctionInfo const&, void* t_pReturnValue, void* /*t_pThis*/, Span<void* const> t_arguments) -> void const*
 	{

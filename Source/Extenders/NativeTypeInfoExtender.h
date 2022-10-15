@@ -1,5 +1,5 @@
 //!
-//! @file   NativeTypeInfoExtender.h
+//! @file   Extenders/NativeTypeInfoExtender.h
 //! @author KanjiMachine
 //! @brief  TypeInfo extension mechanism for native C++ types.
 //!
@@ -47,8 +47,8 @@ public:
   template<auto PFunction, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
   FunctionInfoExtender AddFunction(std::string_view t_name);
 
-  using TypeInfoExtender::AddCustomData;
   using TypeInfoExtender::AddData;
+  using TypeInfoExtender::AddCustomData;
 
 private:
   template<typename U = T, typename = std::enable_if_t<std::is_enum_v<U>>>

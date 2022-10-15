@@ -28,10 +28,10 @@ public:
   explicit InfoExtender(info::ExtendableInfo* t_info);
   ~InfoExtender();
 
-  bool AddCustomData(Uuid t_dataUuid, Object&& t_dataObject);
-
   template<typename TDataClass, typename ...TArgs>
   bool AddData(TArgs&& ...t_args);
+
+  bool AddCustomData(Uuid t_dataUuid, Object&& t_dataObject);
 
   explicit operator bool() const { return (m_pInfo != nullptr); }
 
