@@ -19,6 +19,7 @@ include("CMake/Common.cmake")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
+
 # Place all the target outputs in a common directory.
 # This makes things easier when debugging the projects from the IDE because all
 # the built dependencies are in a common place (no need to set PATH for them).

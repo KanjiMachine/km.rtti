@@ -307,7 +307,16 @@ function(km_install_target TARGET)
 	endif()
 
 	# Some systems (e.g. Cygwin) don't support RUNTIME_DEPENDENCY_SET in the install() command, so we need to leave that out.
-	if(NOT CMAKE_SYSTEM_NAME STREQUAL "CYGWIN")
+	# This is also true if we're cross-compiling from a system that doesn't support it (e.g. Cygwin -> Windows).
+	set(SYSTEMS_SUPPORTING_INSTALL_RUNTIME_DEPENDENCIES "Windows" "Darwin" "Linux")
+	if(NOT CMAKE_CROSSCOMPILING AND CMAKE_HOST_SYSTEM_NAME IN_LIST SYSTEMS_SUPPORTING_INSTALL_RUNTIME_DEPENDENCIES)
+		set(SHOULD_INSTALL_RUNTIME_DEPENDENCIES TRUE)
+	else()
+		set(SHOULD_INSTALL_RUNTIME_DEPENDENCIES FALSE)
+		message(STATUS "Runtime dependencies won't be installed because the current host/target platform combination doesn't support it.")
+	endif()
+
+	if(SHOULD_INSTALL_RUNTIME_DEPENDENCIES)
 		install(
 			TARGETS "${TARGET}"
 			EXPORT "${PROJECT_NAME}.${MODULE_NAME}"
@@ -433,7 +442,7 @@ function(km_install_target TARGET)
 			)
 		endif()
 
-		if(NOT CMAKE_SYSTEM_NAME STREQUAL "CYGWIN")
+		if(SHOULD_INSTALL_RUNTIME_DEPENDENCIES)
 			install(
 				RUNTIME_DEPENDENCY_SET "${PROJECT_NAME}.${MODULE_NAME}"
 				${PER_TARGET_ENVIRONMENT_PARAMS}
