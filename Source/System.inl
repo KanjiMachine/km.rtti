@@ -37,49 +37,70 @@ class NativeTypeInfoExtender;
 
 namespace km::rtti
 {
-namespace detail
+namespace extenders::detail
 {
 //! @brief Native type node extender list node.
 //! It contains an extender function that will be executed by TypeNode<T>::CreateTypeInfo()
 //! at the end of the initialization process.
-template<typename T>
-class TypeExtenderNode
+class KM_RTTI_API ExtenderNode
 {
 public:
-	using ExtenderFunction = void(*)();
+	using Callback = void(*)();
 
 public:
-	TypeExtenderNode(ExtenderFunction t_fnExtender);
+	ExtenderNode(Callback t_fnCallback);
+	ExtenderNode(ExtenderNode const&) = delete;
+	ExtenderNode(ExtenderNode&&) = delete;
+	~ExtenderNode();
+
+	ExtenderNode& operator=(ExtenderNode const&) = delete;
+	ExtenderNode& operator=(ExtenderNode&&) = delete;
+
+	void Execute() const;
+
+	ExtenderNode const* GetNext() const { return m_pNext; }
+
+protected:
+	void AddToNodeList(ExtenderNode*& t_pNodeList);
+	void RemoveFromNodeList(ExtenderNode*& t_pNodeList);
+
+private:
+	Callback      m_fnCallback;
+	ExtenderNode* m_pNext;
+	ExtenderNode* m_pPrevious;
+};
+
+//! @brief Native type node extender list node.
+//! It contains an extender function that will be executed by TypeNode<T>::CreateTypeInfo()
+//! at the end of the initialization process.
+template<typename T>
+class TypeExtenderNode : public ExtenderNode
+{
+public:
+	TypeExtenderNode(Callback t_fnCallback);
 	TypeExtenderNode(TypeExtenderNode const&) = delete;
 	TypeExtenderNode(TypeExtenderNode&&) = delete;
 	~TypeExtenderNode();
 
 	TypeExtenderNode& operator=(TypeExtenderNode const&) = delete;
 	TypeExtenderNode& operator=(TypeExtenderNode&&) = delete;
-
-	void Execute() const;
-
-	TypeExtenderNode const* GetNext() const { return m_pNext; }
-
-private:
-	//! @brief The extender function.
-	ExtenderFunction  m_fnExtender;
-	TypeExtenderNode* m_pNext;
-	TypeExtenderNode* m_pPrevious;
 };
+}
 
+namespace detail
+{
 //! @brief Namespace class that provides implementation details for queryType() and queryCvrType().
 struct SystemPrivate
 {
 	// NativeTypeInfoExtender needs access to GetTypeInfo().
 	template<typename T>
-	friend class km::rtti::extenders::NativeTypeInfoExtender;
+	friend class rtti::extenders::NativeTypeInfoExtender;
 
-	friend class km::rtti::System;
+	friend class rtti::System;
 
 	// TypeExtenderNode needs access to TypeNode.
 	template<typename T>
-	friend class TypeExtenderNode;
+	friend class rtti::extenders::detail::TypeExtenderNode;
 
 public:
 	template<typename T>
@@ -141,7 +162,7 @@ private:
 	template<typename T>
 	class TypeNode : StaticNode
 	{
-		friend struct TypeExtenderNode<T>;
+		friend class extenders::detail::TypeExtenderNode<T>;
 
 	public:
 		static info::TypeInfo* GetTypeInfo();
@@ -159,7 +180,7 @@ private:
 		//! need to wait for the first queryType<T>() call.
 		KM_USED inline static char s_init = (GetTypeInfo(), 0);
 		//! @brief List of extenders for this native node.
-		inline static TypeExtenderNode<T>* s_pExtendersList = nullptr;
+		inline static extenders::detail::ExtenderNode* s_pExtendersList = nullptr;
 	};
 
 	//! Custom type info object for native enumerations.
@@ -228,22 +249,19 @@ private:
 	template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
 	static operations::FunctionInvoke MakeFunctionInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>);
 };
+}
 
+namespace extenders::detail
+{
 template<typename T>
-TypeExtenderNode<T>::TypeExtenderNode(ExtenderFunction t_fnExtender) :
-	m_fnExtender(t_fnExtender),
-	m_pNext(SystemPrivate::TypeNode<T>::s_pExtendersList),
-	m_pPrevious(nullptr)
+TypeExtenderNode<T>::TypeExtenderNode(Callback t_fnCallback) :
+	ExtenderNode(t_fnCallback)
 {
 	// Add this to the static list.
-	SystemPrivate::TypeNode<T>::s_pExtendersList = this;
-	if (m_pNext)
-	{
-		m_pNext->m_pPrevious = this;
-	}
+	AddToNodeList(rtti::detail::SystemPrivate::TypeNode<T>::s_pExtendersList);
 
 	// Execute the extender immediately if the TypeInfo has been already initialized.
-	if (SystemPrivate::TypeNode<T>::GetTypeInfo())
+	if (rtti::detail::SystemPrivate::TypeNode<T>::GetTypeInfo())
 	{
 		Execute();
 	}
@@ -252,32 +270,12 @@ TypeExtenderNode<T>::TypeExtenderNode(ExtenderFunction t_fnExtender) :
 template<typename T>
 TypeExtenderNode<T>::~TypeExtenderNode()
 {
-	// Remove this from the static list.
-	if (m_pPrevious == nullptr)
-	{
-		// This was the first object in the list.
-		SystemPrivate::TypeNode<T>::s_pExtendersList = m_pNext;
-	}
-	else
-	{
-		m_pPrevious->m_pNext = m_pNext;
-	}
-
-	if (m_pNext)
-	{
-		m_pNext->m_pPrevious = m_pPrevious;
-	}
+	RemoveFromNodeList(rtti::detail::SystemPrivate::TypeNode<T>::s_pExtendersList);
+}
 }
 
-template<typename T>
-void TypeExtenderNode<T>::Execute() const
+namespace detail
 {
-	if (m_fnExtender)
-	{
-		m_fnExtender();
-	}
-}
-
 template<typename T>
 Type SystemPrivate::GetType()
 {
@@ -337,17 +335,17 @@ std::string_view SystemPrivate::TypeNode<T>::GetName()
 #ifdef __FUNCTION__
 	// This is the format of __FUNCTION__ (MSVC/VS 2019 implementation detail).
 	// km::rtti::detail::SystemPrivate::TypeNode<{{type}}>::GetName
-	constexpr std::size_t kFunctionNameLength = km::strlen(__FUNCTION__);
-	constexpr std::size_t kPrefixLength = km::strlen("km::rtti::detail::SystemPrivate::TypeNode<");
-	constexpr std::size_t kSuffixLength = km::strlen(">::GetName");
+	constexpr std::size_t kFunctionNameLength = strlen(__FUNCTION__);
+	constexpr std::size_t kPrefixLength = strlen("km::rtti::detail::SystemPrivate::TypeNode<");
+	constexpr std::size_t kSuffixLength = strlen(">::GetName");
 	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
 	return { __FUNCTION__ + kPrefixLength, kLength };
 #else
 	// This is the format of __PRETTY_FUNCTION__ (as of Cygwin GCC 11.3)
 	// static std::string_view km::rtti::detail::SystemPrivate::TypeNode<T>::GetName() [with T = {{type}}; std::string_view = std::basic_string_view<char>]
-	constexpr std::size_t kFunctionNameLength = km::strlen(__PRETTY_FUNCTION__);
-	constexpr std::size_t kPrefixLength = km::strlen("static std::string_view km::rtti::detail::SystemPrivate::TypeNode<T>::GetName() [with T = ");
-	constexpr std::size_t kSuffixLength = km::strlen("; std::string_view = std::basic_string_view<char>]");
+	constexpr std::size_t kFunctionNameLength = strlen(__PRETTY_FUNCTION__);
+	constexpr std::size_t kPrefixLength = strlen("static std::string_view km::rtti::detail::SystemPrivate::TypeNode<T>::GetName() [with T = ");
+	constexpr std::size_t kSuffixLength = strlen("; std::string_view = std::basic_string_view<char>]");
 	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
 	return { __PRETTY_FUNCTION__ + kPrefixLength, kLength };
 #endif
@@ -504,7 +502,7 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::SafeInfoPointer& t_pInfo)
 	}
 
 	// Go through the extenders list and execute each extender function.
-	for (TypeExtenderNode<T> const* pNode = s_pExtendersList; pNode != nullptr; pNode = pNode->GetNext())
+	for (extenders::detail::ExtenderNode const* pNode = s_pExtendersList; pNode != nullptr; pNode = pNode->GetNext())
 	{
 		pNode->Execute();
 	}
@@ -529,17 +527,17 @@ std::string_view SystemPrivate::VariableNode<PVariable>::GetName()
 #ifdef __FUNCTION__
 	// This is the format of __FUNCTION__ (MSVC/VS 2019 implementation detail).
 	// km::rtti::detail::SystemPrivate::VariableNode<&{{variable}}>::GetName
-	constexpr std::size_t kFunctionNameLength = km::strlen(__FUNCTION__);
-	constexpr std::size_t kPrefixLength = km::strlen("km::rtti::detail::SystemPrivate::VariableNode<&");
-	constexpr std::size_t kSuffixLength = km::strlen(">::GetName");
+	constexpr std::size_t kFunctionNameLength = strlen(__FUNCTION__);
+	constexpr std::size_t kPrefixLength = strlen("km::rtti::detail::SystemPrivate::VariableNode<&");
+	constexpr std::size_t kSuffixLength = strlen(">::GetName");
 	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
 	return { __FUNCTION__ + kPrefixLength, kLength };
 #else
 	// This is the format of __PRETTY_FUNCTION__  (Cygwin GCC 11.3 implementation detail).
 	// static std::string_view km::rtti::detail::SystemPrivate::VariableNode<PVariable>::GetName() [with auto PVariable = (& {{variable}}); std::string_view = std::basic_string_view<char>]
-	constexpr std::size_t kFunctionNameLength = km::strlen(__PRETTY_FUNCTION__);
-	constexpr std::size_t kPrefixLength = km::strlen("static std::string_view km::rtti::detail::SystemPrivate::VariableNode<PVariable>::GetName() [with auto PVariable = (& ");
-	constexpr std::size_t kSuffixLength = km::strlen("); std::string_view = std::basic_string_view<char>]");
+	constexpr std::size_t kFunctionNameLength = strlen(__PRETTY_FUNCTION__);
+	constexpr std::size_t kPrefixLength = strlen("static std::string_view km::rtti::detail::SystemPrivate::VariableNode<PVariable>::GetName() [with auto PVariable = (& ");
+	constexpr std::size_t kSuffixLength = strlen("); std::string_view = std::basic_string_view<char>]");
 	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
 	return { __PRETTY_FUNCTION__ + kPrefixLength, kLength };
 #endif
@@ -579,17 +577,17 @@ std::string_view SystemPrivate::FunctionNode<PFunction>::GetName()
 #ifdef __FUNCTION__
 	// This is the format of __FUNCTION__ (MSVC/VS 2019 implementation detail).
 	// km::rtti::detail::SystemPrivate::FunctionNode<&{{variable}}>::GetName
-	constexpr std::size_t kFunctionNameLength = km::strlen(__FUNCTION__);
-	constexpr std::size_t kPrefixLength = km::strlen("km::rtti::detail::SystemPrivate::FunctionNode<&");
-	constexpr std::size_t kSuffixLength = km::strlen(">::GetName");
+	constexpr std::size_t kFunctionNameLength = strlen(__FUNCTION__);
+	constexpr std::size_t kPrefixLength = strlen("km::rtti::detail::SystemPrivate::FunctionNode<&");
+	constexpr std::size_t kSuffixLength = strlen(">::GetName");
 	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
 	return { __FUNCTION__ + kPrefixLength, kLength };
 #else
 	// This is the format of __PRETTY_FUNCTION__ (Cygwin GCC 11.3 implementation detail).
 	// static std::string_view km::rtti::detail::SystemPrivate::FunctionNode<PFunction>::GetName() [with auto PFunction = {{function}}; std::string_view = std::basic_string_view<char>]
-	constexpr std::size_t kFunctionNameLength = km::strlen(__PRETTY_FUNCTION__);
-	constexpr std::size_t kPrefixLength = km::strlen("static std::string_view km::rtti::detail::SystemPrivate::FunctionNode<PFunction>::GetName() [with auto PFunction = ");
-	constexpr std::size_t kSuffixLength = km::strlen("; std::string_view = std::basic_string_view<char>]");
+	constexpr std::size_t kFunctionNameLength = strlen(__PRETTY_FUNCTION__);
+	constexpr std::size_t kPrefixLength = strlen("static std::string_view km::rtti::detail::SystemPrivate::FunctionNode<PFunction>::GetName() [with auto PFunction = ");
+	constexpr std::size_t kSuffixLength = strlen("; std::string_view = std::basic_string_view<char>]");
 	constexpr std::size_t kLength = kFunctionNameLength - kPrefixLength - kSuffixLength;
 	return { __PRETTY_FUNCTION__ + kPrefixLength, kLength };
 #endif

@@ -78,6 +78,61 @@ void SystemPrivate::StaticNode::DeleteInfo()
 }
 }
 
+namespace extenders::detail
+{
+ExtenderNode::ExtenderNode(Callback t_fnCallback) :
+	m_fnCallback(t_fnCallback),
+	m_pNext(nullptr),
+	m_pPrevious(nullptr)
+{
+}
+
+ExtenderNode::~ExtenderNode()
+{
+}
+
+void ExtenderNode::Execute() const
+{
+	if (m_fnCallback)
+	{
+		m_fnCallback();
+	}
+}
+
+void ExtenderNode::AddToNodeList(ExtenderNode*& t_pNodeList)
+{
+	// Insert this at the beginning of the node list.
+	m_pNext = t_pNodeList;
+	t_pNodeList = this;
+	if (m_pNext)
+	{
+		m_pNext->m_pPrevious = this;
+	}
+}
+
+void ExtenderNode::RemoveFromNodeList(ExtenderNode*& t_pNodeList)
+{
+	// Remove this from the node list.
+	if (m_pPrevious == nullptr)
+	{
+		// This was the first object in the list.
+		t_pNodeList = m_pNext;
+	}
+	else
+	{
+		m_pPrevious->m_pNext = m_pNext;
+	}
+
+	if (m_pNext)
+	{
+		m_pNext->m_pPrevious = m_pPrevious;
+	}
+
+	m_pPrevious = nullptr;
+	m_pNext = nullptr;
+}
+}
+
 struct System::Private
 {
   Registry globalRegistry;

@@ -27,7 +27,7 @@ namespace km::rtti::extenders
 {
 template<typename T>
 NativeTypeInfoExtender<T>::NativeTypeInfoExtender() :
-  TypeInfoExtender(detail::SystemPrivate::GetTypeInfo<T>())
+  TypeInfoExtender(rtti::detail::SystemPrivate::GetTypeInfo<T>())
 {
 }
 
@@ -35,7 +35,7 @@ template<typename T>
 template<typename, typename>
 bool NativeTypeInfoExtender<T>::AddEnumerators(Span<std::tuple<T, std::string_view> const> t_enumerators)
 {
-  auto const pInfo = static_cast<detail::SystemPrivate::NativeEnumTypeInfo<T>*>(m_pInfo);
+  auto const pInfo = static_cast<rtti::detail::SystemPrivate::NativeEnumTypeInfo<T>*>(m_pInfo);
   if (pInfo == nullptr)
   {
     return false;
@@ -86,7 +86,7 @@ VariableInfoExtender NativeTypeInfoExtender<T>::AddVariable(std::string_view t_n
     // Note that there's no way to verify that the variable is a static member variable (e.g. it could be a global one).
     pVariableInfo->traits = info::VariableInfo::ETrait::Static;
     pVariableInfo->type = queryCvrType<std::remove_pointer_t<PointerType>>();
-    pVariableInfo->fnAccess = &detail::SystemPrivate::VariableAccessProxy<PVariable>;
+    pVariableInfo->fnAccess = &rtti::detail::SystemPrivate::VariableAccessProxy<PVariable>;
   }
   else
   {
@@ -126,7 +126,7 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_n
     using Traits = km::traits::FunctionTraits<PointerType>;
     pFunctionInfo->traits = info::FunctionInfo::ETrait::Static;
     pFunctionInfo->type = queryType<typename Traits::FunctionType>();
-    pFunctionInfo->fnInvoke = detail::SystemPrivate::MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
+    pFunctionInfo->fnInvoke = rtti::detail::SystemPrivate::MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
   }
   else
   {
@@ -140,7 +140,7 @@ template<typename T>
 template<typename, typename>
 bool NativeTypeInfoExtender<T>::GetEnumeratorsProperties(info::TypeInfo const& t_info, void* t_pOut, operations::EEnumProperty t_property, std::size_t t_index)
 {
-  auto const& enumInfo = static_cast<detail::SystemPrivate::NativeEnumTypeInfo<T> const&>(t_info);
+  auto const& enumInfo = static_cast<rtti::detail::SystemPrivate::NativeEnumTypeInfo<T> const&>(t_info);
   switch (t_property)
   {
   case operations::EEnumProperty::Count:

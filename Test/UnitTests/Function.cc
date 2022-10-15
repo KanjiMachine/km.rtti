@@ -9,9 +9,7 @@
 
 // KM.RTTI
 #include <KM/RTTI/DefaultData.h>
-#include <KM/RTTI/Extenders/FormalArgumentInfoExtender.h>
-#include <KM/RTTI/Extenders/FunctionInfoExtender.h>
-#include <KM/RTTI/Extenders/NativeTypeInfoExtender.h>
+#include <KM/RTTI/ExtensionFramework.h>
 #include <KM/RTTI/Function.h>
 #include <KM/RTTI/Object.h>
 #include <KM/RTTI/System.h>

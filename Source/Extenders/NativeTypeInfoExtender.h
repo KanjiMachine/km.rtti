@@ -14,20 +14,6 @@
 // C++
 #include <type_traits>
 #include <tuple>
-#include <vector>
-
-//! @brief Define a static function that extends a native C++ type's info.
-//! Use it like this:
-//! KM_RTTI_EXTEND_NATIVE_TYPE(MyType, extender)
-//! {
-//!   // extender is an object of type NativeTypeInfoExtender<T>. Use its methods to add information about the type.
-//! }
-#define KM_RTTI_EXTEND_NATIVE_TYPE(type, extenderArgName) KM_RTTI_EXTEND_NATIVE_TYPE_INTERNAL(__COUNTER__, type, extenderArgName)
-#define KM_RTTI_EXTEND_NATIVE_TYPE_INTERNAL(counter, type, extenderArgName) KM_RTTI_EXTEND_NATIVE_TYPE_INTERNAL_2(counter, type, extenderArgName)
-#define KM_RTTI_EXTEND_NATIVE_TYPE_INTERNAL_2(counter, type, extenderArgName) \
-  static void extenderFunction##counter(km::rtti::extenders::NativeTypeInfoExtender<type>); \
-  static km::rtti::detail::TypeExtenderNode<type> s_extender##counter([]{ extenderFunction##counter(km::rtti::extenders::NativeTypeInfoExtender<type>()); }); \
-  void extenderFunction##counter(km::rtti::extenders::NativeTypeInfoExtender<type> extenderArgName)
 
 namespace km::rtti::info
 {

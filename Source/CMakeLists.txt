@@ -44,6 +44,8 @@ km_target_sources(
 	"DefaultData.cc"
 	"DefaultData.h" PUBLIC_HEADER
 	"DefaultData.inl" PUBLIC_HEADER
+	"ExtensionFramework.h" PUBLIC_HEADER
+	"ExtensionFramework.inl" PUBLIC_HEADER
 	"Function.cc"
 	"Function.h" PUBLIC_HEADER
 	"Object.cc"

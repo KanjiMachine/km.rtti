@@ -1,0 +1,25 @@
+//!
+//! @file   ExtensionFramework.h
+//! @author KanjiMachine
+//! @brief  Framework for extending info for types/variables/functions.
+//!
+
+#pragma once
+
+#include "Extenders/FormalArgumentInfoExtender.h"
+#include "Extenders/FunctionInfoExtender.h"
+#include "Extenders/NativeTypeInfoExtender.h"
+#include "Extenders/VariableInfoExtender.h"
+
+//! @brief Extend the info for a C++ type.
+//! Use it like this:
+//! KM_RTTI_EXTEND_NATIVE_TYPE(MyType, extender)
+//! {
+//!   // extender is an object of type km::rtti::extenders::NativeTypeInfoExtender<MyType>.
+//!   // Use its methods to add information about the type.
+//! }
+//! @param T_TYPE The C++ type whose info will be extended.
+//! @param T_EXTENDER_ARG_NAME Name of the extender function argument that will be referenced in the function block below the macro.
+#define KM_RTTI_EXTEND_NATIVE_TYPE(T_TYPE, T_EXTENDER_ARG_NAME) KM_RTTI_EXTEND_NATIVE_TYPE_(__COUNTER__, T_TYPE, T_EXTENDER_ARG_NAME)
+
+#include "ExtensionFramework.inl"

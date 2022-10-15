@@ -6,8 +6,7 @@
 
 // KM.RTTI
 #include <KM/RTTI/DefaultData.h>
-#include <KM/RTTI/Extenders/NativeTypeInfoExtender.h>
-#include <KM/RTTI/Extenders/VariableInfoExtender.h>
+#include <KM/RTTI/ExtensionFramework.h>
 #include <KM/RTTI/Object.h>
 #include <KM/RTTI/System.h>
 #include <KM/RTTI/Type.h>
