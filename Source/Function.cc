@@ -254,10 +254,11 @@ bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsP
 	static_assert(std::is_same_v<void*, typename TOutVector::value_type>, "t_outArguments must contain elements of type 'void*'.");
 	static_assert(std::is_same_v<Object, typename TValuesVector::value_type>, "t_outArgumentsPassedByValue must contain elements of type 'Object'.");
 
+	size_t const formalArgumentsCount = t_formalArgumentsTypes.size();
 	size_t const actualArgumentsCount = t_actualArguments.size();
-	// @todo What about default argument values?
-	if (actualArgumentsCount != t_formalArgumentsTypes.size())
+	if (actualArgumentsCount > formalArgumentsCount)
 	{
+		// Too many arguments for this function call.
 		return false;
 	}
 
@@ -265,9 +266,9 @@ bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsP
 	ContainerOps<TValuesVector> outArgumentsPassedByValue(t_outArgumentsPassedByValue);
 
 	// Reserve space for output arguments if supported by the container type.
-	outArguments.Reserve(actualArgumentsCount);
+	outArguments.Reserve(formalArgumentsCount);
 
-	for (std::size_t i = 0; i < actualArgumentsCount; ++i)
+	for (std::size_t i = 0; i < formalArgumentsCount; ++i)
 	{
 		info::FormalArgumentInfo const* const pArgumentInfo = t_formalArgumentsTypes[i].get();
 		if (pArgumentInfo == nullptr)
@@ -276,7 +277,7 @@ bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsP
 			return false;
 		}
 
-		CvrType const formalArgumentType = t_formalArgumentsTypes[i]->GetType();
+		CvrType const formalArgumentType = pArgumentInfo->GetType();
 		if (!formalArgumentType.IsValid())
 		{
 			// @todo Assert.
@@ -284,25 +285,33 @@ bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsP
 		}
 		Type const formalArgumentUnqualifiedType = formalArgumentType.GetUnqualifiedType();
 
+		// Use the default value if there's no actual value for this formal argument.
+		Object const& argumentValue = (i < actualArgumentsCount) ? t_actualArguments[i] : pArgumentInfo->GetDefaultValue();
+		if (argumentValue.IsEmpty())
+		{
+			// Not enough arguments for this function call.
+			return false;
+		}
+
 		void* pArgument = nullptr;
 		if (formalArgumentType.IsReference())
 		{
 			// Argument passed by reference.
 			if (formalArgumentType.IsConst())
 			{
-				pArgument = const_cast<void*>(t_actualArguments[i].ConstCast(formalArgumentUnqualifiedType));
+				pArgument = const_cast<void*>(argumentValue.ConstCast(formalArgumentUnqualifiedType));
 			}
 			else
 			{
 				// The object must be non-const too.
-				pArgument = t_actualArguments[i].Cast(formalArgumentUnqualifiedType);
+				pArgument = argumentValue.Cast(formalArgumentUnqualifiedType);
 			}
 		}
 		else
 		{
 			// Argument passed by value.
 			// Create a copy of the object and pass the copy to the function.
-			void const* const pValueToCopy = t_actualArguments[i].ConstCast(formalArgumentUnqualifiedType);
+			void const* const pValueToCopy = argumentValue.ConstCast(formalArgumentUnqualifiedType);
 			if (pValueToCopy == nullptr)
 			{
 				// Not compatible.

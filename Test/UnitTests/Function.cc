@@ -562,4 +562,41 @@ KM_TEST("KM/RTTI/Function/InvokeWrongArguments")
     KM_TEST_REQUIRED(!result.has_value());
   }
 }
+// Test that functions can be invoked with less actual arguments than their formal ones if they provide default values for the missing arguments.
+KM_TEST("KM/RTTI/Function/InvokeDefaultArguments")
+{
+  System const rttiSystem;
+
+  {
+    Function const globalFunctionByValue = queryFunction<std::addressof(testGlobalFunctionByValue)>();
+    KM_TEST_REQUIRED(globalFunctionByValue.IsInvokable());
+    // Sanity check to make sure the default value stored in the function's info is correct.
+    KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgumentDefaultValue(1).Cast<int const>() != nullptr);
+    KM_TEST_REQUIRED(testGlobalFunctionByValue(8) == testGlobalFunctionByValue(8, *globalFunctionByValue.GetFormalArgumentDefaultValue(1).Cast<int const>()));
+
+    constexpr int params[] = { 17 };
+    Object const arguments[] = { Object::MakeCopy<int>(params[0]) };
+    std::optional<Object> const result = globalFunctionByValue.Invoke(arguments);
+
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().GetCvrType() == queryCvrType<int>());
+    KM_TEST_REQUIRED(*result.value().Cast<int const>() == testGlobalFunctionByValue(params[0]));
+  }
+
+  {
+    // Static member.
+    Function const memberRandom = queryType<TestFunction>().GetFunction(2);
+    KM_TEST_REQUIRED(memberRandom.IsInvokable());
+    // Sanity check to make sure the default value stored in the function's info is correct.
+    KM_TEST_REQUIRED(memberRandom.GetFormalArgumentDefaultValue(0).Cast<bool const>() != nullptr);
+    KM_TEST_REQUIRED(TestFunction::Random() == TestFunction::Random(*memberRandom.GetFormalArgumentDefaultValue(0).Cast<bool const>()));
+
+    // Static methods can be invoked without an object.
+    std::optional<Object> const result = memberRandom.Invoke({});
+
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().GetCvrType() == queryCvrType<float>());
+    KM_TEST_REQUIRED(*result.value().Cast<float const>() == TestFunction::Random());
+  }
+}
 }

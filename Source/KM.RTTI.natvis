@@ -148,7 +148,7 @@
     <DisplayString Condition="IsConst()">{objectType}::{name,s8b}(...) const</DisplayString>
     <DisplayString Condition="IsNonStaticMember()">{objectType}::{name,s8b}(...)</DisplayString>
     <Expand>
-      <Item Name="Type">type</Item>
+      <Item Name="Return Type">returnType</Item>
       <Item Condition="IsMember()" Name="Object Type">objectType</Item>
       <Item Condition="IsNonStaticMember()" Name="Is const?">IsConst()</Item>
       <Item Name="Formal Arguments">This()->formalArguments</Item>
@@ -168,9 +168,10 @@
 
   <Type Name="km::rtti::info::FormalArgumentInfo">
     <Intrinsic Name="This" Expression="(KM.RTTI.dll!km::rtti::info::FormalArgumentInfo*)this" />
-    <DisplayString>{name,s8b}</DisplayString>
+    <DisplayString>{m_name,s8b}</DisplayString>
     <Expand>
-      <Item Name="Default Value">defaultValue</Item>
+      <Item Name="Type">m_type</Item>
+      <Item Name="Default Value">m_defaultValue</Item>
       <Item Name="Additional Data">This()->m_data</Item>
     </Expand>
   </Type>
