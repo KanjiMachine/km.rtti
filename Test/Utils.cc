@@ -313,8 +313,6 @@ void dumpVariable(Variable t_variable)
 
 void dumpFunction(Function t_function)
 {
-  Type const functionType = t_function.GetType();
-
   if (t_function.IsGlobal())
   {
     // Print global functions names differently.
@@ -324,17 +322,45 @@ void dumpFunction(Function t_function)
   }
   else
   {
+    std::string argumentsTypesWithNames;
+    for (std::size_t i = 0; i < t_function.GetFormalArgumentsCount(); ++i)
+    {
+      if (!argumentsTypesWithNames.empty())
+      {
+        argumentsTypesWithNames.append(", ");
+      }
+
+      argumentsTypesWithNames.append(getTypeName(t_function.GetFormalArgumentType(i), true));
+      argumentsTypesWithNames.append(" ");
+      argumentsTypesWithNames.append(t_function.GetFormalArgumentName(i));
+    }
+
     log() <<
       (t_function.IsStaticMember() ? "static " : "") <<
-      getTypeName(functionType.GetReturnType(), true) << " " <<
-      t_function.GetName() << "(" <<
-      getArgumentTypes(functionType, true) << ")" <<
+      getTypeName(t_function.GetReturnType(), true) << " " <<
+      t_function.GetName() << "(" << argumentsTypesWithNames << ")" <<
       (t_function.IsConst() ? " const" : "");
+  }
+
+  std::string argumentsTypes;
+  for (std::size_t i = 0; i < t_function.GetFormalArgumentsCount(); ++i)
+  {
+    if (!argumentsTypes.empty())
+    {
+      argumentsTypes.append(", ");
+    }
+
+    argumentsTypes.append(getTypeName(t_function.GetFormalArgumentType(i)));
+  }
+  if (argumentsTypes.empty())
+  {
+    argumentsTypes = ("<None>");
   }
 
   LogIndent const dataScope;
   log() << "Name: '" << t_function.GetName() << "'";
-  log() << "Type: " << getTypeName(t_function.GetType());
+  log() << "Return type: " << getTypeName(t_function.GetReturnType());
+  log() << "Argument types: " << argumentsTypes;
   log() << "Object type: " << getTypeName(t_function.GetObjectType());
   log() << "Object cvr-type: " << getTypeName(t_function.GetObjectCvrType());
   log() << "Is global? " << yesOrNo(t_function.IsGlobal());

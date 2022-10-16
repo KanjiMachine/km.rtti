@@ -116,7 +116,8 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_n
     using Traits = km::traits::MemberFunctionPointerTraits<PointerType>;
     pFunctionInfo->traits =
       (info::FunctionInfo::ETrait::Const * Traits::kObjectIsConst);
-    pFunctionInfo->type = queryType<typename Traits::FunctionType>();
+    pFunctionInfo->returnType = queryCvrType<typename Traits::ReturnType>();
+    rtti::detail::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
     pFunctionInfo->fnInvoke = MakeNonStaticInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
   }
   else if constexpr (std::is_pointer_v<PointerType>)
@@ -125,7 +126,8 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_n
     // Note that there's no way to verify that the function is a static member function (e.g. it could be a global one).
     using Traits = km::traits::FunctionTraits<PointerType>;
     pFunctionInfo->traits = info::FunctionInfo::ETrait::Static;
-    pFunctionInfo->type = queryType<typename Traits::FunctionType>();
+    pFunctionInfo->returnType = queryCvrType<typename Traits::ReturnType>();
+    rtti::detail::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
     pFunctionInfo->fnInvoke = rtti::detail::SystemPrivate::MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
   }
   else

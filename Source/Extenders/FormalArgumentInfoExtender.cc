@@ -19,6 +19,18 @@ FormalArgumentInfoExtender::~FormalArgumentInfoExtender()
 {
 }
 
+bool FormalArgumentInfoExtender::SetName(std::string_view t_name)
+{
+  info::FormalArgumentInfo* const pInfo = GetInfo();
+  if (pInfo == nullptr)
+  {
+    return false;
+  }
+
+  pInfo->SetName(t_name);
+  return true;
+}
+
 bool FormalArgumentInfoExtender::SetDefaultValue(Object&& t_defaultValue)
 {
   info::FormalArgumentInfo* const pInfo = GetInfo();

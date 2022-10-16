@@ -38,7 +38,6 @@ namespace km::rtti
 class KM_RTTI_API Type
 {
 	friend class CvrType;
-	friend class Function;
 	friend class Object;
 	friend class info::FormalArgumentInfo;
 	friend struct info::ExtendableInfo;

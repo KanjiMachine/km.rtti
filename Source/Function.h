@@ -29,6 +29,8 @@ struct FunctionInfo;
 
 namespace km::rtti
 {
+//! @brief Lightweight identifier representing a reflected function.
+//! It provides access to the function's properties and allows invocation of the function itself (if invokable).
 class KM_RTTI_API Function
 {
 	friend class Object;
@@ -64,12 +66,31 @@ public:
 
 	//! @brief Get the type of the class owning this function.
 	//! The returned type includes the cvr qualifiers of the function.
-	//! @return The owner class' type.
+	//! @return The owner class' type with cvr qualifiers.
 	CvrType GetObjectCvrType() const;
 
-	//! @brief Get the function signature's type (the return and arguments types).
-	//! @return The function signature's type.
-	Type GetType() const;
+	//! @brief Get the function's return type.
+	//! @return The function's return type.
+	CvrType GetReturnType() const;
+
+	//! @brief Get the amount of formal arguments of this function.
+	//! @return The amount of formal arguments of this function.
+	std::size_t GetFormalArgumentsCount() const;
+
+	//! @brief Get the type of a formal argument.
+	//! @param t_index Index of the formal argument.
+	//! @return The cvr-qualified type of the formal argument at t_index; an invalid type if t_index is out of range.
+	CvrType GetFormalArgumentType(std::size_t t_index) const;
+
+	//! @brief Get the name of a formal argument.
+	//! @param t_index Index of the formal argument.
+	//! @return The name of the formal argument at t_index; an empty string if t_index is out of range.
+	std::string_view GetFormalArgumentName(std::size_t t_index) const;
+
+	//! @brief Get the default value of a formal argument.
+	//! @param t_index Index of the formal argument.
+	//! @return A reference to the default value of the formal argument at t_index if it has one; an empty object otherwise (including t_index being out of range).
+	Object GetFormalArgumentDefaultValue(std::size_t t_index) const;
 
 	//! @brief Invoke this global or static member function with the given arguments.
 	//! @return An optional containing the function's return value as Object (if applicable) on success; an empty optional otherwise.
@@ -82,8 +103,14 @@ public:
 
 	//! @brief Get custom data attached to this function.
 	//! @param t_dataUuid The UUID of the data object to retrieve.
-	//! @return A const reference to the data, or an empty object if no data with the given UUID was found.
+	//! @return A const reference to the data; an empty object if no data with the given UUID was found.
 	Object GetData(km::Uuid t_dataUuid) const;
+
+	//! @brief Get custom data attached to a formal argument of this function.
+	//! @param t_index Index of the formal argument.
+	//! @param t_dataUuid The UUID of the data object to retrieve.
+	//! @return A const reference to the data; an empty object if no data with the given UUID was found or t_index is out of range.
+	Object GetFormalArgumentData(std::size_t t_index, km::Uuid t_dataUuid) const;
 
 	std::size_t GetHash() const noexcept { return std::hash<info::FunctionInfo*>{}(m_pInfo); }
 

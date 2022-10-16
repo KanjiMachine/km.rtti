@@ -1,5 +1,5 @@
 //!
-//! @file   FormalArgumentInfo.h
+//! @file   Info/FormalArgumentInfo.cc
 //! @author KanjiMachine
 //! @brief  Function formal argument info object.
 //!
@@ -8,8 +8,11 @@
 
 namespace km::rtti::info
 {
-FormalArgumentInfo::FormalArgumentInfo() :
-  ExtendableInfo(nullptr) // Callbacks are not supported for formal arguments info.
+FormalArgumentInfo::FormalArgumentInfo(CvrType t_type) :
+  ExtendableInfo(nullptr), // Callbacks are not supported for formal arguments info.
+  m_type(t_type),
+  m_name(),
+  m_defaultValue()
 {
 }
 

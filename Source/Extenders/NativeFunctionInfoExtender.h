@@ -21,7 +21,7 @@ class NativeFunctionInfoExtender : protected FunctionInfoExtender
 public:
   explicit NativeFunctionInfoExtender();
 
-  using FunctionInfoExtender::AddFormalArgument;
+  using FunctionInfoExtender::GetNextFormalArgument;
   using FunctionInfoExtender::AddData;
   using FunctionInfoExtender::AddCustomData;
 };

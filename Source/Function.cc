@@ -9,12 +9,14 @@
 #include "Object.h"
 #include "Type.h"
 
+#include "Info/FormalArgumentInfo.h"
 #include "Info/FunctionInfo.h"
 
 // KM.Common
 #include <KM/SpanUtils.h>
 
 // C++
+#include <algorithm>
 #include <array>
 #include <vector>
 
@@ -42,7 +44,17 @@ Function& Function::operator=(Function&& t_other) noexcept
 
 bool Function::IsInvokable() const
 {
-	return IsValid() && m_pInfo->type.IsFunction() && m_pInfo->type.m_pInfo->functionSpecific.returnType.IsValid() && (m_pInfo->fnInvoke != nullptr);
+	return IsValid() &&
+		(m_pInfo->fnInvoke != nullptr) &&
+		m_pInfo->returnType.IsValid() &&
+		// All the formal arguments must be valid.
+		std::all_of(
+			m_pInfo->formalArguments.cbegin(),
+			m_pInfo->formalArguments.cend(),
+			[](std::unique_ptr<info::FormalArgumentInfo> const& t_pValue)
+			{
+				return (t_pValue && t_pValue->GetType().IsValid());
+			});
 }
 
 bool Function::IsGlobal() const
@@ -107,11 +119,63 @@ CvrType Function::GetObjectCvrType() const
 	return {};
 }
 
-Type Function::GetType() const
+CvrType Function::GetReturnType() const
 {
-	if (m_pInfo && m_pInfo->type.IsFunction())
+	if (m_pInfo)
 	{
-		return m_pInfo->type;
+		return m_pInfo->returnType;
+	}
+
+	return {};
+}
+
+std::size_t Function::GetFormalArgumentsCount() const
+{
+	if (m_pInfo)
+	{
+		return m_pInfo->formalArguments.size();
+	}
+
+	return 0;
+}
+
+CvrType Function::GetFormalArgumentType(std::size_t t_index) const
+{
+	if (m_pInfo && (t_index < m_pInfo->formalArguments.size()))
+	{
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->formalArguments[t_index].get();
+		if (pArgumentInfo)
+		{
+			return pArgumentInfo->GetType();
+		}
+	}
+
+	return {};
+}
+
+std::string_view Function::GetFormalArgumentName(std::size_t t_index) const
+{
+	if (m_pInfo && (t_index < m_pInfo->formalArguments.size()))
+	{
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->formalArguments[t_index].get();
+		if (pArgumentInfo)
+		{
+			return pArgumentInfo->GetName();
+		}
+	}
+
+	return {};
+}
+
+Object Function::GetFormalArgumentDefaultValue(std::size_t t_index) const
+{
+	if (m_pInfo && (t_index < m_pInfo->formalArguments.size()))
+	{
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->formalArguments[t_index].get();
+		if (pArgumentInfo)
+		{
+			return pArgumentInfo->GetDefaultValue().Reference();
+		}
 	}
 
 	return {};
@@ -184,7 +248,7 @@ private:
 };
 
 template<typename TOutVector, typename TValuesVector>
-bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsPassedByValue, std::vector<CvrType> const& t_formalArgumentsTypes, Span<Object const> t_actualArguments)
+bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsPassedByValue, std::vector<std::unique_ptr<info::FormalArgumentInfo>> const& t_formalArgumentsTypes, Span<Object const> t_actualArguments)
 {
 	// No need for SFINAE here.
 	static_assert(std::is_same_v<void*, typename TOutVector::value_type>, "t_outArguments must contain elements of type 'void*'.");
@@ -205,9 +269,17 @@ bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsP
 
 	for (std::size_t i = 0; i < actualArgumentsCount; ++i)
 	{
-		CvrType const formalArgumentType = t_formalArgumentsTypes[i];
+		info::FormalArgumentInfo const* const pArgumentInfo = t_formalArgumentsTypes[i].get();
+		if (pArgumentInfo == nullptr)
+		{
+			// @todo Assert.
+			return false;
+		}
+
+		CvrType const formalArgumentType = t_formalArgumentsTypes[i]->GetType();
 		if (!formalArgumentType.IsValid())
 		{
+			// @todo Assert.
 			return false;
 		}
 		Type const formalArgumentUnqualifiedType = formalArgumentType.GetUnqualifiedType();
@@ -255,16 +327,16 @@ bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsP
 	return true;
 }
 
-std::optional<Object> Call(info::FunctionInfo const& t_info, CvrType t_returnType, void* t_pThis, Span<void* const> t_arguments)
+std::optional<Object> Call(info::FunctionInfo const& t_info, void* t_pThis, Span<void* const> t_arguments)
 {
 	// How we call the function proxy depends on whether the function returns by value or reference.
-	if (t_returnType.GetUnqualifiedType().IsVoid())
+	if (t_info.returnType.GetUnqualifiedType().IsVoid())
 	{
 		// Function has no return value; invoke the function and return an empty object (it's NOT the same as an empty optional).
 		t_info.fnInvoke(t_info, nullptr, t_pThis, t_arguments);
 		return std::make_optional<Object>();
 	}
-	else if (t_returnType.IsLValueReference())
+	else if (t_info.returnType.IsLValueReference())
 	{
 		// Function returns by reference.
 		void const* const pResultReference = t_info.fnInvoke(t_info, nullptr, t_pThis, t_arguments);
@@ -273,13 +345,13 @@ std::optional<Object> Call(info::FunctionInfo const& t_info, CvrType t_returnTyp
 			// Function call succeeded.
 			// Construct a reference Object out of the returned value.
 			auto result = std::make_optional<Object>();
-			if (t_returnType.IsConst())
+			if (t_info.returnType.IsConst())
 			{
-				result->Create(kConstReferenceConstruct, t_returnType.GetUnqualifiedType(), pResultReference);
+				result->Create(kConstReferenceConstruct, t_info.returnType.GetUnqualifiedType(), pResultReference);
 			}
 			else
 			{
-				result->Create(kReferenceConstruct, t_returnType.GetUnqualifiedType(), const_cast<void*>(pResultReference));
+				result->Create(kReferenceConstruct, t_info.returnType.GetUnqualifiedType(), const_cast<void*>(pResultReference));
 			}
 
 			return result;
@@ -289,7 +361,7 @@ std::optional<Object> Call(info::FunctionInfo const& t_info, CvrType t_returnTyp
 	{
 		// Function returns by value.
 		// Allocate uninitialized storage for the return value.
-		Type const returnType = t_returnType.GetUnqualifiedType();
+		Type const returnType = t_info.returnType.GetUnqualifiedType();
 		auto result = std::make_optional<Object>();
 		if (result->Create(kUninitializedConstruct, returnType) && t_info.fnInvoke(t_info, result->Cast(returnType), t_pThis, t_arguments))
 		{
@@ -302,25 +374,27 @@ std::optional<Object> Call(info::FunctionInfo const& t_info, CvrType t_returnTyp
 	return std::nullopt;
 }
 
-std::optional<Object> Invoke(info::FunctionInfo& t_functionInfo, info::TypeInfo const& t_functionTypeInfo, void* t_pThis, Span<Object const> t_arguments)
+std::optional<Object> Invoke(info::FunctionInfo const& t_functionInfo, void* t_pThis, Span<Object const> t_arguments)
 {
 #if KM_RTTI_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION
 	// The purpose of this function is to optimize function calls by avoiding dynamic allocations when possible.
 	// For function calls with 4 or less arguments we use std::array<> to store everything in the stack (the Object's
 	// values might still be stored in the heap, but that's something we can't change). In case of 5 or more arguments
 	// we fall back to dynamic std::vector<>.
-	// The price we pay for this is the increased executable size due to the multiple template instances.
-	switch (t_functionTypeInfo.functionSpecific.argumentsTypes.size())
+	// The price we pay for this is:
+	// - At compile time: an increased executable size due to the multiple template instances (although it shouldn't be a big problem);
+	// - At run time: higher stack memory usage due to the arrays (the main reason why we should limit this optimization to very small values).
+	switch (t_functionInfo.formalArguments.size())
 	{
 	case 1:
 	{
 		// Function call with 1 argument.
 		std::array<void*, 1> arguments;
 		std::array<Object, 1> argumentsByValue;
-		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionTypeInfo.functionSpecific.argumentsTypes, t_arguments))
+		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo.formalArguments, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return Call(t_functionInfo, t_functionTypeInfo.functionSpecific.returnType, t_pThis, ToSpan(arguments));
+			return Call(t_functionInfo, t_pThis, ToSpan(arguments));
 		}
 	}
 
@@ -329,10 +403,10 @@ std::optional<Object> Invoke(info::FunctionInfo& t_functionInfo, info::TypeInfo 
 		// Function call with 2 arguments.
 		std::array<void*, 2> arguments;
 		std::array<Object, 2> argumentsByValue;
-		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionTypeInfo.functionSpecific.argumentsTypes, t_arguments))
+		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo.formalArguments, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return Call(t_functionInfo, t_functionTypeInfo.functionSpecific.returnType, t_pThis, ToSpan(arguments));
+			return Call(t_functionInfo, t_pThis, ToSpan(arguments));
 		}
 	}
 
@@ -341,10 +415,10 @@ std::optional<Object> Invoke(info::FunctionInfo& t_functionInfo, info::TypeInfo 
 		// Function call with 3 arguments.
 		std::array<void*, 3> arguments;
 		std::array<Object, 3> argumentsByValue;
-		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionTypeInfo.functionSpecific.argumentsTypes, t_arguments))
+		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo.formalArguments, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return Call(t_functionInfo, t_functionTypeInfo.functionSpecific.returnType, t_pThis, ToSpan(arguments));
+			return Call(t_functionInfo, t_pThis, ToSpan(arguments));
 		}
 	}
 
@@ -353,10 +427,10 @@ std::optional<Object> Invoke(info::FunctionInfo& t_functionInfo, info::TypeInfo 
 		// Function call with 4 arguments.
 		std::array<void*, 4> arguments;
 		std::array<Object, 4> argumentsByValue;
-		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionTypeInfo.functionSpecific.argumentsTypes, t_arguments))
+		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo.formalArguments, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return Call(t_functionInfo, t_functionTypeInfo.functionSpecific.returnType, t_pThis, ToSpan(arguments));
+			return Call(t_functionInfo, t_pThis, ToSpan(arguments));
 		}
 	}
 
@@ -366,10 +440,10 @@ std::optional<Object> Invoke(info::FunctionInfo& t_functionInfo, info::TypeInfo 
 		// We use dynamically allocated vectors to store arguments and copies for pass-by-value.
 		std::vector<void*> arguments;
 		std::vector<Object> argumentsByValue;
-		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionTypeInfo.functionSpecific.argumentsTypes, t_arguments))
+		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo.formalArguments, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return Call(t_functionInfo, t_functionTypeInfo.functionSpecific.returnType, t_pThis, ToSpan(arguments));
+			return Call(t_functionInfo, t_pThis, ToSpan(arguments));
 		}
 #if KM_RTTI_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION
 		break;
@@ -384,7 +458,7 @@ std::optional<Object> Function::Invoke(Span<Object const> t_arguments) const
 {
 	if ((IsGlobal() || IsStaticMember()) && IsInvokable())
 	{
-		return detail_Function::Invoke(*m_pInfo, *m_pInfo->type.m_pInfo, nullptr, t_arguments);
+		return detail_Function::Invoke(*m_pInfo, nullptr, t_arguments);
 	}
 
 	return std::nullopt;
@@ -415,7 +489,7 @@ std::optional<Object> Function::Invoke(Object const& t_thisObject, Span<Object c
 		if (pThis)
 		{
 			// The 'this' object is compatible.
-			return detail_Function::Invoke(*m_pInfo, *m_pInfo->type.m_pInfo, pThis, t_arguments);
+			return detail_Function::Invoke(*m_pInfo, pThis, t_arguments);
 		}
 	}
 
@@ -427,6 +501,20 @@ Object Function::GetData(km::Uuid t_dataUuid) const
 	if (m_pInfo)
 	{
 		return m_pInfo->GetData(t_dataUuid);
+	}
+
+	return {};
+}
+
+Object Function::GetFormalArgumentData(std::size_t t_index, km::Uuid t_dataUuid) const
+{
+	if (m_pInfo && (t_index < m_pInfo->formalArguments.size()))
+	{
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->formalArguments[t_index].get();
+		if (pArgumentInfo)
+		{
+			return pArgumentInfo->GetData(t_dataUuid);
+		}
 	}
 
 	return {};

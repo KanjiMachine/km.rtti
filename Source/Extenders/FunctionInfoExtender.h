@@ -9,6 +9,7 @@
 #include "InfoExtender.h"
 
 // C++
+#include <cstddef>
 #include <string_view>
 
 namespace km::rtti::info
@@ -32,9 +33,19 @@ public:
   explicit FunctionInfoExtender(info::FunctionInfo* t_pInfo);
   ~FunctionInfoExtender();
 
-  FormalArgumentInfoExtender AddFormalArgument(std::string_view t_name);
+  //! @brief Get the next formal argument.
+  //! @return An extender object for the formal argument on success; an invalid extender otherwise.
+  FormalArgumentInfoExtender GetNextFormalArgument();
+
+  //! @brief Get the next formal argument and set its name at the same time.
+  //! @param t_name The name to assign to the formal argument.
+  //! @return An extender object for the formal argument on success; an invalid extender otherwise.
+  FormalArgumentInfoExtender GetNextFormalArgument(std::string_view t_name);
 
 private:
   info::FunctionInfo* GetInfo() const;
+
+private:
+  std::size_t m_nextFormalArgumentIndex;
 };
 }

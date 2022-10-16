@@ -1,5 +1,5 @@
 //!
-//! @file   FunctionInfo.cc
+//! @file   Info/FunctionInfo.cc
 //! @author KanjiMachine
 //! @brief  Function info object.
 //!
@@ -33,7 +33,7 @@ FunctionInfo::FunctionInfo(Type t_objectType) :
   objectType(t_objectType),
   traits(ETrait::None),
   name(),
-  type(),
+  returnType(),
   formalArguments(),
   fnInvoke(nullptr)
 {

@@ -1,5 +1,5 @@
 //!
-//! @file   FunctionInfo.h
+//! @file   Info/FunctionInfo.h
 //! @author KanjiMachine
 //! @brief  Function info object.
 //!
@@ -56,9 +56,8 @@ struct KM_RTTI_API FunctionInfo : SafeInfo, ExtendableInfo
 	Traits traits;
 	//! @brief The function's name.
 	std::string_view name;
-	//! @brief The function signature's type.
-	//! The signature doesn't include the object type.
-	Type type;
+	//! @brief The function's return type.
+	CvrType returnType;
 	//! @brief Additional info about the function's formal arguments.
 	std::vector<std::unique_ptr<FormalArgumentInfo>> formalArguments;
 	//! @brief The proxy that executes the function.

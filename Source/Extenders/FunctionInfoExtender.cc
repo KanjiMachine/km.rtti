@@ -14,7 +14,8 @@
 namespace km::rtti::extenders
 {
 FunctionInfoExtender::FunctionInfoExtender(info::FunctionInfo* t_pInfo) :
-  InfoExtender(t_pInfo)
+  InfoExtender(t_pInfo),
+  m_nextFormalArgumentIndex(0)
 {
 }
 
@@ -22,7 +23,7 @@ FunctionInfoExtender::~FunctionInfoExtender()
 {
 }
 
-FormalArgumentInfoExtender FunctionInfoExtender::AddFormalArgument(std::string_view t_name)
+FormalArgumentInfoExtender FunctionInfoExtender::GetNextFormalArgument()
 {
   info::FunctionInfo* const pInfo = GetInfo();
   if (pInfo == nullptr)
@@ -30,21 +31,20 @@ FormalArgumentInfoExtender FunctionInfoExtender::AddFormalArgument(std::string_v
     return FormalArgumentInfoExtender(nullptr);
   }
 
-  // Check that there's no formal argument with the same name already registered.
-  auto const it = std::find_if(
-    pInfo->formalArguments.cbegin(),
-    pInfo->formalArguments.cend(),
-    [name = t_name](std::unique_ptr<info::FormalArgumentInfo> const& t_pInfo) { return t_pInfo->GetName() == name; }
-  );
-  if (it != pInfo->formalArguments.cend())
+  if (m_nextFormalArgumentIndex >= pInfo->formalArguments.size())
   {
+    // We reached the end of the formal arguments list.
     return FormalArgumentInfoExtender(nullptr);
   }
 
-  pInfo->formalArguments.emplace_back(std::make_unique<info::FormalArgumentInfo>());
-  info::FormalArgumentInfo& info = *(pInfo->formalArguments.back().get());
-  info.SetName(t_name);
-  return FormalArgumentInfoExtender(&info);
+  return FormalArgumentInfoExtender(pInfo->formalArguments[m_nextFormalArgumentIndex++].get());
+}
+
+FormalArgumentInfoExtender FunctionInfoExtender::GetNextFormalArgument(std::string_view t_name)
+{
+  FormalArgumentInfoExtender extender = GetNextFormalArgument();
+  extender.SetName(t_name);
+  return extender;
 }
 
 info::FunctionInfo* FunctionInfoExtender::GetInfo() const
