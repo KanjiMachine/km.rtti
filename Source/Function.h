@@ -12,6 +12,7 @@
 
 // C++
 #include <functional>
+#include <optional>
 #include <string_view>
 
 namespace km::rtti
@@ -71,13 +72,13 @@ public:
 	Type GetType() const;
 
 	//! @brief Invoke this global or static member function with the given arguments.
-	//! @return An object containing the function's return value (if applicable) on success, an empty object otherwise.
-	Object Invoke(Span<Object const> t_arguments) const;
+	//! @return An optional containing the function's return value as Object (if applicable) on success; an empty optional otherwise.
+	std::optional<Object> Invoke(Span<Object const> t_arguments) const;
 
 	//! @brief Invoke this function with the given arguments.
 	//! If the function is a non-static member, then t_thisObject must contain a value that can be casted to this function's object type.
-	//! @return An object containing the function's return value (if applicable) on success, an empty object otherwise.
-	Object Invoke(Object const& t_thisObject, Span<Object const> t_arguments) const;
+	//! @return An optional containing the function's return value as Object (if applicable) on success, an empty optional otherwise.
+	std::optional<Object> Invoke(Object const& t_thisObject, Span<Object const> t_arguments) const;
 
 	//! @brief Get custom data attached to this function.
 	//! @param t_dataUuid The UUID of the data object to retrieve.
@@ -94,9 +95,6 @@ public:
 	bool operator>=(Function const& t_other) const { return m_pInfo >= t_other.m_pInfo; }
 
 	operator bool() const { return IsValid(); }
-
-private:
-	Object InvokeInternal(void* t_pThis, Span<Object const> t_arguments) const;
 
 protected:
 	info::FunctionInfo* m_pInfo;

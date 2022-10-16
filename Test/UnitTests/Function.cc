@@ -39,33 +39,27 @@ KM_TEST("KM/RTTI/Function/Invalid")
 }
 
 //! @brief Flag used to detect whether testGlobalMethod() has been invoked or not.
-bool testGlobalMethodInvoked = false;
+bool g_testGlobalMethodInvoked = false;
 
 //! @brief Test global function with void return type and parameters with different types and cvr qualifiers.
 void testGlobalMethod(int /*t_myIntParam*/, float& /*t_myFloatReferenceParam*/, char const& /*t_myCharConstReferenceParam*/)
 {
-  testGlobalMethodInvoked = true;
+  g_testGlobalMethodInvoked = true;
 }
 
-//! @brief Flag used to detect whether testGlobalFunctionByValue() has been invoked or not.
-bool testGlobalFunctionByValueInvoked = false;
-
-//! @brief Test global function without parameters that returns by value.
-//! The use of static should not make any difference.
-static bool testGlobalFunctionByValue()
+//! @brief Test global function (without side effects) with a default value parameter and that returns by value.
+//! The use of constexpr should not make any difference.
+constexpr int testGlobalFunctionByValue(int t_a, int t_b = 3)
 {
-  testGlobalFunctionByValueInvoked = true;
-  return true;
+  return (2 * t_a) + (4 * t_a * t_b);
 }
-
-//! @brief Flag used to detect whether testGlobalFunctionByReference() has been invoked or not.
-bool testGlobalFunctionByReferenceInvoked = false;
 
 //! @brief Test global function without parameters that returns by reference.
-bool& testGlobalFunctionByReference()
+//! The use of static should not make any difference.
+static bool& testGlobalFunctionByReference()
 {
-  testGlobalFunctionByReferenceInvoked = true;
-  return testGlobalFunctionByReferenceInvoked;
+  static bool s_value = true;
+  return s_value;
 }
 
 KM_RTTI_EXTEND_NATIVE_FUNCTION(testGlobalMethod, function)
@@ -97,12 +91,21 @@ KM_RTTI_EXTEND_NATIVE_FUNCTION(testGlobalFunctionByValue, function)
 
   function.AddData<default_data::Label>("Test global function by value");
   function.AddData<default_data::Description>("Global function for RTTI unit tests.");
+
+  if (auto argument = function.AddFormalArgument("t_a"sv))
+  {
+    argument.AddData<default_data::Label>("First value"sv);
+  }
+
+  if (auto argument = function.AddFormalArgument("t_b"sv))
+  {
+    argument.AddData<default_data::Label>("Second value"sv);
+    argument.SetDefaultValue(std::in_place_type<int>, 3);
+  }
 }
 
 KM_RTTI_EXTEND_NATIVE_FUNCTION(testGlobalFunctionByReference, function)
 {
-  using namespace std::string_view_literals;
-
   function.AddData<default_data::Label>("Test global function by reference");
   function.AddData<default_data::Description>("Global function for RTTI unit tests.");
 }
@@ -112,7 +115,7 @@ KM_TEST("KM/RTTI/Function/Global")
 {
   System const rttiSystem;
 
-  // Global method (return type is void).
+  // Global method.
   Function const globalMethod = queryFunction<std::addressof(testGlobalMethod)>();
   KM_TEST_REQUIRED(globalMethod.IsValid());
   // The name of a global function is implementation-defined.
@@ -162,33 +165,21 @@ struct TestFunction
 {
   int value = 33;
 
-  //! @brief Flag used to detect whether SetValue() has been invoked or not.
-  inline static bool s_setValueInvoked = false;
-
   //! @brief Reflected non-static non-const method with non-defaulted parameter.
   void SetValue(int t_value)
   {
-    s_setValueInvoked = true;
     value = t_value;
   }
-
-  //! @brief Flag used to detect whether GetValue() has been invoked or not.
-  inline static bool s_getValueInvoked = false;
 
   //! @brief Reflected non-static const function that returns by reference and has no parameters.
   const int& GetValue() const
   {
-    s_getValueInvoked = true;
     return value;
   }
-
-  //! @brief Flag used to detect whether Random() has been invoked or not.
-  inline static bool s_randomInvoked = false;
 
   //! @brief Reflected static function that returns by value and has a parameter with a default value.
   static float Random(bool t_even = false)
   {
-    s_randomInvoked = true;
     return t_even ? 42 : 3;
   }
 };
@@ -244,51 +235,153 @@ KM_TEST("KM/RTTI/Function/Member")
 
   // Non-static non-const member.
   using Traits_SetValue = traits::MemberFunctionPointerTraits<decltype(&TestFunction::SetValue)>;
-  Function const setValue = type.GetFunction(0);
-  KM_TEST_REQUIRED(setValue.IsValid());
-  KM_TEST_REQUIRED(setValue.GetName() == "SetValue"sv);
-  KM_TEST_REQUIRED(setValue.GetType() == queryType<typename Traits_SetValue::FunctionType>());
-  KM_TEST_REQUIRED(setValue.GetObjectType() == queryType<typename Traits_SetValue::ObjectType>());
-  KM_TEST_REQUIRED(setValue.GetObjectCvrType() == queryCvrType<typename Traits_SetValue::ObjectCvrType>());
-  KM_TEST_REQUIRED(!setValue.IsGlobal());
-  KM_TEST_REQUIRED(setValue.IsMember());
-  KM_TEST_REQUIRED(!setValue.IsStaticMember());
-  KM_TEST_REQUIRED(!setValue.IsConst());
+  Function const memberSetValue = type.GetFunction(0);
+  KM_TEST_REQUIRED(memberSetValue.IsValid());
+  KM_TEST_REQUIRED(memberSetValue.GetName() == "SetValue"sv);
+  KM_TEST_REQUIRED(memberSetValue.GetType() == queryType<typename Traits_SetValue::FunctionType>());
+  KM_TEST_REQUIRED(memberSetValue.GetObjectType() == queryType<typename Traits_SetValue::ObjectType>());
+  KM_TEST_REQUIRED(memberSetValue.GetObjectCvrType() == queryCvrType<typename Traits_SetValue::ObjectCvrType>());
+  KM_TEST_REQUIRED(memberSetValue.IsInvokable());
+  KM_TEST_REQUIRED(!memberSetValue.IsGlobal());
+  KM_TEST_REQUIRED(memberSetValue.IsMember());
+  KM_TEST_REQUIRED(!memberSetValue.IsStaticMember());
+  KM_TEST_REQUIRED(!memberSetValue.IsConst());
 
   // Non-static const member.
   using Traits_GetValue = traits::MemberFunctionPointerTraits<decltype(&TestFunction::GetValue)>;
-  Function const getValue = type.GetFunction(1);
-  KM_TEST_REQUIRED(getValue.IsValid());
-  KM_TEST_REQUIRED(getValue.GetName() == "GetValue"sv);
-  KM_TEST_REQUIRED(getValue.GetType() == queryType<typename Traits_GetValue::FunctionType>());
-  KM_TEST_REQUIRED(getValue.GetObjectType() == queryType<typename Traits_GetValue::ObjectType>());
-  KM_TEST_REQUIRED(getValue.GetObjectCvrType() == queryType<typename Traits_GetValue::ObjectCvrType>());
-  KM_TEST_REQUIRED(!getValue.IsGlobal());
-  KM_TEST_REQUIRED(getValue.IsMember());
-  KM_TEST_REQUIRED(!getValue.IsStaticMember());
-  KM_TEST_REQUIRED(getValue.IsConst());
+  Function const memberGetValue = type.GetFunction(1);
+  KM_TEST_REQUIRED(memberGetValue.IsValid());
+  KM_TEST_REQUIRED(memberGetValue.GetName() == "GetValue"sv);
+  KM_TEST_REQUIRED(memberGetValue.GetType() == queryType<typename Traits_GetValue::FunctionType>());
+  KM_TEST_REQUIRED(memberGetValue.GetObjectType() == queryType<typename Traits_GetValue::ObjectType>());
+  KM_TEST_REQUIRED(memberGetValue.GetObjectCvrType() == queryType<typename Traits_GetValue::ObjectCvrType>());
+  KM_TEST_REQUIRED(memberGetValue.IsInvokable());
+  KM_TEST_REQUIRED(!memberGetValue.IsGlobal());
+  KM_TEST_REQUIRED(memberGetValue.IsMember());
+  KM_TEST_REQUIRED(!memberGetValue.IsStaticMember());
+  KM_TEST_REQUIRED(memberGetValue.IsConst());
 
   // Static member.
   using Traits_Random = traits::FunctionTraits<decltype(&TestFunction::Random)>;
-  Function const random = type.GetFunction(2);
-  KM_TEST_REQUIRED(random.IsValid());
-  KM_TEST_REQUIRED(random.GetName() == "Random"sv);
-  KM_TEST_REQUIRED(random.GetType() == queryType<typename Traits_Random::FunctionType>());
-  KM_TEST_REQUIRED(random.GetObjectType() == queryType<TestFunction>());
-  KM_TEST_REQUIRED(random.GetObjectCvrType() == queryCvrType<TestFunction>());
-  KM_TEST_REQUIRED(!random.IsGlobal());
-  KM_TEST_REQUIRED(random.IsMember());
-  KM_TEST_REQUIRED(random.IsStaticMember());
-  KM_TEST_REQUIRED(!random.IsConst());
+  Function const memberRandom = type.GetFunction(2);
+  KM_TEST_REQUIRED(memberRandom.IsValid());
+  KM_TEST_REQUIRED(memberRandom.GetName() == "Random"sv);
+  KM_TEST_REQUIRED(memberRandom.GetType() == queryType<typename Traits_Random::FunctionType>());
+  KM_TEST_REQUIRED(memberRandom.GetObjectType() == queryType<TestFunction>());
+  KM_TEST_REQUIRED(memberRandom.GetObjectCvrType() == queryCvrType<TestFunction>());
+  KM_TEST_REQUIRED(memberRandom.IsInvokable());
+  KM_TEST_REQUIRED(!memberRandom.IsGlobal());
+  KM_TEST_REQUIRED(memberRandom.IsMember());
+  KM_TEST_REQUIRED(memberRandom.IsStaticMember());
+  KM_TEST_REQUIRED(!memberRandom.IsConst());
 
   // No other functions.
   KM_TEST_REQUIRED(!type.GetFunction(3).IsValid());
 
   // All the functions must be different.
-  KM_TEST_REQUIRED(getValue != setValue);
-  KM_TEST_REQUIRED(random   != setValue);
-  KM_TEST_REQUIRED(random   != getValue);
+  KM_TEST_REQUIRED(memberGetValue != memberSetValue);
+  KM_TEST_REQUIRED(memberRandom   != memberSetValue);
+  KM_TEST_REQUIRED(memberRandom   != memberGetValue);
 }
 
-// @todo Test for Function::Invoke().
+// Test that invokable functions can be invoked with the correct parameters.
+KM_TEST("KM/RTTI/Function/Invoke")
+{
+  System const rttiSystem;
+
+  {
+    // Global method.
+    Function const globalMethod = queryFunction<std::addressof(testGlobalMethod)>();
+    KM_TEST_REQUIRED(globalMethod.IsInvokable());
+
+    Object const arguments[] = { Object::MakeCopy<int>(1), Object::MakeCopy<float>(3.14), Object::MakeCopy<char const>('c') };
+    g_testGlobalMethodInvoked = false;
+    std::optional<Object> const result = globalMethod.Invoke(arguments);
+
+    KM_TEST_REQUIRED(result.has_value());
+    // Methods with void return type return an empty object on success.
+    KM_TEST_REQUIRED(result.value().IsEmpty());
+    // Verify the side effect.
+    KM_TEST_REQUIRED(g_testGlobalMethodInvoked);
+  }
+
+  {
+    // Global function returning by value.
+    Function const globalFunctionByValue = queryFunction<std::addressof(testGlobalFunctionByValue)>();
+    KM_TEST_REQUIRED(globalFunctionByValue.IsInvokable());
+
+    constexpr int params[] = { 3, 8 };
+    Object const arguments[] = { Object::MakeCopy(params[0]), Object::MakeCopy(params[1]) };
+    std::optional<Object> const result = globalFunctionByValue.Invoke(arguments);
+
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().GetCvrType() == queryCvrType<int>());
+    KM_TEST_REQUIRED(*result.value().Cast<int const>() == testGlobalFunctionByValue(params[0], params[1]));
+  }
+
+  {
+    // Global function returning by reference.
+    Function const globalFunctionByReference = queryFunction<std::addressof(testGlobalFunctionByReference)>();
+    KM_TEST_REQUIRED(globalFunctionByReference.IsInvokable());
+
+    std::optional<Object> const result = globalFunctionByReference.Invoke({});
+
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().GetCvrType() == queryCvrType<bool&>());
+    KM_TEST_REQUIRED(result.value().Cast<bool>() == std::addressof(testGlobalFunctionByReference()));
+  }
+
+  // Type with member functions.
+  Type const type = queryType<TestFunction>();
+  Object const thisObject = Object::MakeDefault<TestFunction>();
+  TestFunction* pThisObject = thisObject.Cast<TestFunction>();
+  KM_TEST_REQUIRED(pThisObject != nullptr);
+
+  {
+    // Non-static non-const member method.
+    Function const memberSetValue = type.GetFunction(0);
+    KM_TEST_REQUIRED(memberSetValue.IsInvokable());
+
+    constexpr int params[] = { 2 };
+    Object const arguments[] = { Object::MakeCopy(params[0]) };
+    pThisObject->value = 5;
+    std::optional<Object> const result = memberSetValue.Invoke(thisObject, arguments);
+
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().IsEmpty());
+    // Verify the side effect.
+    KM_TEST_REQUIRED(pThisObject->value == params[0]);
+  }
+
+  {
+    // Non-static const member function.
+    Function const memberGetValue = type.GetFunction(1);
+    KM_TEST_REQUIRED(memberGetValue.IsInvokable());
+
+    pThisObject->value = 77;
+    std::optional<Object> const result = memberGetValue.Invoke(thisObject, {});
+
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().GetCvrType() == queryCvrType<const int&>());
+    KM_TEST_REQUIRED(result.value().Cast<int const>() == &pThisObject->value);
+  }
+
+  {
+    // Static member.
+    Function const memberRandom = type.GetFunction(2);
+    KM_TEST_REQUIRED(memberRandom.IsInvokable());
+
+    constexpr bool params[] = { true };
+    Object const arguments[] = { Object::MakeCopy(params[0]) };
+    // Static methods can be invoked without an object.
+    std::optional<Object> const result = memberRandom.Invoke({}, arguments);
+
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().GetCvrType() == queryCvrType<float>());
+    KM_TEST_REQUIRED(*result.value().Cast<float const>() == TestFunction::Random(params[0]));
+  }
+}
+
+// @todo Invoke with 'this' when not required (global and static member functions).
+// @todo Invoke with wrong arguments (including 'this').
 }
