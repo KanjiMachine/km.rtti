@@ -294,7 +294,7 @@ KM_TEST("KM/RTTI/Function/Invoke")
     Function const globalMethod = queryFunction<std::addressof(testGlobalMethod)>();
     KM_TEST_REQUIRED(globalMethod.IsInvokable());
 
-    Object const arguments[] = { Object::MakeCopy<int>(1), Object::MakeCopy<float>(3.14), Object::MakeCopy<char const>('c') };
+    Object const arguments[] = { Object::MakeCopy<int>(1), Object::MakeCopy<float>(3.14f), Object::MakeCopy<char const>('c') };
     g_testGlobalMethodInvoked = false;
     std::optional<Object> const result = globalMethod.Invoke(arguments);
 
@@ -334,6 +334,7 @@ KM_TEST("KM/RTTI/Function/Invoke")
   // Type with member functions.
   Type const type = queryType<TestFunction>();
   Object const thisObject = Object::MakeDefault<TestFunction>();
+  KM_TEST_REQUIRED(!thisObject.IsEmpty());
   TestFunction* pThisObject = thisObject.Cast<TestFunction>();
   KM_TEST_REQUIRED(pThisObject != nullptr);
 
@@ -374,6 +375,72 @@ KM_TEST("KM/RTTI/Function/Invoke")
     constexpr bool params[] = { true };
     Object const arguments[] = { Object::MakeCopy(params[0]) };
     // Static methods can be invoked without an object.
+    std::optional<Object> const result = memberRandom.Invoke(arguments);
+
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().GetCvrType() == queryCvrType<float>());
+    KM_TEST_REQUIRED(*result.value().Cast<float const>() == TestFunction::Random(params[0]));
+  }
+}
+
+// Test that global and static member functions can be invoked regardless of whether a 'this' object is provided or not.
+KM_TEST("KM/RTTI/Function/InvokeStaticGlobalWithThis")
+{
+  System const rttiSystem;
+
+  {
+    // Global method.
+    Function const globalMethod = queryFunction<std::addressof(testGlobalMethod)>();
+    KM_TEST_REQUIRED(globalMethod.IsInvokable());
+
+    Object const arguments[] = { Object::MakeCopy<int>(2), Object::MakeCopy<float>(7.15f), Object::MakeCopy<char const>('d') };
+    g_testGlobalMethodInvoked = false;
+    // Invoke with a 'this' object as argument.
+    std::optional<Object> const result = globalMethod.Invoke({}, arguments);
+
+    KM_TEST_REQUIRED(result.has_value());
+    // Methods with void return type return an empty object on success.
+    KM_TEST_REQUIRED(result.value().IsEmpty());
+    // Verify the side effect.
+    KM_TEST_REQUIRED(g_testGlobalMethodInvoked);
+  }
+
+  {
+    // Global function returning by value.
+    Function const globalFunctionByValue = queryFunction<std::addressof(testGlobalFunctionByValue)>();
+    KM_TEST_REQUIRED(globalFunctionByValue.IsInvokable());
+
+    constexpr int params[] = { 7, 2 };
+    Object const arguments[] = { Object::MakeCopy(params[0]), Object::MakeCopy(params[1]) };
+    // Invoke with a 'this' object as argument.
+    std::optional<Object> const result = globalFunctionByValue.Invoke({}, arguments);
+
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().GetCvrType() == queryCvrType<int>());
+    KM_TEST_REQUIRED(*result.value().Cast<int const>() == testGlobalFunctionByValue(params[0], params[1]));
+  }
+
+  {
+    // Global function returning by reference.
+    Function const globalFunctionByReference = queryFunction<std::addressof(testGlobalFunctionByReference)>();
+    KM_TEST_REQUIRED(globalFunctionByReference.IsInvokable());
+
+    // Invoke with a 'this' object as argument.
+    std::optional<Object> const result = globalFunctionByReference.Invoke({}, {});
+
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().GetCvrType() == queryCvrType<bool&>());
+    KM_TEST_REQUIRED(result.value().Cast<bool>() == std::addressof(testGlobalFunctionByReference()));
+  }
+
+  {
+    // Static member.
+    Function const memberRandom = queryType<TestFunction>().GetFunction(2);
+    KM_TEST_REQUIRED(memberRandom.IsInvokable());
+
+    constexpr bool params[] = { false };
+    Object const arguments[] = { Object::MakeCopy(params[0]) };
+    // Invoke with a 'this' object as argument.
     std::optional<Object> const result = memberRandom.Invoke({}, arguments);
 
     KM_TEST_REQUIRED(result.has_value());
@@ -382,6 +449,71 @@ KM_TEST("KM/RTTI/Function/Invoke")
   }
 }
 
-// @todo Invoke with 'this' when not required (global and static member functions).
-// @todo Invoke with wrong arguments (including 'this').
+// Test that functions invoked with the wrong arguments (wrong number or type, including 'this') return an empty optional.
+KM_TEST("KM/RTTI/Function/InvokeWrongArguments")
+{
+  System const rttiSystem;
+
+  {
+    // Less arguments (including default arguments).
+    Function const globalMethod = queryFunction<std::addressof(testGlobalMethod)>();
+    KM_TEST_REQUIRED(globalMethod.IsInvokable());
+
+    Object const arguments[] = { Object::MakeCopy<int>(3), Object::MakeCopy<float>(0.f) };
+    g_testGlobalMethodInvoked = false;
+    std::optional<Object> const result = globalMethod.Invoke(arguments);
+    KM_TEST_REQUIRED(!result.has_value());
+  }
+
+  {
+    // More arguments.
+    Function const globalFunctionByReference = queryFunction<std::addressof(testGlobalFunctionByReference)>();
+    KM_TEST_REQUIRED(globalFunctionByReference.IsInvokable());
+
+    Object const arguments[] = { Object::MakeCopy<signed short>(1000) };
+    std::optional<Object> const result = globalFunctionByReference.Invoke(arguments);
+    KM_TEST_REQUIRED(!result.has_value());
+  }
+
+  {
+    // Arguments with wrong type.
+    Function const globalFunctionByValue = queryFunction<std::addressof(testGlobalFunctionByValue)>();
+    KM_TEST_REQUIRED(globalFunctionByValue.IsInvokable());
+
+    Object const arguments[] = { Object::MakeCopy<float>(4.f), Object::MakeCopy<int>(17) };
+    std::optional<Object> const result = globalFunctionByValue.Invoke(arguments);
+    KM_TEST_REQUIRED(!result.has_value());
+  }
+
+  {
+    // Empty or no 'this' at all for non-static member method.
+    Function const memberSetValue = queryType<TestFunction>().GetFunction(0);
+    KM_TEST_REQUIRED(memberSetValue.IsInvokable());
+
+    constexpr int params[] = { 999 };
+    Object const arguments[] = { Object::MakeCopy(params[0]) };
+
+    {
+      // Empty 'this'.
+      std::optional<Object> const result = memberSetValue.Invoke({}, arguments);
+      KM_TEST_REQUIRED(!result.has_value());
+    }
+
+    {
+      // No 'this' at all.
+      std::optional<Object> const result = memberSetValue.Invoke(arguments);
+      KM_TEST_REQUIRED(!result.has_value());
+    }
+  }
+
+  {
+    // Wrong type of 'this' for non-static member function.
+    Function const memberGetValue = queryType<TestFunction>().GetFunction(1);
+    KM_TEST_REQUIRED(memberGetValue.IsInvokable());
+
+    Object const thisObject = Object::MakeDefault<int>();
+    std::optional<Object> const result = memberGetValue.Invoke(thisObject, {});
+    KM_TEST_REQUIRED(!result.has_value());
+  }
+}
 }
