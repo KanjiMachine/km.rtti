@@ -71,6 +71,8 @@ km_target_sources(
 	"Extenders/InfoExtender.cc"
 	"Extenders/InfoExtender.h" PUBLIC_HEADER
 	"Extenders/InfoExtender.inl" PUBLIC_HEADER
+	"Extenders/NativeFunctionInfoExtender.h" PUBLIC_HEADER
+	"Extenders/NativeFunctionInfoExtender.inl" PUBLIC_HEADER
 	"Extenders/NativeTypeInfoExtender.h" PUBLIC_HEADER
 	"Extenders/NativeTypeInfoExtender.inl" PUBLIC_HEADER
 	"Extenders/NativeVariableInfoExtender.h" PUBLIC_HEADER

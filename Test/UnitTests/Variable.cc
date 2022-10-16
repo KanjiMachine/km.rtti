@@ -43,13 +43,13 @@ int const g_globalConstVariable = 2;
 
 KM_RTTI_EXTEND_NATIVE_VARIABLE(g_globalVariable, variable)
 {
-  variable.AddData<default_data::Label>("Global Variable");
+  variable.AddData<default_data::Label>("Global variable");
   variable.AddData<default_data::Description>("Global variable for RTTI unit tests.");
 }
 
 KM_RTTI_EXTEND_NATIVE_VARIABLE(g_globalConstVariable, variable)
 {
-  variable.AddData<default_data::Label>("Global Const Variable");
+  variable.AddData<default_data::Label>("Global const variable");
   variable.AddData<default_data::Description>("Global const variable for RTTI unit tests.");
 }
 

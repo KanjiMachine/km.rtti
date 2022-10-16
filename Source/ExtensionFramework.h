@@ -7,7 +7,7 @@
 #pragma once
 
 #include "Extenders/FormalArgumentInfoExtender.h"
-#include "Extenders/FunctionInfoExtender.h"
+#include "Extenders/NativeFunctionInfoExtender.h"
 #include "Extenders/NativeTypeInfoExtender.h"
 #include "Extenders/NativeVariableInfoExtender.h"
 
@@ -32,5 +32,16 @@
 //! @param T_VARIABLE The C++ non-member variable whose info will be extended.
 //! @param T_EXTENDER_ARG_NAME Name of the extender function argument that will be referenced in the function block below the macro.
 #define KM_RTTI_EXTEND_NATIVE_VARIABLE(T_VARIABLE, T_EXTENDER_ARG_NAME) KM_RTTI_EXTEND_NATIVE_VARIABLE_(__COUNTER__, T_VARIABLE, T_EXTENDER_ARG_NAME)
+
+//! @brief Extend the info for a C++ non-member function.
+//! Use it like this:
+//! KM_RTTI_EXTEND_NATIVE_FUNCTION(myGlobalFunction, extender)
+//! {
+//!   // extender is an object of type km::rtti::extenders::NativeFunctionInfoExtender<std::addressof(myGlobalFunction)>.
+//!   // Use its methods to add information about the function.
+//! }
+//! @param T_FUNCTION The C++ non-member function whose info will be extended.
+//! @param T_EXTENDER_ARG_NAME Name of the extender function argument that will be referenced in the function block below the macro.
+#define KM_RTTI_EXTEND_NATIVE_FUNCTION(T_FUNCTION, T_EXTENDER_ARG_NAME) KM_RTTI_EXTEND_NATIVE_FUNCTION_(__COUNTER__, T_FUNCTION, T_EXTENDER_ARG_NAME)
 
 #include "ExtensionFramework.inl"

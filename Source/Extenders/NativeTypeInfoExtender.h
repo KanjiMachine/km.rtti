@@ -17,7 +17,6 @@
 
 namespace km::rtti::info
 {
-struct FunctionInfo;
 struct TypeInfo;
 }
 

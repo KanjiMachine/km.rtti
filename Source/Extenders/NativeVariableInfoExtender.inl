@@ -1,7 +1,7 @@
 //!
 //! @file   Extenders/NativeVariableInfoExtender.inl
 //! @author KanjiMachine
-//! @brief  VariableInfo extension mechanism for native global C++ variables.
+//! @brief  VariableInfo extension mechanism for native C++ non-member variables.
 //!
 
 #pragma once

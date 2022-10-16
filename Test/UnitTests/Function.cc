@@ -68,6 +68,45 @@ bool& testGlobalFunctionByReference()
   return testGlobalFunctionByReferenceInvoked;
 }
 
+KM_RTTI_EXTEND_NATIVE_FUNCTION(testGlobalMethod, function)
+{
+  using namespace std::string_view_literals;
+
+  function.AddData<default_data::Label>("Test global method");
+  function.AddData<default_data::Description>("Global method for RTTI unit tests.");
+
+  if (auto argument = function.AddFormalArgument("t_myIntParam"sv))
+  {
+    argument.AddData<default_data::Label>("My int parameter"sv);
+  }
+
+  if (auto argument = function.AddFormalArgument("t_myFloatReferenceParam"sv))
+  {
+    argument.AddData<default_data::Label>("My float reference parameter"sv);
+  }
+
+  if (auto argument = function.AddFormalArgument("t_myCharConstReferenceParam"sv))
+  {
+    argument.AddData<default_data::Label>("My char const reference parameter"sv);
+  }
+}
+
+KM_RTTI_EXTEND_NATIVE_FUNCTION(testGlobalFunctionByValue, function)
+{
+  using namespace std::string_view_literals;
+
+  function.AddData<default_data::Label>("Test global function by value");
+  function.AddData<default_data::Description>("Global function for RTTI unit tests.");
+}
+
+KM_RTTI_EXTEND_NATIVE_FUNCTION(testGlobalFunctionByReference, function)
+{
+  using namespace std::string_view_literals;
+
+  function.AddData<default_data::Label>("Test global function by reference");
+  function.AddData<default_data::Description>("Global function for RTTI unit tests.");
+}
+
 // Test that reflected global functions can be accessed correctly.
 KM_TEST("KM/RTTI/Function/Global")
 {

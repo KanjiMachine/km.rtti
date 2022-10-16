@@ -35,6 +35,8 @@ template<typename T>
 class NativeTypeInfoExtender;
 template<auto PVariable>
 class NativeVariableInfoExtender;
+template<auto PFunction>
+class NativeFunctionInfoExtender;
 }
 
 namespace km::rtti
@@ -101,6 +103,22 @@ public:
 	VariableExtenderNode& operator=(VariableExtenderNode const&) = delete;
 	VariableExtenderNode& operator=(VariableExtenderNode&&) = delete;
 };
+
+//! @brief Extender node for a C++ non-member function.
+template<auto PFunction>
+class FunctionExtenderNode : public ExtenderNode
+{
+	static_assert(traits::kIsFunctionPointerType<std::remove_reference_t<decltype(PFunction)>>, "PFunction must be a pointer to non-member function.");
+
+public:
+	FunctionExtenderNode(Callback t_fnCallback);
+	FunctionExtenderNode(FunctionExtenderNode const&) = delete;
+	FunctionExtenderNode(FunctionExtenderNode&&) = delete;
+	~FunctionExtenderNode();
+
+	FunctionExtenderNode& operator=(FunctionExtenderNode const&) = delete;
+	FunctionExtenderNode& operator=(FunctionExtenderNode&&) = delete;
+};
 }
 
 namespace detail
@@ -118,6 +136,10 @@ struct SystemPrivate
 	template<auto PVariable>
 	friend class rtti::extenders::NativeVariableInfoExtender;
 
+	// NativeFunctionInfoExtender needs access to GetFunctionInfo().
+	template<auto PFunction>
+	friend class rtti::extenders::NativeFunctionInfoExtender;
+
 	// TypeExtenderNode needs access to TypeNode.
 	template<typename T>
 	friend class rtti::extenders::detail::TypeExtenderNode;
@@ -126,14 +148,18 @@ struct SystemPrivate
 	template<auto PVariable>
 	friend class rtti::extenders::detail::VariableExtenderNode;
 
+	// FunctionExtenderNode needs access to FunctionNode.
+	template<auto PFunction>
+	friend class rtti::extenders::detail::FunctionExtenderNode;
+
 public:
 	template<typename T>
 	static Type GetType();
 
-	template<auto PVariable, typename = std::enable_if_t<traits::kIsVariablePointerType<decltype(PVariable)>>>
+	template<auto PVariable, typename = std::enable_if_t<traits::kIsVariablePointerType<std::remove_reference_t<decltype(PVariable)>>>>
 	static Variable GetVariable();
 
-	template<auto PFunction, typename = std::enable_if_t<traits::kIsFunctionPointerType<decltype(PFunction)>>>
+	template<auto PFunction, typename = std::enable_if_t<traits::kIsFunctionPointerType<std::remove_reference_t<decltype(PFunction)>>>>
 	static Function GetFunction();
 
 private:
@@ -260,6 +286,8 @@ private:
 		using PointerType = std::remove_reference_t<decltype(PFunction)>;
 		static_assert(traits::kIsFunctionPointerType<PointerType>, "PFunction must be a pointer to non-member function.");
 
+		friend class extenders::detail::FunctionExtenderNode<PFunction>;
+
 	public:
 		static info::FunctionInfo* GetFunctionInfo();
 
@@ -272,6 +300,8 @@ private:
 	private:
 		//! @see NativeNode::s_init.
 		KM_USED inline static char s_init = (GetFunctionInfo(), 0);
+		//! @brief List of extenders for this native node.
+		inline static extenders::detail::ExtenderNode* s_pExtendersList = nullptr;
 	};
 
 	template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
@@ -319,6 +349,26 @@ template<auto PVariable>
 VariableExtenderNode<PVariable>::~VariableExtenderNode()
 {
 	RemoveFromNodeList(rtti::detail::SystemPrivate::VariableNode<PVariable>::s_pExtendersList);
+}
+
+template<auto PFunction>
+FunctionExtenderNode<PFunction>::FunctionExtenderNode(Callback t_fnCallback) :
+	ExtenderNode(t_fnCallback)
+{
+	// Add this to the static list.
+	AddToNodeList(rtti::detail::SystemPrivate::FunctionNode<PFunction>::s_pExtendersList);
+
+	// Execute the extender immediately if the FunctionInfo has been already initialized.
+	if (rtti::detail::SystemPrivate::FunctionNode<PFunction>::GetFunctionInfo())
+	{
+		Execute();
+	}
+}
+
+template<auto PFunction>
+FunctionExtenderNode<PFunction>::~FunctionExtenderNode()
+{
+	RemoveFromNodeList(rtti::detail::SystemPrivate::FunctionNode<PFunction>::s_pExtendersList);
 }
 }
 
@@ -657,7 +707,11 @@ void SystemPrivate::FunctionNode<PFunction>::CreateFunctionInfo(info::SafeInfoPo
 	pInfo->type = queryType<std::remove_pointer_t<PointerType>>();
 	pInfo->fnInvoke = MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
 
-	// @todo Extenders list.
+	// Go through the extenders list and execute each extender function.
+	for (extenders::detail::ExtenderNode const* pNode = s_pExtendersList; pNode != nullptr; pNode = pNode->GetNext())
+	{
+		pNode->Execute();
+	}
 }
 
 template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
