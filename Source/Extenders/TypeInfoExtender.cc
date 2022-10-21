@@ -95,18 +95,6 @@ FunctionInfoExtender TypeInfoExtender::AddFunction(info::FunctionInfoPointer t_p
     return FunctionInfoExtender(nullptr);
   }
 
-  // Check that there's no function with the same name already registered.
-  // @todo We might support multiple functions with the same name if they have different signatures (ignoring the return type, like in C++).
-  auto const it = std::find_if(
-    pInfo->classSpecific.functions.cbegin(),
-    pInfo->classSpecific.functions.cend(),
-    [name = t_pMemberFunctionInfo->name](info::InfoPointer<info::FunctionInfo> const& t_pInfo) { return t_pInfo->name == name; }
-  );
-  if (it != pInfo->classSpecific.functions.cend())
-  {
-    return FunctionInfoExtender(nullptr);
-  }
-
   pInfo->classSpecific.functions.emplace_back(std::move(t_pMemberFunctionInfo));
   return FunctionInfoExtender(pInfo->classSpecific.functions.back().Get());
 }

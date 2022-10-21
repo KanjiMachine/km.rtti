@@ -17,6 +17,7 @@
 // C++
 #include <functional>
 #include <string_view>
+#include <vector>
 
 namespace km::rtti
 {
@@ -35,6 +36,22 @@ struct TypeInfo;
 
 namespace km::rtti
 {
+//! @brief Flags that affect the lookup process for member functions within the Find...() functions.
+enum class ELookupOption
+{
+	//! @brief No special behavior.
+	None = 0,
+	//! @brief Also search into base classes, recursively.
+	BaseClasses = bit(0),
+	//! @brief Treat the arguments types list as actual argument types.
+	//! Certain conversions will be attempted when matching the function signature.
+	//! If it's not set, then the types are considered as formal argument types, thus requiring an exact signature match.
+	ActualArguments = bit(1),
+	//! @brief Allow use of default argument values when matching the signature.
+	DefaultArguments = bit(2),
+};
+KM_DEFINE_BITMASK_TYPE(LookupOptions, ELookupOption)
+
 class KM_RTTI_API Type
 {
 	friend class CvrType;
@@ -121,6 +138,11 @@ public:
 	//! @return A string view holding the enumerator's name on success, an empty string view otherwise.
 	std::string_view GetEnumeratorName(std::size_t t_index) const;
 
+	//! @brief Check whether this type is a class that derives from a given type.
+	//! @param t_type The class to check.
+	//! @return true if this type is a class that derives from t_type, false otherwise.
+	bool IsDerivedOf(Type t_type) const;
+
 	//! @brief Get the amount of base classes of this class type.
 	//! @return The amount of base classes on success; 0 otherwise.
 	std::size_t GetBaseClassesCount() const;
@@ -184,11 +206,33 @@ public:
 	//! @return The member function on success; an invalid function otherwise.
 	Function GetFunction(std::size_t t_index) const;
 
-	//! @brief Find the (static or non-static) member function named t_name in this class.
-	//! @param t_memberName The name of the member to lookup.
-	//! @param t_checkBaseClasses If true, then the function will be searched also in the base classes (if not found in this class).
-	//! @return The member function on success; an invalid function otherwise.
-	Function FindFunction(std::string_view t_memberName, bool t_checkBaseClasses = true) const;
+	//! @brief Find a member function by name.
+	//! @param t_memberFunctionName The name of the member function to look for.
+	//! @param t_lookupOptions Options that affect the lookup process; options except BaseClasses are ignored.
+	//! @return The first member function with the given name on success; an invalid function otherwise.
+	Function FindFunction(std::string_view t_memberFunctionName, LookupOptions t_lookupOptions = ELookupOption::None) const;
+
+	//! @brief Find a member function by name and argument types.
+	//! @param t_memberFunctionName The name of the member function to look for.
+	//! @param t_argumentsTypes The argument types that the function must accept.
+	//! @param t_lookupOptions Options that affect the lookup process.
+	//! @return The first member function with the given name and whose signature is compatible with the arguments type list on success; an invalid function otherwise.
+	Function FindFunction(std::string_view t_memberFunctionName, Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions = ELookupOption::None) const;
+
+	//! @brief Find member functions by name.
+	//! This method returns a set of overloaded functions.
+	//! @param t_memberFunctionName The name of the member functions to look for.
+	//! @param t_lookupOptions Options that affect the lookup process; options except BaseClasses are ignored.
+	//! @return A vector containing all the member functions with the given name on success; an empty vector otherwise.
+	std::vector<Function> FindFunctions(std::string_view t_memberFunctionName, LookupOptions t_lookupOptions = ELookupOption::None) const;
+
+	//! @brief Find member functions by name and argument types.
+	//! This method returns a set of overloaded functions.
+	//! @param t_memberFunctionName The name of the member functions to look for.
+	//! @param t_argumentsTypes The argument types that the function must accept.
+	//! @param t_lookupOptions Options that affect the lookup process.
+	//! @return A vector containing all the member functions with the given name and whose signature is compatible with the arguments type list on success; an empty vector otherwise.
+	std::vector<Function> FindFunctions(std::string_view t_memberFunctionName, Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions = ELookupOption::None) const;
 
 	//! @brief Get the return type for this function type.
 	//! @return The return type, or an invalid type if this type is not a function type.

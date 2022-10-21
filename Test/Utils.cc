@@ -331,8 +331,12 @@ void dumpFunction(Function t_function)
       }
 
       argumentsTypesWithNames.append(getTypeName(t_function.GetFormalArgumentType(i), true));
-      argumentsTypesWithNames.append(" ");
-      argumentsTypesWithNames.append(t_function.GetFormalArgumentName(i));
+      std::string_view const formalArgumentName = t_function.GetFormalArgumentName(i);
+      if (!formalArgumentName.empty())
+      {
+        argumentsTypesWithNames.append(" ");
+        argumentsTypesWithNames.append(formalArgumentName);
+      }
     }
 
     log() <<
