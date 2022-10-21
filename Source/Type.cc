@@ -6,6 +6,7 @@
 
 #include "Type.h"
 
+#include "Allocation.h"
 #include "Function.h"
 #include "Object.h"
 #include "Variable.h"
@@ -235,57 +236,11 @@ bool Type::IsMoveAssignable() const
 	return false;
 }
 
-namespace
-{
-namespace detail_Type
-{
-// @todo Unify with detail_Object::Allocate().
-void* Allocate(info::TypeInfo const& t_info)
-{
-	if (t_info.fnAllocator)
-	{
-		// Use the custom allocator.
-		return t_info.fnAllocator(t_info, t_info.size, t_info.alignment);
-	}
-	else if (t_info.alignment <= __STDCPP_DEFAULT_NEW_ALIGNMENT__)
-	{
-		// Use the global new operator with default alignment.
-		return ::operator new(t_info.size);
-	}
-	else
-	{
-		// Use the global new operator with custom alignment.
-		return ::operator new(t_info.size, std::align_val_t{ t_info.alignment });
-	}
-}
-
-// @todo Unify with detail_Object::Deallocate().
-void Deallocate(info::TypeInfo const& t_info, void* t_pData)
-{
-	if (t_info.fnDeallocator)
-	{
-		// Use the custom deallocator.
-		t_info.fnDeallocator(t_info, t_pData, t_info.alignment);
-	}
-	else if (t_info.alignment <= __STDCPP_DEFAULT_NEW_ALIGNMENT__)
-	{
-		// Use the global delete operator with default alignment.
-		return ::operator delete(t_pData);
-	}
-	else
-	{
-		// Use the global delete operator with custom alignment.
-		return ::operator delete(t_pData, std::align_val_t{ t_info.alignment });
-	}
-}
-}
-}
-
 void* Type::Create(DefaultConstructTag) const
 {
 	if (IsDefaultConstructible())
 	{
-		void* const pObject = detail_Type::Allocate(*m_pInfo);
+		void* const pObject = detail_rtti::Allocate(*m_pInfo);
 		if (pObject)
 		{
 			// Invoke the custom default constructor if available.
@@ -306,7 +261,7 @@ void* Type::Create(ValueConstructTag) const
 {
 	if (IsDefaultConstructible())
 	{
-		void* const pObject = detail_Type::Allocate(*m_pInfo);
+		void* const pObject = detail_rtti::Allocate(*m_pInfo);
 		if (pObject)
 		{
 			// Invoke the custom default constructor if available.
@@ -331,7 +286,7 @@ void* Type::Create(CopyConstructTag, void const* t_pOther) const
 {
 	if (t_pOther && IsCopyConstructible())
 	{
-		void* const pObject = detail_Type::Allocate(*m_pInfo);
+		void* const pObject = detail_rtti::Allocate(*m_pInfo);
 		if (pObject)
 		{
 			// Invoke the custom copy constructor if available.
@@ -356,7 +311,7 @@ void* Type::Create(MoveConstructTag, void* t_pOther) const
 {
 	if (t_pOther && IsMoveConstructible())
 	{
-		void* const pObject = detail_Type::Allocate(*m_pInfo);
+		void* const pObject = detail_rtti::Allocate(*m_pInfo);
 		if (pObject)
 		{
 			// Invoke the custom move constructor if available.
@@ -388,7 +343,7 @@ void Type::Destroy(void* t_pObject) const
 			m_pInfo->fnDestructor(*m_pInfo, t_pObject);
 		}
 
-		detail_Type::Deallocate(*m_pInfo, t_pObject);
+		detail_rtti::Deallocate(*m_pInfo, t_pObject);
 	}
 }
 
@@ -611,9 +566,10 @@ bool Type::CastToDerived(void const*& t_pResult, Type t_type, void const* t_pObj
 	return false;
 }
 
-namespace
-{
 namespace detail_Type
+{
+// Types declared inside anonymous namespaces have internal linkage, hiding them from outside the translation unit.
+namespace
 {
 //! @brief A result type that accepts the first value assigned to it and makes the search end immediately.
 template<typename T>
@@ -670,13 +626,14 @@ private:
 //! A pointer to the TypeInfo object is stored inside Type and it's not accessible to non-member functions.
 //! This mechanism allows selected non-friend functions to access the private info.
 using FnGetTypeInfo = info::TypeInfo const& (*)(Type);
+}
 
 //! @brief Check whether the given function's signature is compatible with the given list of argument types, according to the specified lookup strategy.
 //! @param t_functionInfo The function info to check.
 //! @param t_argumentsTypes The argument types to verify against the function.
 //! @param t_lookupOptions The lookup strategy; it determines how the signature is matched against the arguments types list.
 //! @return true if it's compatible, false otherwise.
-bool IsSignatureCompatible(info::FunctionInfo const& t_functionInfo, Span<CvrType const> const& t_argumentsTypes, LookupOptions t_lookupOptions)
+static bool IsSignatureCompatible(info::FunctionInfo const& t_functionInfo, Span<CvrType const> const& t_argumentsTypes, LookupOptions t_lookupOptions)
 {
 	// Check compatibility on number of arguments.
 	std::size_t const argumentsSize = t_argumentsTypes.size();
@@ -771,7 +728,7 @@ bool IsSignatureCompatible(info::FunctionInfo const& t_functionInfo, Span<CvrTyp
 //! @param t_argumentsTypes Optional list of argument types to match against the function's signature; if it's an empty optional, then the function's signature is not checked.
 //! @param t_lookupOptions The lookup strategy to use; it determines how the search is carried on.
 template<typename TResult>
-void SearchFunction(TResult& t_result, info::TypeInfo const& t_functionInfo, FnGetTypeInfo t_fnGetTypeInfo, std::string_view t_memberFunctionName, std::optional<Span<CvrType const>> const& t_argumentsTypes, LookupOptions t_lookupOptions)
+static void SearchFunction(TResult& t_result, info::TypeInfo const& t_functionInfo, FnGetTypeInfo t_fnGetTypeInfo, std::string_view t_memberFunctionName, std::optional<Span<CvrType const>> const& t_argumentsTypes, LookupOptions t_lookupOptions)
 {
 	for (auto const& pFunction : t_functionInfo.classSpecific.functions)
 	{
@@ -814,7 +771,6 @@ void SearchFunction(TResult& t_result, info::TypeInfo const& t_functionInfo, FnG
 			}
 		}
 	}
-}
 }
 }
 

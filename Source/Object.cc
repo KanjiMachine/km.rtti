@@ -6,6 +6,7 @@
 
 #include "Object.h"
 
+#include "Allocation.h"
 #include "Variable.h"
 
 #include "Info/TypeInfo.h"
@@ -105,46 +106,6 @@ static bool CanStoreLocally(info::TypeInfo const& t_info)
 	{
 		// Local storage is disabled.
 		return false;
-	}
-}
-
-// @todo Unify with detail_Type::Allocate().
-static void* Allocate(info::TypeInfo const& t_info)
-{
-	if (t_info.fnAllocator)
-	{
-		// Use the custom allocator.
-		return t_info.fnAllocator(t_info, t_info.size, t_info.alignment);
-	}
-	else if (t_info.alignment <= __STDCPP_DEFAULT_NEW_ALIGNMENT__)
-	{
-		// Use the global new operator with default alignment.
-		return ::operator new(t_info.size);
-	}
-	else
-	{
-		// Use the global new operator with custom alignment.
-		return ::operator new(t_info.size, std::align_val_t{ t_info.alignment });
-	}
-}
-
-// @todo Unify with detail_Type::Deallocate().
-static void Deallocate(info::TypeInfo const& t_info, void* t_pData)
-{
-	if (t_info.fnDeallocator)
-	{
-		// Use the custom deallocator.
-		t_info.fnDeallocator(t_info, t_pData, t_info.alignment);
-	}
-	else if (t_info.alignment <= __STDCPP_DEFAULT_NEW_ALIGNMENT__)
-	{
-		// Use the global delete operator with default alignment.
-		return ::operator delete(t_pData);
-	}
-	else
-	{
-		// Use the global delete operator with custom alignment.
-		return ::operator delete(t_pData, std::align_val_t{ t_info.alignment });
 	}
 }
 }
@@ -365,7 +326,7 @@ bool Object::Destroy()
 		if (!IsLocal())
 		{
 			// Deallocate the object's memory.
-			detail_Object::Deallocate(info, m_storage.pData);
+			detail_rtti::Deallocate(info, m_storage.pData);
 		}
 	}
 
@@ -518,7 +479,7 @@ bool Object::Allocate(Type t_type)
 	else
 	{
 		// Allocate memory for the object.
-		m_storage.pData = detail_Object::Allocate(info);
+		m_storage.pData = detail_rtti::Allocate(info);
 		if (m_storage.pData == nullptr)
 		{
 			// Allocation failed.

@@ -41,6 +41,7 @@ km_target_sources(
 	km_rtti
 	"KM.RTTI.natvis"
 	INCLUDE_PREFIX "KM/RTTI"
+	"Allocation.h"
 	"DefaultData.cc"
 	"DefaultData.h" PUBLIC_HEADER
 	"DefaultData.inl" PUBLIC_HEADER
