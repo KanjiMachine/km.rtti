@@ -436,14 +436,14 @@ Object Object::ConstReference() const
 }
 
 
-Object Object::GetMember(std::string_view t_memberName, bool t_checkBaseClasses) const
+Object Object::GetMember(std::string_view t_memberName) const
 {
 	if (IsEmpty())
 	{
 		return {};
 	}
 
-	return m_type.FindVariable(t_memberName, t_checkBaseClasses).Access(*this);
+	return m_type.FindVariable(t_memberName, ELookupOption::BaseClasses).Access(*this);
 }
 
 void Object::SetConst()

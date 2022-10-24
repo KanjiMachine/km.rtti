@@ -235,9 +235,8 @@ public:
 	//! @brief Access a (static or non-static) member variable of this object's value.
 	//! If this value is const and the member variable is non-static, then the returned reference will be always const.
 	//! @param t_memberName The member variable's name.
-	//! @param t_checkBaseClasses If true then the variable will be searched also in the base classes of the value type.
 	//! @return An object containing a (potentially const) reference to the member variable on success; an empty object otherwise.
-	Object GetMember(std::string_view t_memberName, bool t_checkBaseClasses = true) const;
+	Object GetMember(std::string_view t_memberName) const;
 
 	//! @brief Set this object's value as const.
 	void SetConst();

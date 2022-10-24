@@ -322,6 +322,7 @@ struct TestBaseStructB
 //! @brief Derived struct for RTTI unit tests.
 struct TestDerivedStruct : TestBaseStructA, TestBaseStructB
 {
+  int b;
   bool c;
 
   void B(int) {}
@@ -339,6 +340,8 @@ KM_RTTI_EXTEND_NATIVE_TYPE(TestBaseStructA, type)
   type.AddData<default_data::Label>("Test Base Struct A");
   type.AddData<default_data::Description>("Base struct for RTTI unit tests.");
 
+  type.AddVariable<&TestBaseStructA::a>("a"sv);
+
   if (auto function = type.AddFunction<&TestBaseStructA::A>("A"sv))
   {
     function.GetNextFormalArgument().SetDefaultValue(std::in_place_type<char>, 'c');
@@ -351,6 +354,8 @@ KM_RTTI_EXTEND_NATIVE_TYPE(TestBaseStructB, type)
 
   type.AddData<default_data::Label>("Test Base Struct B");
   type.AddData<default_data::Description>("Base struct for RTTI unit tests.");
+
+  type.AddVariable<&TestBaseStructB::b>("b"sv);
 
   if (auto function = type.AddFunction<&TestBaseStructB::B>("B"sv))
   {
@@ -367,6 +372,9 @@ KM_RTTI_EXTEND_NATIVE_TYPE(TestDerivedStruct, type)
   type.AddData<default_data::Description>("Derived struct for RTTI unit tests.");
   type.AddData<default_data::PersistentId>("d4d04c2b-7fb7-4254-9a6d-c592eadecaae"_uuid);
   type.AddBaseClasses<TestBaseStructA, TestBaseStructB>();
+
+  type.AddVariable<&TestDerivedStruct::b>("b"sv);
+  type.AddVariable<&TestDerivedStruct::c>("c"sv);
 
   type.AddFunction<traits::getOverloadedFunction<int>(&TestDerivedStruct::B)>("B"sv);
   type.AddFunction<traits::getOverloadedFunction<bool const&>(&TestDerivedStruct::B)>("B"sv);
@@ -405,6 +413,108 @@ KM_TEST("KM/RTTI/Type/BaseDerivedCast")
   KM_TEST_REQUIRED(queryType<TestBaseStructA>().CastToDerived(queryType<TestDerivedStruct>(), &static_cast<TestBaseStructA const&>(derivedConst)) == &derivedConst);
   KM_TEST_REQUIRED(queryType<TestDerivedStruct>().CastToBase(queryType<TestBaseStructB>(), &derivedConst) == &static_cast<TestBaseStructB const&>(derivedConst));
   KM_TEST_REQUIRED(queryType<TestBaseStructB>().CastToDerived(queryType<TestDerivedStruct>(), &static_cast<TestBaseStructB const&>(derivedConst)) == &derivedConst);
+}
+
+// Test that reflected variables can be retrieved by name using the FindVariable() method.
+// By default, base classes are ignored.
+KM_TEST("KM/RTTI/Type/FindVariable")
+{
+  using namespace std::string_view_literals;
+
+  System rttiSystem;
+
+  // 'double TestBaseStructA::a' is the first reflected variable.
+  Variable result = queryType<TestBaseStructA>().FindVariable("a"sv);
+  KM_TEST_REQUIRED(result.IsValid());
+  KM_TEST_REQUIRED(result == queryType<TestBaseStructA>().GetVariable(0));
+
+  // 'float TestBaseStructB::b' is the first reflected variable.
+  result = queryType<TestBaseStructB>().FindVariable("b"sv);
+  KM_TEST_REQUIRED(result.IsValid());
+  KM_TEST_REQUIRED(result == queryType<TestBaseStructB>().GetVariable(0));
+
+  // 'int TestDerivedStruct::b' is the first reflected function.
+  result = queryType<TestDerivedStruct>().FindVariable("b"sv);
+  KM_TEST_REQUIRED(result.IsValid());
+  KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetVariable(0));
+
+  // 'bool TestDerivedStruct::c' is the second reflected function.
+  result = queryType<TestDerivedStruct>().FindVariable("c"sv);
+  KM_TEST_REQUIRED(result.IsValid());
+  KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetVariable(1));
+
+  // TestDerivedStruct has no variable named 'd'.
+  result = queryType<TestDerivedStruct>().FindVariable("d"sv);
+  KM_TEST_REQUIRED(!result.IsValid());
+
+  // TestDerivedStruct has no variable named 'a' (one exists in a base class but it's ignored).
+  result = queryType<TestDerivedStruct>().FindVariable("a"sv);
+  KM_TEST_REQUIRED(!result.IsValid());
+}
+
+// Test that reflected variables can be retrieved by name using the FindVariable() method.
+// With BaseClasses, variables in the base classes will be considered.
+KM_TEST("KM/RTTI/Type/FindVariableBaseClasses")
+{
+  using namespace std::string_view_literals;
+
+  System rttiSystem;
+
+  // The returned variable should be 'double TestBaseStructA::a'.
+  Variable const result = queryType<TestDerivedStruct>().FindVariable("a"sv, ELookupOption::BaseClasses);
+  KM_TEST_REQUIRED(result.IsValid());
+  KM_TEST_REQUIRED(result == queryType<TestBaseStructA>().GetVariable(0));
+}
+
+// Test that reflected variables can be retrieved by name using the FindVariables() method.
+KM_TEST("KM/RTTI/Type/FindVariables")
+{
+  using namespace std::string_view_literals;
+
+  System rttiSystem;
+
+  // 'double TestBaseStructA::a' is the first reflected variable.
+  std::vector<Variable> result = queryType<TestBaseStructA>().FindVariables("a"sv);
+  KM_TEST_REQUIRED(areSpansEqual<Variable const>(ToSpan(result), ToSpan(std::array<Variable, 1>{
+    queryType<TestBaseStructA>().GetVariable(0)
+  })));
+
+  // 'float TestBaseStructB::b' is the first reflected variable.
+  result = queryType<TestBaseStructB>().FindVariables("b"sv);
+  KM_TEST_REQUIRED(areSpansEqual<Variable const>(ToSpan(result), ToSpan(std::array<Variable, 1>{
+    queryType<TestBaseStructB>().GetVariable(0)
+  })));
+
+  // 'int TestDerivedStruct::b' is the first reflected function.
+  result = queryType<TestDerivedStruct>().FindVariables("b"sv);
+  KM_TEST_REQUIRED(areSpansEqual<Variable const>(ToSpan(result), ToSpan(std::array<Variable, 1>{
+    queryType<TestDerivedStruct>().GetVariable(0)
+  })));
+  // 'float TestBaseStructB::b' is not returned unless BaseClasses is used.
+  result = queryType<TestDerivedStruct>().FindVariables("b"sv, ELookupOption::BaseClasses);
+  KM_TEST_REQUIRED(areSpansEqual<Variable const>(ToSpan(result), ToSpan(std::array<Variable, 2>{
+    queryType<TestDerivedStruct>().GetVariable(0),
+    queryType<TestBaseStructB>().GetVariable(0)
+  })));
+
+  // 'bool TestDerivedStruct::c' is the second reflected function.
+  result = queryType<TestDerivedStruct>().FindVariables("c"sv);
+  KM_TEST_REQUIRED(areSpansEqual<Variable const>(ToSpan(result), ToSpan(std::array<Variable, 1>{
+    queryType<TestDerivedStruct>().GetVariable(1)
+  })));
+
+  // TestDerivedStruct has no variable named 'd'.
+  result = queryType<TestDerivedStruct>().FindVariables("d"sv);
+  KM_TEST_REQUIRED(result.empty());
+
+  // TestDerivedStruct has no variable named 'a' (one exists in a base class but it's ignored).
+  result = queryType<TestDerivedStruct>().FindVariables("a"sv);
+  KM_TEST_REQUIRED(result.empty());
+  // With BaseClasses we should get the variable named 'a' from the base class.
+  result = queryType<TestDerivedStruct>().FindVariables("a"sv, ELookupOption::BaseClasses);
+  KM_TEST_REQUIRED(areSpansEqual<Variable const>(ToSpan(result), ToSpan(std::array<Variable, 1>{
+    queryType<TestBaseStructA>().GetVariable(0)
+  })));
 }
 
 // Test that reflected functions can be retrieved by name using the FindFunction() method.
@@ -452,11 +562,11 @@ KM_TEST("KM/RTTI/Type/FindFunction")
   KM_TEST_REQUIRED(result.IsValid());
   KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
 
-  // TestDerivedStruct has no function named G.
+  // TestDerivedStruct has no function named 'G'.
   result = queryType<TestDerivedStruct>().FindFunction("G"sv);
   KM_TEST_REQUIRED(!result.IsValid());
 
-  // TestDerivedStruct has no function named A (one exists in a base class but it's ignored).
+  // TestDerivedStruct has no function named 'A' (one exists in a base class but it's ignored).
   result = queryType<TestDerivedStruct>().FindFunction("A"sv);
   KM_TEST_REQUIRED(!result.IsValid());
 }

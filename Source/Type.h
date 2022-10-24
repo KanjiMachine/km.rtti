@@ -190,11 +190,17 @@ public:
 	//! @return The member variable on success; an invalid variable otherwise.
 	Variable GetVariable(std::size_t t_index) const;
 
-	//! @brief Find the (static or non-static) member variable named t_name in this class.
-	//! @param t_memberName The name of the member to lookup.
-	//! @param t_checkBaseClasses If true, then the variable will be searched also in the base classes (if not found in this class).
-	//! @return The member variable on success; an invalid variable otherwise.
-	Variable FindVariable(std::string_view t_memberName, bool t_checkBaseClasses = true) const;
+	//! @brief Find a member variable by name.
+	//! @param t_memberVariableName The name of the member variable to look for.
+	//! @param t_lookupOptions Options that affect the lookup process; options except BaseClasses are ignored.
+	//! @return The first member variable with the given name on success; an invalid variable otherwise.
+	Variable FindVariable(std::string_view t_memberVariableName, LookupOptions t_lookupOptions = ELookupOption::None) const;
+
+	//! @brief Find member variables by name.
+	//! @param t_memberVariableName The name of the member variables to look for.
+	//! @param t_lookupOptions Options that affect the lookup process; options except BaseClasses are ignored.
+	//! @return A vector containing all the member variables with the given name on success; an empty vector otherwise.
+	std::vector<Variable> FindVariables(std::string_view t_memberVariableName, LookupOptions t_lookupOptions = ELookupOption::None) const;
 
 	//! @brief Get the amount of member functions in this class type (base classes excluded).
 	//! @return The amount of member functions in this class type on success; 0 otherwise.

@@ -628,6 +628,50 @@ private:
 using FnGetTypeInfo = info::TypeInfo const& (*)(Type);
 }
 
+//! @brief Search variables with the given name.
+//! @param t_result The result object that will store the search results; different result types implement different search behaviors.
+//! @param t_typeInfo The class type where the variables will be searched.
+//! @param t_fnGetTypeInfo A function that allows to access the TypeInfo object pointed by a Type.
+//! @param t_memberFunctionName The name of the function to search.
+//! @param t_argumentsTypes Optional list of argument types to match against the function's signature; if it's an empty optional, then the function's signature is not checked.
+//! @param t_lookupOptions The lookup strategy to use; it determines how the search is carried on.
+template<typename TResult>
+static void SearchVariables(TResult& t_result, info::TypeInfo const& t_typeInfo, FnGetTypeInfo t_fnGetTypeInfo, std::string_view t_memberVariableName, LookupOptions t_lookupOptions)
+{
+	for (auto const& pVariable : t_typeInfo.classSpecific.variables)
+	{
+		if (t_result)
+		{
+			// Stop here.
+			return;
+		}
+
+		if (pVariable && (pVariable->name == t_memberVariableName))
+		{
+			// The variable is a valid candidate.
+			t_result.Set(Variable{ pVariable.Get() });
+		}
+	}
+
+	if (t_lookupOptions & ELookupOption::BaseClasses)
+	{
+		// Recurse into base classes.
+		for (auto const& [baseClass, fnTypeCast] : t_typeInfo.classSpecific.baseClasses)
+		{
+			if (t_result)
+			{
+				// Stop here.
+				return;
+			}
+
+			if (baseClass.IsClass())
+			{
+				SearchVariables(t_result, t_fnGetTypeInfo(baseClass), t_fnGetTypeInfo, t_memberVariableName, t_lookupOptions);
+			}
+		}
+	}
+}
+
 //! @brief Check whether the given function's signature is compatible with the given list of argument types, according to the specified lookup strategy.
 //! @param t_functionInfo The function info to check.
 //! @param t_argumentsTypes The argument types to verify against the function.
@@ -722,20 +766,20 @@ static bool IsSignatureCompatible(info::FunctionInfo const& t_functionInfo, Span
 
 //! @brief Search functions with the given name and (optionally) compatible with the given arguments types list.
 //! @param t_result The result object that will store the search results; different result types implement different search behaviors.
-//! @param t_functionInfo The function to search.
+//! @param t_typeInfo The class type where the functions will be searched.
 //! @param t_fnGetTypeInfo A function that allows to access the TypeInfo object pointed by a Type.
 //! @param t_memberFunctionName The name of the function to search.
 //! @param t_argumentsTypes Optional list of argument types to match against the function's signature; if it's an empty optional, then the function's signature is not checked.
 //! @param t_lookupOptions The lookup strategy to use; it determines how the search is carried on.
 template<typename TResult>
-static void SearchFunction(TResult& t_result, info::TypeInfo const& t_functionInfo, FnGetTypeInfo t_fnGetTypeInfo, std::string_view t_memberFunctionName, std::optional<Span<CvrType const>> const& t_argumentsTypes, LookupOptions t_lookupOptions)
+static void SearchFunctions(TResult& t_result, info::TypeInfo const& t_typeInfo, FnGetTypeInfo t_fnGetTypeInfo, std::string_view t_memberFunctionName, std::optional<Span<CvrType const>> const& t_argumentsTypes, LookupOptions t_lookupOptions)
 {
-	for (auto const& pFunction : t_functionInfo.classSpecific.functions)
+	for (auto const& pFunction : t_typeInfo.classSpecific.functions)
 	{
 		if (t_result)
 		{
 			// Stop here.
-			break;
+			return;
 		}
 
 		if (!pFunction || (pFunction->name != t_memberFunctionName))
@@ -757,17 +801,17 @@ static void SearchFunction(TResult& t_result, info::TypeInfo const& t_functionIn
 	if (t_lookupOptions & ELookupOption::BaseClasses)
 	{
 		// Recurse into base classes.
-		for (auto const& [baseClass, fnTypeCast] : t_functionInfo.classSpecific.baseClasses)
+		for (auto const& [baseClass, fnTypeCast] : t_typeInfo.classSpecific.baseClasses)
 		{
 			if (t_result)
 			{
 				// Stop here.
-				break;
+				return;
 			}
 
 			if (baseClass.IsClass())
 			{
-				SearchFunction(t_result, t_fnGetTypeInfo(baseClass), t_fnGetTypeInfo, t_memberFunctionName, t_argumentsTypes, t_lookupOptions);
+				SearchFunctions(t_result, t_fnGetTypeInfo(baseClass), t_fnGetTypeInfo, t_memberFunctionName, t_argumentsTypes, t_lookupOptions);
 			}
 		}
 	}
@@ -794,32 +838,35 @@ Variable Type::GetVariable(std::size_t t_index) const
 	return {};
 }
 
-Variable Type::FindVariable(std::string_view t_memberName, bool t_checkBaseClasses) const
+Variable Type::FindVariable(std::string_view t_memberVariableName, LookupOptions t_lookupOptions) const
 {
 	if (IsClass())
 	{
-		for (auto const& pVariable : m_pInfo->classSpecific.variables)
-		{
-			if (pVariable && (pVariable->name == t_memberName))
-			{
-				return { pVariable.Get() };
-			}
-		}
+		detail_Type::FirstResult<Variable> result;
+		detail_Type::SearchVariables(
+			result,
+			*m_pInfo,
+			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
+			t_memberVariableName,
+			t_lookupOptions);
+		return result.Get();
+	}
 
-		if (t_checkBaseClasses)
-		{
-			// Recursively check base classes.
-			for (auto const& [baseClass, fnTypeCast] : m_pInfo->classSpecific.baseClasses)
-			{
-				Variable const baseClassVariable = baseClass.FindVariable(t_memberName);
-				if (baseClassVariable.IsValid())
-				{
-					return baseClassVariable;
-				}
-			}
-		}
+	return {};
+}
 
-		// Not found.
+std::vector<Variable> Type::FindVariables(std::string_view t_memberVariableName, LookupOptions t_lookupOptions) const
+{
+	if (IsClass())
+	{
+		detail_Type::MultipleResult<Variable> result;
+		detail_Type::SearchVariables(
+			result,
+			*m_pInfo,
+			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
+			t_memberVariableName,
+			t_lookupOptions);
+		return result.Get();
 	}
 
 	return {};
@@ -850,7 +897,7 @@ Function Type::FindFunction(std::string_view t_memberFunctionName, LookupOptions
 	if (IsClass())
 	{
 		detail_Type::FirstResult<Function> result;
-		detail_Type::SearchFunction(
+		detail_Type::SearchFunctions(
 			result,
 			*m_pInfo,
 			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
@@ -868,7 +915,7 @@ Function Type::FindFunction(std::string_view t_memberFunctionName, Span<CvrType 
 	if (IsClass())
 	{
 		detail_Type::FirstResult<Function> result;
-		detail_Type::SearchFunction(
+		detail_Type::SearchFunctions(
 			result,
 			*m_pInfo,
 			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
@@ -886,7 +933,7 @@ std::vector<Function> Type::FindFunctions(std::string_view t_memberFunctionName,
 	if (IsClass())
 	{
 		detail_Type::MultipleResult<Function> result;
-		detail_Type::SearchFunction(
+		detail_Type::SearchFunctions(
 			result,
 			*m_pInfo,
 			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
@@ -904,7 +951,7 @@ std::vector<Function> Type::FindFunctions(std::string_view t_memberFunctionName,
 	if (IsClass())
 	{
 		detail_Type::MultipleResult<Function> result;
-		detail_Type::SearchFunction(
+		detail_Type::SearchFunctions(
 			result,
 			*m_pInfo,
 			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
