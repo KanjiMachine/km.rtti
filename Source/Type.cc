@@ -21,7 +21,6 @@
 
 // C++
 #include <cstring>
-#include <new>
 #include <vector>
 
 namespace km::rtti

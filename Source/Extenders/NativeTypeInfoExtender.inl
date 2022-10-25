@@ -15,6 +15,7 @@
 #include "../System.h"
 
 // KM.Common
+#include <KM/SpanUtils.h>
 #include <KM/Traits.h>
 
 // C++

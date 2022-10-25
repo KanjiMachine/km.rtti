@@ -4,7 +4,10 @@
 //! @brief  Unit tests for KM.RTTI.
 //!
 
+#include "Utils.h"
+
 // KM.RTTI
+#include <KM/RTTI/ExtensionFramework.h>
 #include <KM/RTTI/Object.h>
 #include <KM/RTTI/System.h>
 #include <KM/RTTI/Type.h>
@@ -800,5 +803,207 @@ KM_TEST("KM/RTTI/Object/MoveAssign")
   KM_TEST_REQUIRED(nonMoveAssignableObject.GetType() == queryType<TestNoMoveAssign>());
   KM_TEST_REQUIRED(otherNonMoveAssignableObject.GetType() == queryType<TestNoMoveAssign>());
   KM_TEST_REQUIRED(!nonMoveAssignableObject.Assign(kMoveConstruct, otherNonMoveAssignableObject));
+}
+
+struct TestAccessInvokeBase
+{
+  int i = 123;
+
+  int Function(int t_a, int t_b = 42) const
+  {
+    return t_a + t_b + i;
+  }
+
+  void Set(int t_value)
+  {
+    i = t_value;
+  }
+};
+
+struct TestAccessInvoke : TestAccessInvokeBase
+{
+  bool b = true;
+  char const c = 'x';
+
+  int Function(int t_a, int t_b) const
+  {
+    return t_a + t_b + (i * 2);
+  }
+
+  void Reset()
+  {
+    b = false;
+  }
+};
+
+KM_RTTI_EXTEND_NATIVE_TYPE(TestAccessInvokeBase, type)
+{
+  using namespace std::string_view_literals;
+
+  type.AddVariable<&TestAccessInvokeBase::i>("i"sv);
+
+  if (auto function = type.AddFunction<&TestAccessInvokeBase::Function>("Function"sv))
+  {
+    function.GetNextFormalArgument();
+    function.GetNextFormalArgument().SetDefaultValue(std::in_place_type<int>, 42);
+  }
+
+  type.AddFunction<&TestAccessInvokeBase::Set>("Set"sv);
+}
+
+KM_RTTI_EXTEND_NATIVE_TYPE(TestAccessInvoke, type)
+{
+  using namespace std::string_view_literals;
+
+  type.AddBaseClasses<TestAccessInvokeBase>();
+
+  type.AddVariable<&TestAccessInvoke::b>("b"sv);
+  type.AddVariable<&TestAccessInvoke::c>("c"sv);
+
+  type.AddFunction<&TestAccessInvoke::Function>("Function"sv);
+  type.AddFunction<&TestAccessInvoke::Reset>("Reset"sv);
+}
+
+// Test that reflected member variables of an object's value type can be accessed with Object::Access().
+KM_TEST("KM/RTTI/Object/Access")
+{
+  using namespace std::string_view_literals;
+
+  System rttiSystem;
+
+  Object object = Object::MakeDefault<TestAccessInvoke>();
+  TestAccessInvoke* const pObject = object.Cast<TestAccessInvoke>();
+  KM_TEST_REQUIRED(pObject != nullptr);
+
+  // Access member variable 'b'.
+  Object member = object.Access("b"sv);
+  KM_TEST_REQUIRED(!member.IsEmpty());
+  KM_TEST_REQUIRED(member.IsReference());
+  KM_TEST_REQUIRED(!member.IsConst());
+  KM_TEST_REQUIRED(member.Cast<bool>() == &pObject->b);
+
+  // Access const member variable 'c'.
+  member = object.Access("c"sv);
+  KM_TEST_REQUIRED(!member.IsEmpty());
+  KM_TEST_REQUIRED(member.IsReference());
+  KM_TEST_REQUIRED(member.IsConst());
+  KM_TEST_REQUIRED(member.Cast<char const>() == &pObject->c);
+
+  // Access base member variable 'i'.
+  member = object.Access("i"sv);
+  KM_TEST_REQUIRED(!member.IsEmpty());
+  KM_TEST_REQUIRED(member.IsReference());
+  KM_TEST_REQUIRED(!member.IsConst());
+  KM_TEST_REQUIRED(member.Cast<int>() == &pObject->i);
+
+  // No member variable named 'm'.
+  member = object.Access("m"sv);
+  KM_TEST_REQUIRED(member.IsEmpty());
+
+  object.SetConst();
+
+  // Access member variable 'b' on const object should give a const reference.
+  member = object.Access("b"sv);
+  KM_TEST_REQUIRED(!member.IsEmpty());
+  KM_TEST_REQUIRED(member.IsReference());
+  KM_TEST_REQUIRED(member.IsConst());
+  KM_TEST_REQUIRED(member.Cast<bool const>() == &pObject->b);
+
+  // Access const member variable 'c' on const object should still give a const reference.
+  member = object.Access("c"sv);
+  KM_TEST_REQUIRED(!member.IsEmpty());
+  KM_TEST_REQUIRED(member.IsReference());
+  KM_TEST_REQUIRED(member.IsConst());
+  KM_TEST_REQUIRED(member.Cast<char const>() == &pObject->c);
+
+  // Access base member variable 'i' on const object should give a const reference.
+  member = object.Access("i"sv);
+  KM_TEST_REQUIRED(!member.IsEmpty());
+  KM_TEST_REQUIRED(member.IsReference());
+  KM_TEST_REQUIRED(member.IsConst());
+  KM_TEST_REQUIRED(member.Cast<int const>() == &pObject->i);
+}
+
+// Test that reflected member functions of an object's value type can be invoked with Object::Invoke().
+KM_TEST("KM/RTTI/Object/Invoke")
+{
+  using namespace std::string_view_literals;
+
+  System rttiSystem;
+
+  Object object = Object::MakeDefault<TestAccessInvoke>();
+  TestAccessInvoke* const pObject = object.Cast<TestAccessInvoke>();
+  KM_TEST_REQUIRED(pObject != nullptr);
+
+  {
+    // Invoke member method 'void TestAccessInvoke::Reset()'.
+    pObject->b = true;
+    std::optional<Object> const result = object.Invoke("Reset"sv, {});
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().IsEmpty());
+    KM_TEST_REQUIRED(!pObject->b);
+  }
+
+  {
+    // Invoke member function 'int TestAccessInvoke::Function(int, int)'.
+    int const args[] = { 55, 321 };
+    std::optional<Object> const result = object.Invoke("Function"sv, ToSpan(copyIntoObjectArray(args)));
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().Cast<int const>() != nullptr);
+    KM_TEST_REQUIRED(*result.value().Cast<int const>() == pObject->Function(args[0], args[1]));
+  }
+
+  {
+    // Invoke member function 'void TestAccessInvokeBase::Set(int)' in the base class.
+    int const args[] = { 3 };
+    pObject->i = 0;
+    std::optional<Object> const result = object.Invoke("Set"sv, ToSpan(copyIntoObjectArray(args)));
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().IsEmpty());
+    KM_TEST_REQUIRED(pObject->i == args[0]);
+  }
+
+  {
+    // Invoke member function 'int TestAccessInvokeBase::Function(int, int)' in the base class by exploiting the default argument of the function.
+    int const args[] = { 25 };
+    std::optional<Object> const result = object.Invoke("Function"sv, ToSpan(copyIntoObjectArray(args)));
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().Cast<int const>() != nullptr);
+    KM_TEST_REQUIRED(*result.value().Cast<int const>() == pObject->TestAccessInvokeBase::Function(args[0]));
+  }
+
+  // Try to invoke functions/methods on a const object.
+  object.SetConst();
+
+  {
+    // Member method 'void TestAccessInvoke::Reset()' is not const and cannot be invoked.
+    std::optional<Object> const result = object.Invoke("Reset"sv, {});
+    KM_TEST_REQUIRED(!result.has_value());
+  }
+
+  {
+    // Member function 'int TestAccessInvoke::Function(int, int)' is const and can be invoked.
+    int const args[] = { 88, 77 };
+    std::optional<Object> const result = object.Invoke("Function"sv, ToSpan(copyIntoObjectArray(args)));
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().Cast<int const>() != nullptr);
+    KM_TEST_REQUIRED(*result.value().Cast<int const>() == pObject->Function(args[0], args[1]));
+  }
+
+  {
+    // Member function 'void TestAccessInvokeBase::Set(int)' in the base class is not const and cannot be invoked.
+    int const args[] = { 7 };
+    std::optional<Object> const result = object.Invoke("Set"sv, ToSpan(copyIntoObjectArray(args)));
+    KM_TEST_REQUIRED(!result.has_value());
+  }
+
+  {
+    // Member function 'int TestAccessInvokeBase::Function(int, int)' in the base class is const and can be invoked by exploiting the default argument.
+    int const args[] = { 99 };
+    std::optional<Object> const result = object.Invoke("Function"sv, ToSpan(copyIntoObjectArray(args)));
+    KM_TEST_REQUIRED(result.has_value());
+    KM_TEST_REQUIRED(result.value().Cast<int const>() != nullptr);
+    KM_TEST_REQUIRED(*result.value().Cast<int const>() == pObject->TestAccessInvokeBase::Function(args[0]));
+  }
 }
 }

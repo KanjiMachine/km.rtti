@@ -11,8 +11,10 @@
 
 // KM.Common
 #include <KM/BitMask.h>
+#include <KM/Span.h>
 
 // C++
+#include <optional>
 #include <type_traits>
 #include <utility>
 
@@ -232,11 +234,18 @@ public:
 	//! @return A const reference to this object on success; an empty object otherwise.
 	Object ConstReference() const;
 
-	//! @brief Access a (static or non-static) member variable of this object's value.
+	//! @brief Access a member variable of this object's value.
 	//! If this value is const and the member variable is non-static, then the returned reference will be always const.
-	//! @param t_memberName The member variable's name.
+	//! @param t_memberVariableName The member variable's name.
 	//! @return An object containing a (potentially const) reference to the member variable on success; an empty object otherwise.
-	Object GetMember(std::string_view t_memberName) const;
+	Object Access(std::string_view t_memberVariableName) const;
+
+	//! @brief Invoke a member function on this object's value.
+	//! @param t_memberFunctionName The member function's name.
+	//! @param t_arguments The function arguments.
+	//! @return An optional containing the return value of the function as object on success; an empty optional otherwise.
+	//! If the function is actually a method (with a void return value) then the object stored in the optional will be invalid on success, but the optional itself will be non-empty.
+	std::optional<Object> Invoke(std::string_view t_memberFunctionName, km::Span<Object const> t_arguments) const;
 
 	//! @brief Set this object's value as const.
 	void SetConst();

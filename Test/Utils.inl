@@ -31,6 +31,18 @@ std::vector<CvrType> typeListToCvrTypeVector(traits::TypeList<TTypes...>)
   return { queryCvrType<TTypes>()... };
 }
 
+template<typename ...TTypes>
+std::array<CvrType, sizeof...(TTypes)> typeListToCvrTypeArray(traits::TypeList<TTypes...>)
+{
+  return { queryCvrType<TTypes>()... };
+}
+
+template<typename ...TTypes>
+std::array<CvrType, sizeof...(TTypes)> makeCvrTypeArray()
+{
+  return typeListToCvrTypeArray(traits::TypeList<TTypes...>{});
+}
+
 template<typename TContainer, typename TValue>
 bool isInContainer(TContainer const& t_container, TValue const& t_value)
 {
@@ -54,6 +66,21 @@ bool areSpansEqual(Span<T> t_left, Span<T> t_right)
   }
 
   return true;
+}
+
+namespace detail_test
+{
+template<typename T, std::size_t N, std::size_t ...KIndices>
+std::array<Object, N> copyIntoObjectArray_Internal(T(&t_array)[N], std::index_sequence<KIndices...>)
+{
+  return { Object::MakeCopy(t_array[KIndices])...};
+}
+}
+
+template<typename T, std::size_t N>
+std::array<Object, N> copyIntoObjectArray(T(&t_array)[N])
+{
+  return detail_test::copyIntoObjectArray_Internal(t_array, std::make_index_sequence<N>{});
 }
 
 template<typename TReference>

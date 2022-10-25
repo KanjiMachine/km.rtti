@@ -11,9 +11,13 @@
 
 #include "Info/TypeInfo.h"
 
+// KM.Common
+#include <KM/SpanUtils.h>
+
 // C++
+#include <algorithm>
 #include <cstring>
-#include <new>
+#include <vector>
 
 namespace km::rtti
 {
@@ -436,14 +440,37 @@ Object Object::ConstReference() const
 }
 
 
-Object Object::GetMember(std::string_view t_memberName) const
+Object Object::Access(std::string_view t_memberVariableName) const
 {
 	if (IsEmpty())
 	{
 		return {};
 	}
 
-	return m_type.FindVariable(t_memberName, ELookupOption::BaseClasses).Access(*this);
+	return m_type
+		.FindVariable(t_memberVariableName, ELookupOption::BaseClasses)
+		.Access(*this);
+}
+
+std::optional<Object> Object::Invoke(std::string_view t_memberFunctionName, km::Span<Object const> t_arguments) const
+{
+	if (IsEmpty())
+	{
+		return std::nullopt;
+	}
+
+	// Find a suitable function by checking against the arguments types.
+	std::vector<CvrType> argumentTypes;
+	argumentTypes.reserve(t_arguments.size());
+	std::transform(
+		t_arguments.cbegin(),
+		t_arguments.cend(),
+		std::back_inserter(argumentTypes),
+		[](Object const& t_object) { return t_object.GetCvrType(); });
+
+	return m_type
+		.FindFunction(t_memberFunctionName, ToSpan(argumentTypes), ELookupOption::BaseClasses | ELookupOption::ActualArguments | ELookupOption::DefaultArguments)
+		.Invoke(*this, t_arguments);
 }
 
 void Object::SetConst()

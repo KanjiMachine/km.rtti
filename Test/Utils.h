@@ -11,6 +11,7 @@
 #include <KM/Traits.h>
 
 // C++
+#include <array>
 #include <vector>
 
 namespace km::test
@@ -21,6 +22,7 @@ namespace km::rtti
 {
 class CvrType;
 class Function;
+class Object;
 class Registry;
 class Type;
 class Variable;
@@ -33,11 +35,20 @@ using namespace km::test;
 template<typename ...TTypes>
 std::vector<CvrType> typeListToCvrTypeVector(traits::TypeList<TTypes...>);
 
+template<typename ...TTypes>
+std::array<CvrType, sizeof...(TTypes)> typeListToCvrTypeArray(traits::TypeList<TTypes...>);
+
+template<typename ...TTypes>
+std::array<CvrType, sizeof...(TTypes)> makeCvrTypeArray();
+
 template<typename TContainer, typename TValue>
 bool isInContainer(TContainer const& t_container, TValue const& t_value);
 
 template<typename T>
 bool areSpansEqual(Span<T> t_left, Span<T> t_right);
+
+template<typename T, std::size_t N>
+std::array<Object, N> copyIntoObjectArray(T(&t_array)[N]);
 
 void dumpRegistry(Registry const& t_registry);
 
