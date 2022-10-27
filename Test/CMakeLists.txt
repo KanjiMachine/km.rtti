@@ -30,6 +30,7 @@ km_target_sources(
 	"Utils.inl"
 	# Unit tests.
 	"UnitTests/Function.cc"
+	"UnitTests/Interface.cc"
 	"UnitTests/Object.cc"
 	"UnitTests/System.cc"
 	"UnitTests/Type.cc"

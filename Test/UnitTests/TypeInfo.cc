@@ -1,7 +1,7 @@
 //!
 //! @file   UnitTests/TypeInfo.cc
 //! @author KanjiMachine
-//! @brief  Unit tests centered around km::rtti::info::TypeInfo.
+//! @brief  Unit tests for km::rtti::info::TypeInfo.
 //!
 
 #include "Utils.h"

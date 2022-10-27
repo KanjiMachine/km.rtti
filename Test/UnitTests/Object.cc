@@ -1,7 +1,7 @@
 //!
-//! @file   UnitTests.cc
+//! @file   UnitTests/Object.cc
 //! @author KanjiMachine
-//! @brief  Unit tests for KM.RTTI.
+//! @brief  Unit tests for km::rtti::Object.
 //!
 
 #include "Utils.h"

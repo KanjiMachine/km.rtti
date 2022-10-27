@@ -1,7 +1,7 @@
 //!
-//! @file   UnitTests.cc
+//! @file   UnitTests/Variable.cc
 //! @author KanjiMachine
-//! @brief  Unit tests for KM.RTTI.
+//! @brief  Unit tests for km::rtti::Variable.
 //!
 
 // KM.RTTI

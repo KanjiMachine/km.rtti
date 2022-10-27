@@ -1,7 +1,7 @@
 //!
 //! @file   UnitTests/System.cc
 //! @author KanjiMachine
-//! @brief  Unit tests centered around km::rtti::System.
+//! @brief  Unit tests for km::rtti::System.
 //!
 
 #include "Utils.h"

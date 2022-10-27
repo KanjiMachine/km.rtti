@@ -49,6 +49,8 @@ km_target_sources(
 	"ExtensionFramework.inl" PUBLIC_HEADER
 	"Function.cc"
 	"Function.h" PUBLIC_HEADER
+	"Interface.h" PUBLIC_HEADER
+	"Interface.inl" PUBLIC_HEADER
 	"Object.cc"
 	"Object.h" PUBLIC_HEADER
 	"Object.inl" PUBLIC_HEADER
