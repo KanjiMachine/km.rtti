@@ -34,6 +34,7 @@ namespace km::rtti
 class KM_RTTI_API Function
 {
 	friend class Object;
+	friend class Type;
 
 public:
 	Function(info::FunctionInfo* t_pInfo = nullptr) noexcept;

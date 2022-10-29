@@ -140,6 +140,27 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_n
 }
 
 template<typename T>
+template<typename ...TArgs, typename, typename>
+FunctionInfoExtender NativeTypeInfoExtender<T>::AddConstructor(std::string_view t_name)
+{
+  using ArgumentsTypeList = traits::TypeList<TArgs...>;
+
+  if (m_pInfo == nullptr)
+  {
+    return FunctionInfoExtender(nullptr);
+  }
+
+  auto pFunctionInfo = info::FunctionInfoPointer(std::in_place, queryType<T>());
+  pFunctionInfo->name = t_name;
+  pFunctionInfo->traits = info::FunctionInfo::ETrait::Static;
+  pFunctionInfo->returnType = queryCvrType<T>();
+  rtti::detail::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, ArgumentsTypeList{});
+  pFunctionInfo->fnInvoke = MakeConstructorProxy(ArgumentsTypeList{}, std::make_index_sequence<ArgumentsTypeList::kSize>{});
+
+  return TypeInfoExtender::AddFunction(std::move(pFunctionInfo));
+}
+
+template<typename T>
 template<typename, typename>
 bool NativeTypeInfoExtender<T>::GetEnumeratorsProperties(info::TypeInfo const& t_info, void* t_pOut, operations::EEnumProperty t_property, std::size_t t_index)
 {
@@ -236,6 +257,17 @@ operations::FunctionInvoke NativeTypeInfoExtender<T>::MakeNonStaticInvokeProxy(k
         return ::new (t_pReturnValue) ReturnType(((*static_cast<ObjectType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...));
       }
     }
+  };
+}
+
+template<typename T>
+template<typename ...TArgs, std::size_t ...KIndexes>
+operations::FunctionInvoke NativeTypeInfoExtender<T>::MakeConstructorProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>)
+{
+  return [](info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, Span<void* const> t_arguments) -> void const*
+  {
+    // Perform in-place construction of the new value on t_pReturnValue.
+    return ::new (t_pReturnValue) T(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...);
   };
 }
 }

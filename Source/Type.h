@@ -96,23 +96,29 @@ public:
 
 	//! @brief Allocate an object of this type and perform default initialization.
 	//! The created object MUST be destroyed later with Destroy().
-	//! @return A pointer to the created object, or nullptr if this type is invalid or not default constructible.
+	//! @return A pointer to the created object, or nullptr if this type is invalid or not default constructible or not destructible.
 	void* Create(DefaultConstructTag) const;
 
 	//! @brief Allocate an object of this type and perform value initialization.
 	//! The created object MUST be destroyed later with Destroy().
-	//! @return A pointer to the created object, or nullptr if this type is invalid or not default constructible.
+	//! @return A pointer to the created object, or nullptr if this type is invalid or not default constructible or not destructible.
 	void* Create(ValueConstructTag) const;
 
 	//! @brief Allocate an object of this type and perform copy initialization from another object of the same type.
 	//! The created object MUST be destroyed later with Destroy().
-	//! @return A pointer to the created object, or nullptr if this type is invalid or not copy constructible.
+	//! @return A pointer to the created object, or nullptr if this type is invalid or not copy constructible or not destructible.
 	void* Create(CopyConstructTag, void const* t_pOther) const;
 
 	//! @brief Allocate an object of this type and perform move initialization from another object of the same type.
 	//! The created object MUST be destroyed later with Destroy().
-	//! @return A pointer to the created object, or nullptr if this type is invalid or not move constructible.
+	//! @return A pointer to the created object, or nullptr if this type is invalid or not move constructible or not destructible.
 	void* Create(MoveConstructTag, void* t_pOther) const;
+
+	//! @brief Allocate an object of this type and initialize it using a custom constructor.
+	//! Only class types support custom constructors.
+	//! The created object MUST be destroyed later with Destroy().
+	//! @return A pointer to the created object, or nullptr if this type is invalid or not constructible with the given arguments or not destructible.
+	void* Create(CustomConstructTag, Span<Object const> t_args) const;
 
 	//! @brief Destroy an object of this type that was created with Create().
 	//! @param t_pObject A pointer to the created object.
@@ -212,6 +218,11 @@ public:
 	//! @return The member function on success; an invalid function otherwise.
 	Function GetFunction(std::size_t t_index) const;
 
+	//! @brief Get all the constructor functions for this type.
+	//! Any static member function whose return type (including cvr-qualifiers) matches the object type is considered a constructor function.
+	//! @return A vector containing all the constructor functions for this type.
+	std::vector<Function> GetConstructors() const;
+
 	//! @brief Find a member function by name.
 	//! @param t_memberFunctionName The name of the member function to look for.
 	//! @param t_lookupOptions Options that affect the lookup process; options except BaseClasses are ignored.
@@ -239,6 +250,19 @@ public:
 	//! @param t_lookupOptions Options that affect the lookup process.
 	//! @return A vector containing all the member functions with the given name and whose signature is compatible with the arguments type list on success; an empty vector otherwise.
 	std::vector<Function> FindFunctions(std::string_view t_memberFunctionName, Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions = ELookupOption::None) const;
+
+	//! @brief Find a constructor function for this type that is compatible with the given argument types.
+	//! @param t_argumentsTypes The argument types that the constructor function must accept.
+	//! @param t_lookupOptions Options that affect the lookup process; the option BaseClasses is ignored because constructors are never searched in the base classes.
+	//! @return The first constructor function whose signature is compatible with the arguments type list on success; an invalid function otherwise.
+	Function FindConstructor(Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions = ELookupOption::None) const;
+
+	//! @brief Find constructor functions for this type that are compatible with the given argument types.
+	//! This method returns a set of overloaded functions.
+	//! @param t_argumentsTypes The argument types that the constructor function must accept.
+	//! @param t_lookupOptions Options that affect the lookup process; the option BaseClasses is ignored because constructors are never searched in the base classes.
+	//! @return A vector containing all the constructor functions whose signature is compatible with the arguments type list on success; an empty vector otherwise.
+	std::vector<Function> FindConstructors(Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions = ELookupOption::None) const;
 
 	//! @brief Get the return type for this function type.
 	//! @return The return type, or an invalid type if this type is not a function type.

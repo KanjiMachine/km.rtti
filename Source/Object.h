@@ -99,28 +99,57 @@ public:
 	Object& operator=(Object const&);
 	Object& operator=(Object&&);
 
+	//! @brief Determine whether Object can use local storage for values.
+	//! This is a compile-time setting.
+	//! @return true if local storage is supported, false otherwse.
 	static constexpr bool HasLocalStorage() { return (kLocalStorageSize > 0); }
 
+	//! @brief Construct an object of the given type with default-initialization.
+	//! @tparam T The type of the value to create.
+	//! @return An object holding a value of type T on success; an empty object otherwise.
 	template<typename T, typename = std::enable_if_t<std::is_default_constructible_v<T>>>
 	static Object MakeDefault();
 
+	//! @brief Construct an object of the given type with value-initialization.
+	//! @tparam T The type of the value to create.
+	//! @return An object holding a value of type T on success; an empty object otherwise.
 	template<typename T, typename = std::enable_if_t<std::is_default_constructible_v<T>>>
 	static Object MakeValue();
 
+	//! @brief Construct an object of the given type with copy-initialization from another object of the same type.
+	//! @tparam T The type of the value to create (usually deducted automatically).
+	//! @param t_other The object from which the value will be copy-constructed.
+	//! @return An object holding a value of type T on success; an empty object otherwise.
 	template<typename T, typename = std::enable_if_t<std::is_copy_constructible_v<T>>>
 	static Object MakeCopy(T const& t_other);
 
+	//! @brief Construct an object of the given type with move-initialization from another object of the same type.
+	//! @tparam T The type of the value to create (usually deducted automatically).
+	//! @param t_other The object from which the value will be move-constructed.
+	//! @return An object holding a value of type T on success; an empty object otherwise.
 	template<typename T, typename = std::enable_if_t<std::is_move_constructible_v<T> && std::is_rvalue_reference_v<T&&>>>
 	static Object MakeMove(T&& t_other);
 
-	//! @brief Create a reference to t_object.
-	//! If T is const then it creates a const reference.
-	//! @return A reference Object.
+	//! @brief Construct an object of the given type by invoking a custom constructor function.
+	//! Only class types support custom constructors.
+	//! @tparam T The type of the value to create.
+	//! @param t_args The arguments to pass to the constructor function.
+	//! @return An object holding a value of type T on success; an empty object otherwise.
+	template<typename T, typename ...TArgs, typename = std::enable_if_t<std::is_class_v<T>>>
+	static Object MakeCustom(TArgs&& ...t_args);
+
+	//! @brief Create a reference to a given object.
+	//! If the object is const then it creates a const reference.
+	//! @tparam T The type of the reference to create (usually deducted automatically).
+	//! @param t_object The object to reference.
+	//! @return An object holding a (potentially const) reference to a value of type T on success; an empty object otherwise.
 	template<typename T>
 	static Object MakeReference(T& t_object);
 
-	//! @brief Create a const reference to t_object.
-	//! @return A reference Object.
+	//! @brief Create a const reference to a given object.
+	//! @tparam T The type of the reference to create (usually deducted automatically).
+	//! @param t_object The object to reference.
+	//! @return An object holding a const reference to a value of type T on success; an empty object otherwise.
 	template<typename T>
 	static Object MakeConstReference(T const& t_object);
 
@@ -153,6 +182,11 @@ public:
 	//! @brief Construct an object of the given type with move-initialization from another object of the same type.
 	//! @return true if the object was successfully created, false otherwise.
 	bool Create(MoveConstructTag, Type t_type, void* t_pOther);
+
+	//! @brief Construct an object of the given type by invoking a custom constructor function.
+	//! Only class types support custom constructors.
+	//! @return true if the object was successfully created, false otherwise.
+	bool Create(CustomConstructTag, Type t_type, km::Span<Object const> t_args);
 
 	//! @brief Construct a non-const reference to an object of the given type.
 	//! @return true if the object was successfully created, false otherwise.
@@ -189,6 +223,12 @@ public:
 	//! @return true if the object was successfully created, false otherwise.
 	template<typename T, typename = std::enable_if_t<std::is_move_constructible_v<T> && std::is_rvalue_reference_v<T&&>>>
 	bool Create(MoveConstructTag, T&& t_other);
+
+	//! @brief Construct an object of type T by invoking a custom constructor function.
+	//! Only class types support custom constructors.
+	//! @return true if the object was successfully created, false otherwise.
+	template<typename T, typename ...TArgs, typename = std::enable_if_t<std::is_class_v<T>>>
+	bool Create(CustomConstructTag, TArgs&& ...t_args);
 
 	//! @brief Construct a reference to an object of type T.
 	//! If T is const then it creates a const reference.

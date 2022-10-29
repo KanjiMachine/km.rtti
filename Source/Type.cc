@@ -6,7 +6,8 @@
 
 #include "Type.h"
 
-#include "Allocation.h"
+#include "Details/Allocation.h"
+#include "Details/FunctionInvocation.h"
 #include "Function.h"
 #include "Object.h"
 #include "Variable.h"
@@ -237,7 +238,7 @@ bool Type::IsMoveAssignable() const
 
 void* Type::Create(DefaultConstructTag) const
 {
-	if (IsDefaultConstructible())
+	if (m_pInfo && m_pInfo->traits.HasAll(info::TypeInfo::ETrait::Destructible | info::TypeInfo::ETrait::DefaultConstructible))
 	{
 		void* const pObject = detail_rtti::Allocate(*m_pInfo);
 		if (pObject)
@@ -258,7 +259,7 @@ void* Type::Create(DefaultConstructTag) const
 
 void* Type::Create(ValueConstructTag) const
 {
-	if (IsDefaultConstructible())
+	if (m_pInfo && m_pInfo->traits.HasAll(info::TypeInfo::ETrait::Destructible | info::TypeInfo::ETrait::DefaultConstructible))
 	{
 		void* const pObject = detail_rtti::Allocate(*m_pInfo);
 		if (pObject)
@@ -283,7 +284,7 @@ void* Type::Create(ValueConstructTag) const
 
 void* Type::Create(CopyConstructTag, void const* t_pOther) const
 {
-	if (t_pOther && IsCopyConstructible())
+	if (m_pInfo && m_pInfo->traits.HasAll(info::TypeInfo::ETrait::Destructible | info::TypeInfo::ETrait::CopyConstructible))
 	{
 		void* const pObject = detail_rtti::Allocate(*m_pInfo);
 		if (pObject)
@@ -308,7 +309,7 @@ void* Type::Create(CopyConstructTag, void const* t_pOther) const
 
 void* Type::Create(MoveConstructTag, void* t_pOther) const
 {
-	if (t_pOther && IsMoveConstructible())
+	if (m_pInfo && m_pInfo->traits.HasAll(info::TypeInfo::ETrait::Destructible | info::TypeInfo::ETrait::MoveConstructible))
 	{
 		void* const pObject = detail_rtti::Allocate(*m_pInfo);
 		if (pObject)
@@ -325,6 +326,35 @@ void* Type::Create(MoveConstructTag, void* t_pOther) const
 			}
 
 			return pObject;
+		}
+	}
+
+	return nullptr;
+}
+
+void* Type::Create(CustomConstructTag, Span<Object const> t_args) const
+{
+	if (IsClass() && IsDestructible())
+	{
+		// Search for a constructor function compatible with the arguments types.
+		std::vector<CvrType> argumentsTypes;
+		argumentsTypes.reserve(t_args.size());
+		std::transform(
+			t_args.cbegin(),
+			t_args.cend(),
+			std::back_inserter(argumentsTypes),
+			[](Object const& t_object) { return t_object.GetCvrType(); });
+
+		Function const constructor = FindConstructor(ToSpan(argumentsTypes), ELookupOption::ActualArguments | ELookupOption::DefaultArguments);
+		argumentsTypes.clear();
+		if (constructor)
+		{
+			// Invoke the constructor.
+			detail_rtti::AllocatingReturnValue returnValue(*m_pInfo);
+			if (detail_rtti::Invoke(*constructor.m_pInfo, returnValue, nullptr, t_args))
+			{
+				return returnValue.GetPointer();
+			}
 		}
 	}
 
@@ -570,7 +600,16 @@ namespace detail_Type
 // Types declared inside anonymous namespaces have internal linkage, hiding them from outside the translation unit.
 namespace
 {
-//! @brief A result type that accepts the first value assigned to it and makes the search end immediately.
+// The functions SearchVariables() and SearchFunctions() accept a "Search Result" argument (template parameter TSearchResult).
+// This type determines how the search results are stored and whether the search can continue or not.
+// Any class that implements the Search Result "concept" must provide the following member functions:
+// - void Process(Element const&);
+//     Process a new result.
+//     Element is the type being searched (either Variable or Function).
+// - bool ShouldStop() const;
+//     This method should return true if the search should stop immediately.
+
+//! @brief Implementation of the "Search Result" concept that accepts the first value assigned to it and makes the search end immediately.
 template<typename T>
 class FirstResult
 {
@@ -581,22 +620,22 @@ public:
 	{
 	}
 
-	T& Get() { return m_value; }
+	T Release() { return std::move(m_value); }
 
-	void Set(T const& t_value)
+	void Process(T const& t_value)
 	{
 		m_value = t_value;
 		m_hasValue = true;
 	}
 
-	explicit operator bool() const { return m_hasValue; }
+	bool ShouldStop() const { return m_hasValue; }
 
 private:
 	T    m_value;
 	bool m_hasValue;
 };
 
-//! @brief A result type that can accept multiple values, and stores them all.
+//! @brief Implementation of the "Search Result" concept that can accept multiple values and stores them all.
 //! The search is never interrupted.
 template<typename T>
 class MultipleResult
@@ -607,18 +646,186 @@ public:
 	{
 	}
 
-	std::vector<T>& Get() { return m_values; }
+	std::vector<T> Release() { return std::move(m_values); }
 
-	void Set(T const& t_value)
+	void Process(T const& t_value)
 	{
 		m_values.emplace_back(t_value);
 	}
 
 	// Never stop the seach.
-	explicit constexpr operator bool() const { return false; }
+	constexpr bool ShouldStop() const { return false; }
 
 private:
 	std::vector<T> m_values;
+};
+
+// The function SearchFunctions() accepts a "Function Lookup Policy" argument (template parameter TFunctionLookupPolicy).
+// This type determines which values are "acceptable" for the search.
+// Any class that implements the Function Lookup Policy "concept" must provide the following member function:
+// - bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const;
+//     This method should return true if the function identified by t_functionInfo is "acceptable".
+//     t_lookupOptions can be used to customize the search even further.
+
+//! @brief A function lookup policy type that accepts functions with a specific name.
+class LookupByName
+{
+public:
+	explicit LookupByName(std::string_view t_name) :
+		m_name(t_name)
+	{
+	}
+
+	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions /*t_lookupOptions*/) const
+	{
+		return t_functionInfo.name == m_name;
+	}
+
+private:
+	std::string_view m_name;
+};
+
+//! @brief A function lookup policy type that accepts function with a compatible signature.
+class LookupByArguments
+{
+public:
+	explicit LookupByArguments(Span<CvrType const> t_argumentsTypes) :
+		m_argumentsTypes(t_argumentsTypes)
+	{
+	}
+
+	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
+	{
+		// Check compatibility on number of arguments.
+		std::size_t const argumentsSize = m_argumentsTypes.size();
+		std::size_t const formalArgumentsSize = t_functionInfo.formalArguments.size();
+		if (t_lookupOptions & ELookupOption::DefaultArguments)
+		{
+			if (argumentsSize > formalArgumentsSize)
+			{
+				// Too many arguments.
+				return false;
+			}
+
+			// Check that the remaining formal arguments have a default value.
+			for (std::size_t i = argumentsSize; i < formalArgumentsSize; ++i)
+			{
+				info::FormalArgumentInfo const* const pArgumentInfo = t_functionInfo.formalArguments[i].get();
+				if ((pArgumentInfo == nullptr) || pArgumentInfo->GetDefaultValue().IsEmpty())
+				{
+					// No default value for the formal argument.
+					return false;
+				}
+			}
+		}
+		else
+		{
+			// Default value for arguments are not allowed, so the number of arguments must match exactly.
+			if (argumentsSize != formalArgumentsSize)
+			{
+				return false;
+			}
+		}
+
+		// Check compatibility on the given arguments types.
+		bool const signatureMustMatch = !(t_lookupOptions & ELookupOption::ActualArguments);
+		for (std::size_t i = 0; i < argumentsSize; ++i)
+		{
+			info::FormalArgumentInfo const* const pArgumentInfo = t_functionInfo.formalArguments[i].get();
+			if (pArgumentInfo == nullptr)
+			{
+				return false;
+			}
+
+			CvrType const argumentType = m_argumentsTypes[i];
+			CvrType const formalArgumentType = pArgumentInfo->GetType();
+			if (signatureMustMatch)
+			{
+				// The type must be identical; we're checking for a function with this exact signature.
+				if (argumentType != formalArgumentType)
+				{
+					return false;
+				}
+			}
+			else if (formalArgumentType.IsReference())
+			{
+				// The argument's type must be cv-convertible to the formal argument's type.
+				if (argumentType.IsConst() && !formalArgumentType.IsConst())
+				{
+					return false;
+				}
+				if (argumentType.IsVolatile() && !formalArgumentType.IsVolatile())
+				{
+					return false;
+				}
+
+				// Upcasting is allowed for reference arguments.
+				Type const unqualifiedArgumentType = argumentType.GetUnqualifiedType();
+				Type const unqualifiedFormalArgumentType = formalArgumentType.GetUnqualifiedType();
+				if ((unqualifiedArgumentType != unqualifiedFormalArgumentType) && !unqualifiedArgumentType.IsDerivedOf(unqualifiedFormalArgumentType))
+				{
+					return false;
+				}
+			}
+			else
+			{
+				// The type must match exactly (no upcasting allowed), ignoring cv-qualifiers because the arguments will be passed by value (copied).
+				if (argumentType.GetUnqualifiedType() != formalArgumentType.GetUnqualifiedType())
+				{
+					return false;
+				}
+			}
+		}
+
+		// Function signature is compatible.
+		return true;
+	}
+
+private:
+	Span<CvrType const> m_argumentsTypes;
+};
+
+//! @brief A function lookup policy type that accepts only constructor functions.
+class LookupConstructor
+{
+public:
+	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions /*t_lookupOptions*/) const
+	{
+		return (t_functionInfo.traits & info::FunctionInfo::ETrait::Static) && (t_functionInfo.returnType == CvrType{ t_functionInfo.objectType });
+	}
+};
+
+//! @brief A function lookup policy type that combines LookupByName and LookupByArguments.
+class LookupByNameAndArguments : private LookupByName, private LookupByArguments
+{
+public:
+	explicit LookupByNameAndArguments(std::string_view t_name, Span<CvrType const> t_argumentsTypes) :
+		LookupByName(t_name),
+		LookupByArguments(t_argumentsTypes)
+	{
+	}
+
+	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
+	{
+		return LookupByName::IsOk(t_functionInfo, t_lookupOptions) && LookupByArguments::IsOk(t_functionInfo, t_lookupOptions);
+	}
+};
+
+
+//! @brief A function lookup policy type that combines LookupConstructor and LookupByArguments.
+class LookupConstructorByArguments : private LookupConstructor, private LookupByArguments
+{
+public:
+	explicit LookupConstructorByArguments(Span<CvrType const> t_argumentsTypes) :
+		LookupConstructor(),
+		LookupByArguments(t_argumentsTypes)
+	{
+	}
+
+	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
+	{
+		return LookupConstructor::IsOk(t_functionInfo, t_lookupOptions) && LookupByArguments::IsOk(t_functionInfo, t_lookupOptions);
+	}
 };
 
 //! @brief Signature of a function that extracts the TypeInfo object from a Type.
@@ -628,18 +835,17 @@ using FnGetTypeInfo = info::TypeInfo const& (*)(Type);
 }
 
 //! @brief Search variables with the given name.
-//! @param t_result The result object that will store the search results; different result types implement different search behaviors.
+//! @param t_result The result object that will store the search results; different result types implement different continuation behaviours.
 //! @param t_typeInfo The class type where the variables will be searched.
 //! @param t_fnGetTypeInfo A function that allows to access the TypeInfo object pointed by a Type.
-//! @param t_memberFunctionName The name of the function to search.
-//! @param t_argumentsTypes Optional list of argument types to match against the function's signature; if it's an empty optional, then the function's signature is not checked.
-//! @param t_lookupOptions The lookup strategy to use; it determines how the search is carried on.
-template<typename TResult>
-static void SearchVariables(TResult& t_result, info::TypeInfo const& t_typeInfo, FnGetTypeInfo t_fnGetTypeInfo, std::string_view t_memberVariableName, LookupOptions t_lookupOptions)
+//! @param t_memberVariableName The name of the function to search.
+//! @param t_lookupOptions Options that affect the search process.
+template<typename TSearchResult>
+static void SearchVariables(TSearchResult& t_result, info::TypeInfo const& t_typeInfo, FnGetTypeInfo t_fnGetTypeInfo, std::string_view t_memberVariableName, LookupOptions t_lookupOptions)
 {
 	for (auto const& pVariable : t_typeInfo.classSpecific.variables)
 	{
-		if (t_result)
+		if (t_result.ShouldStop())
 		{
 			// Stop here.
 			return;
@@ -648,7 +854,7 @@ static void SearchVariables(TResult& t_result, info::TypeInfo const& t_typeInfo,
 		if (pVariable && (pVariable->name == t_memberVariableName))
 		{
 			// The variable is a valid candidate.
-			t_result.Set(Variable{ pVariable.Get() });
+			t_result.Process(Variable{ pVariable.Get() });
 		}
 	}
 
@@ -657,7 +863,7 @@ static void SearchVariables(TResult& t_result, info::TypeInfo const& t_typeInfo,
 		// Recurse into base classes.
 		for (auto const& [baseClass, fnTypeCast] : t_typeInfo.classSpecific.baseClasses)
 		{
-			if (t_result)
+			if (t_result.ShouldStop())
 			{
 				// Stop here.
 				return;
@@ -671,130 +877,28 @@ static void SearchVariables(TResult& t_result, info::TypeInfo const& t_typeInfo,
 	}
 }
 
-//! @brief Check whether the given function's signature is compatible with the given list of argument types, according to the specified lookup strategy.
-//! @param t_functionInfo The function info to check.
-//! @param t_argumentsTypes The argument types to verify against the function.
-//! @param t_lookupOptions The lookup strategy; it determines how the signature is matched against the arguments types list.
-//! @return true if it's compatible, false otherwise.
-static bool IsSignatureCompatible(info::FunctionInfo const& t_functionInfo, Span<CvrType const> const& t_argumentsTypes, LookupOptions t_lookupOptions)
-{
-	// Check compatibility on number of arguments.
-	std::size_t const argumentsSize = t_argumentsTypes.size();
-	std::size_t const formalArgumentsSize = t_functionInfo.formalArguments.size();
-	if (t_lookupOptions & ELookupOption::DefaultArguments)
-	{
-		if (argumentsSize > formalArgumentsSize)
-		{
-			// Too many arguments.
-			return false;
-		}
-
-		// Check that the remaining formal arguments have a default value.
-		for (std::size_t i = argumentsSize; i < formalArgumentsSize; ++i)
-		{
-			info::FormalArgumentInfo const* const pArgumentInfo = t_functionInfo.formalArguments[i].get();
-			if ((pArgumentInfo == nullptr) || pArgumentInfo->GetDefaultValue().IsEmpty())
-			{
-				// No default value for the formal argument.
-				return false;
-			}
-		}
-	}
-	else
-	{
-		// Default value for arguments are not allowed, so the number of arguments must match exactly.
-		if (argumentsSize != formalArgumentsSize)
-		{
-			return false;
-		}
-	}
-
-	// Check compatibility on the given arguments types.
-	bool const signatureMustMatch = !(t_lookupOptions & ELookupOption::ActualArguments);
-	for (std::size_t i = 0; i < argumentsSize; ++i)
-	{
-		info::FormalArgumentInfo const* const pArgumentInfo = t_functionInfo.formalArguments[i].get();
-		if (pArgumentInfo == nullptr)
-		{
-			return false;
-		}
-
-		CvrType const argumentType = t_argumentsTypes[i];
-		CvrType const formalArgumentType = pArgumentInfo->GetType();
-		if (signatureMustMatch)
-		{
-			// The type must be identical; we're checking for a function with this exact signature.
-			if (argumentType != formalArgumentType)
-			{
-				return false;
-			}
-		}
-		else if (formalArgumentType.IsReference())
-		{
-			// The argument's type must be cv-convertible to the formal argument's type.
-			if (argumentType.IsConst() && !formalArgumentType.IsConst())
-			{
-				return false;
-			}
-			if (argumentType.IsVolatile() && !formalArgumentType.IsVolatile())
-			{
-				return false;
-			}
-
-			// Upcasting is allowed for reference arguments.
-			Type const unqualifiedArgumentType = argumentType.GetUnqualifiedType();
-			Type const unqualifiedFormalArgumentType = formalArgumentType.GetUnqualifiedType();
-			if ((unqualifiedArgumentType != unqualifiedFormalArgumentType) && !unqualifiedArgumentType.IsDerivedOf(unqualifiedFormalArgumentType))
-			{
-				return false;
-			}
-		}
-		else
-		{
-			// The type must match exactly (no upcasting allowed), ignoring cv-qualifiers because the arguments will be passed by value (copied).
-			if (argumentType.GetUnqualifiedType() != formalArgumentType.GetUnqualifiedType())
-			{
-				return false;
-			}
-		}
-	}
-
-	// Function signature is compatible.
-	return true;
-}
-
-//! @brief Search functions with the given name and (optionally) compatible with the given arguments types list.
-//! @param t_result The result object that will store the search results; different result types implement different search behaviors.
+//! @brief Search functions according to a lookup policy.
+//! @param t_result The result object that will store the search results; different result types implement different continuation behaviours.
 //! @param t_typeInfo The class type where the functions will be searched.
 //! @param t_fnGetTypeInfo A function that allows to access the TypeInfo object pointed by a Type.
-//! @param t_memberFunctionName The name of the function to search.
-//! @param t_argumentsTypes Optional list of argument types to match against the function's signature; if it's an empty optional, then the function's signature is not checked.
-//! @param t_lookupOptions The lookup strategy to use; it determines how the search is carried on.
-template<typename TResult>
-static void SearchFunctions(TResult& t_result, info::TypeInfo const& t_typeInfo, FnGetTypeInfo t_fnGetTypeInfo, std::string_view t_memberFunctionName, std::optional<Span<CvrType const>> const& t_argumentsTypes, LookupOptions t_lookupOptions)
+//! @param t_lookupPolicy A policy object that determines which functions will be accepted; different policy types implement different search behaviours.
+//! @param t_lookupOptions Options that affect the search process.
+template<typename TSearchResult, typename TFunctionLookupPolicy>
+static void SearchFunctions(TSearchResult& t_result, info::TypeInfo const& t_typeInfo, FnGetTypeInfo t_fnGetTypeInfo, TFunctionLookupPolicy const& t_lookupPolicy, LookupOptions t_lookupOptions)
 {
 	for (auto const& pFunction : t_typeInfo.classSpecific.functions)
 	{
-		if (t_result)
+		if (t_result.ShouldStop())
 		{
 			// Stop here.
 			return;
 		}
 
-		if (!pFunction || (pFunction->name != t_memberFunctionName))
+		if (pFunction && t_lookupPolicy.IsOk(*pFunction, t_lookupOptions))
 		{
-			// Invalid function or name mismatch.
-			continue;
+			// The function is a valid candidate.
+			t_result.Process(Function{ pFunction.Get() });
 		}
-
-		if (t_argumentsTypes && !IsSignatureCompatible(*pFunction, t_argumentsTypes.value(), t_lookupOptions))
-		{
-			// Function not compatible with the given arguments.
-			continue;
-		}
-
-		// The function is a valid candidate.
-		t_result.Set(Function{ pFunction.Get() });
 	}
 
 	if (t_lookupOptions & ELookupOption::BaseClasses)
@@ -802,7 +906,7 @@ static void SearchFunctions(TResult& t_result, info::TypeInfo const& t_typeInfo,
 		// Recurse into base classes.
 		for (auto const& [baseClass, fnTypeCast] : t_typeInfo.classSpecific.baseClasses)
 		{
-			if (t_result)
+			if (t_result.ShouldStop())
 			{
 				// Stop here.
 				return;
@@ -810,7 +914,7 @@ static void SearchFunctions(TResult& t_result, info::TypeInfo const& t_typeInfo,
 
 			if (baseClass.IsClass())
 			{
-				SearchFunctions(t_result, t_fnGetTypeInfo(baseClass), t_fnGetTypeInfo, t_memberFunctionName, t_argumentsTypes, t_lookupOptions);
+				SearchFunctions(t_result, t_fnGetTypeInfo(baseClass), t_fnGetTypeInfo, t_lookupPolicy, t_lookupOptions);
 			}
 		}
 	}
@@ -848,7 +952,7 @@ Variable Type::FindVariable(std::string_view t_memberVariableName, LookupOptions
 			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
 			t_memberVariableName,
 			t_lookupOptions);
-		return result.Get();
+		return result.Release();
 	}
 
 	return {};
@@ -865,7 +969,7 @@ std::vector<Variable> Type::FindVariables(std::string_view t_memberVariableName,
 			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
 			t_memberVariableName,
 			t_lookupOptions);
-		return result.Get();
+		return result.Release();
 	}
 
 	return {};
@@ -891,6 +995,23 @@ Function Type::GetFunction(std::size_t t_index) const
 	return {};
 }
 
+std::vector<Function> Type::GetConstructors() const
+{
+	if (IsClass())
+	{
+		detail_Type::MultipleResult<Function> result;
+		detail_Type::SearchFunctions(
+			result,
+			*m_pInfo,
+			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
+			detail_Type::LookupConstructor{},
+			ELookupOption::None);
+		return result.Release();
+	}
+
+	return {};
+}
+
 Function Type::FindFunction(std::string_view t_memberFunctionName, LookupOptions t_lookupOptions) const
 {
 	if (IsClass())
@@ -900,10 +1021,9 @@ Function Type::FindFunction(std::string_view t_memberFunctionName, LookupOptions
 			result,
 			*m_pInfo,
 			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			t_memberFunctionName,
-			std::nullopt,
+			detail_Type::LookupByName{ t_memberFunctionName },
 			t_lookupOptions);
-		return result.Get();
+		return result.Release();
 	}
 
 	return {};
@@ -918,10 +1038,9 @@ Function Type::FindFunction(std::string_view t_memberFunctionName, Span<CvrType 
 			result,
 			*m_pInfo,
 			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			t_memberFunctionName,
-			std::make_optional(t_argumentsTypes),
+			detail_Type::LookupByNameAndArguments{ t_memberFunctionName, t_argumentsTypes },
 			t_lookupOptions);
-		return result.Get();
+		return result.Release();
 	}
 
 	return {};
@@ -936,10 +1055,9 @@ std::vector<Function> Type::FindFunctions(std::string_view t_memberFunctionName,
 			result,
 			*m_pInfo,
 			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			t_memberFunctionName,
-			std::nullopt,
+			detail_Type::LookupByName{ t_memberFunctionName },
 			t_lookupOptions);
-		return result.Get();
+		return result.Release();
 	}
 
 	return {};
@@ -954,10 +1072,43 @@ std::vector<Function> Type::FindFunctions(std::string_view t_memberFunctionName,
 			result,
 			*m_pInfo,
 			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			t_memberFunctionName,
-			std::make_optional(t_argumentsTypes),
+			detail_Type::LookupByNameAndArguments{ t_memberFunctionName, t_argumentsTypes },
 			t_lookupOptions);
-		return result.Get();
+		return result.Release();
+	}
+
+	return {};
+}
+
+Function Type::FindConstructor(Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions) const
+{
+	if (IsClass())
+	{
+		detail_Type::FirstResult<Function> result;
+		detail_Type::SearchFunctions(
+			result,
+			*m_pInfo,
+			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
+			detail_Type::LookupConstructorByArguments{ t_argumentsTypes },
+			t_lookupOptions & ~ELookupOption::BaseClasses);
+		return result.Release();
+	}
+
+	return {};
+}
+
+std::vector<Function> Type::FindConstructors(Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions) const
+{
+	if (IsClass())
+	{
+		detail_Type::MultipleResult<Function> result;
+		detail_Type::SearchFunctions(
+			result,
+			*m_pInfo,
+			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
+			detail_Type::LookupConstructorByArguments{ t_argumentsTypes },
+			t_lookupOptions & ~ELookupOption::BaseClasses);
+		return result.Release();
 	}
 
 	return {};

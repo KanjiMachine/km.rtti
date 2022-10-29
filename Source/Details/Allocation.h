@@ -1,7 +1,7 @@
 //!
-//! @file   Allocation.h
+//! @file   Details/Allocation.h
 //! @author KanjiMachine
-//! @brief  Memory (de)allocation functions used by Object and Type.
+//! @brief  Memory (de)allocation functions.
 //!
 
 #pragma once

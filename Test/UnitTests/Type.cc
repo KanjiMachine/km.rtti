@@ -311,28 +311,6 @@ struct TestBaseStructA
   void A(char = 'c') {}
 };
 
-//! @brief Struct used as base class for RTTI unit tests.
-struct TestBaseStructB
-{
-  float b;
-
-  void B(int, int const& = 2) {}
-};
-
-//! @brief Derived struct for RTTI unit tests.
-struct TestDerivedStruct : TestBaseStructA, TestBaseStructB
-{
-  int b;
-  bool c;
-
-  void B(int) {}
-  void B(bool const&) {}
-  void C() {}
-  void D(TestBaseStructA) {}
-  void E(TestBaseStructA&) {}
-  void F(TestBaseStructA const&) {}
-};
-
 KM_RTTI_EXTEND_NATIVE_TYPE(TestBaseStructA, type)
 {
   using namespace std::string_view_literals;
@@ -347,6 +325,14 @@ KM_RTTI_EXTEND_NATIVE_TYPE(TestBaseStructA, type)
     function.GetNextFormalArgument().SetDefaultValue(std::in_place_type<char>, 'c');
   }
 }
+
+//! @brief Struct used as base class for RTTI unit tests.
+struct TestBaseStructB
+{
+  float b;
+
+  void B(int, int const& = 2) {}
+};
 
 KM_RTTI_EXTEND_NATIVE_TYPE(TestBaseStructB, type)
 {
@@ -363,6 +349,20 @@ KM_RTTI_EXTEND_NATIVE_TYPE(TestBaseStructB, type)
     function.GetNextFormalArgument().SetDefaultValue(std::in_place_type<int>, 2);
   }
 }
+
+//! @brief Derived struct for RTTI unit tests.
+struct TestDerivedStruct : TestBaseStructA, TestBaseStructB
+{
+  int b;
+  bool c;
+
+  void B(int) {}
+  void B(bool const&) {}
+  void C() {}
+  void D(TestBaseStructA) {}
+  void E(TestBaseStructA&) {}
+  void F(TestBaseStructA const&) {}
+};
 
 KM_RTTI_EXTEND_NATIVE_TYPE(TestDerivedStruct, type)
 {
@@ -957,6 +957,206 @@ KM_TEST("KM/RTTI/Type/FindFunctions")
   KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 1>{
     queryType<TestBaseStructA>().GetFunction(0)
   })));
+}
+
+//! @brief Class with custom non-default constructors for RTTI unit tests.
+class TestConstructors
+{
+public:
+  TestConstructors(int t_a, float t_b) :
+    m_a(t_a),
+    m_b(t_b)
+  {
+  }
+
+  TestConstructors(int t_a) :
+    m_a(t_a),
+    m_b(0.f)
+  {
+  }
+
+  TestConstructors(float t_b) :
+    m_a(0),
+    m_b(t_b)
+  {
+  }
+
+  int   GetA() const { return m_a; }
+  float GetB() const { return m_b; }
+
+private:
+  int   m_a;
+  float m_b;
+};
+
+KM_RTTI_EXTEND_NATIVE_TYPE(TestConstructors, type)
+{
+  using namespace std::string_view_literals;
+
+  if (auto constructor = type.AddConstructor<int, float>("Constructor.Int.Float"sv))
+  {
+    constructor.GetNextFormalArgument("t_a"sv);
+    constructor.GetNextFormalArgument("t_b"sv);
+  }
+
+  if (auto constructor = type.AddConstructor<int>("Constructor.Int"sv))
+  {
+    constructor.GetNextFormalArgument("t_a"sv);
+  }
+
+  if (auto constructor = type.AddConstructor<float>("Constructor.Float"sv))
+  {
+    constructor.GetNextFormalArgument("t_b"sv);
+  }
+}
+
+// Test that constructor functions are reflected correctly and can be retrieved with GetConstructors().
+KM_TEST("KM/RTTI/Type/Constructors")
+{
+  using namespace std::string_view_literals;
+
+  System rttiSystem;
+
+  Type const type = queryType<TestConstructors>();
+  std::vector<Function> const constructors = type.GetConstructors();
+  KM_TEST_REQUIRED(constructors.size() == 3);
+
+  {
+    // TestConstructors(int, float)
+    Function const constructor = constructors[0];
+    KM_TEST_REQUIRED(constructor.IsValid());
+    KM_TEST_REQUIRED(constructor.GetName() == "Constructor.Int.Float"sv);
+    KM_TEST_REQUIRED(constructor.IsInvokable());
+    KM_TEST_REQUIRED(!constructor.IsGlobal());
+    KM_TEST_REQUIRED(constructor.IsMember());
+    KM_TEST_REQUIRED(constructor.IsStaticMember());
+    KM_TEST_REQUIRED(!constructor.IsConst());
+    KM_TEST_REQUIRED(constructor.GetObjectType() == type);
+    KM_TEST_REQUIRED(constructor.GetObjectCvrType() == CvrType{ type });
+    KM_TEST_REQUIRED(constructor.GetReturnType() == CvrType{ type });
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 2);
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_a"sv);
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentType(0) == queryCvrType<int>());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(0).IsEmpty());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentName(1) == "t_b"sv);
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentType(1) == queryCvrType<float>());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(1).IsEmpty());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentName(2).empty());
+    KM_TEST_REQUIRED(!constructor.GetFormalArgumentType(2).IsValid());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(2).IsEmpty());
+
+    // Try invoking the constructor.
+    auto const arguments = makeObjectArray(67, 8.15f);
+    std::optional<Object> const object = constructor.Invoke(ToSpan(arguments));
+    KM_TEST_REQUIRED(object.has_value());
+
+    TestConstructors const* const pObject = object.value().Cast<TestConstructors>();
+    KM_TEST_REQUIRED(pObject != nullptr);
+    KM_TEST_REQUIRED(pObject->GetA() == 67);
+    KM_TEST_REQUIRED(pObject->GetB() == 8.15f);
+  }
+
+  {
+    // TestConstructors(int)
+    Function const constructor = constructors[1];
+    KM_TEST_REQUIRED(constructor.IsValid());
+    KM_TEST_REQUIRED(constructor.GetName() == "Constructor.Int"sv);
+    KM_TEST_REQUIRED(constructor.IsInvokable());
+    KM_TEST_REQUIRED(!constructor.IsGlobal());
+    KM_TEST_REQUIRED(constructor.IsMember());
+    KM_TEST_REQUIRED(constructor.IsStaticMember());
+    KM_TEST_REQUIRED(!constructor.IsConst());
+    KM_TEST_REQUIRED(constructor.GetObjectType() == type);
+    KM_TEST_REQUIRED(constructor.GetObjectCvrType() == CvrType{ type });
+    KM_TEST_REQUIRED(constructor.GetReturnType() == CvrType{ type });
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_a"sv);
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentType(0) == queryCvrType<int>());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(0).IsEmpty());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentName(1).empty());
+    KM_TEST_REQUIRED(!constructor.GetFormalArgumentType(1).IsValid());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(1).IsEmpty());
+
+    // Try invoking the constructor.
+    auto const arguments = makeObjectArray(20);
+    std::optional<Object> const object = constructor.Invoke(ToSpan(arguments));
+    KM_TEST_REQUIRED(object.has_value());
+
+    TestConstructors const* const pObject = object.value().Cast<TestConstructors>();
+    KM_TEST_REQUIRED(pObject != nullptr);
+    KM_TEST_REQUIRED(pObject->GetA() == 20);
+    KM_TEST_REQUIRED(pObject->GetB() == 0.f);
+  }
+
+  {
+    // TestConstructors(float)
+    Function const constructor = constructors[2];
+    KM_TEST_REQUIRED(constructor.IsValid());
+    KM_TEST_REQUIRED(constructor.GetName() == "Constructor.Float"sv);
+    KM_TEST_REQUIRED(constructor.IsInvokable());
+    KM_TEST_REQUIRED(!constructor.IsGlobal());
+    KM_TEST_REQUIRED(constructor.IsMember());
+    KM_TEST_REQUIRED(constructor.IsStaticMember());
+    KM_TEST_REQUIRED(!constructor.IsConst());
+    KM_TEST_REQUIRED(constructor.GetObjectType() == type);
+    KM_TEST_REQUIRED(constructor.GetObjectCvrType() == CvrType{ type });
+    KM_TEST_REQUIRED(constructor.GetReturnType() == CvrType{ type });
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_b"sv);
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentType(0) == queryCvrType<float>());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(0).IsEmpty());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentName(1).empty());
+    KM_TEST_REQUIRED(!constructor.GetFormalArgumentType(1).IsValid());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(1).IsEmpty());
+
+    // Try invoking the constructor.
+    auto const arguments = makeObjectArray(3.f);
+    std::optional<Object> const object = constructor.Invoke(ToSpan(arguments));
+    KM_TEST_REQUIRED(object.has_value());
+
+    TestConstructors const* const pObject = object.value().Cast<TestConstructors>();
+    KM_TEST_REQUIRED(pObject != nullptr);
+    KM_TEST_REQUIRED(pObject->GetA() == 0);
+    KM_TEST_REQUIRED(pObject->GetB() == 3.f);
+  }
+}
+
+// Test that reflected constructor functions can be retrieved by signature using the FindConstructor() method.
+KM_TEST("KM/RTTI/Type/FindConstructor")
+{
+  using namespace std::string_view_literals;
+
+  System rttiSystem;
+
+  Type const type = queryType<TestConstructors>();
+
+  {
+    // TestConstructors(int, float) is the first constructor function.
+    auto const signature = makeCvrTypeArray<int, float>();
+    Function const constructor = type.FindConstructor(ToSpan(signature));
+    KM_TEST_REQUIRED(constructor == type.GetConstructors()[0]);
+  }
+
+  {
+    // TestConstructors(int) is the second constructor function.
+    auto const signature = makeCvrTypeArray<int>();
+    Function const constructor = type.FindConstructor(ToSpan(signature));
+    KM_TEST_REQUIRED(constructor == type.GetConstructors()[1]);
+  }
+
+  {
+    // TestConstructors(float) is the third constructor function.
+    auto const signature = makeCvrTypeArray<float>();
+    Function const constructor = type.FindConstructor(ToSpan(signature));
+    KM_TEST_REQUIRED(constructor == type.GetConstructors()[2]);
+  }
+
+  {
+    // There's no constructor accepting float then int.
+    auto const signature = makeCvrTypeArray<float, int>();
+    Function const constructor = type.FindConstructor(ToSpan(signature));
+    KM_TEST_REQUIRED(!constructor.IsValid());
+  }
 }
 
 //! @brief Enum type with enumerators used in RTTI unit tests.

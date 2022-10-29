@@ -6,7 +6,8 @@
 
 #include "Object.h"
 
-#include "Allocation.h"
+#include "Details/Allocation.h"
+#include "Details/FunctionInvocation.h"
 #include "Variable.h"
 
 #include "Info/TypeInfo.h"
@@ -251,6 +252,43 @@ bool Object::Create(MoveConstructTag, Type t_type, void* t_pOther)
 	}
 
 	return true;
+}
+
+bool Object::Create(CustomConstructTag, Type t_type, km::Span<Object const> t_args)
+{
+	// Cannot create another value if there's one already.
+	if (m_type.IsValid() || !t_type.IsValid())
+	{
+		return false;
+	}
+
+	info::TypeInfo const& info = *(t_type.m_pInfo);
+	if (!info.traits.HasAny(info::TypeInfo::ETrait::Destructible))
+	{
+		// The type is not destructible.
+		return false;
+	}
+
+	// Find a constructor function that accepts the given arguments.
+	std::vector<CvrType> argumentsTypes;
+	argumentsTypes.reserve(t_args.size());
+	std::transform(
+		t_args.cbegin(),
+		t_args.cend(),
+		std::back_inserter(argumentsTypes),
+		[](Object const& t_object) { return t_object.GetCvrType(); });
+
+	Function const constructor = m_type.FindConstructor(ToSpan(argumentsTypes), ELookupOption::ActualArguments | ELookupOption::DefaultArguments);
+	argumentsTypes.clear();
+	if (!constructor)
+	{
+		// Couldn't find a compatible constructor.
+		return false;
+	}
+
+	// Invoke the constructor.
+	detail_rtti::ObjectReturnValue returnValue(*this, CvrType{ t_type });
+	return detail_rtti::Invoke(*constructor.m_pInfo, returnValue, nullptr, t_args);
 }
 
 bool Object::Create(ReferenceConstructTag, Type t_type, void* t_pObject)

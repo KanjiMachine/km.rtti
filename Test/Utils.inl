@@ -83,6 +83,12 @@ std::array<Object, N> copyIntoObjectArray(T(&t_array)[N])
   return detail_test::copyIntoObjectArray_Internal(t_array, std::make_index_sequence<N>{});
 }
 
+template<typename ...TObjects>
+std::array<Object, sizeof...(TObjects)> makeObjectArray(TObjects&& ...t_objects)
+{
+  return { Object::MakeCopy(std::forward<TObjects>(t_objects))... };
+}
+
 template<typename TReference>
 void dumpData(TReference t_reference)
 {

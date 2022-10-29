@@ -41,7 +41,6 @@ km_target_sources(
 	km_rtti
 	"KM.RTTI.natvis"
 	INCLUDE_PREFIX "KM/RTTI"
-	"Allocation.h"
 	"DefaultData.cc"
 	"DefaultData.h" PUBLIC_HEADER
 	"DefaultData.inl" PUBLIC_HEADER
@@ -65,6 +64,10 @@ km_target_sources(
 	"Type.h" PUBLIC_HEADER
 	"Variable.cc"
 	"Variable.h" PUBLIC_HEADER
+	# Shared implementation details.
+	"Details/Allocation.h"
+	"Details/FunctionInvocation.h"
+	"Details/FunctionInvocation.inl"
 	INCLUDE_PREFIX "KM/RTTI/Extenders"
 	"Extenders/FormalArgumentInfoExtender.cc"
 	"Extenders/FormalArgumentInfoExtender.h" PUBLIC_HEADER

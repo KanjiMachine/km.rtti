@@ -46,6 +46,9 @@ public:
   template<auto PFunction, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
   FunctionInfoExtender AddFunction(std::string_view t_name);
 
+  template<typename ...TArgs, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
+  FunctionInfoExtender AddConstructor(std::string_view t_name);
+
   using TypeInfoExtender::AddData;
   using TypeInfoExtender::AddCustomData;
 
@@ -58,6 +61,9 @@ private:
 
   template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
   static operations::FunctionInvoke MakeNonStaticInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>);
+
+  template<typename ...TArgs, std::size_t ...KIndexes>
+  static operations::FunctionInvoke MakeConstructorProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>);
 };
 }
 

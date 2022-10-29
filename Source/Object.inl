@@ -10,6 +10,12 @@
 
 #include "System.h"
 
+// KM.Common
+#include <KM/SpanUtils.h>
+
+// C++
+#include <array>
+
 namespace km::rtti
 {
 template<typename T>
@@ -48,6 +54,13 @@ template<typename T, typename>
 bool Object::Create(MoveConstructTag, T&& t_other)
 {
 	return Create(kMoveConstruct, queryType<T>(), &t_other);
+}
+
+template<typename T, typename ...TArgs, typename>
+bool Object::Create(CustomConstructTag, TArgs&& ...t_args)
+{
+	std::array<Object, sizeof...(TArgs)> const arguments{ MakeReference(std::forward<TArgs>(t_args))... };
+	return Create(kCustomConstruct, queryType<T>(), ToSpan(arguments));
 }
 
 template<typename T>
@@ -98,6 +111,14 @@ Object Object::MakeMove(T&& t_other)
 {
 	Object object;
 	object.Create<T>(kMoveConstruct, std::move(t_other));
+	return object;
+}
+
+template<typename T, typename ...TArgs, typename>
+Object Object::MakeCustom(TArgs&& ...t_args)
+{
+	Object object;
+	object.Create<T>(kCustomConstruct, std::forward<TArgs>(t_args)...);
 	return object;
 }
 

@@ -50,6 +50,9 @@ bool areSpansEqual(Span<T> t_left, Span<T> t_right);
 template<typename T, std::size_t N>
 std::array<Object, N> copyIntoObjectArray(T(&t_array)[N]);
 
+template<typename ...TObjects>
+std::array<Object, sizeof...(TObjects)> makeObjectArray(TObjects&& ...t_objects);
+
 void dumpRegistry(Registry const& t_registry);
 
 void dumpType(Type t_type);

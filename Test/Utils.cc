@@ -311,6 +311,17 @@ void dumpVariable(Variable t_variable)
   dumpData(t_variable);
 }
 
+namespace detail_test
+{
+//! @brief Determine if a function is a constructor or not.
+//! @return true if the function is a constructor; false otherwise.
+static bool isConstructor(Function t_function)
+{
+  // Any static member function whose return type (including cvr-qualifiers) is identical to the object type is considered a constructor.
+  return t_function.IsStaticMember() && (t_function.GetReturnType() == CvrType(t_function.GetObjectType()));
+}
+}
+
 void dumpFunction(Function t_function)
 {
   if (t_function.IsGlobal())
@@ -339,11 +350,21 @@ void dumpFunction(Function t_function)
       }
     }
 
-    log() <<
-      (t_function.IsStaticMember() ? "static " : "") <<
-      getTypeName(t_function.GetReturnType(), true) << " " <<
-      t_function.GetName() << "(" << argumentsTypesWithNames << ")" <<
-      (t_function.IsConst() ? " const" : "");
+    if (detail_test::isConstructor(t_function))
+    {
+      // Display constructors differently.
+      log() <<
+        getTypeName(t_function.GetObjectType(), true) <<
+        "(" << argumentsTypesWithNames << ")";
+    }
+    else
+    {
+      log() <<
+        (t_function.IsStaticMember() ? "static " : "") <<
+        getTypeName(t_function.GetReturnType(), true) << " " <<
+        t_function.GetName() << "(" << argumentsTypesWithNames << ")" <<
+        (t_function.IsConst() ? " const" : "");
+    }
   }
 
   std::string argumentsTypes;
@@ -373,6 +394,7 @@ void dumpFunction(Function t_function)
   log() << "Is non-static member? " << yesOrNo(t_function.IsNonStaticMember());
   log() << "Is const? " << yesOrNo(t_function.IsConst());
   log() << "Is invokable? " << yesOrNo(t_function.IsInvokable());
+  log() << "Is constructor? " << yesOrNo(detail_test::isConstructor(t_function));
   dumpData(t_function);
 }
 }

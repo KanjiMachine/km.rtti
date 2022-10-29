@@ -22,6 +22,9 @@ struct CopyConstructTag {};
 //! @brief Tag type that selects move initialization when creating an object of a given type.
 struct MoveConstructTag {};
 
+//! @brief Tag type that selects a custom constructor when creating an object of a given type.
+struct CustomConstructTag {};
+
 //! @brief Tag type that selects the creation of a non-const reference to an object of a given type.
 struct ReferenceConstructTag {};
 
@@ -44,6 +47,9 @@ inline constexpr CopyConstructTag kCopyConstruct;
 
 //! @brief Tag constant for move initialization.
 inline constexpr MoveConstructTag kMoveConstruct;
+
+//! @brief Tag constant for custom initialization.
+inline constexpr CustomConstructTag kCustomConstruct;
 
 //! @brief Tag constant for non-const reference creation.
 inline constexpr ReferenceConstructTag kReferenceConstruct;
