@@ -1,5 +1,0 @@
-# Package config file for KM.RTTI.
-
-@PACKAGE_INIT@
-
-check_required_components(KM.RTTI)

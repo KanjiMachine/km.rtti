@@ -1,17 +1,14 @@
-km_find_package(
-	KM.Common
-	REQUIRED
-)
+km_find_package(KM.Common REQUIRED)
 
-km_component_option(
+option(
 	OPTION_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION
-	"Optimize invocation of RTTI::Function objects when the amount of argument is low (<= 4) by avoiding heap allocations. Arguments passed by value might still cause heap allocations to be performed if local storage is not used."
+	"Optimize function invocation when the amount of argument is low (<= 4) by avoiding heap allocations. Arguments passed by value might still cause heap allocations to be performed if local storage is not used."
 	ON
 )
 
 add_library(km_rtti)
 
-km_define_export_macro(km_rtti KM_RTTI_API)
+km_define_api_macro(km_rtti KM_RTTI_API)
 
 set_target_properties(
 	km_rtti PROPERTIES
@@ -20,8 +17,16 @@ set_target_properties(
 	EXPORT_NAME "RTTI"
 )
 
-# Make project headers accessible by specifying their path from the source directory.
-target_include_directories(km_rtti PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+# Make public headers accessible internally without the public prefix.
+target_include_directories(
+	km_rtti
+	INTERFACE
+		"$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Public>"
+		"$<INSTALL_INTERFACE:Public>"
+	PRIVATE
+		"Public/KM/RTTI"
+		"Private"
+)
 
 target_link_libraries(
 	km_rtti
@@ -37,83 +42,112 @@ if(OPTION_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION)
 	)
 endif()
 
-km_target_sources(
-	km_rtti
-	"KM.RTTI.natvis"
-	INCLUDE_PREFIX "KM/RTTI"
+# Public sources.
+set(
+	PUBLIC_SOURCES
+	"DefaultData.h"
+	"DefaultData.inl"
+	"ExtensionFramework.h"
+	"ExtensionFramework.inl"
+	"Function.h"
+	"Interface.h"
+	"Interface.inl"
+	"Object.h"
+	"Object.inl"
+	"Registry.h"
+	"System.h"
+	"System.inl"
+	"Tags.h"
+	"Type.h"
+	"Variable.h"
+	"Extenders/FormalArgumentInfoExtender.h"
+	"Extenders/FormalArgumentInfoExtender.inl"
+	"Extenders/FunctionInfoExtender.h"
+	"Extenders/InfoExtender.h"
+	"Extenders/InfoExtender.inl"
+	"Extenders/NativeFunctionInfoExtender.h"
+	"Extenders/NativeFunctionInfoExtender.inl"
+	"Extenders/NativeTypeInfoExtender.h"
+	"Extenders/NativeTypeInfoExtender.inl"
+	"Extenders/NativeVariableInfoExtender.h"
+	"Extenders/NativeVariableInfoExtender.inl"
+	"Extenders/TypeInfoExtender.h"
+	"Extenders/VariableInfoExtender.h"
+	"Info/DataHandler.h"
+	"Info/ExtendableInfo.h"
+	"Info/FormalArgumentInfo.h"
+	"Info/FunctionInfo.h"
+	"Info/Operations.h"
+	"Info/SafeInfo.h"
+	"Info/SafeInfoPointer.h"
+	"Info/SafeInfoPointer.inl"
+	"Info/TypeInfo.h"
+	"Info/VariableInfo.h"
+)
+list(TRANSFORM PUBLIC_SOURCES PREPEND "Public/KM/RTTI/")
+
+# Private sources.
+set(
+	PRIVATE_SOURCES
 	"DefaultData.cc"
-	"DefaultData.h" PUBLIC_HEADER
-	"DefaultData.inl" PUBLIC_HEADER
-	"ExtensionFramework.h" PUBLIC_HEADER
-	"ExtensionFramework.inl" PUBLIC_HEADER
 	"Function.cc"
-	"Function.h" PUBLIC_HEADER
-	"Interface.h" PUBLIC_HEADER
-	"Interface.inl" PUBLIC_HEADER
 	"Object.cc"
-	"Object.h" PUBLIC_HEADER
-	"Object.inl" PUBLIC_HEADER
 	"Registry.cc"
-	"Registry.h" PUBLIC_HEADER
 	"System.cc"
-	"System.h" PUBLIC_HEADER
-	"System.inl" PUBLIC_HEADER
 	"SystemPrivate.h"
-	"Tags.h" PUBLIC_HEADER
 	"Type.cc"
-	"Type.h" PUBLIC_HEADER
 	"Variable.cc"
-	"Variable.h" PUBLIC_HEADER
-	# Shared implementation details.
 	"Details/Allocation.h"
 	"Details/FunctionInvocation.h"
 	"Details/FunctionInvocation.inl"
-	INCLUDE_PREFIX "KM/RTTI/Extenders"
 	"Extenders/FormalArgumentInfoExtender.cc"
-	"Extenders/FormalArgumentInfoExtender.h" PUBLIC_HEADER
-	"Extenders/FormalArgumentInfoExtender.inl" PUBLIC_HEADER
 	"Extenders/FunctionInfoExtender.cc"
-	"Extenders/FunctionInfoExtender.h" PUBLIC_HEADER
 	"Extenders/InfoExtender.cc"
-	"Extenders/InfoExtender.h" PUBLIC_HEADER
-	"Extenders/InfoExtender.inl" PUBLIC_HEADER
-	"Extenders/NativeFunctionInfoExtender.h" PUBLIC_HEADER
-	"Extenders/NativeFunctionInfoExtender.inl" PUBLIC_HEADER
-	"Extenders/NativeTypeInfoExtender.h" PUBLIC_HEADER
-	"Extenders/NativeTypeInfoExtender.inl" PUBLIC_HEADER
-	"Extenders/NativeVariableInfoExtender.h" PUBLIC_HEADER
-	"Extenders/NativeVariableInfoExtender.inl" PUBLIC_HEADER
 	"Extenders/TypeInfoExtender.cc"
-	"Extenders/TypeInfoExtender.h" PUBLIC_HEADER
 	"Extenders/VariableInfoExtender.cc"
-	"Extenders/VariableInfoExtender.h" PUBLIC_HEADER
-	INCLUDE_PREFIX "KM/RTTI/Info"
-	"Info/DataHandler.h" PUBLIC_HEADER
 	"Info/ExtendableInfo.cc"
-	"Info/ExtendableInfo.h" PUBLIC_HEADER
 	"Info/FormalArgumentInfo.cc"
-	"Info/FormalArgumentInfo.h" PUBLIC_HEADER
 	"Info/FunctionInfo.cc"
-	"Info/FunctionInfo.h" PUBLIC_HEADER
-	"Info/Operations.h" PUBLIC_HEADER
 	"Info/SafeInfo.cc"
-	"Info/SafeInfo.h" PUBLIC_HEADER
 	"Info/SafeInfoPointer.cc"
-	"Info/SafeInfoPointer.h" PUBLIC_HEADER
-	"Info/SafeInfoPointer.inl" PUBLIC_HEADER
 	"Info/TypeInfo.cc"
-	"Info/TypeInfo.h" PUBLIC_HEADER
 	"Info/VariableInfo.cc"
-	"Info/VariableInfo.h" PUBLIC_HEADER
+)
+list(TRANSFORM PRIVATE_SOURCES PREPEND "Private/")
+
+# Other sources.
+set(
+	OTHER_SOURCES
+	"KM.RTTI.natvis"
 )
 
-# We don't have a per-target export file, as KM.RTTI defines only one target.
-km_install_target(km_rtti NO_EXPORT)
+target_sources(
+	km_rtti
 
-# This is the only component of this project, so the main export file is be the component export file.
-install(
-	EXPORT "${PROJECT_NAME}.RTTI"
-	DESTINATION "${KM_CMAKE_INSTALL_PREFIX}"
-	NAMESPACE "${KM_EXPORT_NAMESPACE}"
-	FILE "${PROJECT_NAME}-config.cmake"
+	PUBLIC FILE_SET HEADERS
+	BASE_DIRS "Public"
+	FILES ${PUBLIC_SOURCES}
+
+	PRIVATE
+	${PRIVATE_SOURCES}
+	${OTHER_SOURCES}
+)
+
+# Create IDE filters for source files, based on their path.
+source_group(
+	TREE "${CMAKE_CURRENT_SOURCE_DIR}/Public/KM/RTTI"
+	PREFIX "Public sources"
+	FILES ${PUBLIC_SOURCES}
+)
+source_group(
+	TREE "${CMAKE_CURRENT_SOURCE_DIR}/Private"
+	PREFIX "Private sources"
+	FILES ${PRIVATE_SOURCES}
+)
+
+km_install_target(km_rtti)
+
+add_dependencies(
+	km_rtti
+	km_rtti_cmake_scripts
 )
