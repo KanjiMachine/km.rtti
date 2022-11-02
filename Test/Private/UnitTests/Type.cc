@@ -981,6 +981,12 @@ public:
   {
   }
 
+  // Static member functions returning an object of the same type as the owning class are treated as constructor functions.
+  static TestConstructors StaticConstructor(float t_b)
+  {
+    return TestConstructors(t_b * .5f);
+  }
+
   int   GetA() const { return m_a; }
   float GetB() const { return m_b; }
 
@@ -1008,6 +1014,11 @@ KM_RTTI_EXTEND_NATIVE_TYPE(TestConstructors, type)
   {
     constructor.GetNextFormalArgument("t_b"sv);
   }
+
+  if (auto constructor = type.AddFunction<&TestConstructors::StaticConstructor>("StaticConstructor"sv))
+  {
+    constructor.GetNextFormalArgument("t_b"sv);
+  }
 }
 
 // Test that constructor functions are reflected correctly and can be retrieved with GetConstructors().
@@ -1019,7 +1030,7 @@ KM_TEST("KM/RTTI/Type/Constructors")
 
   Type const type = queryType<TestConstructors>();
   std::vector<Function> const constructors = type.GetConstructors();
-  KM_TEST_REQUIRED(constructors.size() == 3);
+  KM_TEST_REQUIRED(constructors.size() == 4);
 
   {
     // TestConstructors(int, float)
@@ -1119,6 +1130,38 @@ KM_TEST("KM/RTTI/Type/Constructors")
     KM_TEST_REQUIRED(pObject->GetA() == 0);
     KM_TEST_REQUIRED(pObject->GetB() == 3.f);
   }
+
+  {
+    // static TestConstructors StaticConstructor(float)
+    Function const constructor = constructors[3];
+    KM_TEST_REQUIRED(constructor.IsValid());
+    KM_TEST_REQUIRED(constructor.GetName() == "StaticConstructor"sv);
+    KM_TEST_REQUIRED(constructor.IsInvokable());
+    KM_TEST_REQUIRED(!constructor.IsGlobal());
+    KM_TEST_REQUIRED(constructor.IsMember());
+    KM_TEST_REQUIRED(constructor.IsStaticMember());
+    KM_TEST_REQUIRED(!constructor.IsConst());
+    KM_TEST_REQUIRED(constructor.GetObjectType() == type);
+    KM_TEST_REQUIRED(constructor.GetObjectCvrType() == CvrType{ type });
+    KM_TEST_REQUIRED(constructor.GetReturnType() == CvrType{ type });
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_b"sv);
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentType(0) == queryCvrType<float>());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(0).IsEmpty());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentName(1).empty());
+    KM_TEST_REQUIRED(!constructor.GetFormalArgumentType(1).IsValid());
+    KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(1).IsEmpty());
+
+    // Try invoking the constructor.
+    auto const arguments = makeObjectArray(88.f);
+    std::optional<Object> const object = constructor.Invoke(ToSpan(arguments));
+    KM_TEST_REQUIRED(object.has_value());
+
+    TestConstructors const* const pObject = object.value().Cast<TestConstructors>();
+    KM_TEST_REQUIRED(pObject != nullptr);
+    KM_TEST_REQUIRED(pObject->GetA() == 0);
+    KM_TEST_REQUIRED(pObject->GetB() == 44.f);
+  }
 }
 
 // Test that reflected constructor functions can be retrieved by signature using the FindConstructor() method.
@@ -1146,6 +1189,8 @@ KM_TEST("KM/RTTI/Type/FindConstructor")
 
   {
     // TestConstructors(float) is the third constructor function.
+    // static TestConstructors StaticConstructor(float) is the fourth constructor function;
+    // however, it's hidden by the previous one because it has the same signature.
     auto const signature = makeCvrTypeArray<float>();
     Function const constructor = type.FindConstructor(ToSpan(signature));
     KM_TEST_REQUIRED(constructor == type.GetConstructors()[2]);
@@ -1156,6 +1201,52 @@ KM_TEST("KM/RTTI/Type/FindConstructor")
     auto const signature = makeCvrTypeArray<float, int>();
     Function const constructor = type.FindConstructor(ToSpan(signature));
     KM_TEST_REQUIRED(!constructor.IsValid());
+  }
+}
+
+// Test that reflected constructor functions can be retrieved by signature using the FindConstructors() method.
+KM_TEST("KM/RTTI/Type/FindConstructors")
+{
+  using namespace std::string_view_literals;
+
+  System rttiSystem;
+
+  Type const type = queryType<TestConstructors>();
+
+  {
+    // TestConstructors(int, float) is the first constructor function.
+    auto const signature = makeCvrTypeArray<int, float>();
+    std::vector<Function> const constructors = type.FindConstructors(ToSpan(signature));
+    KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(constructors), ToSpan(std::array<Function, 1>{
+      type.GetConstructors()[0]
+    })));
+  }
+
+  {
+    // TestConstructors(int) is the second constructor function.
+    auto const signature = makeCvrTypeArray<int>();
+    std::vector<Function> const constructors = type.FindConstructors(ToSpan(signature));
+    KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(constructors), ToSpan(std::array<Function, 1>{
+      type.GetConstructors()[1]
+    })));
+  }
+
+  {
+    // TestConstructors(float) is the third constructor function.
+    // static TestConstructors StaticConstructor(float) is the fourth constructor function.
+    auto const signature = makeCvrTypeArray<float>();
+    std::vector<Function> const constructors = type.FindConstructors(ToSpan(signature));
+    KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(constructors), ToSpan(std::array<Function, 2>{
+      type.GetConstructors()[2],
+      type.GetConstructors()[3],
+    })));
+  }
+
+  {
+    // There's no constructor accepting float then int.
+    auto const signature = makeCvrTypeArray<float, int>();
+    std::vector<Function> const constructors = type.FindConstructors(ToSpan(signature));
+    KM_TEST_REQUIRED(constructors.empty());
   }
 }
 
