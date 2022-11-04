@@ -245,6 +245,25 @@ public:
 	//! @return true if the object was successfully destroyed; false otherwise.
 	bool Destroy();
 
+	//! @brief Convert this object to another object of a specific type.
+	//! Converting constructors and conversion operators will be used to perform the conversion,
+	//! with the former taking precedence over the latter in case of multiple conversion paths.
+	//! Converting to the same type as the source object's actual type produces a copy of the source object.
+	//! @param t_destinationType The type to convert this object to.
+	//! @return An object of type t_destinationType if there is a conversion path
+	//! to t_destinationType and the conversion was successful; an empty object otherwise.
+	Object Convert(Type t_destinationType) const;
+
+	//! @brief Convert this object to another object of a specific type.
+	//! Converting constructors and conversion operators will be used to perform the conversion,
+	//! with the former taking precedence over the latter in case of multiple conversion paths.
+	//! Converting to the same type as the source object's actual type produces a copy of the source object.
+	//! @tparam T The type to convert this object to.
+	//! @return An object of type t_destinationType if there is a conversion path
+	//! to t_destinationType and the conversion was successful; an empty object otherwise.
+	template<typename T>
+	Object Convert() const;
+
 	//! @brief Perform copy assignment onto this object's value from another object.
 	//! Both values MUST have the same type and the type must be copy assignable.
 	//! This value MUST be non-const.

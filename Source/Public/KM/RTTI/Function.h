@@ -57,6 +57,10 @@ public:
 
 	bool IsConst() const;
 
+	bool IsConstructor() const;
+	bool IsConvertingConstructor() const;
+	bool IsConversionOperator() const;
+
 	//! @brief Get the function's name.
 	//! @return The function's name.
 	std::string_view GetName() const;

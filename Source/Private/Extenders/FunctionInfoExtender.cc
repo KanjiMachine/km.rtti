@@ -6,8 +6,8 @@
 
 #include "Extenders/FunctionInfoExtender.h"
 
+#include "Details/FunctionTraits.h"
 #include "Extenders/FormalArgumentInfoExtender.h"
-
 #include "Info/FormalArgumentInfo.h"
 #include "Info/FunctionInfo.h"
 
@@ -21,6 +21,25 @@ FunctionInfoExtender::FunctionInfoExtender(info::FunctionInfo* t_pInfo) :
 
 FunctionInfoExtender::~FunctionInfoExtender()
 {
+}
+
+bool FunctionInfoExtender::MarkAsConverter()
+{
+  info::FunctionInfo* const pInfo = GetInfo();
+  if (pInfo == nullptr)
+  {
+    return false;
+  }
+
+  // Only constructors or potential conversion operators can be marked as converters.
+  if (!detail_rtti::canBeConvertingConstructor(*pInfo) && !detail_rtti::canBeConversionOperator(*pInfo))
+  {
+    // This function cannot be a converter.
+    return false;
+  }
+
+  pInfo->traits.Add(info::FunctionInfo::ETrait::Converter);
+  return true;
 }
 
 FormalArgumentInfoExtender FunctionInfoExtender::GetNextFormalArgument()

@@ -286,6 +286,8 @@ KM_TEST("KM/RTTI/Object/MoveConstruct")
   KM_TEST_REQUIRED(!Object::MakeDefault<float>().Create(kMoveConstruct, std::move(anotherSource)));
 }
 
+// @todo Tests for CustomConstruct.
+
 // Test that an object created as a reference to an existing value of
 // type T holds a reference of type T to that value, with the same constness
 // as the passed reference.
@@ -582,6 +584,8 @@ KM_TEST("KM/RTTI/Object/CustomDestroyUninitialized")
   }
   KM_TEST_REQUIRED(!TestCustomOperations::s_destructorInvoked);
 }
+
+// @todo Tests for Convert.
 
 // Test that Object::SetConst() marks the object as const.
 KM_TEST("KM/RTTI/Object/SetConst")

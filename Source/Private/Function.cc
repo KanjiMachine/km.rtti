@@ -10,6 +10,7 @@
 #include "Type.h"
 
 #include "Details/FunctionInvocation.h"
+#include "Details/FunctionTraits.h"
 #include "Info/FormalArgumentInfo.h"
 #include "Info/FunctionInfo.h"
 
@@ -60,27 +61,42 @@ bool Function::IsInvokable() const
 
 bool Function::IsGlobal() const
 {
-	return IsValid() && !m_pInfo->objectType.IsValid();
+	return m_pInfo && detail_rtti::isGlobal(*m_pInfo);
 }
 
 bool Function::IsMember() const
 {
-	return IsValid() && m_pInfo->objectType.IsValid();
+	return m_pInfo && detail_rtti::isMember(*m_pInfo);
 }
 
 bool Function::IsStaticMember() const
 {
-	return IsMember() && m_pInfo->traits.HasAny(info::FunctionInfo::ETrait::Static);
+	return m_pInfo && detail_rtti::isStaticMember(*m_pInfo);
 }
 
 bool Function::IsNonStaticMember() const
 {
-	return IsMember() && !m_pInfo->traits.HasAny(info::FunctionInfo::ETrait::Static);
+	return m_pInfo && detail_rtti::isNonStaticMember(*m_pInfo);
 }
 
 bool Function::IsConst() const
 {
-	return IsNonStaticMember() && m_pInfo->traits.HasAny(info::FunctionInfo::ETrait::Const);
+	return m_pInfo && detail_rtti::isConst(*m_pInfo);
+}
+
+bool Function::IsConstructor() const
+{
+	return m_pInfo && detail_rtti::isConstructor(*m_pInfo);
+}
+
+bool Function::IsConvertingConstructor() const
+{
+	return m_pInfo && detail_rtti::isConvertingConstructor(*m_pInfo);
+}
+
+bool Function::IsConversionOperator() const
+{
+	return m_pInfo && detail_rtti::isConversionOperator(*m_pInfo);
 }
 
 std::string_view Function::GetName() const

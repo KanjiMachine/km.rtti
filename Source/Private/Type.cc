@@ -8,6 +8,7 @@
 
 #include "Details/Allocation.h"
 #include "Details/FunctionInvocation.h"
+#include "Details/FunctionTraits.h"
 #include "Function.h"
 #include "Object.h"
 #include "Variable.h"
@@ -791,7 +792,27 @@ class LookupConstructor
 public:
 	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions /*t_lookupOptions*/) const
 	{
-		return (t_functionInfo.traits & info::FunctionInfo::ETrait::Static) && (t_functionInfo.returnType == CvrType{ t_functionInfo.objectType });
+		return detail_rtti::isConstructor(t_functionInfo);
+	}
+};
+
+//! @brief A function lookup policy type that accepts only converting constructor functions.
+class LookupConvertingConstructor
+{
+public:
+	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions /*t_lookupOptions*/) const
+	{
+		return detail_rtti::isConvertingConstructor(t_functionInfo);
+	}
+};
+
+//! @brief A function lookup policy type that accepts only conversion operator functions.
+class LookupConversionOperator
+{
+public:
+	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions /*t_lookupOptions*/) const
+	{
+		return detail_rtti::isConversionOperator(t_functionInfo);
 	}
 };
 
@@ -807,7 +828,8 @@ public:
 
 	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
 	{
-		return LookupByName::IsOk(t_functionInfo, t_lookupOptions) && LookupByArguments::IsOk(t_functionInfo, t_lookupOptions);
+		return LookupByName::IsOk(t_functionInfo, t_lookupOptions)
+			&& LookupByArguments::IsOk(t_functionInfo, t_lookupOptions);
 	}
 };
 
@@ -824,8 +846,49 @@ public:
 
 	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
 	{
-		return LookupConstructor::IsOk(t_functionInfo, t_lookupOptions) && LookupByArguments::IsOk(t_functionInfo, t_lookupOptions);
+		return LookupConstructor::IsOk(t_functionInfo, t_lookupOptions)
+			&& LookupByArguments::IsOk(t_functionInfo, t_lookupOptions);
 	}
+};
+
+//! @brief A function lookup policy type that accepts only converting constructor functions that convert from a specific type.
+class LookupConvertingConstructorByType : private LookupConvertingConstructor
+{
+public:
+	explicit LookupConvertingConstructorByType(Type t_sourceType) :
+		LookupConvertingConstructor(),
+		m_sourceType(t_sourceType)
+	{
+	}
+
+	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
+	{
+		return LookupConvertingConstructor::IsOk(t_functionInfo, t_lookupOptions)
+			&& (t_functionInfo.formalArguments[0]->GetType().GetUnqualifiedType() == m_sourceType);
+	}
+
+private:
+	Type m_sourceType;
+};
+
+//! @brief A function lookup policy type that accepts only conversion operator functions that convert to a specific type.
+class LookupConversionOperatorByType : private LookupConversionOperator
+{
+public:
+	explicit LookupConversionOperatorByType(Type t_destinationType) :
+		LookupConversionOperator(),
+		m_destinationType(t_destinationType)
+	{
+	}
+
+	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
+	{
+		return LookupConversionOperator::IsOk(t_functionInfo, t_lookupOptions)
+			&& (t_functionInfo.returnType.GetUnqualifiedType()== m_destinationType);
+	}
+
+private:
+	Type m_destinationType;
 };
 
 //! @brief Signature of a function that extracts the TypeInfo object from a Type.
@@ -1012,6 +1075,40 @@ std::vector<Function> Type::GetConstructors() const
 	return {};
 }
 
+std::vector<Function> Type::GetConvertingConstructors() const
+{
+	if (IsClass())
+	{
+		detail_Type::MultipleResult<Function> result;
+		detail_Type::SearchFunctions(
+			result,
+			*m_pInfo,
+			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
+			detail_Type::LookupConvertingConstructor{},
+			ELookupOption::None);
+		return result.Release();
+	}
+
+	return {};
+}
+
+std::vector<Function> Type::GetConversionOperators() const
+{
+	if (IsClass())
+	{
+		detail_Type::MultipleResult<Function> result;
+		detail_Type::SearchFunctions(
+			result,
+			*m_pInfo,
+			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
+			detail_Type::LookupConversionOperator{},
+			ELookupOption::None);
+		return result.Release();
+	}
+
+	return {};
+}
+
 Function Type::FindFunction(std::string_view t_memberFunctionName, LookupOptions t_lookupOptions) const
 {
 	if (IsClass())
@@ -1108,6 +1205,74 @@ std::vector<Function> Type::FindConstructors(Span<CvrType const> t_argumentsType
 			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
 			detail_Type::LookupConstructorByArguments{ t_argumentsTypes },
 			t_lookupOptions & ~ELookupOption::BaseClasses);
+		return result.Release();
+	}
+
+	return {};
+}
+
+Function Type::FindConvertingConstructor(Type t_sourceType) const
+{
+	if (t_sourceType.IsValid() && IsClass())
+	{
+		detail_Type::FirstResult<Function> result;
+		detail_Type::SearchFunctions(
+			result,
+			*m_pInfo,
+			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
+			detail_Type::LookupConvertingConstructorByType{ t_sourceType },
+			ELookupOption::None);
+		return result.Release();
+	}
+
+	return {};
+}
+
+std::vector<Function> Type::FindConvertingConstructors(Type t_sourceType) const
+{
+	if (t_sourceType.IsValid() && IsClass())
+	{
+		detail_Type::MultipleResult<Function> result;
+		detail_Type::SearchFunctions(
+			result,
+			*m_pInfo,
+			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
+			detail_Type::LookupConvertingConstructorByType{ t_sourceType },
+			ELookupOption::None);
+		return result.Release();
+	}
+
+	return {};
+}
+
+Function Type::FindConversionOperator(Type t_destinationType) const
+{
+	if (t_destinationType.IsValid() && IsClass())
+	{
+		detail_Type::FirstResult<Function> result;
+		detail_Type::SearchFunctions(
+			result,
+			*m_pInfo,
+			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
+			detail_Type::LookupConversionOperatorByType{ t_destinationType },
+			ELookupOption::None);
+		return result.Release();
+	}
+
+	return {};
+}
+
+std::vector<Function> Type::FindConversionOperators(Type t_destinationType) const
+{
+	if (t_destinationType.IsValid() && IsClass())
+	{
+		detail_Type::MultipleResult<Function> result;
+		detail_Type::SearchFunctions(
+			result,
+			*m_pInfo,
+			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
+			detail_Type::LookupConversionOperatorByType{ t_destinationType },
+			ELookupOption::None);
 		return result.Release();
 	}
 

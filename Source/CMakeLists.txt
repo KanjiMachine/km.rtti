@@ -100,6 +100,8 @@ set(
 	"Details/Allocation.h"
 	"Details/FunctionInvocation.h"
 	"Details/FunctionInvocation.inl"
+	"Details/FunctionTraits.h"
+	"Details/FunctionTraits.inl"
 	"Extenders/FormalArgumentInfoExtender.cc"
 	"Extenders/FunctionInfoExtender.cc"
 	"Extenders/InfoExtender.cc"

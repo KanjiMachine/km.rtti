@@ -82,6 +82,12 @@ bool Object::Create(ConstReferenceConstructTag, T const& t_object)
 	return Create(kConstReferenceConstruct, queryType<T>(), &t_object);
 }
 
+template<typename T>
+Object Object::Convert() const
+{
+	return Convert(queryType<T>());
+}
+
 template<typename T, typename>
 Object Object::MakeDefault()
 {

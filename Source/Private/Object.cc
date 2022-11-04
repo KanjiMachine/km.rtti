@@ -379,6 +379,48 @@ bool Object::Destroy()
 	return true;
 }
 
+Object Object::Convert(Type t_destinationType) const
+{
+	// Empty objects cannot be converted.
+	if (IsEmpty() || !t_destinationType.IsValid())
+	{
+		return {};
+	}
+
+	if (t_destinationType == m_type)
+	{
+		// Conversion to the same type is trivial. Return a copy.
+		return Copy();
+	}
+
+	// Try with converting constructors first.
+	Function converter = t_destinationType.FindConvertingConstructor(m_type);
+	if (converter.IsValid())
+	{
+		// Invoke the constructor.
+		// If the invocation fails then result object will remain empty.
+		Object result;
+		detail_rtti::ObjectReturnValue returnValue(result, CvrType{ t_destinationType });
+		detail_rtti::Invoke(*converter.m_pInfo, returnValue, nullptr, { this, 1 });
+		return result;
+	}
+
+	// Try with conversion operators.
+	converter = m_type.FindConversionOperator(t_destinationType);
+	if (converter.IsValid())
+	{
+		// Invoke the conversion operator.
+		// If the invocation fails then result object will remain empty.
+		Object result;
+		detail_rtti::ObjectReturnValue returnValue(result, CvrType{ t_destinationType });
+		detail_rtti::Invoke(*converter.m_pInfo, returnValue, GetData(), {});
+		return result;
+	}
+
+	// No conversion path to the destination type.
+	return {};
+}
+
 bool Object::Assign(CopyConstructTag, Object const& t_other) const
 {
 	// The types must be the same, no slicing allowed.

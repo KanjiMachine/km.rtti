@@ -34,9 +34,11 @@ struct KM_RTTI_API FunctionInfo : SafeInfo, ExtendableInfo
 	//! @brief Function traits.
 	enum class ETrait : std::size_t
 	{
-		None   = 0,        //! No traits.
-		Static = bitsz(0), //! The function is a static member function.
-		Const  = bitsz(1)  //! The function is a non-static const member function (this must be const).
+		None       = 0,        //!< No traits.
+		Static     = bitsz(0), //!< The function is a static member function.
+		Const      = bitsz(1), //!< The function is a non-static const member function (this must be const).
+		// Bit 2 is reserved.
+		Converter  = bitsz(3)  //!< The function is a conversion function (either a converting constructor or a conversion operator).
 	};
 	KM_DEFINE_CLASS_BITMASK_TYPE(Traits, ETrait)
 

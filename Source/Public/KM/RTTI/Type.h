@@ -223,6 +223,14 @@ public:
 	//! @return A vector containing all the constructor functions for this type.
 	std::vector<Function> GetConstructors() const;
 
+	//! @brief Get all the converting constructor functions for this type.
+	//! @return A vector containing all the converting constructor functions for this type.
+	std::vector<Function> GetConvertingConstructors() const;
+
+	//! @brief Get all the conversion operator functions for this type.
+	//! @return A vector containing all the conversion operator functions for this type.
+	std::vector<Function> GetConversionOperators() const;
+
 	//! @brief Find a member function by name.
 	//! @param t_memberFunctionName The name of the member function to look for.
 	//! @param t_lookupOptions Options that affect the lookup process; options except BaseClasses are ignored.
@@ -263,6 +271,28 @@ public:
 	//! @param t_lookupOptions Options that affect the lookup process; the option BaseClasses is ignored because constructors are never searched in the base classes.
 	//! @return A vector containing all the constructor functions whose signature is compatible with the arguments type list on success; an empty vector otherwise.
 	std::vector<Function> FindConstructors(Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions = ELookupOption::None) const;
+
+	//! @brief Find a converting constructor function from a specific type to this type.
+	//! @param t_sourceType The type to convert from.
+	//! @return The first converting constructor function that converts from t_sourceType on success; an invalid function otherwise.
+	Function FindConvertingConstructor(Type t_sourceType) const;
+
+	//! @brief Find converting constructor functions from a specific type to this type.
+	//! This method returns a set of overloaded functions.
+	//! @param t_sourceType The type to convert from.
+	//! @return A vector containing all the converting constructor functions that convert from t_sourceType on success; an empty vector otherwise.
+	std::vector<Function> FindConvertingConstructors(Type t_sourceType) const;
+
+	//! @brief Find a conversion operator function from this type to a specific type.
+	//! @param t_destinationType The type to convert to.
+	//! @return The first conversion operator function that converts to t_destinationType on success; an invalid function otherwise.
+	Function FindConversionOperator(Type t_destinationType) const;
+
+	//! @brief Find conversion operator functions from this type to a specific type.
+	//! This method returns a set of overloaded functions.
+	//! @param t_destinationType The type to convert to.
+	//! @return A vector containing all the conversion operator functions that converts to t_destinationType on success; an empty vector otherwise.
+	std::vector<Function> FindConversionOperators(Type t_destinationType) const;
 
 	//! @brief Get the return type for this function type.
 	//! @return The return type, or an invalid type if this type is not a function type.

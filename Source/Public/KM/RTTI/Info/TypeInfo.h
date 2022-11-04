@@ -22,8 +22,8 @@
 
 namespace km::rtti::info
 {
-class FunctionInfo;
-class VariableInfo;
+struct FunctionInfo;
+struct VariableInfo;
 }
 
 namespace km::rtti::info
@@ -45,15 +45,15 @@ struct KM_RTTI_API TypeInfo : SafeInfo, ExtendableInfo
 	//! @brief The type's category.
 	enum class ECategory : std::size_t
 	{
-		Void,                  //!< The type is void.
-		Arithmetic,            //!< The type is an arithmetic type.
-		Pointer,               //!< The type is a pointer (not a pointer to non-static member).
-		Enum,                  //!< The type is an enumeration.
-		Class,                 //!< The type is a class/struct.
-		Union,                 //!< The type is an union.
-		Function,              //!< The type is a function.
-		MemberObjectPointer,   //!< The type is a pointer to non-static member object.
-		MemberFunctionPointer, //!< The type is a pointer to non-static member function.
+		Void,                 //!< The type is void.
+		Arithmetic,           //!< The type is an arithmetic type.
+		Pointer,              //!< The type is a pointer (not a pointer to non-static member).
+		Enum,                 //!< The type is an enumeration.
+		Class,                //!< The type is a class/struct.
+		Union,                //!< The type is an union.
+		Function,             //!< The type is a function.
+		MemberObjectPointer,  //!< The type is a pointer to non-static member object.
+		MemberFunctionPointer //!< The type is a pointer to non-static member function.
 	};
 
 	//! @brief Type traits.

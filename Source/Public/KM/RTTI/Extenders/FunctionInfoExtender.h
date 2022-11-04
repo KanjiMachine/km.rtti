@@ -33,6 +33,10 @@ public:
   explicit FunctionInfoExtender(info::FunctionInfo* t_pInfo);
   ~FunctionInfoExtender();
 
+  //! Mark the function as a converter function.
+  //! If the function is a converting constructor or a conversion operator then it can be used when performing type conversions with Object::Convert().
+  bool MarkAsConverter();
+
   //! @brief Get the next formal argument.
   //! @return An extender object for the formal argument on success; an invalid extender otherwise.
   FormalArgumentInfoExtender GetNextFormalArgument();
