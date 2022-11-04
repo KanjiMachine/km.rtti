@@ -41,7 +41,7 @@ enum class ELookupOption
 {
 	//! @brief No special behavior.
 	None = 0,
-	//! @brief Also search into base classes, recursively.
+	//! @brief Also search into base classes, recursively (only for class types).
 	BaseClasses = bit(0),
 	//! @brief Treat the arguments types list as actual argument types.
 	//! Certain conversions will be attempted when matching the function signature.
@@ -208,12 +208,12 @@ public:
 	//! @return A vector containing all the member variables with the given name on success; an empty vector otherwise.
 	std::vector<Variable> FindVariables(std::string_view t_memberVariableName, LookupOptions t_lookupOptions = ELookupOption::None) const;
 
-	//! @brief Get the amount of member functions in this class type (base classes excluded).
-	//! @return The amount of member functions in this class type on success; 0 otherwise.
+	//! @brief Get the amount of member functions in this type (base classes excluded for class types).
+	//! @return The amount of member functions in this type on success; 0 otherwise.
 	std::size_t GetFunctionsCount() const;
 
 	//! @brief Get the member function at t_index.
-	//! Base classes are excluded.
+	//! Base classes are excluded for class types.
 	//! @param t_index The index of the function.
 	//! @return The member function on success; an invalid function otherwise.
 	Function GetFunction(std::size_t t_index) const;

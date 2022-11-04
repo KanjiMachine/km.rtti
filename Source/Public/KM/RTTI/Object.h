@@ -131,11 +131,10 @@ public:
 	static Object MakeMove(T&& t_other);
 
 	//! @brief Construct an object of the given type by invoking a custom constructor function.
-	//! Only class types support custom constructors.
 	//! @tparam T The type of the value to create.
 	//! @param t_args The arguments to pass to the constructor function.
 	//! @return An object holding a value of type T on success; an empty object otherwise.
-	template<typename T, typename ...TArgs, typename = std::enable_if_t<std::is_class_v<T>>>
+	template<typename T, typename ...TArgs>
 	static Object MakeCustom(TArgs&& ...t_args);
 
 	//! @brief Create a reference to a given object.
@@ -184,7 +183,6 @@ public:
 	bool Create(MoveConstructTag, Type t_type, void* t_pOther);
 
 	//! @brief Construct an object of the given type by invoking a custom constructor function.
-	//! Only class types support custom constructors.
 	//! @return true if the object was successfully created, false otherwise.
 	bool Create(CustomConstructTag, Type t_type, km::Span<Object const> t_args);
 
@@ -225,9 +223,8 @@ public:
 	bool Create(MoveConstructTag, T&& t_other);
 
 	//! @brief Construct an object of type T by invoking a custom constructor function.
-	//! Only class types support custom constructors.
 	//! @return true if the object was successfully created, false otherwise.
-	template<typename T, typename ...TArgs, typename = std::enable_if_t<std::is_class_v<T>>>
+	template<typename T, typename ...TArgs>
 	bool Create(CustomConstructTag, TArgs&& ...t_args);
 
 	//! @brief Construct a reference to an object of type T.

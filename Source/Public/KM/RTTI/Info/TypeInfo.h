@@ -113,6 +113,8 @@ struct KM_RTTI_API TypeInfo : SafeInfo, ExtendableInfo
 	//! @brief Custom move assignment operator.
 	//! Required only if the type is move assignable and not trivially move assignable.
 	operations::MoveAssignmentOperator fnMoveAssignmentOperator;
+	//! @brief Member functions info.
+	std::vector<InfoPointer<FunctionInfo>> functions;
 	// Category-specific union.
 	// The following fields depend on the type's category and are mutually exclusive.
 	union
@@ -137,8 +139,6 @@ struct KM_RTTI_API TypeInfo : SafeInfo, ExtendableInfo
 			std::vector<BaseClassInfo> baseClasses;
 			//! @brief Class member variables info.
 			std::vector<InfoPointer<VariableInfo>> variables;
-			//! @brief Class member functions info.
-			std::vector<InfoPointer<FunctionInfo>> functions;
 		} classSpecific;
 
 		struct

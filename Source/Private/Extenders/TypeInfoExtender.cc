@@ -90,13 +90,13 @@ FunctionInfoExtender TypeInfoExtender::AddFunction(info::FunctionInfoPointer t_p
 {
   // Only classes can have member variables.
   info::TypeInfo* const pInfo = GetTypeInfo();
-  if ((pInfo == nullptr) || (pInfo->category != info::TypeInfo::ECategory::Class) || !t_pMemberFunctionInfo)
+  if ((pInfo == nullptr) || !t_pMemberFunctionInfo)
   {
     return FunctionInfoExtender(nullptr);
   }
 
-  pInfo->classSpecific.functions.emplace_back(std::move(t_pMemberFunctionInfo));
-  return FunctionInfoExtender(pInfo->classSpecific.functions.back().Get());
+  pInfo->functions.emplace_back(std::move(t_pMemberFunctionInfo));
+  return FunctionInfoExtender(pInfo->functions.back().Get());
 }
 
 info::TypeInfo* TypeInfoExtender::GetTypeInfo() const

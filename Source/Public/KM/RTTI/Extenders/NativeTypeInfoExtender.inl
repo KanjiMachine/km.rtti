@@ -139,26 +139,32 @@ struct ExternalMemberFunctionTraits<TReturnType(*)(TObject&&, TArgs...)>
 
 template<typename TFunctionPointer>
 constexpr bool kCanBeExternalMemberFunction = ExternalMemberFunctionTraits<TFunctionPointer>::kIsValid;
+
+//! @brief Helper that provides the correct function traits class for the given function pointer type.
+//! It works with non-static member functions (only for class types) and external member functions (static member/global functions
+//! with an explicit 'this' parameter as first argument).
+template<typename TFunctionPointer>
+using NonStaticMemberFunctionTraits = std::conditional_t<
+  std::is_member_function_pointer_v<TFunctionPointer>,
+  traits::MemberFunctionPointerTraits<TFunctionPointer>,
+  std::conditional_t<
+    kCanBeExternalMemberFunction<TFunctionPointer>,
+    ExternalMemberFunctionTraits<TFunctionPointer>,
+    void
+  >
+>;
 }
 
 template<typename T>
-template<auto PFunction, typename, typename>
+template<auto PFunction>
 FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_name)
 {
   static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
   using PointerType = decltype(PFunction);
 
-  // Detect the traits type depending on whether the function is an actual non-static member function or it's an external member function.
-  using Traits = std::conditional_t<
-    std::is_member_function_pointer_v<PointerType>,
-    km::traits::MemberFunctionPointerTraits<PointerType>,
-    std::conditional_t<
-    detail_extenders::kCanBeExternalMemberFunction<PointerType>,
-    detail_extenders::ExternalMemberFunctionTraits<PointerType>,
-    void
-    >
-  >;
+  using Traits = detail_extenders::NonStaticMemberFunctionTraits<PointerType>;
   static_assert(!std::is_void_v<Traits>, "PFunction must be a pointer to either non-static member function, or static member/global function with 'this' as first argument.");
+
   // The object type must match.
   static_assert(std::is_same_v<typename Traits::ObjectType, T>, "PFunction is not a non-static member function of this type.");
 
@@ -179,7 +185,7 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_n
 }
 
 template<typename T>
-template<auto PFunction, typename, typename>
+template<auto PFunction>
 FunctionInfoExtender NativeTypeInfoExtender<T>::AddStaticFunction(std::string_view t_name)
 {
   static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
@@ -205,7 +211,7 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddStaticFunction(std::string_vi
 }
 
 template<typename T>
-template<typename ...TArgs, typename, typename>
+template<typename ...TArgs>
 FunctionInfoExtender NativeTypeInfoExtender<T>::AddConstructor(std::string_view t_name)
 {
   using ArgumentsTypeList = traits::TypeList<TArgs...>;
@@ -278,15 +284,7 @@ template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
 operations::FunctionInvoke NativeTypeInfoExtender<T>::MakeNonStaticInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>)
 {
   using PointerType = decltype(PFunction);
-  using Traits = std::conditional_t<
-    std::is_member_function_pointer_v<PointerType>,
-    km::traits::MemberFunctionPointerTraits<PointerType>,
-    std::conditional_t<
-      detail_extenders::kCanBeExternalMemberFunction<PointerType>,
-      detail_extenders::ExternalMemberFunctionTraits<PointerType>,
-      void
-    >
-  >;
+  using Traits = detail_extenders::NonStaticMemberFunctionTraits<PointerType>;
   static_assert(!std::is_void_v<Traits>, "PFunction must be a pointer to either non-static member function, or static member/global function with 'this' as first argument.");
 
   // ObjectCvrType is forced to lvalue if it's not a reference type.

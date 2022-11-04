@@ -56,7 +56,7 @@ bool Object::Create(MoveConstructTag, T&& t_other)
 	return Create(kMoveConstruct, queryType<T>(), &t_other);
 }
 
-template<typename T, typename ...TArgs, typename>
+template<typename T, typename ...TArgs>
 bool Object::Create(CustomConstructTag, TArgs&& ...t_args)
 {
 	std::array<Object, sizeof...(TArgs)> const arguments{ MakeReference(std::forward<TArgs>(t_args))... };
@@ -120,7 +120,7 @@ Object Object::MakeMove(T&& t_other)
 	return object;
 }
 
-template<typename T, typename ...TArgs, typename>
+template<typename T, typename ...TArgs>
 Object Object::MakeCustom(TArgs&& ...t_args)
 {
 	Object object;

@@ -54,7 +54,7 @@
       <Item Name="Underlying Type" Condition="category == ECategory::Enum">enumSpecific.underlyingType</Item>
       <Item Name="Base Classes" Condition="category == ECategory::Class">This()->classSpecific.baseClasses</Item>
       <Item Name="Variables" Condition="category == ECategory::Class">This()->classSpecific.variables</Item>
-      <Item Name="Functions" Condition="category == ECategory::Class">This()->classSpecific.functions</Item>
+      <Item Name="Functions">This()->functions</Item>
       <Item Name="Return Type" Condition="category == ECategory::Function">functionSpecific.returnType</Item>
       <Item Name="Argument Types" Condition="category == ECategory::Function">This()->functionSpecific.argumentsTypes</Item>
       <Synthetic Name="Operations">

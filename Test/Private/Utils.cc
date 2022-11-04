@@ -257,27 +257,27 @@ void dumpType(Type t_type)
         dumpVariable(t_type.GetVariable(i));
       }
     }
-
-    size_t const functionsCount = t_type.GetFunctionsCount();
-    if (functionsCount == 0)
-    {
-      log("Member functions: <None>");
-    }
-    else
-    {
-      log() << "Member functions: " << functionsCount;
-
-      LogIndent const functionsScope;
-      for (std::size_t i = 0; i < functionsCount; ++i)
-      {
-        dumpFunction(t_type.GetFunction(i));
-      }
-    }
   }
   if (t_type.IsFunction() || t_type.IsMemberFunctionPointer())
   {
     log() << "Return type: " << getTypeName(t_type.GetReturnType());
     log() << "Argument types: " << getArgumentTypes(t_type);
+  }
+
+  size_t const functionsCount = t_type.GetFunctionsCount();
+  if (functionsCount == 0)
+  {
+    log("Member functions: <None>");
+  }
+  else
+  {
+    log() << "Member functions: " << functionsCount;
+
+    LogIndent const functionsScope;
+    for (std::size_t i = 0; i < functionsCount; ++i)
+    {
+      dumpFunction(t_type.GetFunction(i));
+    }
   }
 
   dumpData(t_type);

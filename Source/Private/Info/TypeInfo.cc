@@ -60,7 +60,8 @@ TypeInfo::TypeInfo(ECategory t_category) :
 	fnMoveConstructor(nullptr),
 	fnDestructor(nullptr),
 	fnCopyAssignmentOperator(nullptr),
-	fnMoveAssignmentOperator(nullptr)
+	fnMoveAssignmentOperator(nullptr),
+	functions()
 {
 	// Initialize the union members according to the category.
 	switch (category)
@@ -77,7 +78,6 @@ TypeInfo::TypeInfo(ECategory t_category) :
 	case TypeInfo::ECategory::Class:
 		detail_TypeInfo::Initialize(classSpecific.baseClasses);
 		detail_TypeInfo::Initialize(classSpecific.variables);
-		detail_TypeInfo::Initialize(classSpecific.functions);
 		break;
 
 	case TypeInfo::ECategory::Function:
@@ -111,7 +111,6 @@ TypeInfo::~TypeInfo()
 		break;
 
 	case TypeInfo::ECategory::Class:
-		detail_TypeInfo::Destroy(classSpecific.functions);
 		detail_TypeInfo::Destroy(classSpecific.variables);
 		detail_TypeInfo::Destroy(classSpecific.baseClasses);
 		break;

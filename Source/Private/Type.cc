@@ -949,7 +949,7 @@ static void SearchVariables(TSearchResult& t_result, info::TypeInfo const& t_typ
 template<typename TSearchResult, typename TFunctionLookupPolicy>
 static void SearchFunctions(TSearchResult& t_result, info::TypeInfo const& t_typeInfo, FnGetTypeInfo t_fnGetTypeInfo, TFunctionLookupPolicy const& t_lookupPolicy, LookupOptions t_lookupOptions)
 {
-	for (auto const& pFunction : t_typeInfo.classSpecific.functions)
+	for (auto const& pFunction : t_typeInfo.functions)
 	{
 		if (t_result.ShouldStop())
 		{
@@ -964,9 +964,9 @@ static void SearchFunctions(TSearchResult& t_result, info::TypeInfo const& t_typ
 		}
 	}
 
-	if (t_lookupOptions & ELookupOption::BaseClasses)
+	if ((t_lookupOptions & ELookupOption::BaseClasses) && (t_typeInfo.category == info::TypeInfo::ECategory::Class))
 	{
-		// Recurse into base classes.
+		// Recurse into base classes (class types only).
 		for (auto const& [baseClass, fnTypeCast] : t_typeInfo.classSpecific.baseClasses)
 		{
 			if (t_result.ShouldStop())
@@ -1040,9 +1040,9 @@ std::vector<Variable> Type::FindVariables(std::string_view t_memberVariableName,
 
 std::size_t Type::GetFunctionsCount() const
 {
-	if (IsClass())
+	if (IsValid())
 	{
-		return m_pInfo->classSpecific.functions.size();
+		return m_pInfo->functions.size();
 	}
 
 	return 0;
@@ -1050,9 +1050,9 @@ std::size_t Type::GetFunctionsCount() const
 
 Function Type::GetFunction(std::size_t t_index) const
 {
-	if (IsClass() && (t_index < m_pInfo->classSpecific.functions.size()))
+	if (IsValid() && (t_index < m_pInfo->functions.size()))
 	{
-		return { m_pInfo->classSpecific.functions[t_index].Get() };
+		return { m_pInfo->functions[t_index].Get() };
 	}
 
 	return {};
@@ -1060,7 +1060,7 @@ Function Type::GetFunction(std::size_t t_index) const
 
 std::vector<Function> Type::GetConstructors() const
 {
-	if (IsClass())
+	if (IsValid())
 	{
 		detail_Type::MultipleResult<Function> result;
 		detail_Type::SearchFunctions(
@@ -1077,7 +1077,7 @@ std::vector<Function> Type::GetConstructors() const
 
 std::vector<Function> Type::GetConvertingConstructors() const
 {
-	if (IsClass())
+	if (IsValid())
 	{
 		detail_Type::MultipleResult<Function> result;
 		detail_Type::SearchFunctions(
@@ -1094,7 +1094,7 @@ std::vector<Function> Type::GetConvertingConstructors() const
 
 std::vector<Function> Type::GetConversionOperators() const
 {
-	if (IsClass())
+	if (IsValid())
 	{
 		detail_Type::MultipleResult<Function> result;
 		detail_Type::SearchFunctions(
@@ -1111,7 +1111,7 @@ std::vector<Function> Type::GetConversionOperators() const
 
 Function Type::FindFunction(std::string_view t_memberFunctionName, LookupOptions t_lookupOptions) const
 {
-	if (IsClass())
+	if (IsValid())
 	{
 		detail_Type::FirstResult<Function> result;
 		detail_Type::SearchFunctions(
@@ -1128,7 +1128,7 @@ Function Type::FindFunction(std::string_view t_memberFunctionName, LookupOptions
 
 Function Type::FindFunction(std::string_view t_memberFunctionName, Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions) const
 {
-	if (IsClass())
+	if (IsValid())
 	{
 		detail_Type::FirstResult<Function> result;
 		detail_Type::SearchFunctions(
@@ -1145,7 +1145,7 @@ Function Type::FindFunction(std::string_view t_memberFunctionName, Span<CvrType 
 
 std::vector<Function> Type::FindFunctions(std::string_view t_memberFunctionName, LookupOptions t_lookupOptions) const
 {
-	if (IsClass())
+	if (IsValid())
 	{
 		detail_Type::MultipleResult<Function> result;
 		detail_Type::SearchFunctions(
@@ -1162,7 +1162,7 @@ std::vector<Function> Type::FindFunctions(std::string_view t_memberFunctionName,
 
 std::vector<Function> Type::FindFunctions(std::string_view t_memberFunctionName, Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions) const
 {
-	if (IsClass())
+	if (IsValid())
 	{
 		detail_Type::MultipleResult<Function> result;
 		detail_Type::SearchFunctions(
@@ -1179,7 +1179,7 @@ std::vector<Function> Type::FindFunctions(std::string_view t_memberFunctionName,
 
 Function Type::FindConstructor(Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions) const
 {
-	if (IsClass())
+	if (IsValid())
 	{
 		detail_Type::FirstResult<Function> result;
 		detail_Type::SearchFunctions(
@@ -1196,7 +1196,7 @@ Function Type::FindConstructor(Span<CvrType const> t_argumentsTypes, LookupOptio
 
 std::vector<Function> Type::FindConstructors(Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions) const
 {
-	if (IsClass())
+	if (IsValid())
 	{
 		detail_Type::MultipleResult<Function> result;
 		detail_Type::SearchFunctions(
@@ -1213,7 +1213,7 @@ std::vector<Function> Type::FindConstructors(Span<CvrType const> t_argumentsType
 
 Function Type::FindConvertingConstructor(Type t_sourceType) const
 {
-	if (t_sourceType.IsValid() && IsClass())
+	if (t_sourceType.IsValid() && IsValid())
 	{
 		detail_Type::FirstResult<Function> result;
 		detail_Type::SearchFunctions(
@@ -1230,7 +1230,7 @@ Function Type::FindConvertingConstructor(Type t_sourceType) const
 
 std::vector<Function> Type::FindConvertingConstructors(Type t_sourceType) const
 {
-	if (t_sourceType.IsValid() && IsClass())
+	if (t_sourceType.IsValid() && IsValid())
 	{
 		detail_Type::MultipleResult<Function> result;
 		detail_Type::SearchFunctions(
@@ -1247,7 +1247,7 @@ std::vector<Function> Type::FindConvertingConstructors(Type t_sourceType) const
 
 Function Type::FindConversionOperator(Type t_destinationType) const
 {
-	if (t_destinationType.IsValid() && IsClass())
+	if (t_destinationType.IsValid() && IsValid())
 	{
 		detail_Type::FirstResult<Function> result;
 		detail_Type::SearchFunctions(
@@ -1264,7 +1264,7 @@ Function Type::FindConversionOperator(Type t_destinationType) const
 
 std::vector<Function> Type::FindConversionOperators(Type t_destinationType) const
 {
-	if (t_destinationType.IsValid() && IsClass())
+	if (t_destinationType.IsValid() && IsValid())
 	{
 		detail_Type::MultipleResult<Function> result;
 		detail_Type::SearchFunctions(
