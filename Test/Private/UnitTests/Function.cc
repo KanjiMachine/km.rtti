@@ -239,7 +239,7 @@ KM_RTTI_EXTEND_NATIVE_TYPE(TestFunction, type)
     function.AddData<default_data::Description>("Reflected non-static const function that returns by reference and has no parameters."sv);
   }
 
-  if (auto function = type.AddFunction<&TestFunction::Random>("Random"sv))
+  if (auto function = type.AddStaticFunction<&TestFunction::Random>("Random"sv))
   {
     function.AddData<default_data::Label>("Random"sv);
     function.AddData<default_data::Description>("Reflected static function that returns by value and has a parameter with a default value."sv);

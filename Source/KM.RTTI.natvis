@@ -150,7 +150,7 @@
     <Expand>
       <Item Name="Return Type">returnType</Item>
       <Item Condition="IsMember()" Name="Object Type">objectType</Item>
-      <Item Condition="IsNonStaticMember()" Name="Is const?">IsConst()</Item>
+      <Item Name="Traits">traits</Item>
       <Item Name="Formal Arguments">This()->formalArguments</Item>
       <Item Name="Invoke Proxy Function">fnInvoke</Item>
       <Item Name="Additional Data">This()->m_data</Item>

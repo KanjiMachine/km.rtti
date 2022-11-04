@@ -1002,6 +1002,12 @@ public:
   //! @brief Conversion operator.
   explicit operator bool() const { return (m_a != 0) || (m_b != 0.f); }
 
+  //! @brief Conversion operator as external member function.
+  static bool ExternalBoolConverter(TestConstructorsAndConverters const& t_this)
+  {
+    return (t_this.m_a == 1) && (t_this.m_b == 1.f);
+  }
+
 private:
   int   m_a;
   float m_b;
@@ -1028,12 +1034,12 @@ KM_RTTI_EXTEND_NATIVE_TYPE(TestConstructorsAndConverters, type)
     constructor.GetNextFormalArgument("t_b"sv);
   }
 
-  if (auto constructor = type.AddFunction<&TestConstructorsAndConverters::StaticConstructor>("StaticConstructor"sv))
+  if (auto constructor = type.AddStaticFunction<&TestConstructorsAndConverters::StaticConstructor>("StaticConstructor"sv))
   {
     constructor.GetNextFormalArgument("t_b"sv);
   }
 
-  if (auto constructor = type.AddFunction<&TestConstructorsAndConverters::StaticConvertingConstructor>("StaticConvertingConstructor"sv))
+  if (auto constructor = type.AddStaticFunction<&TestConstructorsAndConverters::StaticConvertingConstructor>("StaticConvertingConstructor"sv))
   {
     constructor.MarkAsConverter();
     constructor.GetNextFormalArgument("t_b"sv);
@@ -1043,6 +1049,11 @@ KM_RTTI_EXTEND_NATIVE_TYPE(TestConstructorsAndConverters, type)
   type.AddFunction<&TestConstructorsAndConverters::GetB>("GetB"sv);
 
   if (auto function = type.AddFunction<&TestConstructorsAndConverters::operator bool>("operator bool"sv))
+  {
+    function.MarkAsConverter();
+  }
+
+  if (auto function = type.AddFunction<&TestConstructorsAndConverters::ExternalBoolConverter>("ExternalBoolConverter"sv))
   {
     function.MarkAsConverter();
   }
@@ -1232,19 +1243,21 @@ KM_TEST("KM/RTTI/Type/FindConstructor")
   System rttiSystem;
 
   Type const type = queryType<TestConstructorsAndConverters>();
+  std::vector<Function> const constructors = type.GetConstructors();
+  KM_TEST_REQUIRED(constructors.size() == 5);
 
   {
     // TestConstructorsAndConverters(int, float) is the first constructor function.
     auto const signature = makeCvrTypeArray<int, float>();
     Function const constructor = type.FindConstructor(ToSpan(signature));
-    KM_TEST_REQUIRED(constructor == type.GetConstructors()[0]);
+    KM_TEST_REQUIRED(constructor == constructors[0]);
   }
 
   {
     // TestConstructorsAndConverters(int) is the second constructor function.
     auto const signature = makeCvrTypeArray<int>();
     Function const constructor = type.FindConstructor(ToSpan(signature));
-    KM_TEST_REQUIRED(constructor == type.GetConstructors()[1]);
+    KM_TEST_REQUIRED(constructor == constructors[1]);
   }
 
   {
@@ -1255,7 +1268,7 @@ KM_TEST("KM/RTTI/Type/FindConstructor")
     // however, it's hidden for the same reason.
     auto const signature = makeCvrTypeArray<float>();
     Function const constructor = type.FindConstructor(ToSpan(signature));
-    KM_TEST_REQUIRED(constructor == type.GetConstructors()[2]);
+    KM_TEST_REQUIRED(constructor == constructors[2]);
   }
 
   {
@@ -1274,22 +1287,24 @@ KM_TEST("KM/RTTI/Type/FindConstructors")
   System rttiSystem;
 
   Type const type = queryType<TestConstructorsAndConverters>();
+  std::vector<Function> const constructors = type.GetConstructors();
+  KM_TEST_REQUIRED(constructors.size() == 5);
 
   {
     // TestConstructorsAndConverters(int, float) is the first constructor function.
     auto const signature = makeCvrTypeArray<int, float>();
-    std::vector<Function> const constructors = type.FindConstructors(ToSpan(signature));
-    KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(constructors), ToSpan(std::array<Function, 1>{
-      type.GetConstructors()[0]
+    std::vector<Function> const result = type.FindConstructors(ToSpan(signature));
+    KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 1>{
+      constructors[0]
     })));
   }
 
   {
     // TestConstructorsAndConverters(int) is the second constructor function.
     auto const signature = makeCvrTypeArray<int>();
-    std::vector<Function> const constructors = type.FindConstructors(ToSpan(signature));
-    KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(constructors), ToSpan(std::array<Function, 1>{
-      type.GetConstructors()[1]
+    std::vector<Function> const result = type.FindConstructors(ToSpan(signature));
+    KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 1>{
+      constructors[1]
     })));
   }
 
@@ -1298,19 +1313,19 @@ KM_TEST("KM/RTTI/Type/FindConstructors")
     // static TestConstructorsAndConverters StaticConstructor(float) is the fourth constructor function.
     // static TestConstructors StaticConvertingConstructor(float) is the fifth constructor function.
     auto const signature = makeCvrTypeArray<float>();
-    std::vector<Function> const constructors = type.FindConstructors(ToSpan(signature));
-    KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(constructors), ToSpan(std::array<Function, 3>{
-      type.GetConstructors()[2],
-      type.GetConstructors()[3],
-      type.GetConstructors()[4]
+    std::vector<Function> const result = type.FindConstructors(ToSpan(signature));
+    KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 3>{
+      constructors[2],
+      constructors[3],
+      constructors[4]
     })));
   }
 
   {
     // There's no constructor accepting float then int.
     auto const signature = makeCvrTypeArray<float, int>();
-    std::vector<Function> const constructors = type.FindConstructors(ToSpan(signature));
-    KM_TEST_REQUIRED(constructors.empty());
+    std::vector<Function> const result = type.FindConstructors(ToSpan(signature));
+    KM_TEST_REQUIRED(result.empty());
   }
 }
 
@@ -1399,13 +1414,15 @@ KM_TEST("KM/RTTI/Type/FindConvertingConstructor")
   System rttiSystem;
 
   Type const type = queryType<TestConstructorsAndConverters>();
+  std::vector<Function> const constructors = type.GetConvertingConstructors();
+  KM_TEST_REQUIRED(constructors.size() == 2);
 
   {
     // TestConstructorsAndConverters(float) is the first converting constructor function.
     // static TestConstructors StaticConvertingConstructor(float) is the second converting constructor function;
     // however, it's hidden by the first one.
     Function const constructor = type.FindConvertingConstructor(queryType<float>());
-    KM_TEST_REQUIRED(constructor == type.GetConvertingConstructors()[0]);
+    KM_TEST_REQUIRED(constructor == constructors[0]);
   }
 
   {
@@ -1423,22 +1440,24 @@ KM_TEST("KM/RTTI/Type/FindConvertingConstructors")
   System rttiSystem;
 
   Type const type = queryType<TestConstructorsAndConverters>();
+  std::vector<Function> const constructors = type.GetConvertingConstructors();
+  KM_TEST_REQUIRED(constructors.size() == 2);
 
   {
     // TestConstructorsAndConverters(float) is the first converting constructor function.
     // static TestConstructors StaticConvertingConstructor(float) is the second converting constructor function.
     auto const signature = makeCvrTypeArray<float>();
-    std::vector<Function> const constructors = type.FindConvertingConstructors(queryType<float>());
-    KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(constructors), ToSpan(std::array<Function, 2>{
-      type.GetConvertingConstructors()[0],
-      type.GetConvertingConstructors()[1]
+    std::vector<Function> const result = type.FindConvertingConstructors(queryType<float>());
+    KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 2>{
+      constructors[0],
+      constructors[1]
     })));
   }
 
   {
     // There's no converting constructor accepting int, although there's a (non-converting) constructor that does.
-    std::vector<Function> const constructors = type.FindConvertingConstructors(queryType<int>());
-    KM_TEST_REQUIRED(constructors.empty());
+    std::vector<Function> const result = type.FindConvertingConstructors(queryType<int>());
+    KM_TEST_REQUIRED(result.empty());
   }
 }
 
@@ -1452,7 +1471,7 @@ KM_TEST("KM/RTTI/Type/ConversionOperators")
   Type const type = queryType<TestConstructorsAndConverters>();
   CvrType const cvrType = queryCvrType<TestConstructorsAndConverters const>();
   std::vector<Function> const converters = type.GetConversionOperators();
-  KM_TEST_REQUIRED(converters.size() == 1);
+  KM_TEST_REQUIRED(converters.size() == 2);
 
   Object const thisObject = Object::MakeCopy(TestConstructorsAndConverters{ 1, 3.f });
 
@@ -1481,6 +1500,32 @@ KM_TEST("KM/RTTI/Type/ConversionOperators")
     KM_TEST_REQUIRED(object->Cast<bool const>() != nullptr);
     KM_TEST_REQUIRED(*object->Cast<bool const>() == true);
   }
+
+  {
+    // static bool ExternalBoolConverter(TestConstructorsAndConverters const&)
+    Function const converter = converters[1];
+    KM_TEST_REQUIRED(converter.IsValid());
+    KM_TEST_REQUIRED(converter.GetName() == "ExternalBoolConverter"sv);
+    KM_TEST_REQUIRED(converter.IsInvokable());
+    KM_TEST_REQUIRED(!converter.IsGlobal());
+    KM_TEST_REQUIRED(converter.IsMember());
+    KM_TEST_REQUIRED(!converter.IsStaticMember());
+    KM_TEST_REQUIRED(converter.IsConst());
+    KM_TEST_REQUIRED(converter.GetObjectType() == type);
+    KM_TEST_REQUIRED(converter.GetObjectCvrType() == cvrType);
+    KM_TEST_REQUIRED(converter.GetReturnType() == queryCvrType<bool>());
+    KM_TEST_REQUIRED(converter.GetFormalArgumentsCount() == 0);
+    KM_TEST_REQUIRED(converter.GetFormalArgumentName(0).empty());
+    KM_TEST_REQUIRED(!converter.GetFormalArgumentType(0).IsValid());
+    KM_TEST_REQUIRED(converter.GetFormalArgumentDefaultValue(0).IsEmpty());
+
+    // Try invoking the conversion operator.
+    std::optional<Object> const object = converter.Invoke(thisObject, {});
+    KM_TEST_REQUIRED(object.has_value());
+    KM_TEST_REQUIRED(object->GetCvrType() == queryCvrType<bool>());
+    KM_TEST_REQUIRED(object->Cast<bool const>() != nullptr);
+    KM_TEST_REQUIRED(*object->Cast<bool const>() == false);
+  }
 }
 
 // Test that reflected conversion operator functions can be retrieved by signature using the FindConversionOperator() method.
@@ -1491,11 +1536,15 @@ KM_TEST("KM/RTTI/Type/FindConversionOperator")
   System rttiSystem;
 
   Type const type = queryType<TestConstructorsAndConverters>();
+  std::vector<Function> const converters = type.GetConversionOperators();
+  KM_TEST_REQUIRED(converters.size() == 2);
 
   {
     // operator bool() const is the first conversion operator function.
+    // static bool ExternalBoolConverter(TestConstructorsAndConverters const&) is the second conversion operator function;
+    // however, it's hidden by the first one.
     Function const converter = type.FindConversionOperator(queryType<bool>());
-    KM_TEST_REQUIRED(converter == type.GetConversionOperators()[0]);
+    KM_TEST_REQUIRED(converter == converters[0]);
   }
 
   {
@@ -1513,20 +1562,24 @@ KM_TEST("KM/RTTI/Type/FindConversionOperators")
   System rttiSystem;
 
   Type const type = queryType<TestConstructorsAndConverters>();
+  std::vector<Function> const converters = type.GetConversionOperators();
+  KM_TEST_REQUIRED(converters.size() == 2);
 
   {
     // operator bool() const is the first conversion operator function.
+    // static bool ExternalBoolConverter(TestConstructorsAndConverters const&) is the second conversion operator function.
     auto const signature = makeCvrTypeArray<float>();
-    std::vector<Function> const converters = type.FindConversionOperators(queryType<bool>());
-    KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(converters), ToSpan(std::array<Function, 1>{
-      type.GetConversionOperators()[0]
+    std::vector<Function> const result = type.FindConversionOperators(queryType<bool>());
+    KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 2>{
+      converters[0],
+      converters[1]
     })));
   }
 
   {
     // There's no conversion operator to float.
-    std::vector<Function> const constructors = type.FindConversionOperators(queryType<float>());
-    KM_TEST_REQUIRED(constructors.empty());
+    std::vector<Function> const result = type.FindConversionOperators(queryType<float>());
+    KM_TEST_REQUIRED(result.empty());
   }
 }
 
