@@ -1641,8 +1641,104 @@ KM_TEST("KM/RTTI/Type/Enumerators")
   KM_TEST_REQUIRED(type.GetEnumeratorName(3) == "AnotherValue"sv);
 }
 
-// @todo Test for Type::FindVariable().
-// @todo Test for Type::FindFunction().
+//! @brief Test function used in RTTI unit tests for pointer types.
+static bool functionPointerTest(int)
+{
+  return false;
+}
+
+// Test that dereferenceable pointer types can be dereferenced using the Type::Dereference() API family.
+KM_TEST("KM/RTTI/Type/Dereference")
+{
+  System const rttiSystem;
+
+  {
+    // Pointer to non-const.
+    Type const type = queryType<int*>();
+    KM_TEST_REQUIRED(type.IsPointer());
+    KM_TEST_REQUIRED(type.CanBeDereferenced());
+    KM_TEST_REQUIRED(!type.GetPointeeType().IsConst());
+    KM_TEST_REQUIRED(!type.GetPointeeType().IsVolatile());
+
+    int value{};
+    int* const pValue = &value;
+
+    void* const pResult = type.Dereference(&pValue);
+    KM_TEST_REQUIRED(pResult == &value);
+
+    void const* const pConstResult = type.ConstDereference(&pValue);
+    KM_TEST_REQUIRED(pConstResult == &value);
+  }
+
+  {
+    // Pointer to const.
+    Type const type = queryType<float const*>();
+    KM_TEST_REQUIRED(type.IsPointer());
+    KM_TEST_REQUIRED(type.CanBeDereferenced());
+    KM_TEST_REQUIRED(type.GetPointeeType().IsConst());
+    KM_TEST_REQUIRED(!type.GetPointeeType().IsVolatile());
+
+    float const value{};
+    float const* const pValue = &value;
+
+    // Pointer to const cannot be dereferenced with Dereference().
+    void* const pResult = type.Dereference(&pValue);
+    KM_TEST_REQUIRED(pResult == nullptr);
+
+    void const* const pConstResult = type.ConstDereference(&pValue);
+    KM_TEST_REQUIRED(pConstResult == &value);
+  }
+
+  {
+    // Pointers to function cannot be dereferenced.
+    Type const type = queryType<bool(*)(int)>();
+    KM_TEST_REQUIRED(type.IsPointer());
+    KM_TEST_REQUIRED(!type.CanBeDereferenced());
+
+    bool(* const pValue)(int) = std::addressof(functionPointerTest);
+
+    void* const pResult = type.Dereference(&pValue);
+    KM_TEST_REQUIRED(pResult == nullptr);
+
+    void const* const pConstResult = type.ConstDereference(&pValue);
+    KM_TEST_REQUIRED(pConstResult == nullptr);
+  }
+
+  {
+    // void* cannot be dereferenced.
+    Type const type = queryType<void*>();
+    KM_TEST_REQUIRED(type.IsPointer());
+    KM_TEST_REQUIRED(!type.CanBeDereferenced());
+
+    // We need a non-nullptr pValue so that we can verify that it cannot be dereferenced.
+    int value{};
+    void* const pValue = &value;
+
+    void* const pResult = type.Dereference(&pValue);
+    KM_TEST_REQUIRED(pResult == nullptr);
+
+    void const* const pConstResult = type.ConstDereference(&pValue);
+    KM_TEST_REQUIRED(pConstResult == nullptr);
+  }
+
+  {
+    // Dereferencing a nullptr will give nullptr.
+    Type const type = queryType<int*>();
+    KM_TEST_REQUIRED(type.IsPointer());
+    KM_TEST_REQUIRED(type.CanBeDereferenced());
+    KM_TEST_REQUIRED(!type.GetPointeeType().IsConst());
+    KM_TEST_REQUIRED(!type.GetPointeeType().IsVolatile());
+
+    int* const pValue = nullptr;
+
+    void* const pResult = type.Dereference(&pValue);
+    KM_TEST_REQUIRED(pResult == nullptr);
+
+    void const* const pConstResult = type.ConstDereference(&pValue);
+    KM_TEST_REQUIRED(pConstResult == nullptr);
+  }
+
+}
 
 // @todo More CvrType tests.
 

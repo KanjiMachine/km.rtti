@@ -53,6 +53,11 @@ enum class EEnumProperty
 //! @see EEnumProperty.
 using GetEnumeratorsProperties = bool(*)(info::TypeInfo const&, void* t_pOut, EEnumProperty t_property, std::size_t t_index);
 
+//! @brief Signature of a function that performs pointer dereferencing akin to the built-in operator*.
+//! @param t_pPointer Pointer to the pointer object.
+//! @return A pointer to the dereferenced object on success; nullptr otherwise.
+using DereferenceOperator = void const*(*)(info::TypeInfo const&, void const* t_pPointer);
+
 //! @brief Signature of a function that performs type casting.
 //! @param t_baseType The base's type.
 //! @param t_castToBase The cast direction (true: upcast / derived to base; false: downcast / base to derived).

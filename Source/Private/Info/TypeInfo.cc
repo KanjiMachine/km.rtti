@@ -68,6 +68,7 @@ TypeInfo::TypeInfo(ECategory t_category) :
 	{
 	case TypeInfo::ECategory::Pointer:
 		detail_TypeInfo::Initialize(pointerSpecific.pointeeType);
+		detail_TypeInfo::Initialize(pointerSpecific.fnDereferenceOperator);
 		break;
 
 	case TypeInfo::ECategory::Enum:
@@ -102,6 +103,7 @@ TypeInfo::~TypeInfo()
 	switch (category)
 	{
 	case TypeInfo::ECategory::Pointer:
+		detail_TypeInfo::Destroy(pointerSpecific.fnDereferenceOperator);
 		detail_TypeInfo::Destroy(pointerSpecific.pointeeType);
 		break;
 

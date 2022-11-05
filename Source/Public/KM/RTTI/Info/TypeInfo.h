@@ -121,13 +121,15 @@ struct KM_RTTI_API TypeInfo : SafeInfo, ExtendableInfo
 	{
 		struct
 		{
-			//! @brief The underlying type for enums, the pointee type for pointers.
+			//! @brief The pointer's pointee type.
 			CvrType pointeeType;
+			//! @brief Pointer dereference operator (if supported).
+			operations::DereferenceOperator fnDereferenceOperator;
 		} pointerSpecific;
 
 		struct
 		{
-			//! @brief The underlying type for enums, the pointee type for pointers.
+			//! @brief The enum's underlying type.
 			Type underlyingType;
 			//! @brief Enum types can optionally provide this function to provide enumerators properties.
 			operations::GetEnumeratorsProperties fnGetEnumeratorsProperties;

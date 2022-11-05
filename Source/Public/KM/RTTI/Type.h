@@ -128,6 +128,22 @@ public:
 	//! @return The pointee type.
 	CvrType GetPointeeType() const;
 
+	//! @brief Check whether this pointer type supports dereferencing.
+	//! Some pointer types (e.g. pointer to function) don't support dereferencing.
+	//! @return true if dereferencing is supported; false otherwise.
+	bool CanBeDereferenced() const;
+
+	//! @brief Dereference an object of this pointer type.
+	//! Any attempt to dereference a pointer to const using this method will fail; use ConstDereference() in such case.
+	//! @param t_pPointer Pointer to the object of this pointer type to dereference.
+	//! @return A pointer to the dereferenced object on success; nullptr otherwise.
+	void* Dereference(void const* t_pPointer) const;
+
+	//! @brief Dereference an object of this pointer type.
+	//! @param t_pPointer Pointer to the object of this pointer type to dereference.
+	//! @return A const pointer to the dereferenced object on success; nullptr otherwise.
+	void const* ConstDereference(void const* t_pPointer) const;
+
 	//! @brief Get the underlying type for this enum type.
 	//! @return The underlying type.
 	Type GetUnderlyingType() const;

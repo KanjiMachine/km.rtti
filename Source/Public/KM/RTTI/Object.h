@@ -290,6 +290,11 @@ public:
 	//! @return A const reference to this object on success; an empty object otherwise.
 	Object ConstReference() const;
 
+	//! @brief Dereference this pointer object.
+	//! Some pointer types might not support dereferencing (e.g. pointers to function).
+	//! @return A (potentially const) reference to the pointee on success; an empty object otherwise.
+	Object Dereference() const;
+
 	//! @brief Access a member variable of this object's value.
 	//! If this value is const and the member variable is non-static, then the returned reference will be always const.
 	//! @param t_memberVariableName The member variable's name.

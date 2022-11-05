@@ -387,6 +387,31 @@ CvrType Type::GetPointeeType() const
 	return {};
 }
 
+bool Type::CanBeDereferenced() const
+{
+	return IsPointer() && m_pInfo->pointerSpecific.pointeeType.IsValid() && (m_pInfo->pointerSpecific.fnDereferenceOperator != nullptr);
+}
+
+void* Type::Dereference(void const* t_pPointer) const
+{
+	if (CanBeDereferenced() && !m_pInfo->pointerSpecific.pointeeType.IsConst() && !m_pInfo->pointerSpecific.pointeeType.IsVolatile())
+	{
+		return const_cast<void*>(m_pInfo->pointerSpecific.fnDereferenceOperator(*m_pInfo, t_pPointer));
+	}
+
+	return nullptr;
+}
+
+void const* Type::ConstDereference(void const* t_pPointer) const
+{
+	if (CanBeDereferenced() && !m_pInfo->pointerSpecific.pointeeType.IsVolatile())
+	{
+		return m_pInfo->pointerSpecific.fnDereferenceOperator(*m_pInfo, t_pPointer);
+	}
+
+	return nullptr;
+}
+
 Type Type::GetUnderlyingType() const
 {
 	if (IsEnum())

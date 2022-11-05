@@ -520,6 +520,41 @@ Object Object::ConstReference() const
 }
 
 
+Object Object::Dereference() const
+{
+	if (!m_type.CanBeDereferenced())
+	{
+		// Not a dereferenceable pointer.
+		return {};
+	}
+
+	CvrType const pointeeType = m_type.m_pInfo->pointerSpecific.pointeeType;
+	if (pointeeType.IsVolatile())
+	{
+		// Dereferencing pointers to volatile types is not supported.
+		return {};
+	}
+
+	void const* const pPointee = m_type.m_pInfo->pointerSpecific.fnDereferenceOperator(*m_type.m_pInfo, GetData());
+	if (pPointee == nullptr)
+	{
+		// A null pointer has been dereferenced.
+		// Contrary to native C++ code, this is a valid scenario that produces an empty object.
+		return {};
+	}
+
+	Object result;
+	if (pointeeType.IsConst())
+	{
+		result.Create(kConstReferenceConstruct, pointeeType.GetUnqualifiedType(), pPointee);
+	}
+	else
+	{
+		result.Create(kReferenceConstruct, pointeeType.GetUnqualifiedType(), const_cast<void*>(pPointee));
+	}
+	return result;
+}
+
 Object Object::Access(std::string_view t_memberVariableName) const
 {
 	if (IsEmpty())

@@ -521,7 +521,7 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::SafeInfoPointer& t_pInfo)
 
 		if constexpr (traits::kHasClassSpecificOperatorNew<T, std::align_val_t>)
 		{
-			pInfo->fnAllocator = [](const info::TypeInfo&, std::size_t t_size, std::size_t t_alignment) -> void* { return T::operator new(t_size, std::align_val_t{ t_alignment }); };
+			pInfo->fnAllocator = [](info::TypeInfo const&, std::size_t t_size, std::size_t t_alignment) -> void* { return T::operator new(t_size, std::align_val_t{ t_alignment }); };
 		}
 		else if constexpr (traits::kHasClassSpecificOperatorNew<T>)
 		{
@@ -529,67 +529,73 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::SafeInfoPointer& t_pInfo)
 			// even if there's no version accepting std::align_val_t. The reason is that the class-specific allocator is
 			// considered more "knowledgeable" about the type than the alignment-aware global allocator. This matches the
 			// resolution rules for operator new, and it basically means we're still providing the custom allocator function.
-			pInfo->fnAllocator = [](const info::TypeInfo&, std::size_t t_size, std::size_t /*t_alignment*/) -> void* { return T::operator new(t_size); };
+			pInfo->fnAllocator = [](info::TypeInfo const&, std::size_t t_size, std::size_t /*t_alignment*/) -> void* { return T::operator new(t_size); };
 		}
 
 		if constexpr (traits::kHasClassSpecificOperatorDelete<T, std::align_val_t>)
 		{
-			pInfo->fnDeallocator = [](const info::TypeInfo&, void* t_pBlock, std::size_t t_alignment) -> void* { return T::operator delete(t_pBlock, std::align_val_t{ t_alignment }); };
+			pInfo->fnDeallocator = [](info::TypeInfo const&, void* t_pBlock, std::size_t t_alignment) -> void* { return T::operator delete(t_pBlock, std::align_val_t{ t_alignment }); };
 		}
 		else if constexpr (traits::kHasClassSpecificOperatorDelete<T>)
 		{
 			// See the comment about the alignment-unaware class-specific allocator.
-			pInfo->fnDeallocator = [](const info::TypeInfo&, void* t_pBlock, std::size_t /*t_alignment*/) { return T::operator delete(t_pBlock); };
+			pInfo->fnDeallocator = [](info::TypeInfo const&, void* t_pBlock, std::size_t /*t_alignment*/) { return T::operator delete(t_pBlock); };
 		}
 		else if constexpr (traits::kHasClassSpecificOperatorDelete<T, std::size_t, std::align_val_t>)
 		{
 			// The size-aware deallocator function has less precedence over the size-unaware one if both are defined, matching the resolution rules for operator delete.
-			pInfo->fnDeallocator = [](const info::TypeInfo&, void* t_pBlock, std::size_t t_alignment) -> void* { return T::operator delete(t_pBlock, sizeof(T), std::align_val_t{ t_alignment }); };
+			pInfo->fnDeallocator = [](info::TypeInfo const&, void* t_pBlock, std::size_t t_alignment) -> void* { return T::operator delete(t_pBlock, sizeof(T), std::align_val_t{ t_alignment }); };
 		}
 		else if constexpr (traits::kHasClassSpecificOperatorDelete<T, std::size_t>)
 		{
-			pInfo->fnDeallocator = [](const info::TypeInfo&, void* t_pBlock, std::size_t /*t_alignment*/) { return T::operator delete(t_pBlock, sizeof(T)); };
+			pInfo->fnDeallocator = [](info::TypeInfo const&, void* t_pBlock, std::size_t /*t_alignment*/) { return T::operator delete(t_pBlock, sizeof(T)); };
 		}
 
 		if constexpr (std::is_default_constructible_v<T> && !std::is_trivially_default_constructible_v<T>)
 		{
 			// Perform non-allocating construction.
-			pInfo->fnDefaultConstructor = [](const info::TypeInfo&, void* pAddress, bool t_valueInitialize) { t_valueInitialize ? ::new (pAddress) T{} : ::new (pAddress) T; };
+			pInfo->fnDefaultConstructor = [](info::TypeInfo const&, void* t_pAddress, bool t_valueInitialize) { t_valueInitialize ? ::new (t_pAddress) T{} : ::new (t_pAddress) T; };
 		}
 
 		if constexpr (std::is_copy_constructible_v<T> && !std::is_trivially_copy_constructible_v<T>)
 		{
 			// Perform non-allocating construction.
-			pInfo->fnCopyConstructor = [](const info::TypeInfo&, void* pAddress, void const* pOther) { ::new (pAddress) T(*static_cast<T const*>(pOther)); };
+			pInfo->fnCopyConstructor = [](info::TypeInfo const&, void* t_pAddress, void const* t_pOther) { ::new (t_pAddress) T(*static_cast<T const*>(t_pOther)); };
 		}
 
 		if constexpr (std::is_move_constructible_v<T> && !std::is_trivially_move_constructible_v<T>)
 		{
 			// Perform non-allocating construction.
-			pInfo->fnMoveConstructor = [](const info::TypeInfo&, void* pAddress, void* pOther) { ::new (pAddress) T(std::move(*static_cast<T*>(pOther))); };
+			pInfo->fnMoveConstructor = [](info::TypeInfo const&, void* t_pAddress, void* t_pOther) { ::new (t_pAddress) T(std::move(*static_cast<T*>(t_pOther))); };
 		}
 
 		if constexpr (std::is_destructible_v<T> && !std::is_trivially_destructible_v<T> && !std::is_abstract_v<T>)
 		{
 			// Perform non-allocating destruction.
 			// The destructor is omitted for abstract types.
-			pInfo->fnDestructor = [](const info::TypeInfo&, void* pObject) { static_cast<T*>(pObject)->~T(); };
+			pInfo->fnDestructor = [](info::TypeInfo const&, void* t_pObject) { static_cast<T*>(t_pObject)->~T(); };
 		}
 
 		if constexpr (std::is_copy_assignable_v<T> && !std::is_trivially_copy_assignable_v<T>)
 		{
-			pInfo->fnCopyAssignmentOperator = [](const info::TypeInfo&, void* pObject, void const* pOther) { *static_cast<T*>(pObject) = *static_cast<T const*>(pOther); };
+			pInfo->fnCopyAssignmentOperator = [](info::TypeInfo const&, void* t_pObject, void const* t_pOther) { *static_cast<T*>(t_pObject) = *static_cast<T const*>(t_pOther); };
 		}
 
 		if constexpr (std::is_move_assignable_v<T> && !std::is_trivially_move_assignable_v<T>)
 		{
-			pInfo->fnMoveAssignmentOperator = [](const info::TypeInfo&, void* pObject, void* pOther) { *static_cast<T*>(pObject) = std::move(*static_cast<T*>(pOther)); };
+			pInfo->fnMoveAssignmentOperator = [](info::TypeInfo const&, void* t_pObject, void* t_pOther) { *static_cast<T*>(t_pObject) = std::move(*static_cast<T*>(t_pOther)); };
 		}
 
 		// Category-specific properties.
 		if constexpr (std::is_pointer_v<T>)
 		{
 			pInfo->pointerSpecific.pointeeType = queryCvrType<std::remove_pointer_t<T>>();
+			// Only pointers to variable (except void*) are dereferenceable.
+			// If T is a pointer to volatile type then the following lambda would generate a compile-time error; therefore, dereferencing pointer to volatile type is not supported.
+			if constexpr (std::conjunction_v<traits::IsVariablePointerType<T>, std::negation<std::is_void<std::remove_pointer_t<T>>>, std::negation<std::is_volatile<std::remove_pointer_t<T>>>>)
+			{
+				pInfo->pointerSpecific.fnDereferenceOperator = [](info::TypeInfo const&, void const* t_pPointer) -> void const* { return *static_cast<T const*>(t_pPointer); };
+			}
 		}
 		else if constexpr (std::is_enum_v<T>)
 		{

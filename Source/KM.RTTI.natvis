@@ -44,19 +44,23 @@
     <!-- This is a trick that solves the issue with STL containers and pImpl types that needs to be prefixed with the DLL name
          in order to be visualized correctly regardless of which module the code is located in. -->
     <Intrinsic Name="This" Expression="(KM.RTTI.dll!km::rtti::info::TypeInfo*)this" />
+    <Intrinsic Name="IsPointer" Expression="category == ECategory::Pointer" />
+    <Intrinsic Name="IsEnum" Expression="category == ECategory::Enum" />
+    <Intrinsic Name="IsClass" Expression="category == ECategory::Class" />
+    <Intrinsic Name="IsFunction" Expression="category == ECategory::Function" />
     <DisplayString>{name,s8b}</DisplayString>
     <Expand>
       <Item Name="Category">category</Item>
       <Item Name="Traits">traits</Item>
       <Item Name="Size">size</Item>
       <Item Name="Alignment">alignment</Item>
-      <Item Name="Pointee Type" Condition="category == ECategory::Pointer">pointerSpecific.pointeeType</Item>
-      <Item Name="Underlying Type" Condition="category == ECategory::Enum">enumSpecific.underlyingType</Item>
-      <Item Name="Base Classes" Condition="category == ECategory::Class">This()->classSpecific.baseClasses</Item>
-      <Item Name="Variables" Condition="category == ECategory::Class">This()->classSpecific.variables</Item>
+      <Item Name="Pointee Type" Condition="IsPointer()">pointerSpecific.pointeeType</Item>
+      <Item Name="Underlying Type" Condition="IsEnum()">enumSpecific.underlyingType</Item>
+      <Item Name="Base Classes" Condition="IsClass()">This()->classSpecific.baseClasses</Item>
+      <Item Name="Variables" Condition="IsClass()">This()->classSpecific.variables</Item>
       <Item Name="Functions">This()->functions</Item>
-      <Item Name="Return Type" Condition="category == ECategory::Function">functionSpecific.returnType</Item>
-      <Item Name="Argument Types" Condition="category == ECategory::Function">This()->functionSpecific.argumentsTypes</Item>
+      <Item Name="Return Type" Condition="IsFunction()">functionSpecific.returnType</Item>
+      <Item Name="Argument Types" Condition="IsFunction()">This()->functionSpecific.argumentsTypes</Item>
       <Synthetic Name="Operations">
         <Expand>
           <Item Name="Custom Allocator">fnAllocator</Item>
@@ -67,7 +71,8 @@
           <Item Name="Custom Destructor">fnDestructor</Item>
           <Item Name="Custom Copy Assignment Operator">fnCopyAssignmentOperator</Item>
           <Item Name="Custom Move Assignment Operator">fnMoveAssignmentOperator</Item>
-          <Item Name="Get Enumerators Properties Function" Condition="category == ECategory::Enum">enumSpecific.fnGetEnumeratorsProperties</Item>
+          <Item Name="Dereference Operator" Condition="IsPointer()">pointerSpecific.fnDereferenceOperator</Item>
+          <Item Name="Get Enumerators Properties Function" Condition="IsEnum()">enumSpecific.fnGetEnumeratorsProperties</Item>
         </Expand>
       </Synthetic>
       <Item Name="Additional Data">This()->m_data</Item>

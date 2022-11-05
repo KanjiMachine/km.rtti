@@ -585,7 +585,7 @@ KM_TEST("KM/RTTI/Object/CustomDestroyUninitialized")
   KM_TEST_REQUIRED(!TestCustomOperations::s_destructorInvoked);
 }
 
-// @todo Tests for Convert.
+// @todo Tests for Convert and Dereference.
 
 // Test that Object::SetConst() marks the object as const.
 KM_TEST("KM/RTTI/Object/SetConst")
