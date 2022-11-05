@@ -16,6 +16,9 @@
 #include "Object.h"
 #include "Type.h"
 
+// KM.Common
+#include <KM/SpanUtils.h>
+
 // C++
 #include <array>
 #include <vector>
@@ -212,7 +215,7 @@ bool Invoke_Internal(info::FunctionInfo const& t_info, TReturnValueStorage& t_re
 	else if (t_info.returnType.IsLValueReference())
 	{
 		// Function returns by reference.
-		void const* const pResultReference = t_info.fnInvoke(t_info, nullptr, t_pThis, t_arguments);
+		void const volatile* const pResultReference = t_info.fnInvoke(t_info, nullptr, t_pThis, t_arguments);
 		if (pResultReference)
 		{
 			// Function call succeeded.

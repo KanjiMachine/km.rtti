@@ -127,7 +127,7 @@ KM_TEST("KM/RTTI/Function/Global")
   KM_TEST_REQUIRED(!globalMethod.IsStaticMember());
   KM_TEST_REQUIRED(!globalMethod.IsConst());
   KM_TEST_REQUIRED(!globalMethod.GetObjectType().IsValid());
-  KM_TEST_REQUIRED(!globalMethod.GetObjectCvrType().IsValid());
+  KM_TEST_REQUIRED(!globalMethod.GetObjectCvType().IsValid());
   KM_TEST_REQUIRED(globalMethod.GetReturnType() == queryCvrType<void>());
   KM_TEST_REQUIRED(globalMethod.GetFormalArgumentsCount() == 3);
   KM_TEST_REQUIRED(globalMethod.GetFormalArgumentName(0) == "t_myIntParam"sv);
@@ -153,7 +153,7 @@ KM_TEST("KM/RTTI/Function/Global")
   KM_TEST_REQUIRED(!globalFunctionByValue.IsStaticMember());
   KM_TEST_REQUIRED(!globalFunctionByValue.IsConst());
   KM_TEST_REQUIRED(!globalFunctionByValue.GetObjectType().IsValid());
-  KM_TEST_REQUIRED(!globalFunctionByValue.GetObjectCvrType().IsValid());
+  KM_TEST_REQUIRED(!globalFunctionByValue.GetObjectCvType().IsValid());
   KM_TEST_REQUIRED(globalFunctionByValue.GetReturnType() == queryType<int>());
   KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgumentsCount() == 2);
   KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgumentName(0) == "t_a"sv);
@@ -177,7 +177,7 @@ KM_TEST("KM/RTTI/Function/Global")
   KM_TEST_REQUIRED(!globalFunctionByReference.IsStaticMember());
   KM_TEST_REQUIRED(!globalFunctionByReference.IsConst());
   KM_TEST_REQUIRED(!globalFunctionByReference.GetObjectType().IsValid());
-  KM_TEST_REQUIRED(!globalFunctionByReference.GetObjectCvrType().IsValid());
+  KM_TEST_REQUIRED(!globalFunctionByReference.GetObjectCvType().IsValid());
   KM_TEST_REQUIRED(globalFunctionByReference.GetReturnType() == queryType<bool&>());
   KM_TEST_REQUIRED(globalFunctionByReference.GetFormalArgumentsCount() == 0);
   KM_TEST_REQUIRED(globalFunctionByReference.GetFormalArgumentName(0).empty());
@@ -273,7 +273,7 @@ KM_TEST("KM/RTTI/Function/Member")
   KM_TEST_REQUIRED(!memberSetValue.IsStaticMember());
   KM_TEST_REQUIRED(!memberSetValue.IsConst());
   KM_TEST_REQUIRED(memberSetValue.GetObjectType() == queryType<TestFunction>());
-  KM_TEST_REQUIRED(memberSetValue.GetObjectCvrType() == queryCvrType<TestFunction>());
+  KM_TEST_REQUIRED(memberSetValue.GetObjectCvType() == queryCvrType<TestFunction>());
   KM_TEST_REQUIRED(memberSetValue.GetReturnType() == queryCvrType<void>());
   KM_TEST_REQUIRED(memberSetValue.GetFormalArgumentsCount() == 1);
   KM_TEST_REQUIRED(memberSetValue.GetFormalArgumentName(0) == "t_value"sv);
@@ -293,7 +293,7 @@ KM_TEST("KM/RTTI/Function/Member")
   KM_TEST_REQUIRED(!memberGetValue.IsStaticMember());
   KM_TEST_REQUIRED(memberGetValue.IsConst());
   KM_TEST_REQUIRED(memberGetValue.GetObjectType() == queryType<TestFunction>());
-  KM_TEST_REQUIRED(memberGetValue.GetObjectCvrType() == queryCvrType<TestFunction const>());
+  KM_TEST_REQUIRED(memberGetValue.GetObjectCvType() == queryCvrType<TestFunction const>());
   KM_TEST_REQUIRED(memberGetValue.GetReturnType() == queryCvrType<int const&>());
   KM_TEST_REQUIRED(memberGetValue.GetFormalArgumentsCount() == 0);
   KM_TEST_REQUIRED(memberGetValue.GetFormalArgumentName(0).empty());
@@ -310,7 +310,7 @@ KM_TEST("KM/RTTI/Function/Member")
   KM_TEST_REQUIRED(memberRandom.IsStaticMember());
   KM_TEST_REQUIRED(!memberRandom.IsConst());
   KM_TEST_REQUIRED(memberRandom.GetObjectType() == queryType<TestFunction>());
-  KM_TEST_REQUIRED(memberRandom.GetObjectCvrType() == queryCvrType<TestFunction>());
+  KM_TEST_REQUIRED(memberRandom.GetObjectCvType() == queryCvrType<TestFunction>());
   KM_TEST_REQUIRED(memberRandom.GetReturnType() == queryCvrType<float>());
   KM_TEST_REQUIRED(memberRandom.GetFormalArgumentsCount() == 1);
   KM_TEST_REQUIRED(memberRandom.GetFormalArgumentName(0) == "t_even"sv);

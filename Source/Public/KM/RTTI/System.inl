@@ -276,7 +276,7 @@ private:
 	};
 
 	template<auto PVariable>
-	static void const* VariableAccessProxy(info::VariableInfo const&, void const* t_pObject);
+	static void const volatile* VariableAccessProxy(info::VariableInfo const&, void const volatile* t_pObject);
 
 	//! @brief Implementation of a static node for a specific native C++ global function.
 	//! Not using SFINAE for private APIs makes the string returned by GetName() a bit shorter.
@@ -591,10 +591,9 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::SafeInfoPointer& t_pInfo)
 		{
 			pInfo->pointerSpecific.pointeeType = queryCvrType<std::remove_pointer_t<T>>();
 			// Only pointers to variable (except void*) are dereferenceable.
-			// If T is a pointer to volatile type then the following lambda would generate a compile-time error; therefore, dereferencing pointer to volatile type is not supported.
-			if constexpr (std::conjunction_v<traits::IsVariablePointerType<T>, std::negation<std::is_void<std::remove_pointer_t<T>>>, std::negation<std::is_volatile<std::remove_pointer_t<T>>>>)
+			if constexpr (std::conjunction_v<traits::IsVariablePointerType<T>, std::negation<std::is_void<std::remove_pointer_t<T>>>>)
 			{
-				pInfo->pointerSpecific.fnDereferenceOperator = [](info::TypeInfo const&, void const* t_pPointer) -> void const* { return *static_cast<T const*>(t_pPointer); };
+				pInfo->pointerSpecific.fnDereferenceOperator = [](info::TypeInfo const&, void const* t_pPointer, void const volatile* t_pVolatilePointer) -> void const volatile* { return t_pPointer ? *static_cast<T const*>(t_pPointer) : *static_cast<T const volatile*>(t_pVolatilePointer); };
 			}
 		}
 		else if constexpr (std::is_enum_v<T>)
@@ -671,7 +670,7 @@ void SystemPrivate::VariableNode<PVariable>::CreateVariableInfo(info::SafeInfoPo
 }
 
 template<auto PVariable>
-void const* SystemPrivate::VariableAccessProxy(info::VariableInfo const&, void const* /*t_pObject*/)
+void const volatile* SystemPrivate::VariableAccessProxy(info::VariableInfo const&, void const volatile* /*t_pObject*/)
 {
 	return PVariable;
 }
@@ -746,7 +745,7 @@ operations::FunctionInvoke SystemPrivate::MakeFunctionInvokeProxy(traits::TypeLi
 	using ReturnType = typename Traits::ReturnType;
 	static_assert(std::is_same_v<traits::TypeList<TArgs...>, typename Traits::ArgumentTypes>);
 
-	return [](info::FunctionInfo const&, void* t_pReturnValue, void* /*t_pThis*/, Span<void* const> t_arguments) -> void const*
+	return [](info::FunctionInfo const&, void* t_pReturnValue, void* /*t_pThis*/, Span<void* const> t_arguments) -> void const volatile*
 	{
 		if constexpr (std::is_void_v<ReturnType>)
 		{

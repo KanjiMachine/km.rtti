@@ -68,25 +68,48 @@ Object& Object::operator=(Object&& t_other)
 
 void* Object::Cast(Type t_type) const
 {
+	// Prevent cv-qualifiers from being casted away.
+	if (IsConst() || IsVolatile())
+	{
+		return nullptr;
+	}
+
+	return const_cast<void*>(ConstVolatileCast(t_type));
+}
+
+void const* Object::ConstCast(Type t_type) const
+{
+	// Prevent volatile-ness from being casted away.
+	if (IsVolatile())
+	{
+		return nullptr;
+	}
+
+	return const_cast<void const*>(ConstVolatileCast(t_type));
+}
+
+void volatile* Object::VolatileCast(Type t_type) const
+{
 	// Prevent const-ness from being casted away.
 	if (IsConst())
 	{
 		return nullptr;
 	}
 
-	return const_cast<void*>(ConstCast(t_type));
+	return const_cast<void volatile*>(ConstVolatileCast(t_type));
 }
 
-void const* Object::ConstCast(Type t_type) const
+void const volatile* Object::ConstVolatileCast(Type t_type) const
 {
+	void const volatile* const pData = GetData();
 	if (m_type == t_type)
 	{
 		// Same type.
-		return GetData();
+		return pData;
 	}
 
-	// Go through the type info and cast to the base class.
-	return m_type.CastToBase(t_type, GetData());
+	// Go through the type and cast to the base class.
+	return m_type.CastToBase(t_type, pData);
 }
 
 namespace detail_Object
@@ -319,6 +342,34 @@ bool Object::Create(ConstReferenceConstructTag, Type t_type, void const* t_pObje
 	return true;
 }
 
+bool Object::Create(VolatileReferenceConstructTag, Type t_type, void volatile* t_pObject)
+{
+	// Cannot create another value if there's one already.
+	if (m_type.IsValid() || !t_type.IsValid() || (t_pObject == nullptr))
+	{
+		return false;
+	}
+
+	m_storage.pData = const_cast<void*>(t_pObject);
+	m_traits = ETrait::Volatile | ETrait::Reference;
+	m_type = t_type;
+	return true;
+}
+
+bool Object::Create(ConstVolatileReferenceConstructTag, Type t_type, void const volatile* t_pObject)
+{
+	// Cannot create another value if there's one already.
+	if (m_type.IsValid() || !t_type.IsValid() || (t_pObject == nullptr))
+	{
+		return false;
+	}
+
+	m_storage.pData = const_cast<void*>(t_pObject);
+	m_traits = ETrait::Const | ETrait::Volatile | ETrait::Reference;
+	m_type = t_type;
+	return true;
+}
+
 bool Object::Create(UninitializedConstructTag, Type t_type)
 {
 	// Cannot create another value if there's one already.
@@ -387,14 +438,19 @@ Object Object::Convert(Type t_destinationType) const
 		return {};
 	}
 
-	if (t_destinationType == m_type)
+	// This is not supported for volatile values; a converter function is required for those.
+	if (!IsVolatile() && (t_destinationType == m_type))
 	{
 		// Conversion to the same type is trivial. Return a copy.
 		return Copy();
 	}
 
+	LookupOptions const options =
+		(ELookupOption::ConstThis * IsConst()) |
+		(ELookupOption::VolatileThis * IsVolatile());
+
 	// Try with converting constructors first.
-	Function converter = t_destinationType.FindConvertingConstructor(m_type);
+	Function converter = t_destinationType.FindConvertingConstructor(m_type, options);
 	if (converter.IsValid())
 	{
 		// Invoke the constructor.
@@ -406,7 +462,7 @@ Object Object::Convert(Type t_destinationType) const
 	}
 
 	// Try with conversion operators.
-	converter = m_type.FindConversionOperator(t_destinationType);
+	converter = m_type.FindConversionOperator(t_destinationType, options);
 	if (converter.IsValid())
 	{
 		// Invoke the conversion operator.
@@ -424,7 +480,7 @@ Object Object::Convert(Type t_destinationType) const
 bool Object::Assign(CopyConstructTag, Object const& t_other) const
 {
 	// The types must be the same, no slicing allowed.
-	if (IsEmpty() || IsConst() || (m_type != t_other.m_type))
+	if (IsEmpty() || IsConst() || IsVolatile() || t_other.IsVolatile() || (m_type != t_other.m_type))
 	{
 		return false;
 	}
@@ -459,7 +515,7 @@ bool Object::Assign(CopyConstructTag, Object const& t_other) const
 bool Object::Assign(MoveConstructTag, Object const& t_other) const
 {
 	// The types must be the same, no slicing allowed.
-	if (IsEmpty() || IsConst() || t_other.IsConst() || (m_type != t_other.m_type))
+	if (IsEmpty() || IsConst() || t_other.IsConst() || IsVolatile() || t_other.IsVolatile() || (m_type != t_other.m_type))
 	{
 		return false;
 	}
@@ -493,6 +549,11 @@ bool Object::Assign(MoveConstructTag, Object const& t_other) const
 
 Object Object::Copy() const
 {
+	if (IsVolatile())
+	{
+		return {};
+	}
+
 	Object reference;
 	reference.Create(kCopyConstruct, m_type, GetData());
 	return reference;
@@ -500,6 +561,11 @@ Object Object::Copy() const
 
 Object Object::Move() const
 {
+	if (IsVolatile())
+	{
+		return {};
+	}
+
 	Object reference;
 	reference.Create(kMoveConstruct, m_type, GetData());
 	return reference;
@@ -507,18 +573,69 @@ Object Object::Move() const
 
 Object Object::Reference() const
 {
+	void* const pData = GetData();
 	Object reference;
-	reference.Create(kReferenceConstruct, m_type, GetData());
+	if (IsVolatile())
+	{
+		if (IsConst())
+		{
+			reference.Create(kConstVolatileReferenceConstruct, m_type, pData);
+		}
+		else
+		{
+			reference.Create(kVolatileReferenceConstruct, m_type, pData);
+		}
+	}
+	else
+	{
+		if (IsConst())
+		{
+			reference.Create(kConstReferenceConstruct, m_type, pData);
+		}
+		else
+		{
+			reference.Create(kReferenceConstruct, m_type, pData);
+		}
+	}
 	return reference;
 }
 
 Object Object::ConstReference() const
 {
-	Object constReference;
-	constReference.Create(kConstReferenceConstruct, m_type, GetData());
-	return constReference;
+	void* const pData = GetData();
+	Object reference;
+	if (IsVolatile())
+	{
+		reference.Create(kConstVolatileReferenceConstruct, m_type, pData);
+	}
+	else
+	{
+		reference.Create(kConstReferenceConstruct, m_type, pData);
+	}
+	return reference;
 }
 
+Object Object::VolatileReference() const
+{
+	void* const pData = GetData();
+	Object reference;
+	if (IsConst())
+	{
+		reference.Create(kConstVolatileReferenceConstruct, m_type, pData);
+	}
+	else
+	{
+		reference.Create(kVolatileReferenceConstruct, m_type, pData);
+	}
+	return reference;
+}
+
+Object Object::ConstVolatileReference() const
+{
+	Object reference;
+	reference.Create(kConstVolatileReferenceConstruct, m_type, GetData());
+	return reference;
+}
 
 Object Object::Dereference() const
 {
@@ -528,14 +645,18 @@ Object Object::Dereference() const
 		return {};
 	}
 
-	CvrType const pointeeType = m_type.m_pInfo->pointerSpecific.pointeeType;
-	if (pointeeType.IsVolatile())
+	void* const pData = GetData();
+	void const volatile* pPointee;
+	if (IsVolatile())
 	{
-		// Dereferencing pointers to volatile types is not supported.
-		return {};
+		// Pass the pointer in the "volatile slot".
+		pPointee = m_type.m_pInfo->pointerSpecific.fnDereferenceOperator(*m_type.m_pInfo, nullptr, pData);
 	}
-
-	void const* const pPointee = m_type.m_pInfo->pointerSpecific.fnDereferenceOperator(*m_type.m_pInfo, GetData());
+	else
+	{
+		// Pass the pointer in the "non-volatile slot".
+		pPointee = m_type.m_pInfo->pointerSpecific.fnDereferenceOperator(*m_type.m_pInfo, pData, nullptr);
+	}
 	if (pPointee == nullptr)
 	{
 		// A null pointer has been dereferenced.
@@ -544,13 +665,29 @@ Object Object::Dereference() const
 	}
 
 	Object result;
-	if (pointeeType.IsConst())
+	CvrType const pointeeType = m_type.m_pInfo->pointerSpecific.pointeeType;
+	Type const pointeeUnqualifiedType = pointeeType.GetUnqualifiedType();
+	if (pointeeType.IsVolatile())
 	{
-		result.Create(kConstReferenceConstruct, pointeeType.GetUnqualifiedType(), pPointee);
+		if (pointeeType.IsConst())
+		{
+			result.Create(kConstVolatileReferenceConstruct, pointeeUnqualifiedType, pPointee);
+		}
+		else
+		{
+			result.Create(kVolatileReferenceConstruct, pointeeUnqualifiedType, const_cast<void volatile*>(pPointee));
+		}
 	}
 	else
 	{
-		result.Create(kReferenceConstruct, pointeeType.GetUnqualifiedType(), const_cast<void*>(pPointee));
+		if (pointeeType.IsConst())
+		{
+			result.Create(kConstReferenceConstruct, pointeeUnqualifiedType, const_cast<void const*>(pPointee));
+		}
+		else
+		{
+			result.Create(kReferenceConstruct, pointeeUnqualifiedType, const_cast<void*>(pPointee));
+		}
 	}
 	return result;
 }
@@ -583,8 +720,15 @@ std::optional<Object> Object::Invoke(std::string_view t_memberFunctionName, km::
 		std::back_inserter(argumentTypes),
 		[](Object const& t_object) { return t_object.GetCvrType(); });
 
+	LookupOptions const options =
+		ELookupOption::BaseClasses |
+		ELookupOption::ActualArguments |
+		ELookupOption::DefaultArguments |
+		(ELookupOption::ConstThis * IsConst()) |
+		(ELookupOption::VolatileThis * IsVolatile());
+
 	return m_type
-		.FindFunction(t_memberFunctionName, ToSpan(argumentTypes), ELookupOption::BaseClasses | ELookupOption::ActualArguments | ELookupOption::DefaultArguments)
+		.FindFunction(t_memberFunctionName, ToSpan(argumentTypes), options)
 		.Invoke(*this, t_arguments);
 }
 
@@ -647,7 +791,7 @@ void Object::CopyFrom(Object const& t_other)
 			m_type = t_other.m_type;
 			m_traits = t_other.m_traits;
 		}
-		else
+		else if (!t_other.IsVolatile()) // Only references can be volatile so this should not happen.
 		{
 			// Create a copy.
 			Create(kCopyConstruct, t_other.GetType(), t_other.GetData());
@@ -665,12 +809,20 @@ void Object::MoveFrom(Object&& t_other)
 
 	if (t_other.IsLocal())
 	{
+		if (t_other.IsVolatile())
+		{
+			// Only references can be volatile and references are never local so this should not happen.
+			// @todo Assert?
+			return;
+		}
+
 		// We must perform move construction.
 		info::TypeInfo const& info = *(t_other.m_type.m_pInfo);
 		if (!info.traits.HasAll(info::TypeInfo::ETrait::MoveConstructible | info::TypeInfo::ETrait::Destructible))
 		{
-			// We can't move the stored object, or its type is not destructible. Refuse the move.
+			// We can't move the stored object, or its type is not destructible.
 			// This should not happen as values of non-move-constructible types are not stored locally.
+			// @todo Assert?
 			return;
 		}
 

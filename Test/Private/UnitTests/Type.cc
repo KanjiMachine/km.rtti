@@ -1082,7 +1082,7 @@ KM_TEST("KM/RTTI/Type/Constructors")
     KM_TEST_REQUIRED(constructor.IsStaticMember());
     KM_TEST_REQUIRED(!constructor.IsConst());
     KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-    KM_TEST_REQUIRED(constructor.GetObjectCvrType() == cvrType);
+    KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 2);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_a"sv);
@@ -1117,7 +1117,7 @@ KM_TEST("KM/RTTI/Type/Constructors")
     KM_TEST_REQUIRED(constructor.IsStaticMember());
     KM_TEST_REQUIRED(!constructor.IsConst());
     KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-    KM_TEST_REQUIRED(constructor.GetObjectCvrType() == cvrType);
+    KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_a"sv);
@@ -1149,7 +1149,7 @@ KM_TEST("KM/RTTI/Type/Constructors")
     KM_TEST_REQUIRED(constructor.IsStaticMember());
     KM_TEST_REQUIRED(!constructor.IsConst());
     KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-    KM_TEST_REQUIRED(constructor.GetObjectCvrType() == cvrType);
+    KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_b"sv);
@@ -1181,7 +1181,7 @@ KM_TEST("KM/RTTI/Type/Constructors")
     KM_TEST_REQUIRED(constructor.IsStaticMember());
     KM_TEST_REQUIRED(!constructor.IsConst());
     KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-    KM_TEST_REQUIRED(constructor.GetObjectCvrType() == cvrType);
+    KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_b"sv);
@@ -1213,7 +1213,7 @@ KM_TEST("KM/RTTI/Type/Constructors")
     KM_TEST_REQUIRED(constructor.IsStaticMember());
     KM_TEST_REQUIRED(!constructor.IsConst());
     KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-    KM_TEST_REQUIRED(constructor.GetObjectCvrType() == cvrType);
+    KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_b"sv);
@@ -1352,7 +1352,7 @@ KM_TEST("KM/RTTI/Type/ConvertingConstructors")
     KM_TEST_REQUIRED(constructor.IsStaticMember());
     KM_TEST_REQUIRED(!constructor.IsConst());
     KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-    KM_TEST_REQUIRED(constructor.GetObjectCvrType() == cvrType);
+    KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_b"sv);
@@ -1384,7 +1384,7 @@ KM_TEST("KM/RTTI/Type/ConvertingConstructors")
     KM_TEST_REQUIRED(constructor.IsStaticMember());
     KM_TEST_REQUIRED(!constructor.IsConst());
     KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-    KM_TEST_REQUIRED(constructor.GetObjectCvrType() == cvrType);
+    KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
     KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_b"sv);
@@ -1486,7 +1486,7 @@ KM_TEST("KM/RTTI/Type/ConversionOperators")
     KM_TEST_REQUIRED(!converter.IsStaticMember());
     KM_TEST_REQUIRED(converter.IsConst());
     KM_TEST_REQUIRED(converter.GetObjectType() == type);
-    KM_TEST_REQUIRED(converter.GetObjectCvrType() == cvrType);
+    KM_TEST_REQUIRED(converter.GetObjectCvType() == cvrType);
     KM_TEST_REQUIRED(converter.GetReturnType() == queryCvrType<bool>());
     KM_TEST_REQUIRED(converter.GetFormalArgumentsCount() == 0);
     KM_TEST_REQUIRED(converter.GetFormalArgumentName(0).empty());
@@ -1512,7 +1512,7 @@ KM_TEST("KM/RTTI/Type/ConversionOperators")
     KM_TEST_REQUIRED(!converter.IsStaticMember());
     KM_TEST_REQUIRED(converter.IsConst());
     KM_TEST_REQUIRED(converter.GetObjectType() == type);
-    KM_TEST_REQUIRED(converter.GetObjectCvrType() == cvrType);
+    KM_TEST_REQUIRED(converter.GetObjectCvType() == cvrType);
     KM_TEST_REQUIRED(converter.GetReturnType() == queryCvrType<bool>());
     KM_TEST_REQUIRED(converter.GetFormalArgumentsCount() == 0);
     KM_TEST_REQUIRED(converter.GetFormalArgumentName(0).empty());

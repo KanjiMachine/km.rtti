@@ -54,20 +54,23 @@ enum class EEnumProperty
 using GetEnumeratorsProperties = bool(*)(info::TypeInfo const&, void* t_pOut, EEnumProperty t_property, std::size_t t_index);
 
 //! @brief Signature of a function that performs pointer dereferencing akin to the built-in operator*.
-//! @param t_pPointer Pointer to the pointer object.
+//! A pointer to the actual pointer value is passed either as t_pPointer or t_pVolatilePointer, depending on whether the pointer itself is volatile or not.
+//! @param t_pPointer Pointer to the pointer object; if it's nullptr, then t_pVolatilePointer MUST be used.
+//! @param t_pPointer Pointer to the volatile pointer object; it MUST be used ONLY if t_pPointer is nullptr.
 //! @return A pointer to the dereferenced object on success; nullptr otherwise.
-using DereferenceOperator = void const*(*)(info::TypeInfo const&, void const* t_pPointer);
+using DereferenceOperator = void const volatile*(*)(info::TypeInfo const&, void const* t_pPointer, void const volatile* t_pVolatilePointer);
 
-//! @brief Signature of a function that performs type casting.
+//! @brief Signature of a function that performs upcasting or downcasting.
 //! @param t_baseType The base's type.
 //! @param t_castToBase The cast direction (true: upcast / derived to base; false: downcast / base to derived).
 //! @param t_pObject The pointer to cast. If t_castToBase is true then it's a pointer to derived, otherwise a pointer to base.
-using TypeCast = void const*(*)(info::TypeInfo const&, Type t_baseType, bool t_castToBase, void const* t_pObject);
+//! @return The result of the cast operation.
+using TypeCast = void const volatile*(*)(info::TypeInfo const&, Type t_baseType, bool t_castToBase, void const volatile* t_pObject);
 
 //! @brief Signature of a function that access a variable.
 //! @param t_pObject A pointer to the object that owns the variable (only for non-static member variables).
 //! @return A pointer to the member variable.
-using VariableAccess = void const*(*)(info::VariableInfo const&, void const* t_pObject);
+using VariableAccess = void const volatile*(*)(info::VariableInfo const&, void const volatile* t_pObject);
 
 //! @brief Signature of a proxy that executes a function with the given arguments.
 //! @param t_pReturnValue Pointer to uninitialized storage where the return value of the function will be stored (only if the function returns by value).
@@ -75,5 +78,5 @@ using VariableAccess = void const*(*)(info::VariableInfo const&, void const* t_p
 //! @param t_pThis Pointer to the object on which the non-static member function is invoked; for global and static member function, this is nullptr.
 //! @param t_arguments The function's actual arguments.
 //! @return A pointer to the referenced object returned by the function (only if the function returns by reference)/a pointer to the return value (only if the function returns by value) on success; nullptr otherwise.
-using FunctionInvoke = void const*(*)(info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, Span<void* const> t_arguments);
+using FunctionInvoke = void const volatile*(*)(info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, Span<void* const> t_arguments);
 }

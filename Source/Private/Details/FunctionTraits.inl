@@ -44,6 +44,12 @@ bool isConst(info::FunctionInfo const& t_info)
     && (t_info.traits & info::FunctionInfo::ETrait::Const);
 }
 
+bool isVolatile(info::FunctionInfo const& t_info)
+{
+  return isNonStaticMember(t_info)
+    && (t_info.traits & info::FunctionInfo::ETrait::Volatile);
+}
+
 bool isConstructor(info::FunctionInfo const& t_info)
 {
   return isStaticMember(t_info)
@@ -80,7 +86,6 @@ bool isConvertingConstructor(info::FunctionInfo const& t_info)
 bool canBeConversionOperator(info::FunctionInfo const& t_info)
 {
   return isNonStaticMember(t_info)
-    && (t_info.traits & info::FunctionInfo::ETrait::Const)
     && t_info.formalArguments.empty()
     && (t_info.returnType.GetUnqualifiedType() != t_info.objectType)
     && (t_info.returnType == CvrType{ t_info.returnType.GetUnqualifiedType() });

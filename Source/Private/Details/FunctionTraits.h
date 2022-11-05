@@ -41,6 +41,11 @@ static bool isNonStaticMember(info::FunctionInfo const& t_info);
 //! @return true if t_pInfo is a const member function; false otherwise.
 static bool isConst(info::FunctionInfo const& t_info);
 
+//! @brief Determine whether a function is a volatile member function or not.
+//! @param t_info The function info to check.
+//! @return true if t_pInfo is a volatile member function; false otherwise.
+static bool isVolatile(info::FunctionInfo const& t_info);
+
 //! @brief Determine whether a function is a constructor function or not.
 //! A function is a constructor if it's a static member function whose return type is not cvr-qualified and it's the same as the owning type.
 //! @param t_info The function info to check.
@@ -60,7 +65,7 @@ static bool canBeConvertingConstructor(info::FunctionInfo const& t_info);
 static bool isConvertingConstructor(info::FunctionInfo const& t_info);
 
 //! @brief Determine whether a function can be a conversion operator or not.
-//! A function is a potential conversion operator if it's a non-static const member function without arguments that returns an object of non-cvr-qualified type different than the owning type.
+//! A function is a potential conversion operator if it's a non-static member function without arguments that returns an object of non-cvr-qualified type different than the owning type.
 //! @param t_info The function info to check.
 //! @return true if t_pInfo can be a conversion operator; false otherwise.
 static bool canBeConversionOperator(info::FunctionInfo const& t_info);

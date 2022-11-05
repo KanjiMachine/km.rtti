@@ -84,6 +84,11 @@ bool Function::IsConst() const
 	return m_pInfo && detail_rtti::isConst(*m_pInfo);
 }
 
+bool Function::IsVolatile() const
+{
+	return m_pInfo && detail_rtti::isVolatile(*m_pInfo);
+}
+
 bool Function::IsConstructor() const
 {
 	return m_pInfo && detail_rtti::isConstructor(*m_pInfo);
@@ -119,17 +124,17 @@ Type Function::GetObjectType() const
 	return {};
 }
 
-CvrType Function::GetObjectCvrType() const
+CvrType Function::GetObjectCvType() const
 {
 	if (m_pInfo)
 	{
 		if (!(m_pInfo->traits & info::FunctionInfo::ETrait::Static))
 		{
-			return CvrType(m_pInfo->objectType, m_pInfo->traits & info::FunctionInfo::ETrait::Const);
+			return CvrType{ m_pInfo->objectType, m_pInfo->traits & info::FunctionInfo::ETrait::Const, m_pInfo->traits & info::FunctionInfo::ETrait::Volatile };
 		}
 		else
 		{
-			return CvrType(m_pInfo->objectType);
+			return CvrType{ m_pInfo->objectType };
 		}
 	}
 
@@ -225,16 +230,29 @@ std::optional<Object> Function::Invoke(Object const& t_thisObject, Span<Object c
 
 	if (IsInvokable())
 	{
-		// Extract 'this' from t_thisObject.
-		void* pThis = nullptr;
-		if (m_pInfo->traits.HasAny(info::FunctionInfo::ETrait::Const))
+		// Extract 'this' from t_thisObject, matching also the cv-qualifiers.
+		void const volatile* pThis = nullptr;
+		if (m_pInfo->traits.HasAny(info::FunctionInfo::ETrait::Volatile))
 		{
-			pThis = const_cast<void*>(t_thisObject.ConstCast(m_pInfo->objectType));
+			if (m_pInfo->traits.HasAny(info::FunctionInfo::ETrait::Const))
+			{
+				pThis = t_thisObject.ConstVolatileCast(m_pInfo->objectType);
+			}
+			else
+			{
+				pThis = t_thisObject.VolatileCast(m_pInfo->objectType);
+			}
 		}
 		else
 		{
-			// Non-const member functions can be invoked only on non-const objects.
-			pThis = t_thisObject.Cast(m_pInfo->objectType);
+			if (m_pInfo->traits.HasAny(info::FunctionInfo::ETrait::Const))
+			{
+				pThis = t_thisObject.ConstCast(m_pInfo->objectType);
+			}
+			else
+			{
+				pThis = t_thisObject.Cast(m_pInfo->objectType);
+			}
 		}
 
 		if (pThis)
@@ -242,7 +260,7 @@ std::optional<Object> Function::Invoke(Object const& t_thisObject, Span<Object c
 			// 'this' is compatible.
 			auto result = std::make_optional<Object>();
 			detail_rtti::ObjectReturnValue returnValue(result.value(), m_pInfo->returnType);
-			if (detail_rtti::Invoke(*m_pInfo, returnValue, pThis, t_arguments))
+			if (detail_rtti::Invoke(*m_pInfo, returnValue, const_cast<void*>(pThis), t_arguments))
 			{
 				// Function call succeeded.
 				return result;

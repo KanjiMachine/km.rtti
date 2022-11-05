@@ -60,7 +60,7 @@ private:
   static bool GetEnumeratorsProperties(info::TypeInfo const&, void* t_pOut, operations::EEnumProperty t_property, std::size_t t_index);
 
   template<typename TBaseType, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
-  static void const* TypeCast(info::TypeInfo const&, Type t_type, bool t_castToBase, void const* t_pObject);
+  static void const volatile* TypeCast(info::TypeInfo const&, Type t_type, bool t_castToBase, void const volatile* t_pObject);
 
   template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
   static operations::FunctionInvoke MakeNonStaticInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>);

@@ -232,6 +232,7 @@ void dumpType(Type t_type)
   if (t_type.IsPointer())
   {
     log() << "Pointee type: " << getTypeName(t_type.GetPointeeType());
+    log() << "Can be dereferenced? " << yesOrNo(t_type.CanBeDereferenced());
   }
   if (t_type.IsEnum())
   {
@@ -352,7 +353,8 @@ void dumpFunction(Function t_function)
         (t_function.IsStaticMember() ? "static " : "") <<
         getTypeName(t_function.GetReturnType(), true) << " " <<
         t_function.GetName() << "(" << argumentsTypesWithNames << ")" <<
-        (t_function.IsConst() ? " const" : "");
+        (t_function.IsConst() ? " const" : "") <<
+        (t_function.IsVolatile() ? " volatile" : "");
     }
   }
 
@@ -376,12 +378,13 @@ void dumpFunction(Function t_function)
   log() << "Return type: " << getTypeName(t_function.GetReturnType());
   log() << "Argument types: " << argumentsTypes;
   log() << "Object type: " << getTypeName(t_function.GetObjectType());
-  log() << "Object cvr-type: " << getTypeName(t_function.GetObjectCvrType());
+  log() << "Object cv-type: " << getTypeName(t_function.GetObjectCvType());
   log() << "Is global? " << yesOrNo(t_function.IsGlobal());
   log() << "Is member? " << yesOrNo(t_function.IsMember());
   log() << "Is static member? " << yesOrNo(t_function.IsStaticMember());
   log() << "Is non-static member? " << yesOrNo(t_function.IsNonStaticMember());
   log() << "Is const? " << yesOrNo(t_function.IsConst());
+  log() << "Is volatile? " << yesOrNo(t_function.IsVolatile());
   log() << "Is invokable? " << yesOrNo(t_function.IsInvokable());
   log() << "Is constructor? " << yesOrNo(t_function.IsConstructor());
   log() << "Is converting constructor? " << yesOrNo(t_function.IsConvertingConstructor());

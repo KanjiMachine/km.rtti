@@ -26,6 +26,8 @@ class Function;
 namespace km::rtti
 {
 //! @brief Type-erased object container.
+//! Support for volatile is limited to references only.
+//! @todo Fill the description.
 class KM_RTTI_API Object
 {
 public:
@@ -67,8 +69,9 @@ private:
 		None           = 0,        //!< No traits.
 		Local          = bitsz(0), //!< The object's data is stored in the local storage.
 		Const          = bitsz(1), //!< The object is const.
-		Reference      = bitsz(2), //!< The object is a reference.
-		Uninitialized  = bitsz(3)  //!< The object hasn't been initialized yet.
+		Volatile       = bitsz(2), //!< The object is volatile.
+		Reference      = bitsz(3), //!< The object is a reference.
+		Uninitialized  = bitsz(4)  //!< The object hasn't been initialized yet.
 	};
 	KM_DEFINE_CLASS_BITMASK_TYPE(Traits, ETrait)
 
@@ -117,51 +120,65 @@ public:
 	static Object MakeValue();
 
 	//! @brief Construct an object of the given type with copy-initialization from another object of the same type.
-	//! @tparam T The type of the value to create (usually deducted automatically).
+	//! Copy construction from volatile values is not supported.
+	//! @tparam T The type of the value to create (usually deduced automatically).
 	//! @param t_other The object from which the value will be copy-constructed.
 	//! @return An object holding a value of type T on success; an empty object otherwise.
-	template<typename T, typename = std::enable_if_t<std::is_copy_constructible_v<T>>>
+	template<typename T, typename = std::enable_if_t<std::is_copy_constructible_v<T> && !std::is_volatile_v<T>>>
 	static Object MakeCopy(T const& t_other);
 
 	//! @brief Construct an object of the given type with move-initialization from another object of the same type.
-	//! @tparam T The type of the value to create (usually deducted automatically).
+	//! Move construction from volatile values is not supported.
+	//! @tparam T The type of the value to create (usually deduced automatically).
 	//! @param t_other The object from which the value will be move-constructed.
 	//! @return An object holding a value of type T on success; an empty object otherwise.
-	template<typename T, typename = std::enable_if_t<std::is_move_constructible_v<T> && std::is_rvalue_reference_v<T&&>>>
+	template<typename T, typename = std::enable_if_t<std::is_rvalue_reference_v<T&&> && std::is_move_constructible_v<std::remove_reference_t<T>> && !std::is_volatile_v<std::remove_reference_t<T>>>>
 	static Object MakeMove(T&& t_other);
 
-	//! @brief Construct an object of the given type by invoking a custom constructor function.
-	//! @tparam T The type of the value to create.
-	//! @param t_args The arguments to pass to the constructor function.
-	//! @return An object holding a value of type T on success; an empty object otherwise.
-	template<typename T, typename ...TArgs>
-	static Object MakeCustom(TArgs&& ...t_args);
-
 	//! @brief Create a reference to a given object.
-	//! If the object is const then it creates a const reference.
-	//! @tparam T The type of the reference to create (usually deducted automatically).
+	//! If the object is cv-qualified, then the reference will inherit those qualifiers.
+	//! @tparam T The type of the reference to create (usually deduced automatically).
 	//! @param t_object The object to reference.
-	//! @return An object holding a (potentially const) reference to a value of type T on success; an empty object otherwise.
+	//! @return An object holding a (potentially cv-qualified) reference to a value of type T on success; an empty object otherwise.
 	template<typename T>
 	static Object MakeReference(T& t_object);
 
 	//! @brief Create a const reference to a given object.
-	//! @tparam T The type of the reference to create (usually deducted automatically).
+	//! If the object is volatile, then the reference will be also volatile.
+	//! @tparam T The type of the reference to create (usually deduced automatically).
 	//! @param t_object The object to reference.
-	//! @return An object holding a const reference to a value of type T on success; an empty object otherwise.
+	//! @return An object holding a const (potentially volatile) reference to a value of type T on success; an empty object otherwise.
 	template<typename T>
 	static Object MakeConstReference(T const& t_object);
+
+	//! @brief Create a volatile reference to a given object.
+	//! If the object is const, then the reference will be also const.
+	//! @tparam T The type of the reference to create (usually deduced automatically).
+	//! @param t_object The object to reference.
+	//! @return An object holding a (potentially const) volatile reference to a value of type T on success; an empty object otherwise.
+	template<typename T>
+	static Object MakeVolatileReference(T volatile& t_object);
+
+	//! @brief Create a const volatile reference to a given object.
+	//! @tparam T The type of the reference to create (usually deduced automatically).
+	//! @param t_object The object to reference.
+	//! @return An object holding a const volatile reference to a value of type T on success; an empty object otherwise.
+	template<typename T>
+	static Object MakeConstVolatileReference(T const volatile& t_object);
 
 	bool IsEmpty() const { return !m_type.IsValid(); }
 
 	Type    GetType()    const { return m_type; }
-	CvrType GetCvrType() const { return CvrType(m_type, IsConst(), false, IsReference()); }
+	CvrType GetCvrType() const { return CvrType{ m_type, IsConst(), IsVolatile(), IsReference() }; }
 
-	bool IsConst()     const { return m_traits & ETrait::Const; }
+	bool IsConst() const     { return m_traits & ETrait::Const; }
+	bool IsVolatile() const  { return m_traits & ETrait::Volatile; }
 	bool IsReference() const { return m_traits & ETrait::Reference; }
 
-	void*       Cast(Type t_type) const;
-	void const* ConstCast(Type t_type) const;
+	void*                Cast(Type t_type) const;
+	void const*          ConstCast(Type t_type) const;
+	void volatile*       VolatileCast(Type t_type) const;
+	void const volatile* ConstVolatileCast(Type t_type) const;
 
 	template<typename T>
 	T* Cast() const;
@@ -186,17 +203,25 @@ public:
 	//! @return true if the object was successfully created, false otherwise.
 	bool Create(CustomConstructTag, Type t_type, km::Span<Object const> t_args);
 
-	//! @brief Construct a non-const reference to an object of the given type.
+	//! @brief Construct a non-const non-volatile reference to an object of the given type.
 	//! @return true if the object was successfully created, false otherwise.
 	bool Create(ReferenceConstructTag, Type t_type, void* t_pObject);
 
-	//! @brief Construct a const reference to an object of the given type.
+	//! @brief Construct a const non-volatile reference to an object of the given type.
 	//! @return true if the object was successfully created, false otherwise.
 	bool Create(ConstReferenceConstructTag, Type t_type, void const* t_pObject);
 
+	//! @brief Construct a non-const volatile reference to an object of the given type.
+	//! @return true if the object was successfully created, false otherwise.
+	bool Create(VolatileReferenceConstructTag, Type t_type, void volatile* t_pObject);
+
+	//! @brief Construct a const volatile reference to an object of the given type.
+	//! @return true if the object was successfully created, false otherwise.
+	bool Create(ConstVolatileReferenceConstructTag, Type t_type, void const volatile* t_pObject);
+
 	//! @brief Allocate storage for a value of the given type, but don't initialize it.
 	//! If the call succeeds, then it's the responsibility of the caller to construct a value of the correct type
-	//! on the storage (accessible via Cast()) and call SetInitialized() on this object afterwards.
+	//! on the storage (accessible via Cast(GetType())) and call SetInitialized() on this object afterwards.
 	//! It's possible that this function doesn't perform any actual memory allocation upon success (e.g. if it uses local storage).
 	//! @param t_type The type of the object for which storage will be allocated.
 	//! @return true on success; false otherwise.
@@ -213,30 +238,39 @@ public:
 	bool Create(ValueConstructTag);
 
 	//! @brief Construct an object of type T with copy-initialization from another object of the same type.
+	//! Copy construction from volatile values is not supported.
 	//! @return true if the object was successfully created, false otherwise.
-	template<typename T, typename = std::enable_if_t<std::is_copy_constructible_v<T>>>
+	template<typename T, typename = std::enable_if_t<std::is_copy_constructible_v<T> && !std::is_volatile_v<T>>>
 	bool Create(CopyConstructTag, T const& t_other);
 
 	//! @brief Construct an object of type T with move-initialization from another object of the same type.
+	//! Move construction from volatile values is not supported.
 	//! @return true if the object was successfully created, false otherwise.
-	template<typename T, typename = std::enable_if_t<std::is_move_constructible_v<T> && std::is_rvalue_reference_v<T&&>>>
+	template<typename T, typename = std::enable_if_t<std::is_rvalue_reference_v<T&&> && std::is_move_constructible_v<std::remove_reference_t<T>> && !std::is_volatile_v<std::remove_reference_t<T>>>>
 	bool Create(MoveConstructTag, T&& t_other);
 
-	//! @brief Construct an object of type T by invoking a custom constructor function.
-	//! @return true if the object was successfully created, false otherwise.
-	template<typename T, typename ...TArgs>
-	bool Create(CustomConstructTag, TArgs&& ...t_args);
-
 	//! @brief Construct a reference to an object of type T.
-	//! If T is const then it creates a const reference.
+	//! If T is cv-qualified, then the reference will inherit those qualifiers.
 	//! @return true if the object was successfully created, false otherwise.
 	template<typename T>
 	bool Create(ReferenceConstructTag, T& t_object);
 
 	//! @brief Construct a const reference to an object of type T.
+	//! If T is volatile, then the reference will be also volatile.
 	//! @return true if the object was successfully created, false otherwise.
 	template<typename T>
 	bool Create(ConstReferenceConstructTag, T const& t_object);
+
+	//! @brief Construct a volatile reference to an object of type T.
+	//! If T is const, then the reference will be also const.
+	//! @return true if the object was successfully created, false otherwise.
+	template<typename T>
+	bool Create(VolatileReferenceConstructTag, T volatile& t_object);
+
+	//! @brief Construct a const volatile reference to an object of type T.
+	//! @return true if the object was successfully created, false otherwise.
+	template<typename T>
+	bool Create(ConstVolatileReferenceConstructTag, T const volatile& t_object);
 
 	//! @brief Destroy the current object.
 	//! @return true if the object was successfully destroyed; false otherwise.
@@ -263,40 +297,52 @@ public:
 
 	//! @brief Perform copy assignment onto this object's value from another object.
 	//! Both values MUST have the same type and the type must be copy assignable.
-	//! This value MUST be non-const.
+	//! This value MUST be non-const. Assigning to and from volatile values is NOT supported.
 	//! @return true on success; false otherwise.
 	bool Assign(CopyConstructTag, Object const& t_other) const;
 
 	//! @brief Perform move assignment onto this object's value from another object.
 	//! Both values MUST have the same type and the type must be move assignable.
-	//! Both values MUST be non-const.
+	//! Both values MUST be non-const. Assigning to and from volatile values is NOT supported.
 	//! @return true on success; false otherwise.
 	bool Assign(MoveConstructTag, Object const& t_other) const;
 
 	//! @brief Create an object obtained by copy construction from this object's value.
+	//! Copy construction from volatile values is not supported.
 	//! @return An object containing a copy of this value on success; an empty object otherwise.
 	Object Copy() const;
 
 	//! @brief Create an object obtained by move construction from this object's value.
+	//! Move construction from volatile values is not supported.
 	//! @return An object containing this value's moved state on success; an empty object otherwise.
 	Object Move() const;
 
 	//! @brief Create an object holding a reference to this object's value.
-	//! If this value is const the the reference will be also const.
-	//! @return A (potentially const) reference to this object on success; an empty object otherwise.
+	//! If this value is cv-qualified, the the reference will inherit those qualifiers.
+	//! @return A (potentially cv-qualified) reference to this object on success; an empty object otherwise.
 	Object Reference() const;
 	
 	//! @brief Create an object holding a const reference to this object's value.
-	//! @return A const reference to this object on success; an empty object otherwise.
+	//! If this value is volatile, the the reference will be also volatile.
+	//! @return A const (potentially volatile) reference to this object on success; an empty object otherwise.
 	Object ConstReference() const;
+
+	//! @brief Create an object holding a volatile reference to this object's value.
+	//! If this value is const, the the reference will be also const.
+	//! @return A (potentially const) volatile reference to this object on success; an empty object otherwise.
+	Object VolatileReference() const;
+
+	//! @brief Create an object holding a const volatile reference to this object's value.
+	//! @return A const volatile reference to this object on success; an empty object otherwise.
+	Object ConstVolatileReference() const;
 
 	//! @brief Dereference this pointer object.
 	//! Some pointer types might not support dereferencing (e.g. pointers to function).
-	//! @return A (potentially const) reference to the pointee on success; an empty object otherwise.
+	//! @return A (potentially cv-qualified) reference to the pointee on success; an empty object otherwise.
 	Object Dereference() const;
 
 	//! @brief Access a member variable of this object's value.
-	//! If this value is const and the member variable is non-static, then the returned reference will be always const.
+	//! If the member variable is non-static, then the cv-qualifiers of this object will be added to the reference.
 	//! @param t_memberVariableName The member variable's name.
 	//! @return An object containing a (potentially const) reference to the member variable on success; an empty object otherwise.
 	Object Access(std::string_view t_memberVariableName) const;

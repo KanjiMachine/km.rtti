@@ -79,7 +79,7 @@ VariableInfoExtender NativeTypeInfoExtender<T>::AddVariable(std::string_view t_n
     // Non-static member variable.
     pVariableInfo->traits = info::VariableInfo::ETrait::None;
     pVariableInfo->type = queryCvrType<typename km::traits::MemberObjectPointerTraits<PointerType>::Type>();
-    pVariableInfo->fnAccess = [](info::VariableInfo const&, void const* t_pObject) -> void const* { return std::addressof(static_cast<T const*>(t_pObject)->*PVariable); };
+    pVariableInfo->fnAccess = [](info::VariableInfo const&, void const volatile* t_pObject) -> void const volatile* { return std::addressof(static_cast<T const volatile*>(t_pObject)->*PVariable); };
   }
   else if constexpr (std::is_pointer_v<PointerType>)
   {
@@ -176,7 +176,8 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_n
   auto pFunctionInfo = info::FunctionInfoPointer(std::in_place, queryType<T>());
   pFunctionInfo->name = t_name;
   pFunctionInfo->traits =
-    (info::FunctionInfo::ETrait::Const * Traits::kObjectIsConst);
+    (info::FunctionInfo::ETrait::Const    * Traits::kObjectIsConst) |
+    (info::FunctionInfo::ETrait::Volatile * Traits::kObjectIsVolatile);
   pFunctionInfo->returnType = queryCvrType<typename Traits::ReturnType>();
   rtti::detail::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
   pFunctionInfo->fnInvoke = MakeNonStaticInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
@@ -265,17 +266,17 @@ bool NativeTypeInfoExtender<T>::GetEnumeratorsProperties(info::TypeInfo const& t
 
 template<typename T>
 template<typename TBaseType, typename, typename>
-void const* NativeTypeInfoExtender<T>::TypeCast(info::TypeInfo const&, Type, bool t_castToBase, void const* t_pObject)
+void const volatile* NativeTypeInfoExtender<T>::TypeCast(info::TypeInfo const&, Type, bool t_castToBase, void const volatile* t_pObject)
 {
   static_assert(std::is_base_of_v<TBaseType, T>, "BaseType must be a base class of type T. Make sure T is a complete type.");
 
   if (t_castToBase)
   {
-    return static_cast<TBaseType const*>(reinterpret_cast<T const*>(t_pObject));
+    return static_cast<TBaseType const volatile*>(reinterpret_cast<T const volatile*>(t_pObject));
   }
   else
   {
-    return static_cast<T const*>(reinterpret_cast<TBaseType const*>(t_pObject));
+    return static_cast<T const volatile*>(reinterpret_cast<TBaseType const volatile*>(t_pObject));
   }
 }
 
@@ -299,7 +300,7 @@ operations::FunctionInvoke NativeTypeInfoExtender<T>::MakeNonStaticInvokeProxy(k
 
   constexpr bool isMemberFunction = std::is_member_function_pointer_v<PointerType>;
 
-  return [](info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, Span<void* const> t_arguments) -> void const*
+  return [](info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, Span<void* const> t_arguments) -> void const volatile*
   {
     if constexpr (std::is_void_v<ReturnType>)
     {
@@ -345,7 +346,7 @@ template<typename T>
 template<typename ...TArgs, std::size_t ...KIndexes>
 operations::FunctionInvoke NativeTypeInfoExtender<T>::MakeConstructorProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>)
 {
-  return [](info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, Span<void* const> t_arguments) -> void const*
+  return [](info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, Span<void* const> t_arguments) -> void const volatile*
   {
     // Perform in-place construction of the new value on t_pReturnValue.
     return ::new (t_pReturnValue) T(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...);

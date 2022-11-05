@@ -49,6 +49,10 @@ enum class ELookupOption
 	ActualArguments = bit(1),
 	//! @brief Allow use of default argument values when matching the signature.
 	DefaultArguments = bit(2),
+	//! @brief Ignore non-static functions that can't be invoked on a const this.
+	ConstThis = bit(3),
+	//! @brief Ignore non-static functions that can't be invoked on a volatile this.
+	VolatileThis = bit(4)
 };
 KM_DEFINE_BITMASK_TYPE(LookupOptions, ELookupOption)
 
@@ -134,15 +138,31 @@ public:
 	bool CanBeDereferenced() const;
 
 	//! @brief Dereference an object of this pointer type.
-	//! Any attempt to dereference a pointer to const using this method will fail; use ConstDereference() in such case.
+	//! Any attempt to dereference a pointer to cv-qualified type using this method will fail.
 	//! @param t_pPointer Pointer to the object of this pointer type to dereference.
 	//! @return A pointer to the dereferenced object on success; nullptr otherwise.
 	void* Dereference(void const* t_pPointer) const;
+	void* Dereference(void const volatile* t_pPointer) const;
 
 	//! @brief Dereference an object of this pointer type.
+	//! Any attempt to dereference a pointer to volatile using this method will fail.
 	//! @param t_pPointer Pointer to the object of this pointer type to dereference.
 	//! @return A const pointer to the dereferenced object on success; nullptr otherwise.
 	void const* ConstDereference(void const* t_pPointer) const;
+	void const* ConstDereference(void const volatile* t_pPointer) const;
+
+	//! @brief Dereference an object of this pointer type.
+	//! Any attempt to dereference a pointer to const using this method will fail.
+	//! @param t_pPointer Pointer to the object of this pointer type to dereference.
+	//! @return A volatile pointer to the dereferenced object on success; nullptr otherwise.
+	void volatile* VolatileDereference(void const* t_pPointer) const;
+	void volatile* VolatileDereference(void const volatile* t_pPointer) const;
+
+	//! @brief Dereference an object of this pointer type.
+	//! @param t_pPointer Pointer to the object of this pointer type to dereference.
+	//! @return A const volatile pointer to the dereferenced object on success; nullptr otherwise.
+	void const volatile* ConstVolatileDereference(void const* t_pPointer) const;
+	void const volatile* ConstVolatileDereference(void const volatile* t_pPointer) const;
 
 	//! @brief Get the underlying type for this enum type.
 	//! @return The underlying type.
@@ -174,33 +194,25 @@ public:
 	//! @return The base class' type on success; an invalid type otherwise.
 	Type GetBaseClass(std::size_t t_index) const;
 
-	//! @brief Cast a pointer to an object of this class type to one of its base class types (upcasting).
+	//! @brief Cast a (cv-qualified) pointer to an object of this class type to one of its base class types (upcasting).
 	//! @param t_type The base type to cast to.
 	//! @param t_pObject Pointer to the object of this type to cast.
 	//! @param t_onlyDirectCast If true, then only cast to direct base classes is performed.
-	//! @return A pointer to the base class type, or nullptr if the cast was not possible.
-	void* CastToBase(Type t_type, void* t_pObject, bool t_onlyDirectCast = false) const;
+	//! @return A (cv-qualified) pointer to the base class type, or nullptr if the cast was not possible.
+	void*                CastToBase(Type t_type, void* t_pObject, bool t_onlyDirectCast = false) const;
+	void const*          CastToBase(Type t_type, void const* t_pObject, bool t_onlyDirectCast = false) const;
+	void volatile*       CastToBase(Type t_type, void volatile* t_pObject, bool t_onlyDirectCast = false) const;
+	void const volatile* CastToBase(Type t_type, void const volatile* t_pObject, bool t_onlyDirectCast = false) const;
 
-	//! @brief Cast a pointer to an object of this class type to one of its base class types (upcasting).
-	//! @param t_type The base type to cast to.
-	//! @param t_pObject Pointer to the object of this type to cast.
-	//! @param t_onlyDirectCast If true, then only cast to direct base classes is performed.
-	//! @return A pointer to the base class type, or nullptr if the cast was not possible.
-	void const* CastToBase(Type t_type, void const* t_pObject, bool t_onlyDirectCast = false) const;
-
-	//! @brief Cast a pointer to an object of this class type to one of its derived class types (downcasting).
+	//! @brief Cast a (cv-qualified) pointer to an object of this class type to one of its derived class types (downcasting).
 	//! @param t_type The derived type to cast to.
 	//! @param t_pObject Pointer to the object of this type to cast.
 	//! @param t_onlyDirectCast If true, then only cast to direct derived classes is performed.
-	//! @return A pointer to the derived class type, or nullptr if the cast was not possible.
-	void* CastToDerived(Type t_type, void* t_pObject, bool t_onlyDirectCast = false) const;
-
-	//! @brief Cast a pointer to an object of this class type to one of its derived class types (downcasting).
-	//! @param t_type The derived type to cast to.
-	//! @param t_pObject Pointer to the object of this type to cast.
-	//! @param t_onlyDirectCast If true, then only cast to direct derived classes is performed.
-	//! @return A pointer to the derived class type, or nullptr if the cast was not possible.
-	void const* CastToDerived(Type t_type, void const* t_pObject, bool t_onlyDirectCast = false) const;
+	//! @return A (cv-qualified) pointer to the derived class type, or nullptr if the cast was not possible.
+	void*                CastToDerived(Type t_type, void* t_pObject, bool t_onlyDirectCast = false) const;
+	void const*          CastToDerived(Type t_type, void const* t_pObject, bool t_onlyDirectCast = false) const;
+	void volatile*       CastToDerived(Type t_type, void volatile* t_pObject, bool t_onlyDirectCast = false) const;
+	void const volatile* CastToDerived(Type t_type, void const volatile* t_pObject, bool t_onlyDirectCast = false) const;
 
 	//! @brief Get the amount of member variables in this class type (base classes excluded).
 	//! @return The amount of member variables in this class type on success; 0 otherwise.
@@ -249,7 +261,7 @@ public:
 
 	//! @brief Find a member function by name.
 	//! @param t_memberFunctionName The name of the member function to look for.
-	//! @param t_lookupOptions Options that affect the lookup process; options except BaseClasses are ignored.
+	//! @param t_lookupOptions Options that affect the lookup process; the options ActualArguments and DefaultArguments are ignored.
 	//! @return The first member function with the given name on success; an invalid function otherwise.
 	Function FindFunction(std::string_view t_memberFunctionName, LookupOptions t_lookupOptions = ELookupOption::None) const;
 
@@ -263,7 +275,7 @@ public:
 	//! @brief Find member functions by name.
 	//! This method returns a set of overloaded functions.
 	//! @param t_memberFunctionName The name of the member functions to look for.
-	//! @param t_lookupOptions Options that affect the lookup process; options except BaseClasses are ignored.
+	//! @param t_lookupOptions Options that affect the lookup process; the options ActualArguments and DefaultArguments are ignored.
 	//! @return A vector containing all the member functions with the given name on success; an empty vector otherwise.
 	std::vector<Function> FindFunctions(std::string_view t_memberFunctionName, LookupOptions t_lookupOptions = ELookupOption::None) const;
 
@@ -277,38 +289,44 @@ public:
 
 	//! @brief Find a constructor function for this type that is compatible with the given argument types.
 	//! @param t_argumentsTypes The argument types that the constructor function must accept.
-	//! @param t_lookupOptions Options that affect the lookup process; the option BaseClasses is ignored because constructors are never searched in the base classes.
+	//! @param t_lookupOptions Options that affect the lookup process; options except ActualArguments and DefaultArguments are ignored.
 	//! @return The first constructor function whose signature is compatible with the arguments type list on success; an invalid function otherwise.
 	Function FindConstructor(Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions = ELookupOption::None) const;
 
 	//! @brief Find constructor functions for this type that are compatible with the given argument types.
 	//! This method returns a set of overloaded functions.
 	//! @param t_argumentsTypes The argument types that the constructor function must accept.
-	//! @param t_lookupOptions Options that affect the lookup process; the option BaseClasses is ignored because constructors are never searched in the base classes.
+	//! @param t_lookupOptions Options that affect the lookup process; options except ActualArguments and DefaultArguments are ignored.
 	//! @return A vector containing all the constructor functions whose signature is compatible with the arguments type list on success; an empty vector otherwise.
 	std::vector<Function> FindConstructors(Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions = ELookupOption::None) const;
 
 	//! @brief Find a converting constructor function from a specific type to this type.
+	//! The option ConstThis and VolatileThis apply to the source type instead of this type.
 	//! @param t_sourceType The type to convert from.
+	//! @param t_lookupOptions Options that affect the lookup process; options except ConstThis and VolatileThis are ignored.
 	//! @return The first converting constructor function that converts from t_sourceType on success; an invalid function otherwise.
-	Function FindConvertingConstructor(Type t_sourceType) const;
+	Function FindConvertingConstructor(Type t_sourceType, LookupOptions t_lookupOptions = ELookupOption::None) const;
 
 	//! @brief Find converting constructor functions from a specific type to this type.
+	//! The option ConstThis and VolatileThis apply to the source type instead of this type.
 	//! This method returns a set of overloaded functions.
 	//! @param t_sourceType The type to convert from.
+	//! @param t_lookupOptions Options that affect the lookup process; options except ConstThis and VolatileThis are ignored.
 	//! @return A vector containing all the converting constructor functions that convert from t_sourceType on success; an empty vector otherwise.
-	std::vector<Function> FindConvertingConstructors(Type t_sourceType) const;
+	std::vector<Function> FindConvertingConstructors(Type t_sourceType, LookupOptions t_lookupOptions = ELookupOption::None) const;
 
 	//! @brief Find a conversion operator function from this type to a specific type.
 	//! @param t_destinationType The type to convert to.
+	//! @param t_lookupOptions Options that affect the lookup process; options except ConstThis and VolatileThis are ignored.
 	//! @return The first conversion operator function that converts to t_destinationType on success; an invalid function otherwise.
-	Function FindConversionOperator(Type t_destinationType) const;
+	Function FindConversionOperator(Type t_destinationType, LookupOptions t_lookupOptions = ELookupOption::None) const;
 
 	//! @brief Find conversion operator functions from this type to a specific type.
 	//! This method returns a set of overloaded functions.
 	//! @param t_destinationType The type to convert to.
+	//! @param t_lookupOptions Options that affect the lookup process; options except ConstThis and VolatileThis are ignored.
 	//! @return A vector containing all the conversion operator functions that converts to t_destinationType on success; an empty vector otherwise.
-	std::vector<Function> FindConversionOperators(Type t_destinationType) const;
+	std::vector<Function> FindConversionOperators(Type t_destinationType, LookupOptions t_lookupOptions = ELookupOption::None) const;
 
 	//! @brief Get the return type for this function type.
 	//! @return The return type, or an invalid type if this type is not a function type.
@@ -335,8 +353,12 @@ public:
 	operator bool() const { return IsValid(); }
 
 private:
-	bool CastToBase(void const*& t_pResult, Type t_type, void const* t_pObject, bool t_onlyDirectCast) const;
-	bool CastToDerived(void const*& t_pResult, Type t_type, void const* t_pObject, bool t_onlyDirectCast) const;
+	void*                Dereference(void const* t_pPointer, void const volatile* t_pVolatilePointer) const;
+	void const*          ConstDereference(void const* t_pPointer, void const volatile* t_pVolatilePointer) const;
+	void volatile*       VolatileDereference(void const* t_pPointer, void const volatile* t_pVolatilePointer) const;
+	void const volatile* ConstVolatileDereference(void const* t_pPointer, void const volatile* t_pVolatilePointer) const;
+	bool                 CastToBase(void const volatile*& t_pResult, Type t_type, void const volatile* t_pObject, bool t_onlyDirectCast) const;
+	bool                 CastToDerived(void const volatile*& t_pResult, Type t_type, void const volatile* t_pObject, bool t_onlyDirectCast) const;
 
 protected:
 	info::TypeInfo* m_pInfo;
@@ -369,14 +391,14 @@ public:
 	bool IsLValueReference() const { return m_cvrTraits.HasAny(ETrait::Reference) && !m_cvrTraits.HasAny(ETrait::RValueReference); }
 	bool IsRValueReference() const { return m_cvrTraits.HasAll(ETrait::Reference | ETrait::RValueReference); }
 
-	CvrType AddConst() const;
-	CvrType AddVolatile() const;
-	CvrType AddLValueReference() const;
-	CvrType AddRValueReference() const;
+	[[nodiscard]] CvrType AddConst() const;
+	[[nodiscard]] CvrType AddVolatile() const;
+	[[nodiscard]] CvrType AddLValueReference() const;
+	[[nodiscard]] CvrType AddRValueReference() const;
 
-	CvrType RemoveConst() const;
-	CvrType RemoveVolatile() const;
-	CvrType RemoveReference() const;
+	[[nodiscard]] CvrType RemoveConst() const;
+	[[nodiscard]] CvrType RemoveVolatile() const;
+	[[nodiscard]] CvrType RemoveReference() const;
 
 	std::size_t GetHash() const noexcept { return std::hash<info::TypeInfo*>{}(m_pInfo) ^ std::hash<Traits>{}(m_cvrTraits); }
 

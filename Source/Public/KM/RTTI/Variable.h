@@ -67,9 +67,9 @@ public:
 
 	//! @brief Access the variable.
 	//! If the variable is a non-static member, then t_object must contain a value that can be casted to the variable's object type;
-	//! in addition, if the object's value is const then the returned object's value will always be a const reference.
+	//! For non-static member variables, if the object's value is cv-qualified then those qualifiers will be added to the returned object too.
 	//! @param t_object The object on which to perform non-static member access.
-	//! @return A (potentially const, always const if non-static member) reference to the variable on success; an invalid object otherwise.
+	//! @return A (potentially cv-qualified) reference to the variable on success; an invalid object otherwise.
 	Object Access(Object const& t_object) const;
 
 	//! @brief Get custom data attached to this variable.

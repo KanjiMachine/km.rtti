@@ -86,17 +86,30 @@ Type Variable::GetObjectType() const
 
 namespace detail_Variable
 {
-static Object Create(CvrType t_type, void const* t_pObject)
+static Object Create(CvrType t_type, void const volatile* t_pObject)
 {
 	Object object;
-	if (t_type.IsConst())
+	if (t_type.IsVolatile())
 	{
-		// Force const reference.
-		object.Create(kConstReferenceConstruct, t_type.GetUnqualifiedType(), t_pObject);
+		if (t_type.IsConst())
+		{
+			object.Create(kConstVolatileReferenceConstruct, t_type.GetUnqualifiedType(), t_pObject);
+		}
+		else
+		{
+			object.Create(kVolatileReferenceConstruct, t_type.GetUnqualifiedType(), const_cast<void volatile*>(t_pObject));
+		}
 	}
 	else
 	{
-		object.Create(kReferenceConstruct, t_type.GetUnqualifiedType(), const_cast<void*>(t_pObject));
+		if (t_type.IsConst())
+		{
+			object.Create(kConstReferenceConstruct, t_type.GetUnqualifiedType(), const_cast<void const*>(t_pObject));
+		}
+		else
+		{
+			object.Create(kReferenceConstruct, t_type.GetUnqualifiedType(), const_cast<void*>(t_pObject));
+		}
 	}
 	return object;
 }
@@ -106,7 +119,7 @@ Object Variable::Access() const
 {
 	if (IsGlobal() || IsStaticMember())
 	{
-		void const* const pObject = m_pInfo->fnAccess(*m_pInfo, nullptr);
+		void const volatile* const pObject = m_pInfo->fnAccess(*m_pInfo, nullptr);
 		if (pObject)
 		{
 			return detail_Variable::Create(m_pInfo->type, pObject);
@@ -123,7 +136,7 @@ Object Variable::Access(Object const& t_object) const
 		return Access();
 	}
 
-	void const* pObject = t_object.ConstCast(m_pInfo->objectType);
+	void const volatile* pObject = t_object.ConstVolatileCast(m_pInfo->objectType);
 	if (pObject)
 	{
 		pObject = m_pInfo->fnAccess(*m_pInfo, pObject);
@@ -133,6 +146,10 @@ Object Variable::Access(Object const& t_object) const
 			if (t_object.IsConst())
 			{
 				variableType = variableType.AddConst();
+			}
+			if (t_object.IsVolatile())
+			{
+				variableType = variableType.AddVolatile();
 			}
 			return detail_Variable::Create(variableType, pObject);
 		}

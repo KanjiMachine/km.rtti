@@ -10,25 +10,33 @@
 
 #include "System.h"
 
-// KM.Common
-#include <KM/SpanUtils.h>
-
-// C++
-#include <array>
-
 namespace km::rtti
 {
 template<typename T>
 T* Object::Cast() const
 {
 	Type const type = queryType<T>();
-	if constexpr (std::is_const_v<T>)
+	if constexpr (std::is_volatile_v<T>)
 	{
-		return static_cast<T*>(ConstCast(type));
+		if constexpr (std::is_const_v<T>)
+		{
+			return static_cast<T*>(ConstVolatileCast(type));
+		}
+		else
+		{
+			return static_cast<T*>(VolatileCast(type));
+		}
 	}
 	else
 	{
-		return static_cast<T*>(Cast(type));
+		if constexpr (std::is_const_v<T>)
+		{
+			return static_cast<T*>(ConstCast(type));
+		}
+		else
+		{
+			return static_cast<T*>(Cast(type));
+		}
 	}
 }
 
@@ -56,30 +64,66 @@ bool Object::Create(MoveConstructTag, T&& t_other)
 	return Create(kMoveConstruct, queryType<T>(), &t_other);
 }
 
-template<typename T, typename ...TArgs>
-bool Object::Create(CustomConstructTag, TArgs&& ...t_args)
-{
-	std::array<Object, sizeof...(TArgs)> const arguments{ MakeReference(std::forward<TArgs>(t_args))... };
-	return Create(kCustomConstruct, queryType<T>(), ToSpan(arguments));
-}
-
 template<typename T>
 bool Object::Create(ReferenceConstructTag, T& t_object)
 {
-	if constexpr (std::is_const_v<T>)
+	Type const type = queryType<T>();
+	if constexpr (std::is_volatile_v<T>)
 	{
-		return Create(kConstReferenceConstruct, queryType<T>(), &t_object);
+		if constexpr (std::is_const_v<T>)
+		{
+			return Create(kConstVolatileReferenceConstruct, type, &t_object);
+		}
+		else
+		{
+			return Create(kVolatileReferenceConstruct, type, &t_object);
+		}
 	}
 	else
 	{
-		return Create(kReferenceConstruct, queryType<T>(), &t_object);
+		if constexpr (std::is_const_v<T>)
+		{
+			return Create(kConstReferenceConstruct, type, &t_object);
+		}
+		else
+		{
+			return Create(kReferenceConstruct, type, &t_object);
+		}
 	}
 }
 
 template<typename T>
 bool Object::Create(ConstReferenceConstructTag, T const& t_object)
 {
-	return Create(kConstReferenceConstruct, queryType<T>(), &t_object);
+	Type const type = queryType<T>();
+	if constexpr (std::is_volatile_v<T>)
+	{
+		return Create(kConstVolatileReferenceConstruct, type, &t_object);
+	}
+	else
+	{
+		return Create(kConstReferenceConstruct, type, &t_object);
+	}
+}
+
+template<typename T>
+bool Object::Create(VolatileReferenceConstructTag, T volatile& t_object)
+{
+	Type const type = queryType<T>();
+	if constexpr (std::is_const_v<T>)
+	{
+		return Create(kConstVolatileReferenceConstruct, type, &t_object);
+	}
+	else
+	{
+		return Create(kVolatileReferenceConstruct, type, &t_object);
+	}
+}
+
+template<typename T>
+bool Object::Create(ConstVolatileReferenceConstructTag, T const volatile& t_object)
+{
+	return Create(kConstVolatileReferenceConstruct, queryType<T>(), &t_object);
 }
 
 template<typename T>
@@ -120,14 +164,6 @@ Object Object::MakeMove(T&& t_other)
 	return object;
 }
 
-template<typename T, typename ...TArgs>
-Object Object::MakeCustom(TArgs&& ...t_args)
-{
-	Object object;
-	object.Create<T>(kCustomConstruct, std::forward<TArgs>(t_args)...);
-	return object;
-}
-
 template<typename T>
 Object Object::MakeReference(T& t_object)
 {
@@ -141,6 +177,22 @@ Object Object::MakeConstReference(T const& t_object)
 {
 	Object object;
 	object.Create<T>(kConstReferenceConstruct, t_object);
+	return object;
+}
+
+template<typename T>
+Object Object::MakeVolatileReference(T volatile& t_object)
+{
+	Object object;
+	object.Create<T>(kVolatileReferenceConstruct, t_object);
+	return object;
+}
+
+template<typename T>
+Object Object::MakeConstVolatileReference(T const volatile& t_object)
+{
+	Object object;
+	object.Create<T>(kConstVolatileReferenceConstruct, t_object);
 	return object;
 }
 

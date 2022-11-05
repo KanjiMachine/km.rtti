@@ -56,6 +56,7 @@ public:
 	bool IsNonStaticMember() const;
 
 	bool IsConst() const;
+	bool IsVolatile() const;
 
 	bool IsConstructor() const;
 	bool IsConvertingConstructor() const;
@@ -70,9 +71,9 @@ public:
 	Type GetObjectType() const;
 
 	//! @brief Get the type of the class owning this function.
-	//! The returned type includes the cvr qualifiers of the function.
+	//! The returned type includes the cv-qualifiers of the function.
 	//! @return The owner class' type with cvr qualifiers.
-	CvrType GetObjectCvrType() const;
+	CvrType GetObjectCvType() const;
 
 	//! @brief Get the function's return type.
 	//! @return The function's return type.
