@@ -156,7 +156,7 @@ using NonStaticMemberFunctionTraits = std::conditional_t<
 }
 
 template<typename T>
-template<auto PFunction>
+template<auto PFunction, typename, typename>
 FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_name)
 {
   static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
@@ -186,7 +186,7 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_n
 }
 
 template<typename T>
-template<auto PFunction>
+template<auto PFunction, typename, typename>
 FunctionInfoExtender NativeTypeInfoExtender<T>::AddStaticFunction(std::string_view t_name)
 {
   static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
@@ -212,7 +212,7 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddStaticFunction(std::string_vi
 }
 
 template<typename T>
-template<typename ...TArgs>
+template<typename ...TArgs, typename, typename>
 FunctionInfoExtender NativeTypeInfoExtender<T>::AddConstructor(std::string_view t_name)
 {
   using ArgumentsTypeList = traits::TypeList<TArgs...>;

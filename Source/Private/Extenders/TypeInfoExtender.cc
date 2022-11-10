@@ -88,9 +88,9 @@ VariableInfoExtender TypeInfoExtender::AddVariable(info::VariableInfoPointer t_p
 
 FunctionInfoExtender TypeInfoExtender::AddFunction(info::FunctionInfoPointer t_pMemberFunctionInfo)
 {
-  // Only classes can have member variables.
+  // Only non-void types can have member functions.
   info::TypeInfo* const pInfo = GetTypeInfo();
-  if ((pInfo == nullptr) || !t_pMemberFunctionInfo)
+  if ((pInfo == nullptr) || (pInfo->category == info::TypeInfo::ECategory::Void) || !t_pMemberFunctionInfo)
   {
     return FunctionInfoExtender(nullptr);
   }

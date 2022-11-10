@@ -53,7 +53,7 @@ public:
   //! @brief Add a member variable for this class type.
   VariableInfoExtender AddVariable(info::VariableInfoPointer t_pMemberVariableInfo);
 
-  //! @brief Add a member function for this type.
+  //! @brief Add a member function for this non-void type.
   FunctionInfoExtender AddFunction(info::FunctionInfoPointer t_pMemberFunctionInfo);
 
 private:

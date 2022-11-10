@@ -43,13 +43,13 @@ public:
   template<auto PVariable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
   VariableInfoExtender AddVariable(std::string_view t_name);
 
-  template<auto PFunction>
+  template<auto PFunction, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
   FunctionInfoExtender AddFunction(std::string_view t_name);
 
-  template<auto PFunction>
+  template<auto PFunction, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
   FunctionInfoExtender AddStaticFunction(std::string_view t_name);
 
-  template<typename ...TArgs>
+  template<typename ...TArgs, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
   FunctionInfoExtender AddConstructor(std::string_view t_name);
 
   using TypeInfoExtender::AddData;
