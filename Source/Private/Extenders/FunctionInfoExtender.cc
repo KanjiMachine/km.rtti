@@ -38,8 +38,7 @@ bool FunctionInfoExtender::MarkAsConverter()
     return false;
   }
 
-  pInfo->traits.Add(info::FunctionInfo::ETrait::Converter);
-  return true;
+  return pInfo->SetTraits(pInfo->GetTraits() | info::FunctionInfo::ETrait::Converter);
 }
 
 FormalArgumentInfoExtender FunctionInfoExtender::GetNextFormalArgument()
@@ -47,16 +46,10 @@ FormalArgumentInfoExtender FunctionInfoExtender::GetNextFormalArgument()
   info::FunctionInfo* const pInfo = GetInfo();
   if (pInfo == nullptr)
   {
-    return FormalArgumentInfoExtender(nullptr);
+    return FormalArgumentInfoExtender{ nullptr };
   }
 
-  if (m_nextFormalArgumentIndex >= pInfo->formalArguments.size())
-  {
-    // We reached the end of the formal arguments list.
-    return FormalArgumentInfoExtender(nullptr);
-  }
-
-  return FormalArgumentInfoExtender(pInfo->formalArguments[m_nextFormalArgumentIndex++].get());
+  return FormalArgumentInfoExtender{ pInfo->GetFormalArgument(m_nextFormalArgumentIndex++) };
 }
 
 FormalArgumentInfoExtender FunctionInfoExtender::GetNextFormalArgument(std::string_view t_name)

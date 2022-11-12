@@ -15,16 +15,18 @@
 
 namespace km::rtti::info
 {
+class FunctionInfo;
 class SafeInfo;
 }
 
 namespace km::rtti::info
 {
-//! @brief Class that collects information about a function's formal argument.
+//! @brief Description of a function's formal argument.
 class KM_RTTI_API FormalArgumentInfo : public ExtendableInfo
 {
+	friend class FunctionInfo;
+
 public:
-	FormalArgumentInfo(CvrType t_type);
 	FormalArgumentInfo(FormalArgumentInfo const&) = delete;
 	FormalArgumentInfo(FormalArgumentInfo&&) = delete;
 	~FormalArgumentInfo();
@@ -32,23 +34,48 @@ public:
 	FormalArgumentInfo& operator=(FormalArgumentInfo const&) = delete;
 	FormalArgumentInfo& operator=(FormalArgumentInfo&&) = delete;
 
+	//! @brief Get the formal argument's type.
+	//! @return The formal argument's type.
 	CvrType GetType() const { return m_type; }
 
-	std::string_view const& GetName() const { return m_name; }
-	void SetName(std::string_view t_name) { m_name = t_name; }
+	//! @brief Get the formal argument's type.
+	//! @param t_type The formal argument's new type.
+	//! @return true on success; false otherwise.
+	bool SetType(CvrType t_type);
 
+	//! @brief Get the formal argument's name.
+	//! @return The formal argument's name.
+	std::string_view const& GetName() const { return m_name; }
+
+	//! @brief Get the formal argument's name.
+	//! Names are not required to be unique.
+	//! @param t_name The formal argument's new name.
+	//! @return true on success; false otherwise.
+	bool SetName(std::string_view t_name);
+
+	//! @brief Get the formal argument's default value.
+	//! @return The formal argument's default value.
 	Object const& GetDefaultValue() const { return m_defaultValue; }
-	void SetDefaultValue(Object&& t_defaultValue);
+
+	//! @brief Set the formal argument's default value.
+	//! On failure, the default value is not modified.
+	//! @param t_defaultValue The formal argument's new default value.
+	//! @return true on success; false otherwise.
+	bool SetDefaultValue(Object&& t_defaultValue);
 
 private:
+	//! @brief Only a FunctionInfo can create a FormalArgumentInfo.
+	FormalArgumentInfo(CvrType t_type);
+
+	//! @brief Safe info handler for the formal argument's default value's type.
 	static void SafeInfoHandler(SafeInfo& t_info, void* t_pState);
 
+	//! @brief Invalidate the currently stored default value object.
+	void InvalidateDefaultValue();
+
 private:
-	//! @brief The formal argument's type.
-	CvrType m_type;
-	//! @brief The formal argument's name.
+	CvrType          m_type;
 	std::string_view m_name;
-	//! @brief The default value for this formal argument. If it's empty then there's no default value.
-	Object m_defaultValue;
+	Object           m_defaultValue;
 };
 }

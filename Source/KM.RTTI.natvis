@@ -143,21 +143,21 @@
 
   <Type Name="km::rtti::info::FunctionInfo">
     <Intrinsic Name="This" Expression="(KM.RTTI.dll!km::rtti::info::FunctionInfo*)this" />
-    <Intrinsic Name="IsGlobal" Expression="objectType.m_pInfo == nullptr" />
-    <Intrinsic Name="IsMember" Expression="objectType.m_pInfo != nullptr" />
-    <Intrinsic Name="IsStaticMember" Expression="IsMember() &amp;&amp; (traits.m_value &amp; ETrait::Static)" />
-    <Intrinsic Name="IsNonStaticMember" Expression="IsMember() &amp;&amp; !(traits.m_value &amp; ETrait::Static)" />
-    <Intrinsic Name="IsConst" Expression="IsNonStaticMember() &amp;&amp; (traits.m_value &amp; ETrait::Const)" />
-    <DisplayString Condition="IsGlobal()">{name,s8b}</DisplayString>
-    <DisplayString Condition="IsStaticMember()">static {objectType}::{name,s8b}(...)</DisplayString>
-    <DisplayString Condition="IsConst()">{objectType}::{name,s8b}(...) const</DisplayString>
-    <DisplayString Condition="IsNonStaticMember()">{objectType}::{name,s8b}(...)</DisplayString>
+    <Intrinsic Name="IsGlobal" Expression="m_objectType.m_pInfo == nullptr" />
+    <Intrinsic Name="IsMember" Expression="m_objectType.m_pInfo != nullptr" />
+    <Intrinsic Name="IsStaticMember" Expression="IsMember() &amp;&amp; (m_traits.m_value &amp; ETrait::Static)" />
+    <Intrinsic Name="IsNonStaticMember" Expression="IsMember() &amp;&amp; !(m_traits.m_value &amp; ETrait::Static)" />
+    <Intrinsic Name="IsConst" Expression="IsNonStaticMember() &amp;&amp; (m_traits.m_value &amp; ETrait::Const)" />
+    <DisplayString Condition="IsGlobal()">{m_name,s8b}</DisplayString>
+    <DisplayString Condition="IsStaticMember()">static {m_objectType}::{m_name,s8b}(...)</DisplayString>
+    <DisplayString Condition="IsConst()">{m_objectType}::{m_name,s8b}(...) const</DisplayString>
+    <DisplayString Condition="IsNonStaticMember()">{m_objectType}::{m_name,s8b}(...)</DisplayString>
     <Expand>
-      <Item Name="Return Type">returnType</Item>
-      <Item Condition="IsMember()" Name="Object Type">objectType</Item>
-      <Item Name="Traits">traits</Item>
-      <Item Name="Formal Arguments">This()->formalArguments</Item>
-      <Item Name="Invoke Proxy Function">fnInvoke</Item>
+      <Item Name="Return Type">m_returnType</Item>
+      <Item Condition="IsMember()" Name="Object Type">m_objectType</Item>
+      <Item Name="Traits">m_traits</Item>
+      <Item Name="Formal Arguments">This()->m_formalArguments</Item>
+      <Item Name="Invoke Proxy Function">m_fnInvoke</Item>
       <Item Name="Additional Data">This()->m_data</Item>
     </Expand>
   </Type>

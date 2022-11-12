@@ -27,8 +27,7 @@ bool FormalArgumentInfoExtender::SetName(std::string_view t_name)
     return false;
   }
 
-  pInfo->SetName(t_name);
-  return true;
+  return pInfo->SetName(t_name);
 }
 
 bool FormalArgumentInfoExtender::SetDefaultValue(Object&& t_defaultValue)
@@ -39,8 +38,7 @@ bool FormalArgumentInfoExtender::SetDefaultValue(Object&& t_defaultValue)
     return false;
   }
 
-  pInfo->SetDefaultValue(std::move(t_defaultValue));
-  return true;
+  return pInfo->SetDefaultValue(std::move(t_defaultValue));
 }
 
 info::FormalArgumentInfo* FormalArgumentInfoExtender::GetInfo() const

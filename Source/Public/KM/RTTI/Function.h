@@ -24,7 +24,7 @@ class Type;
 
 namespace km::rtti::info
 {
-struct FunctionInfo;
+class FunctionInfo;
 }
 
 namespace km::rtti
@@ -95,7 +95,7 @@ public:
 
 	//! @brief Get the default value of a formal argument.
 	//! @param t_index Index of the formal argument.
-	//! @return A reference to the default value of the formal argument at t_index if it has one; an empty object otherwise (including t_index being out of range).
+	//! @return A const reference to the default value of the formal argument at t_index if it has one; an empty object otherwise (including t_index being out of range).
 	Object GetFormalArgumentDefaultValue(std::size_t t_index) const;
 
 	//! @brief Invoke this global or static member function with the given arguments.

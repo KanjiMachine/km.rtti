@@ -22,6 +22,7 @@ bool FormalArgumentInfoExtender::SetDefaultValue(std::in_place_type_t<TDefaultVa
   Type const defaultValueType = queryType<TDefaultValue>();
 
   // Construct the default value in place.
+  // We don't use a reflected constructor, because the one we need might not be reflected.
   Object defaultValue;
   if (!defaultValue.Create(kUninitializedConstruct, defaultValueType))
   {

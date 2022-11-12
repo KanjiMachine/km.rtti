@@ -22,7 +22,7 @@
 
 namespace km::rtti::info
 {
-struct FunctionInfo;
+class FunctionInfo;
 struct VariableInfo;
 }
 

@@ -14,7 +14,7 @@
 
 namespace km::rtti::info
 {
-struct FunctionInfo;
+class FunctionInfo;
 }
 
 namespace km::rtti::extenders

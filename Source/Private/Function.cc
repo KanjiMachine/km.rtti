@@ -18,7 +18,6 @@
 #include <KM/SpanUtils.h>
 
 // C++
-#include <algorithm>
 #include <array>
 #include <vector>
 
@@ -47,16 +46,10 @@ Function& Function::operator=(Function&& t_other) noexcept
 bool Function::IsInvokable() const
 {
 	return IsValid() &&
-		(m_pInfo->fnInvoke != nullptr) &&
-		m_pInfo->returnType.IsValid() &&
+		m_pInfo->GetInvokeProxy() &&
+		m_pInfo->GetReturnType().IsValid() &&
 		// All the formal arguments must be valid.
-		std::all_of(
-			m_pInfo->formalArguments.cbegin(),
-			m_pInfo->formalArguments.cend(),
-			[](std::unique_ptr<info::FormalArgumentInfo> const& t_pValue)
-			{
-				return (t_pValue && t_pValue->GetType().IsValid());
-			});
+		m_pInfo->ForEachFormalArgument([](info::FormalArgumentInfo const& t_formalArgumentInfo) { return t_formalArgumentInfo.GetType().IsValid(); });
 }
 
 bool Function::IsGlobal() const
@@ -108,7 +101,7 @@ std::string_view Function::GetName() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->name;
+		return m_pInfo->GetName();
 	}
 
 	return {};
@@ -118,7 +111,7 @@ Type Function::GetObjectType() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->objectType;
+		return m_pInfo->GetObjectType();
 	}
 
 	return {};
@@ -128,13 +121,13 @@ CvrType Function::GetObjectCvType() const
 {
 	if (m_pInfo)
 	{
-		if (!(m_pInfo->traits & info::FunctionInfo::ETrait::Static))
+		if (!(m_pInfo->GetTraits() & info::FunctionInfo::ETrait::Static))
 		{
-			return CvrType{ m_pInfo->objectType, m_pInfo->traits & info::FunctionInfo::ETrait::Const, m_pInfo->traits & info::FunctionInfo::ETrait::Volatile };
+			return CvrType{ m_pInfo->GetObjectType(), m_pInfo->GetTraits() & info::FunctionInfo::ETrait::Const, m_pInfo->GetTraits() & info::FunctionInfo::ETrait::Volatile };
 		}
 		else
 		{
-			return CvrType{ m_pInfo->objectType };
+			return CvrType{ m_pInfo->GetObjectType() };
 		}
 	}
 
@@ -145,7 +138,7 @@ CvrType Function::GetReturnType() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->returnType;
+		return m_pInfo->GetReturnType();
 	}
 
 	return {};
@@ -155,7 +148,7 @@ std::size_t Function::GetFormalArgumentsCount() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->formalArguments.size();
+		return m_pInfo->GetFormalArgumentsCount();
 	}
 
 	return 0;
@@ -163,9 +156,9 @@ std::size_t Function::GetFormalArgumentsCount() const
 
 CvrType Function::GetFormalArgumentType(std::size_t t_index) const
 {
-	if (m_pInfo && (t_index < m_pInfo->formalArguments.size()))
+	if (m_pInfo)
 	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->formalArguments[t_index].get();
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArgument(t_index);
 		if (pArgumentInfo)
 		{
 			return pArgumentInfo->GetType();
@@ -177,9 +170,9 @@ CvrType Function::GetFormalArgumentType(std::size_t t_index) const
 
 std::string_view Function::GetFormalArgumentName(std::size_t t_index) const
 {
-	if (m_pInfo && (t_index < m_pInfo->formalArguments.size()))
+	if (m_pInfo)
 	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->formalArguments[t_index].get();
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArgument(t_index);
 		if (pArgumentInfo)
 		{
 			return pArgumentInfo->GetName();
@@ -191,12 +184,13 @@ std::string_view Function::GetFormalArgumentName(std::size_t t_index) const
 
 Object Function::GetFormalArgumentDefaultValue(std::size_t t_index) const
 {
-	if (m_pInfo && (t_index < m_pInfo->formalArguments.size()))
+	if (m_pInfo)
 	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->formalArguments[t_index].get();
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArgument(t_index);
 		if (pArgumentInfo)
 		{
-			return pArgumentInfo->GetDefaultValue().Reference();
+			// Do not allow default argument values to be modified.
+			return pArgumentInfo->GetDefaultValue().ConstReference();
 		}
 	}
 
@@ -208,7 +202,7 @@ std::optional<Object> Function::Invoke(Span<Object const> t_arguments) const
 	if ((IsGlobal() || IsStaticMember()) && IsInvokable())
 	{
 		auto result = std::make_optional<Object>();
-		detail_rtti::ObjectReturnValue returnValue(result.value(), m_pInfo->returnType);
+		detail_rtti::ObjectReturnValue returnValue(result.value(), m_pInfo->GetReturnType());
 		if (detail_rtti::Invoke(*m_pInfo, returnValue, nullptr, t_arguments))
 		{
 			// Function call succeeded.
@@ -232,26 +226,26 @@ std::optional<Object> Function::Invoke(Object const& t_thisObject, Span<Object c
 	{
 		// Extract 'this' from t_thisObject, matching also the cv-qualifiers.
 		void const volatile* pThis = nullptr;
-		if (m_pInfo->traits.HasAny(info::FunctionInfo::ETrait::Volatile))
+		if (m_pInfo->GetTraits().HasAny(info::FunctionInfo::ETrait::Volatile))
 		{
-			if (m_pInfo->traits.HasAny(info::FunctionInfo::ETrait::Const))
+			if (m_pInfo->GetTraits().HasAny(info::FunctionInfo::ETrait::Const))
 			{
-				pThis = t_thisObject.ConstVolatileCast(m_pInfo->objectType);
+				pThis = t_thisObject.ConstVolatileCast(m_pInfo->GetObjectType());
 			}
 			else
 			{
-				pThis = t_thisObject.VolatileCast(m_pInfo->objectType);
+				pThis = t_thisObject.VolatileCast(m_pInfo->GetObjectType());
 			}
 		}
 		else
 		{
-			if (m_pInfo->traits.HasAny(info::FunctionInfo::ETrait::Const))
+			if (m_pInfo->GetTraits().HasAny(info::FunctionInfo::ETrait::Const))
 			{
-				pThis = t_thisObject.ConstCast(m_pInfo->objectType);
+				pThis = t_thisObject.ConstCast(m_pInfo->GetObjectType());
 			}
 			else
 			{
-				pThis = t_thisObject.Cast(m_pInfo->objectType);
+				pThis = t_thisObject.Cast(m_pInfo->GetObjectType());
 			}
 		}
 
@@ -259,7 +253,7 @@ std::optional<Object> Function::Invoke(Object const& t_thisObject, Span<Object c
 		{
 			// 'this' is compatible.
 			auto result = std::make_optional<Object>();
-			detail_rtti::ObjectReturnValue returnValue(result.value(), m_pInfo->returnType);
+			detail_rtti::ObjectReturnValue returnValue(result.value(), m_pInfo->GetReturnType());
 			if (detail_rtti::Invoke(*m_pInfo, returnValue, const_cast<void*>(pThis), t_arguments))
 			{
 				// Function call succeeded.
@@ -284,9 +278,9 @@ Object Function::GetData(km::Uuid t_dataUuid) const
 
 Object Function::GetFormalArgumentData(std::size_t t_index, km::Uuid t_dataUuid) const
 {
-	if (m_pInfo && (t_index < m_pInfo->formalArguments.size()))
+	if (m_pInfo)
 	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->formalArguments[t_index].get();
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArgument(t_index);
 		if (pArgumentInfo)
 		{
 			return pArgumentInfo->GetData(t_dataUuid);

@@ -712,10 +712,10 @@ void SystemPrivate::FunctionNode<PFunction>::CreateFunctionInfo(info::SafeInfoPo
 
 	using Traits = traits::FunctionTraits<PointerType>;
 
-	pInfo->name = GetName();
-	pInfo->returnType = queryCvrType<typename Traits::ReturnType>();
+	pInfo->SetName(GetName());
+	pInfo->SetReturnType(queryCvrType<typename Traits::ReturnType>());
 	InitFormalArgumentsInfo(*pInfo, typename Traits::ArgumentTypes{});
-	pInfo->fnInvoke = MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
+	pInfo->SetInvokeProxy(MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{}));
 
 	// Go through the extenders list and execute each extender function.
 	for (extenders::detail::ExtenderNode const* pNode = s_pExtendersList; pNode != nullptr; pNode = pNode->GetNext())
@@ -727,12 +727,11 @@ void SystemPrivate::FunctionNode<PFunction>::CreateFunctionInfo(info::SafeInfoPo
 template<typename ...TTypes>
 void SystemPrivate::InitFormalArgumentsInfo(info::FunctionInfo& t_info, traits::TypeList<TTypes...>)
 {
-	t_info.formalArguments.reserve(sizeof...(TTypes));
-	(([&t_info](auto t_formalArgumentType)
-		{
-			using FormalArgumentType = typename std::decay_t<decltype(t_formalArgumentType)>::type;
-			t_info.formalArguments.push_back(std::make_unique<info::FormalArgumentInfo>(queryCvrType<FormalArgumentType>()));
-		})(traits::type_identity<TTypes>{}), ...);
+	if constexpr (traits::TypeList<TTypes...>::kSize > 0)
+	{
+		CvrType const argumentTypes[] = { queryCvrType<TTypes>()... };
+		t_info.AddFormalArguments(argumentTypes);
+	}
 }
 
 template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>

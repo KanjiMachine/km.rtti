@@ -98,6 +98,7 @@ Object ExtendableInfo::GetData(Uuid t_dataUuid) const
   auto const it = m_data.find(t_dataUuid);
   if (it != m_data.cend())
   {
+    // Do not allow data to be modified.
     return it->second.first.ConstReference();
   }
 

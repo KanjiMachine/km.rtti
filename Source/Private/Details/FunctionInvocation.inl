@@ -104,17 +104,17 @@ private:
 //! @brief Convert the actual arguments to match the formal arguments types.
 //! @param t_outArguments Container that will store the converted arguments as void*.
 //! @param t_outArgumentsPassedByValue Container that will store arguments passed by value as Object (arguments passed by value must to be copied).
-//! @param t_formalArgumentsTypes The formal arguments types for the function that will be invoked.
+//! @param t_functionInfo The function info that will be invoked.
 //! @param t_actualArguments The actual arguments that will be passed to the function.
 //! @return true if the actual arguments are compatible with the function signature and the function can be invoked; false otherwise.
 template<typename TOutVector, typename TValuesVector>
-bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsPassedByValue, std::vector<std::unique_ptr<info::FormalArgumentInfo>> const& t_formalArgumentsTypes, Span<Object const> t_actualArguments)
+bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsPassedByValue, info::FunctionInfo const& t_functionInfo, Span<Object const> t_actualArguments)
 {
 	// No need for SFINAE here.
 	static_assert(std::is_same_v<void*, typename TOutVector::value_type>, "t_outArguments must contain elements of type 'void*'.");
 	static_assert(std::is_same_v<Object, typename TValuesVector::value_type>, "t_outArgumentsPassedByValue must contain elements of type 'Object'.");
 
-	size_t const formalArgumentsCount = t_formalArgumentsTypes.size();
+	size_t const formalArgumentsCount = t_functionInfo.GetFormalArgumentsCount();
 	size_t const actualArgumentsCount = t_actualArguments.size();
 	if (actualArgumentsCount > formalArgumentsCount)
 	{
@@ -128,72 +128,68 @@ bool GetArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsP
 	// Reserve space for output arguments if supported by the container type.
 	outArguments.Reserve(formalArgumentsCount);
 
-	for (std::size_t i = 0; i < formalArgumentsCount; ++i)
-	{
-		info::FormalArgumentInfo const* const pArgumentInfo = t_formalArgumentsTypes[i].get();
-		if (pArgumentInfo == nullptr)
+	std::size_t i = 0;
+	return t_functionInfo.ForEachFormalArgument(
+		[&](info::FormalArgumentInfo const& t_formalArgumentInfo)
 		{
-			// @todo Assert.
-			return false;
-		}
-
-		CvrType const formalArgumentType = pArgumentInfo->GetType();
-		if (!formalArgumentType.IsValid())
-		{
-			// @todo Assert.
-			return false;
-		}
-		Type const formalArgumentUnqualifiedType = formalArgumentType.GetUnqualifiedType();
-
-		// Use the default value if there's no actual value for this formal argument.
-		Object const& argumentValue = (i < actualArgumentsCount) ? t_actualArguments[i] : pArgumentInfo->GetDefaultValue();
-		if (argumentValue.IsEmpty())
-		{
-			// Not enough arguments for this function call.
-			return false;
-		}
-
-		void* pArgument = nullptr;
-		if (formalArgumentType.IsReference())
-		{
-			// Argument passed by reference.
-			if (formalArgumentType.IsConst())
+			CvrType const formalArgumentType = t_formalArgumentInfo.GetType();
+			if (!formalArgumentType.IsValid())
 			{
-				pArgument = const_cast<void*>(argumentValue.ConstCast(formalArgumentUnqualifiedType));
+				// @todo Assert.
+				return false;
 			}
-			else
+			Type const formalArgumentUnqualifiedType = formalArgumentType.GetUnqualifiedType();
+
+			// Use the default value if there's no actual value for this formal argument.
+			Object const& argumentValue = (i < actualArgumentsCount) ? t_actualArguments[i] : t_formalArgumentInfo.GetDefaultValue();
+			if (argumentValue.IsEmpty())
 			{
-				// The object must be non-const too.
-				pArgument = argumentValue.Cast(formalArgumentUnqualifiedType);
-			}
-		}
-		else
-		{
-			// Argument passed by value.
-			// Create a copy of the object and pass the copy to the function.
-			void const* const pValueToCopy = argumentValue.ConstCast(formalArgumentUnqualifiedType);
-			if (pValueToCopy == nullptr)
-			{
-				// Not compatible.
+				// Not enough arguments for this function call.
 				return false;
 			}
 
-			Object& argumentByValue = outArgumentsPassedByValue.EmplaceBack();
-			argumentByValue.Create(kCopyConstruct, formalArgumentUnqualifiedType, pValueToCopy);
-			pArgument = argumentByValue.Cast(formalArgumentUnqualifiedType);
-		}
+			void* pArgument = nullptr;
+			if (formalArgumentType.IsReference())
+			{
+				// Argument passed by reference.
+				if (formalArgumentType.IsConst())
+				{
+					pArgument = const_cast<void*>(argumentValue.ConstCast(formalArgumentUnqualifiedType));
+				}
+				else
+				{
+					// The object must be non-const too.
+					pArgument = argumentValue.Cast(formalArgumentUnqualifiedType);
+				}
+			}
+			else
+			{
+				// Argument passed by value.
+				// Create a copy of the object and pass the copy to the function.
+				void const* const pValueToCopy = argumentValue.ConstCast(formalArgumentUnqualifiedType);
+				if (pValueToCopy == nullptr)
+				{
+					// Not compatible.
+					return false;
+				}
 
-		if (pArgument == nullptr)
-		{
-			// Argument not compatible.
-			return false;
-		}
+				Object& argumentByValue = outArgumentsPassedByValue.EmplaceBack();
+				argumentByValue.Create(kCopyConstruct, formalArgumentUnqualifiedType, pValueToCopy);
+				pArgument = argumentByValue.Cast(formalArgumentUnqualifiedType);
+			}
 
-		outArguments.EmplaceBack() = pArgument;
-	}
+			if (pArgument == nullptr)
+			{
+				// Argument not compatible.
+				return false;
+			}
 
-	// All the arguments are compatible.
-	return true;
+			// The argument is compatible.
+			outArguments.EmplaceBack() = pArgument;
+			// Next argument.
+			++i;
+			return true;
+		});
 }
 
 //! @brief Call the function with the given (type-erased) arguments.
@@ -206,16 +202,16 @@ template<typename TReturnValueStorage>
 bool Invoke_Internal(info::FunctionInfo const& t_info, TReturnValueStorage& t_returnValue, void* t_pThis, Span<void* const> t_arguments)
 {
 	// How we call the function proxy depends on whether the function returns by value or reference.
-	if (t_info.returnType.GetUnqualifiedType().IsVoid())
+	if (t_info.GetReturnType().GetUnqualifiedType().IsVoid())
 	{
 		// Function has no return value.
-		t_info.fnInvoke(t_info, nullptr, t_pThis, t_arguments);
+		t_info.GetInvokeProxy()(t_info, nullptr, t_pThis, t_arguments);
 		return true;
 	}
-	else if (t_info.returnType.IsLValueReference())
+	else if (t_info.GetReturnType().IsLValueReference())
 	{
 		// Function returns by reference.
-		void const volatile* const pResultReference = t_info.fnInvoke(t_info, nullptr, t_pThis, t_arguments);
+		void const volatile* const pResultReference = t_info.GetInvokeProxy()(t_info, nullptr, t_pThis, t_arguments);
 		if (pResultReference)
 		{
 			// Function call succeeded.
@@ -225,7 +221,7 @@ bool Invoke_Internal(info::FunctionInfo const& t_info, TReturnValueStorage& t_re
 	else
 	{
 		// Function returns by value.
-		if (t_returnValue.InitAsValue() && t_info.fnInvoke(t_info, t_returnValue.GetPointer(), t_pThis, t_arguments))
+		if (t_returnValue.InitAsValue() && t_info.GetInvokeProxy()(t_info, t_returnValue.GetPointer(), t_pThis, t_arguments))
 		{
 			// Function call succeeded.
 			t_returnValue.FinalizeValue();
@@ -354,14 +350,14 @@ bool Invoke(info::FunctionInfo const& t_functionInfo, TReturnValueStorage& t_ret
 	// The price we pay for this is:
 	// - At compile time: an increased executable size due to the multiple template instances (although it shouldn't be a big problem);
 	// - At run time: higher stack memory usage due to the arrays (the main reason why we should limit this optimization to very small values).
-	switch (t_functionInfo.formalArguments.size())
+	switch (t_functionInfo.GetFormalArgumentsCount())
 	{
 	case 1:
 	{
 		// Function call with 1 argument.
 		std::array<void*, 1> arguments;
 		std::array<Object, 1> argumentsByValue;
-		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo.formalArguments, t_arguments))
+		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
 			return Invoke_Internal(t_functionInfo, t_returnValue, t_pThis, ToSpan(arguments));
@@ -373,7 +369,7 @@ bool Invoke(info::FunctionInfo const& t_functionInfo, TReturnValueStorage& t_ret
 		// Function call with 2 arguments.
 		std::array<void*, 2> arguments;
 		std::array<Object, 2> argumentsByValue;
-		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo.formalArguments, t_arguments))
+		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
 			return Invoke_Internal(t_functionInfo, t_returnValue, t_pThis, ToSpan(arguments));
@@ -385,7 +381,7 @@ bool Invoke(info::FunctionInfo const& t_functionInfo, TReturnValueStorage& t_ret
 		// Function call with 3 arguments.
 		std::array<void*, 3> arguments;
 		std::array<Object, 3> argumentsByValue;
-		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo.formalArguments, t_arguments))
+		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
 			return Invoke_Internal(t_functionInfo, t_returnValue, t_pThis, ToSpan(arguments));
@@ -397,7 +393,7 @@ bool Invoke(info::FunctionInfo const& t_functionInfo, TReturnValueStorage& t_ret
 		// Function call with 4 arguments.
 		std::array<void*, 4> arguments;
 		std::array<Object, 4> argumentsByValue;
-		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo.formalArguments, t_arguments))
+		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
 			return Invoke_Internal(t_functionInfo, t_returnValue, t_pThis, ToSpan(arguments));
@@ -410,7 +406,7 @@ bool Invoke(info::FunctionInfo const& t_functionInfo, TReturnValueStorage& t_ret
 		// We use dynamically allocated vectors to store arguments and copies for pass-by-value.
 		std::vector<void*> arguments;
 		std::vector<Object> argumentsByValue;
-		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo.formalArguments, t_arguments))
+		if (GetArgumentsSpan(arguments, argumentsByValue, t_functionInfo, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
 			return Invoke_Internal(t_functionInfo, t_returnValue, t_pThis, ToSpan(arguments));
