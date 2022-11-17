@@ -1,7 +1,7 @@
 //!
 //! @file   KM/RTTI/Info/FunctionInfo.inl
 //! @author KanjiMachine
-//! @brief  Function info object.
+//! @brief  Description of a function.
 //!
 
 #pragma once

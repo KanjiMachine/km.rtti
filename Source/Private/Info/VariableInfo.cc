@@ -1,7 +1,7 @@
 //!
 //! @file   Info/VariableInfo.cc
 //! @author KanjiMachine
-//! @brief  Variable info object.
+//! @brief  Description of a variable.
 //!
 
 #include "Info/VariableInfo.h"
@@ -25,16 +25,21 @@ static bool VariableInfoDataHandler(ExtendableInfo& t_info, DataHandler const& t
 }
 }
 
+VariableInfo::VariableInfo() :
+  VariableInfo(Type::Invalid())
+{
+}
+
 VariableInfo::VariableInfo(Type t_objectType) :
   SafeInfo(),
   ExtendableInfo(&detail_VariableInfo::VariableInfoDataHandler),
-  objectType(t_objectType),
-  traits(ETrait::None),
-  name(),
-  type(),
-  fnAccess(nullptr)
+  m_objectType(t_objectType),
+  m_traits(ETrait::None),
+  m_name(),
+  m_type(),
+  m_fnAccess(nullptr)
 {
-  if (!objectType.IsValid())
+  if (!m_objectType.IsValid())
   {
     // This is a global variable. Add it to the global registry.
     detail::s_pGlobalRegistry->AddVariable({ this });
@@ -43,10 +48,34 @@ VariableInfo::VariableInfo(Type t_objectType) :
 
 VariableInfo::~VariableInfo()
 {
-  if (!objectType.IsValid())
+  if (!m_objectType.IsValid())
   {
     // This is a global variable. Remove it from the global registry.
     detail::s_pGlobalRegistry->RemoveVariable({ this });
   }
+}
+
+bool VariableInfo::SetTraits(Traits t_traits)
+{
+  m_traits = t_traits;
+  return true;
+}
+
+bool VariableInfo::SetName(std::string_view t_name)
+{
+  m_name = t_name;
+  return true;
+}
+
+bool VariableInfo::SetType(CvrType t_type)
+{
+  m_type = t_type;
+  return true;
+}
+
+bool VariableInfo::SetAccessProxy(operations::VariableAccess t_fnAccess)
+{
+  m_fnAccess = t_fnAccess;
+  return true;
 }
 }

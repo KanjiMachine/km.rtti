@@ -20,8 +20,8 @@ class Type;
 namespace km::rtti::info
 {
 class FunctionInfo;
+class VariableInfo;
 struct TypeInfo;
-struct VariableInfo;
 }
 
 //! @brief Namespace containing the signature of the operations available for types.

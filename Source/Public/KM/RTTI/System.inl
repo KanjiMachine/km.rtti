@@ -656,11 +656,11 @@ void SystemPrivate::VariableNode<PVariable>::CreateVariableInfo(info::SafeInfoPo
 	t_pInfo.Assign(info::VariableInfoPointer(std::in_place));
 	auto const pInfo = static_cast<info::VariableInfo*>(t_pInfo.Get());
 
-	pInfo->name = GetName();
-	pInfo->type = queryCvrType<std::remove_pointer_t<PointerType>>();
+	pInfo->SetName(GetName());
+	pInfo->SetType(queryCvrType<std::remove_pointer_t<PointerType>>());
 	// There's a bug in the MSVC compiler that prevents us from using a lambda here.
 	// When using a lamdba the template paramter PVariable "loses" the pointer type, although decltype(PVariable) still gives a (potentially reference to) pointer type.
-	pInfo->fnAccess = &VariableAccessProxy<PVariable>;
+	pInfo->SetAccessProxy(&VariableAccessProxy<PVariable>);
 
 	// Go through the extenders list and execute each extender function.
 	for (extenders::detail::ExtenderNode const* pNode = s_pExtendersList; pNode != nullptr; pNode = pNode->GetNext())

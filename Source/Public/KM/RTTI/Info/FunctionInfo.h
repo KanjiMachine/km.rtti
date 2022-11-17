@@ -1,7 +1,7 @@
 //!
 //! @file   KM/RTTI/Info/FunctionInfo.h
 //! @author KanjiMachine
-//! @brief  Function info object.
+//! @brief  Description of a function.
 //!
 
 #pragma once
@@ -49,6 +49,7 @@ public:
 	FunctionInfo();
 
 	//! @brief Create a member function info.
+	//! @param t_objectType The owning object's type.
 	explicit FunctionInfo(Type t_objectType);
 
 	FunctionInfo(FunctionInfo const&) = delete;
@@ -65,17 +66,17 @@ public:
 
 	//! @brief Set the function's traits.
 	//! @param t_traits The function's new traits.
-	// @return true on success; false otherwise.
+	//! @return true on success; false otherwise.
 	bool SetTraits(Traits t_traits);
 
 	//! @brief Get the function's name.
 	//! @return The function's name.
-	std::string_view GetName() const { return m_name; }
+	std::string_view const& GetName() const { return m_name; }
 
 	//! @brief Set the function's name.
 	//! Names are not required to be unique, not even for member functions.
 	//! @param t_name The function's new name.
-	// @return true on success; false otherwise.
+	//! @return true on success; false otherwise.
 	bool SetName(std::string_view t_name);
 
 	//! @brief Get the function's return value type.
@@ -84,7 +85,7 @@ public:
 
 	//! @brief Set the function's return value type.
 	//! @param t_returnType The function's new return value type.
-	// @return true on success; false otherwise.
+	//! @return true on success; false otherwise.
 	bool SetReturnType(CvrType t_returnType);
 
 	//! @brief Get the number of formal argument of this function.
@@ -124,18 +125,18 @@ public:
 	//! @return true on success; nullptr otherwise.
 	bool AddFormalArguments(Span<CvrType const> t_formalArgumentTypes);
 
-	// @brief Remove a formal argument from this function.
-	// @param t_index The index of the formal argument to remove, in range [ 0, GetFormalArgumentsCount() ).
-	// @return true on success; false otherwise.
+	//! @brief Remove a formal argument from this function.
+	//! @param t_index The index of the formal argument to remove, in range [ 0, GetFormalArgumentsCount() ).
+	//! @return true on success; false otherwise.
 	bool RemoveFormalArgument(std::size_t t_index);
 
-	//! @brief Get the proxy that executes the function.
-	//! @return The proxy that executes the function.
+	//! @brief Get the proxy that invokes the function.
+	//! @return The invocation proxy.
 	operations::FunctionInvoke GetInvokeProxy() const { return m_fnInvoke; }
 
-	//! @brief Set the proxy that executes the function.
-	//! @return The new proxy that executes the function.
-	// @return true on success; false otherwise.
+	//! @brief Set the proxy that invokes the function.
+	//! @return The new invocation proxy.
+	//! @return true on success; false otherwise.
 	bool SetInvokeProxy(operations::FunctionInvoke t_fnInvoke);
 
 	FunctionInfo& operator=(FunctionInfo const&) = delete;

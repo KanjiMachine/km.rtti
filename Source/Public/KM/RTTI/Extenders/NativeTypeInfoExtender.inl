@@ -73,21 +73,21 @@ VariableInfoExtender NativeTypeInfoExtender<T>::AddVariable(std::string_view t_n
   using PointerType = decltype(PVariable);
 
   auto pVariableInfo = info::VariableInfoPointer(std::in_place, queryType<T>());
-  pVariableInfo->name = t_name;
+  pVariableInfo->SetName(t_name);
   if constexpr (std::is_member_object_pointer_v<PointerType>)
   {
     // Non-static member variable.
-    pVariableInfo->traits = info::VariableInfo::ETrait::None;
-    pVariableInfo->type = queryCvrType<typename km::traits::MemberObjectPointerTraits<PointerType>::Type>();
-    pVariableInfo->fnAccess = [](info::VariableInfo const&, void const volatile* t_pObject) -> void const volatile* { return std::addressof(static_cast<T const volatile*>(t_pObject)->*PVariable); };
+    pVariableInfo->SetTraits(info::VariableInfo::ETrait::None);
+    pVariableInfo->SetType(queryCvrType<typename km::traits::MemberObjectPointerTraits<PointerType>::Type>());
+    pVariableInfo->SetAccessProxy([](info::VariableInfo const&, void const volatile* t_pObject) -> void const volatile* { return std::addressof(static_cast<T const volatile*>(t_pObject)->*PVariable); });
   }
   else if constexpr (std::is_pointer_v<PointerType>)
   {
     // Static member variable.
     // Note that there's no way to verify that the variable is a static member variable (e.g. it could be a global one).
-    pVariableInfo->traits = info::VariableInfo::ETrait::Static;
-    pVariableInfo->type = queryCvrType<std::remove_pointer_t<PointerType>>();
-    pVariableInfo->fnAccess = &rtti::detail::SystemPrivate::VariableAccessProxy<PVariable>;
+    pVariableInfo->SetTraits(info::VariableInfo::ETrait::Static);
+    pVariableInfo->SetType(queryCvrType<std::remove_pointer_t<PointerType>>());
+    pVariableInfo->SetAccessProxy(&rtti::detail::SystemPrivate::VariableAccessProxy<PVariable>);
   }
   else
   {

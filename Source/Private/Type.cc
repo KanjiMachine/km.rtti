@@ -1078,7 +1078,7 @@ static void SearchVariables(TSearchResult& t_result, info::TypeInfo const& t_typ
 			return;
 		}
 
-		if (pVariable && (pVariable->name == t_memberVariableName))
+		if (pVariable && (pVariable->GetName() == t_memberVariableName))
 		{
 			// The variable is a valid candidate.
 			t_result.Process(Variable{ pVariable.Get() });

@@ -10,7 +10,7 @@
 
 namespace km::rtti::info
 {
-struct VariableInfo;
+class VariableInfo;
 }
 
 namespace km::rtti::extenders

@@ -71,17 +71,6 @@ VariableInfoExtender TypeInfoExtender::AddVariable(info::VariableInfoPointer t_p
     return VariableInfoExtender(nullptr);
   }
 
-  // Check that there's no variable with the same name already registered.
-  auto const it = std::find_if(
-    pInfo->classSpecific.variables.cbegin(),
-    pInfo->classSpecific.variables.cend(),
-    [name = t_pMemberVariableInfo->name](info::InfoPointer<info::VariableInfo> const& t_pInfo) { return t_pInfo->name == name; }
-  );
-  if (it != pInfo->classSpecific.variables.cend())
-  {
-    return VariableInfoExtender(nullptr);
-  }
-
   pInfo->classSpecific.variables.emplace_back(std::move(t_pMemberVariableInfo));
   return VariableInfoExtender(pInfo->classSpecific.variables.back().Get());
 }

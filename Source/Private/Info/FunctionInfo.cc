@@ -1,7 +1,7 @@
 //!
 //! @file   Info/FunctionInfo.cc
 //! @author KanjiMachine
-//! @brief  Function info object.
+//! @brief  Description of a function.
 //!
 
 #include "Info/FunctionInfo.h"

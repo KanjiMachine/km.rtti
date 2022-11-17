@@ -24,8 +24,8 @@ class Type;
 namespace km::rtti::info
 {
 class FunctionInfo;
+class VariableInfo;
 struct TypeInfo;
-struct VariableInfo;
 }
 
 namespace km::rtti::extenders

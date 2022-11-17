@@ -22,7 +22,7 @@ class Type;
 
 namespace km::rtti::info
 {
-struct VariableInfo;
+class VariableInfo;
 }
 
 namespace km::rtti
@@ -43,6 +43,7 @@ public:
 	static Variable Invalid() noexcept { return Variable(); }
 
 	bool IsValid() const noexcept { return (m_pInfo != nullptr); }
+	bool CanAccess() const;
 
 	bool IsGlobal() const;
 	bool IsMember() const;

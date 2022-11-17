@@ -1,7 +1,7 @@
 //!
 //! @file   KM/RTTI/Info/VariableInfo.h
 //! @author KanjiMachine
-//! @brief  Variable info object.
+//! @brief  Description of a variable.
 //!
 
 #pragma once
@@ -17,10 +17,11 @@
 
 namespace km::rtti::info
 {
-//! @brief Class that collects information and operators for a variable.
+//! @brief Description of a variable.
 //! Variables can be either global or (static and non-static) member of a class.
-struct KM_RTTI_API VariableInfo : SafeInfo, ExtendableInfo
+	class KM_RTTI_API VariableInfo : public SafeInfo, public ExtendableInfo
 {
+public:
 	//! @brief Variable traits.
 	enum class ETrait : std::size_t
 	{
@@ -29,26 +30,68 @@ struct KM_RTTI_API VariableInfo : SafeInfo, ExtendableInfo
 	};
 	KM_DEFINE_CLASS_BITMASK_TYPE(Traits, ETrait)
 
-	//! @brief The VariableInfo's object type cannot be changed after construction.
-	explicit VariableInfo(Type t_objectType = {});
+public:
+	//! @brief Create a global variable info.
+	VariableInfo();
+
+	//! @brief Create a member variable info.
+	//! @param t_objectType The owning object's type.
+	explicit VariableInfo(Type t_objectType);
+
 	VariableInfo(VariableInfo const&) = delete;
 	VariableInfo(VariableInfo&&) = delete;
 	~VariableInfo();
 
+	//! @brief Get the type owning this variable.
+	//! @return The object's type for member variables; an invalid type for global variables.
+	Type GetObjectType() const { return m_objectType; }
+
+	//! @brief Get the variable's traits.
+	//! @return The variable's traits.
+	Traits GetTraits() const { return m_traits; }
+
+	//! @brief Set the variable's traits.
+	//! @param t_traits The variable's new traits.
+	//! @return true on success; false otherwise.
+	bool SetTraits(Traits t_traits);
+
+	//! @brief Get the variable's name.
+	//! @return The variable's name.
+	std::string_view const& GetName() const { return m_name; }
+
+	//! @brief Set the variable's name.
+	//! Names are not required to be unique, not even for member variables.
+	//! @param t_name The variable's new name.
+	//! @return true on success; false otherwise.
+	bool SetName(std::string_view t_name);
+
+	//! @brief Get the variable's type.
+	//! @return The variable's type, including cvr-qualifiers.
+	CvrType GetType() const { return m_type; }
+
+	//! @brief Set the variable's type.
+	//! @param t_type The variable's new type.
+	//! @return true on success; false otherwise.
+	bool SetType(CvrType t_type);
+
+	//! @brief Get the proxy that accesses the variable.
+	//! @return A pointer to the access proxy; nullptr if this variable has no access proxy.
+	operations::VariableAccess GetAccessProxy() const { return m_fnAccess; }
+
+	//! @brief Set the proxy that accesses the variable.
+	//! @param t_fnAccess Pointer to the new access proxy.
+	//! @return true on success; false otherwise.
+	bool SetAccessProxy(operations::VariableAccess t_fnAccess);
+
 	VariableInfo& operator=(VariableInfo const&) = delete;
 	VariableInfo& operator=(VariableInfo&&) = delete;
 
-	//! @brief The class type owning this variable.
-	//! For global variables it's an invalid type.
-	Type const objectType;
-	//! @brief The variable's traits.
-	Traits traits;
-	//! @brief The variable's name.
-	std::string_view name;
-	//! @brief The variable's type (including cvr-qualifiers).
-	CvrType type;
-	//! @brief Function that performs access to the variable.
-	operations::VariableAccess fnAccess;
+private:
+	Type                       m_objectType;
+	Traits                     m_traits;
+	std::string_view           m_name;
+	CvrType                    m_type;
+	operations::VariableAccess m_fnAccess;
 };
 
 using VariableInfoPointer = InfoPointer<VariableInfo>;
