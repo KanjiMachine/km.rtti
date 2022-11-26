@@ -14,7 +14,7 @@ namespace km::rtti::info
 {
 namespace detail_VariableInfo
 {
-static bool VariableInfoDataHandler(ExtendableInfo& t_info, DataHandler const& t_handler, Object const& t_data, bool t_isAdded)
+static bool variableInfoDataHandler(ExtendableInfo& t_info, DataHandler const& t_handler, Object const& t_data, bool t_isAdded)
 {
 	if (t_handler.fnHandlerVariable)
 	{
@@ -32,9 +32,9 @@ VariableInfo::VariableInfo() :
 
 VariableInfo::VariableInfo(Type t_objectType) :
   SafeInfo(),
-  ExtendableInfo(&detail_VariableInfo::VariableInfoDataHandler),
+  ExtendableInfo(&detail_VariableInfo::variableInfoDataHandler),
   m_objectType(t_objectType),
-  m_traits(ETrait::None),
+  m_traits(EVariableTrait::None),
   m_name(),
   m_type(),
   m_fnAccess(nullptr)
@@ -55,7 +55,7 @@ VariableInfo::~VariableInfo()
   }
 }
 
-bool VariableInfo::SetTraits(Traits t_traits)
+bool VariableInfo::SetTraits(VariableTraits t_traits)
 {
   m_traits = t_traits;
   return true;

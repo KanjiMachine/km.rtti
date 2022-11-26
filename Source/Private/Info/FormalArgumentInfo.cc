@@ -6,6 +6,8 @@
 
 #include "Info/FormalArgumentInfo.h"
 
+#include "Object.h"
+
 namespace km::rtti::info
 {
 namespace detail_FormalArgumentInfo
@@ -53,11 +55,11 @@ static bool isDefaultValueCompatible(Object const& t_defaultValue, CvrType t_for
 }
 }
 
-FormalArgumentInfo::FormalArgumentInfo(CvrType t_type) :
+FormalArgumentInfo::FormalArgumentInfo() :
   ExtendableInfo(nullptr), // Callbacks are not supported for formal arguments info.
-  m_type(t_type),
+  m_type(),
   m_name(),
-  m_defaultValue()
+  m_pDefaultValue(std::make_unique<Object>())
 {
 }
 
@@ -68,16 +70,14 @@ FormalArgumentInfo::~FormalArgumentInfo()
 
 bool FormalArgumentInfo::SetType(CvrType t_type)
 {
-  if (m_type == t_type)
+  if (m_type != t_type)
   {
-    return false;
-  }
-  m_type = t_type;
-
-  // Invalidate default value if incompatible with the new type.
-  if (!detail_FormalArgumentInfo::isDefaultValueCompatible(m_defaultValue, m_type))
-  {
-    InvalidateDefaultValue();
+    m_type = t_type;
+    // Invalidate default value if incompatible with the new type.
+    if (!detail_FormalArgumentInfo::isDefaultValueCompatible(*m_pDefaultValue, m_type))
+    {
+      InvalidateDefaultValue();
+    }
   }
 
   return true;
@@ -98,9 +98,9 @@ bool FormalArgumentInfo::SetDefaultValue(Object&& t_defaultValue)
   }
 
   InvalidateDefaultValue();
-  m_defaultValue = std::move(t_defaultValue);
+  *m_pDefaultValue = std::move(t_defaultValue);
 
-  Type const type = m_defaultValue.GetType();
+  Type const type = m_pDefaultValue->GetType();
   if (type.IsValid())
   {
     // Register a cleanup handler with the default value's type.
@@ -112,19 +112,19 @@ bool FormalArgumentInfo::SetDefaultValue(Object&& t_defaultValue)
 
 void FormalArgumentInfo::InvalidateDefaultValue()
 {
-  Type const type = m_defaultValue.GetType();
+  Type const type = m_pDefaultValue->GetType();
   if (type.IsValid())
   {
     // Remove the cleanup handler from the default value's type.
     type.m_pInfo->RemoveHandler({ &SafeInfoHandler, this });
   }
 
-  m_defaultValue.Destroy();
+  m_pDefaultValue->Destroy();
 }
 
 void FormalArgumentInfo::SafeInfoHandler(SafeInfo& t_info, void* t_pState)
 {
   // Destroy the default value.
-  static_cast<FormalArgumentInfo*>(t_pState)->m_defaultValue.Destroy();
+  static_cast<FormalArgumentInfo*>(t_pState)->m_pDefaultValue->Destroy();
 }
 }

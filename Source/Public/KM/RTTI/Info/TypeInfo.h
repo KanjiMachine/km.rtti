@@ -100,7 +100,7 @@ struct BaseClassInfo
 };
 
 //! @brief Low-level class describing a type in the RTTI system.
-//! The getters provide direct access to the class members without any safety checks, in order to be equivalent to a direct member access.
+//! The getters provide direct access to the class members (no safety checks for the union fields), in order to be equivalent to a direct member access.
 //! Support for unions and pointers to member variables/functions is currently very limited.
 class KM_RTTI_API TypeInfo : public SafeInfo, public ExtendableInfo
 {

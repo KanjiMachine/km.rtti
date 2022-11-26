@@ -95,7 +95,7 @@ private:
 //! @param t_arguments Span of arguments to pass to the function.
 //! @return true if the function was invoked successfully; false otherwise.
 template<typename TReturnValueStorage>
-static bool Invoke(info::FunctionInfo const& t_functionInfo, TReturnValueStorage& t_returnValue, void* t_pThis, Span<Object const> t_arguments);
+static bool invoke(info::FunctionInfo const& t_functionInfo, TReturnValueStorage& t_returnValue, void* t_pThis, Span<Object const> t_arguments);
 }
 
 #include "FunctionInvocation.inl"

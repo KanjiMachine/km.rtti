@@ -38,7 +38,7 @@ bool FunctionInfoExtender::MarkAsConverter()
     return false;
   }
 
-  return pInfo->SetTraits(pInfo->GetTraits() | info::FunctionInfo::ETrait::Converter);
+  return pInfo->SetTraits(pInfo->GetTraits() | info::EFunctionTrait::Converter);
 }
 
 FormalArgumentInfoExtender FunctionInfoExtender::GetNextFormalArgument()
@@ -49,7 +49,12 @@ FormalArgumentInfoExtender FunctionInfoExtender::GetNextFormalArgument()
     return FormalArgumentInfoExtender{ nullptr };
   }
 
-  return FormalArgumentInfoExtender{ pInfo->GetFormalArgument(m_nextFormalArgumentIndex++) };
+  if (m_nextFormalArgumentIndex >= pInfo->GetFormalArguments().size())
+  {
+    return FormalArgumentInfoExtender{ nullptr };
+  }
+
+  return FormalArgumentInfoExtender{ pInfo->GetFormalArguments()[m_nextFormalArgumentIndex++].get() };
 }
 
 FormalArgumentInfoExtender FunctionInfoExtender::GetNextFormalArgument(std::string_view t_name)

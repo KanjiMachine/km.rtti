@@ -77,7 +77,6 @@ set(
 	"Info/ExtendableInfo.h"
 	"Info/FormalArgumentInfo.h"
 	"Info/FunctionInfo.h"
-	"Info/FunctionInfo.inl"
 	"Info/Operations.h"
 	"Info/SafeInfo.h"
 	"Info/SafeInfoPointer.h"

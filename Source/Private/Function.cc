@@ -18,6 +18,7 @@
 #include <KM/SpanUtils.h>
 
 // C++
+#include <algorithm>
 #include <array>
 #include <vector>
 
@@ -49,7 +50,10 @@ bool Function::IsInvokable() const
 		m_pInfo->GetInvokeProxy() &&
 		m_pInfo->GetReturnType().IsValid() &&
 		// All the formal arguments must be valid.
-		m_pInfo->ForEachFormalArgument([](info::FormalArgumentInfo const& t_formalArgumentInfo) { return t_formalArgumentInfo.GetType().IsValid(); });
+		std::all_of(
+			m_pInfo->GetFormalArguments().cbegin(),
+			m_pInfo->GetFormalArguments().cend(),
+			[](std::unique_ptr<info::FormalArgumentInfo> const& t_pFormalArgumentInfo) -> bool { return t_pFormalArgumentInfo->GetType().IsValid(); });
 }
 
 bool Function::IsGlobal() const
@@ -121,9 +125,9 @@ CvrType Function::GetObjectCvType() const
 {
 	if (m_pInfo)
 	{
-		if (!(m_pInfo->GetTraits() & info::FunctionInfo::ETrait::Static))
+		if (detail_rtti::isNonStaticMember(*m_pInfo))
 		{
-			return CvrType{ m_pInfo->GetObjectType(), m_pInfo->GetTraits() & info::FunctionInfo::ETrait::Const, m_pInfo->GetTraits() & info::FunctionInfo::ETrait::Volatile };
+			return CvrType{ m_pInfo->GetObjectType(), m_pInfo->GetTraits() & info::EFunctionTrait::Const, m_pInfo->GetTraits() & info::EFunctionTrait::Volatile };
 		}
 		else
 		{
@@ -148,7 +152,7 @@ std::size_t Function::GetFormalArgumentsCount() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->GetFormalArgumentsCount();
+		return m_pInfo->GetFormalArguments().size();
 	}
 
 	return 0;
@@ -156,13 +160,11 @@ std::size_t Function::GetFormalArgumentsCount() const
 
 CvrType Function::GetFormalArgumentType(std::size_t t_index) const
 {
-	if (m_pInfo)
+	if (m_pInfo && (t_index < m_pInfo->GetFormalArguments().size()))
 	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArgument(t_index);
-		if (pArgumentInfo)
-		{
-			return pArgumentInfo->GetType();
-		}
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].get();
+		// @todo Assert pArgumentInfo.
+		return pArgumentInfo->GetType();
 	}
 
 	return {};
@@ -170,13 +172,11 @@ CvrType Function::GetFormalArgumentType(std::size_t t_index) const
 
 std::string_view Function::GetFormalArgumentName(std::size_t t_index) const
 {
-	if (m_pInfo)
+	if (m_pInfo && (t_index < m_pInfo->GetFormalArguments().size()))
 	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArgument(t_index);
-		if (pArgumentInfo)
-		{
-			return pArgumentInfo->GetName();
-		}
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].get();
+		// @todo Assert pArgumentInfo.
+		return pArgumentInfo->GetName();
 	}
 
 	return {};
@@ -184,14 +184,12 @@ std::string_view Function::GetFormalArgumentName(std::size_t t_index) const
 
 Object Function::GetFormalArgumentDefaultValue(std::size_t t_index) const
 {
-	if (m_pInfo)
+	if (m_pInfo && (t_index < m_pInfo->GetFormalArguments().size()))
 	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArgument(t_index);
-		if (pArgumentInfo)
-		{
-			// Do not allow default argument values to be modified.
-			return pArgumentInfo->GetDefaultValue().ConstReference();
-		}
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].get();
+		// @todo Assert pArgumentInfo.
+		// Do not allow default argument values to be modified.
+		return pArgumentInfo->GetDefaultValue().ConstReference();
 	}
 
 	return {};
@@ -203,7 +201,7 @@ std::optional<Object> Function::Invoke(Span<Object const> t_arguments) const
 	{
 		auto result = std::make_optional<Object>();
 		detail_rtti::ObjectReturnValue returnValue(result.value(), m_pInfo->GetReturnType());
-		if (detail_rtti::Invoke(*m_pInfo, returnValue, nullptr, t_arguments))
+		if (detail_rtti::invoke(*m_pInfo, returnValue, nullptr, t_arguments))
 		{
 			// Function call succeeded.
 			return result;
@@ -226,9 +224,9 @@ std::optional<Object> Function::Invoke(Object const& t_thisObject, Span<Object c
 	{
 		// Extract 'this' from t_thisObject, matching also the cv-qualifiers.
 		void const volatile* pThis = nullptr;
-		if (m_pInfo->GetTraits().HasAny(info::FunctionInfo::ETrait::Volatile))
+		if (m_pInfo->GetTraits().HasAny(info::EFunctionTrait::Volatile))
 		{
-			if (m_pInfo->GetTraits().HasAny(info::FunctionInfo::ETrait::Const))
+			if (m_pInfo->GetTraits().HasAny(info::EFunctionTrait::Const))
 			{
 				pThis = t_thisObject.ConstVolatileCast(m_pInfo->GetObjectType());
 			}
@@ -239,7 +237,7 @@ std::optional<Object> Function::Invoke(Object const& t_thisObject, Span<Object c
 		}
 		else
 		{
-			if (m_pInfo->GetTraits().HasAny(info::FunctionInfo::ETrait::Const))
+			if (m_pInfo->GetTraits().HasAny(info::EFunctionTrait::Const))
 			{
 				pThis = t_thisObject.ConstCast(m_pInfo->GetObjectType());
 			}
@@ -254,7 +252,7 @@ std::optional<Object> Function::Invoke(Object const& t_thisObject, Span<Object c
 			// 'this' is compatible.
 			auto result = std::make_optional<Object>();
 			detail_rtti::ObjectReturnValue returnValue(result.value(), m_pInfo->GetReturnType());
-			if (detail_rtti::Invoke(*m_pInfo, returnValue, const_cast<void*>(pThis), t_arguments))
+			if (detail_rtti::invoke(*m_pInfo, returnValue, const_cast<void*>(pThis), t_arguments))
 			{
 				// Function call succeeded.
 				return result;
@@ -278,13 +276,11 @@ Object Function::GetData(km::Uuid t_dataUuid) const
 
 Object Function::GetFormalArgumentData(std::size_t t_index, km::Uuid t_dataUuid) const
 {
-	if (m_pInfo)
+	if (m_pInfo && (t_index < m_pInfo->GetFormalArguments().size()))
 	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArgument(t_index);
-		if (pArgumentInfo)
-		{
-			return pArgumentInfo->GetData(t_dataUuid);
-		}
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].get();
+		// @todo Assert pArgumentInfo.
+		return pArgumentInfo->GetData(t_dataUuid);
 	}
 
 	return {};

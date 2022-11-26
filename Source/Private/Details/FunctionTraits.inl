@@ -29,25 +29,25 @@ bool isMember(info::FunctionInfo const& t_info)
 bool isStaticMember(info::FunctionInfo const& t_info)
 {
   return isMember(t_info)
-    && (t_info.GetTraits() & info::FunctionInfo::ETrait::Static);
+    && (t_info.GetTraits() & info::EFunctionTrait::Static);
 }
 
 bool isNonStaticMember(info::FunctionInfo const& t_info)
 {
   return isMember(t_info)
-    && !(t_info.GetTraits() & info::FunctionInfo::ETrait::Static);
+    && !(t_info.GetTraits() & info::EFunctionTrait::Static);
 }
 
 bool isConst(info::FunctionInfo const& t_info)
 {
   return isNonStaticMember(t_info)
-    && (t_info.GetTraits() & info::FunctionInfo::ETrait::Const);
+    && (t_info.GetTraits() & info::EFunctionTrait::Const);
 }
 
 bool isVolatile(info::FunctionInfo const& t_info)
 {
   return isNonStaticMember(t_info)
-    && (t_info.GetTraits() & info::FunctionInfo::ETrait::Volatile);
+    && (t_info.GetTraits() & info::EFunctionTrait::Volatile);
 }
 
 bool isConstructor(info::FunctionInfo const& t_info)
@@ -58,17 +58,13 @@ bool isConstructor(info::FunctionInfo const& t_info)
 
 bool canBeConvertingConstructor(info::FunctionInfo const& t_info)
 {
-  if (!isConstructor(t_info) || (t_info.GetFormalArgumentsCount() != 1))
+  if (!isConstructor(t_info) || (t_info.GetFormalArguments().size() != 1))
   {
     return false;
   }
 
-  info::FormalArgumentInfo const* const pArgumentInfo = t_info.GetFormalArgument(0);
-  if (pArgumentInfo == nullptr)
-  {
-    return false;
-  }
-
+  info::FormalArgumentInfo const* const pArgumentInfo = t_info.GetFormalArguments()[0].get();
+  // @todo Assert pArgumentInfo.
   // The argument must be passed either by value or const lvalue reference.
   CvrType const argumentType = pArgumentInfo->GetType();
   return argumentType.IsValid()
@@ -79,14 +75,14 @@ bool canBeConvertingConstructor(info::FunctionInfo const& t_info)
 bool isConvertingConstructor(info::FunctionInfo const& t_info)
 {
   // Checking the traits first is faster if it's not a converter.
-  return (t_info.GetTraits() & info::FunctionInfo::ETrait::Converter)
+  return (t_info.GetTraits() & info::EFunctionTrait::Converter)
     && canBeConvertingConstructor(t_info);
 }
 
 bool canBeConversionOperator(info::FunctionInfo const& t_info)
 {
   return isNonStaticMember(t_info)
-    && (t_info.GetFormalArgumentsCount() == 0)
+    && t_info.GetFormalArguments().empty()
     && (t_info.GetReturnType().GetUnqualifiedType() != t_info.GetObjectType())
     && (t_info.GetReturnType() == CvrType{ t_info.GetReturnType().GetUnqualifiedType() });
 }
@@ -94,7 +90,7 @@ bool canBeConversionOperator(info::FunctionInfo const& t_info)
 bool isConversionOperator(info::FunctionInfo const& t_info)
 {
   // Checking the traits first is faster if it's not a converter.
-  return (t_info.GetTraits() & info::FunctionInfo::ETrait::Converter)
+  return (t_info.GetTraits() & info::EFunctionTrait::Converter)
     && canBeConversionOperator(t_info);
 }
 }

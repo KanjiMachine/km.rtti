@@ -77,7 +77,7 @@ VariableInfoExtender NativeTypeInfoExtender<T>::AddVariable(std::string_view t_n
   if constexpr (std::is_member_object_pointer_v<PointerType>)
   {
     // Non-static member variable.
-    pVariableInfo->SetTraits(info::VariableInfo::ETrait::None);
+    pVariableInfo->SetTraits(info::EVariableTrait::None);
     pVariableInfo->SetType(queryCvrType<typename km::traits::MemberObjectPointerTraits<PointerType>::Type>());
     pVariableInfo->SetAccessProxy([](info::VariableInfo const&, void const volatile* t_pObject) -> void const volatile* { return std::addressof(static_cast<T const volatile*>(t_pObject)->*PVariable); });
   }
@@ -85,7 +85,7 @@ VariableInfoExtender NativeTypeInfoExtender<T>::AddVariable(std::string_view t_n
   {
     // Static member variable.
     // Note that there's no way to verify that the variable is a static member variable (e.g. it could be a global one).
-    pVariableInfo->SetTraits(info::VariableInfo::ETrait::Static);
+    pVariableInfo->SetTraits(info::EVariableTrait::Static);
     pVariableInfo->SetType(queryCvrType<std::remove_pointer_t<PointerType>>());
     pVariableInfo->SetAccessProxy(&rtti::detail::SystemPrivate::VariableAccessProxy<PVariable>);
   }
@@ -176,8 +176,8 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_n
   auto pFunctionInfo = info::FunctionInfoPointer(std::in_place, queryType<T>());
   pFunctionInfo->SetName(t_name);
   pFunctionInfo->SetTraits(
-    (info::FunctionInfo::ETrait::Const    * Traits::kObjectIsConst) |
-    (info::FunctionInfo::ETrait::Volatile * Traits::kObjectIsVolatile));
+    (info::EFunctionTrait::Const    * Traits::kObjectIsConst) |
+    (info::EFunctionTrait::Volatile * Traits::kObjectIsVolatile));
   pFunctionInfo->SetReturnType(queryCvrType<typename Traits::ReturnType>());
   rtti::detail::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
   pFunctionInfo->SetInvokeProxy(MakeNonStaticInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{}));
@@ -203,7 +203,7 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddStaticFunction(std::string_vi
 
   auto pFunctionInfo = info::FunctionInfoPointer(std::in_place, queryType<T>());
   pFunctionInfo->SetName(t_name);
-  pFunctionInfo->SetTraits(info::FunctionInfo::ETrait::Static);
+  pFunctionInfo->SetTraits(info::EFunctionTrait::Static);
   pFunctionInfo->SetReturnType(queryCvrType<typename Traits::ReturnType>());
   rtti::detail::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
   pFunctionInfo->SetInvokeProxy(rtti::detail::SystemPrivate::MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{}));
@@ -225,7 +225,7 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddConstructor(std::string_view 
   auto pFunctionInfo = info::FunctionInfoPointer(std::in_place, queryType<T>());
   pFunctionInfo->SetName(t_name);
   // Constructors are static functions.
-  pFunctionInfo->SetTraits(info::FunctionInfo::ETrait::Static);
+  pFunctionInfo->SetTraits(info::EFunctionTrait::Static);
   pFunctionInfo->SetReturnType(queryCvrType<T>());
   rtti::detail::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, ArgumentsTypeList{});
   pFunctionInfo->SetInvokeProxy(MakeConstructorProxy(ArgumentsTypeList{}, std::make_index_sequence<ArgumentsTypeList::kSize>{}));

@@ -17,19 +17,21 @@
 
 namespace km::rtti::info
 {
+//! @brief Variable traits.
+enum class EVariableTrait : std::size_t
+{
+	//! @brief No traits.
+	None = 0,
+	//! @brief The variable is a static member variable.
+	Static = bitsz(0)
+};
+KM_DEFINE_BITMASK_TYPE(VariableTraits, EVariableTrait)
+
 //! @brief Low-level class describing a variable in the RTTI system.
 //! Variables can be either global or (static and non-static) member of a class.
+//! The getters provide direct access to the class members, in order to be equivalent to a direct member access.
 class KM_RTTI_API VariableInfo : public SafeInfo, public ExtendableInfo
 {
-public:
-	//! @brief Variable traits.
-	enum class ETrait : std::size_t
-	{
-		None   = 0,       //! No traits.
-		Static = bitsz(0) //! The variable is a static member variable.
-	};
-	KM_DEFINE_CLASS_BITMASK_TYPE(Traits, ETrait)
-
 public:
 	//! @brief Create a global variable info.
 	VariableInfo();
@@ -45,16 +47,16 @@ public:
 
 	//! @brief Get the type owning this variable.
 	//! @return The object's type for member variables; an invalid type for global variables.
-	Type GetObjectType() const { return m_objectType; }
+	Type const& GetObjectType() const { return m_objectType; }
 
 	//! @brief Get the variable's traits.
 	//! @return The variable's traits.
-	Traits GetTraits() const { return m_traits; }
+	VariableTraits const& GetTraits() const { return m_traits; }
 
 	//! @brief Set the variable's traits.
 	//! @param t_traits The variable's new traits.
 	//! @return true on success; false otherwise.
-	bool SetTraits(Traits t_traits);
+	bool SetTraits(VariableTraits t_traits);
 
 	//! @brief Get the variable's name.
 	//! @return The variable's name.
@@ -68,7 +70,7 @@ public:
 
 	//! @brief Get the variable's type.
 	//! @return The variable's type, including cvr-qualifiers.
-	CvrType GetType() const { return m_type; }
+	CvrType const& GetType() const { return m_type; }
 
 	//! @brief Set the variable's type.
 	//! @param t_type The variable's new type.
@@ -77,7 +79,7 @@ public:
 
 	//! @brief Get the proxy that accesses the variable.
 	//! @return A pointer to the access proxy; nullptr if this variable has no access proxy.
-	operations::VariableAccess GetAccessProxy() const { return m_fnAccess; }
+	operations::VariableAccess const& GetAccessProxy() const { return m_fnAccess; }
 
 	//! @brief Set the proxy that accesses the variable.
 	//! @param t_fnAccess Pointer to the new access proxy.
@@ -89,7 +91,7 @@ public:
 
 private:
 	Type                       m_objectType;
-	Traits                     m_traits;
+	VariableTraits             m_traits;
 	std::string_view           m_name;
 	CvrType                    m_type;
 	operations::VariableAccess m_fnAccess;

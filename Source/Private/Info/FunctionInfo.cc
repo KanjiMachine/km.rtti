@@ -11,11 +11,14 @@
 #include "SystemPrivate.h"
 #include "Info/FormalArgumentInfo.h"
 
+// C++
+#include <utility>
+
 namespace km::rtti::info
 {
 namespace detail_FunctionInfo
 {
-static bool FunctionInfoDataHandler(ExtendableInfo& t_info, DataHandler const& t_handler, Object const& t_data, bool t_isAdded)
+static bool functionInfoDataHandler(ExtendableInfo& t_info, DataHandler const& t_handler, Object const& t_data, bool t_isAdded)
 {
 	if (t_handler.fnHandlerFunction)
 	{
@@ -23,6 +26,18 @@ static bool FunctionInfoDataHandler(ExtendableInfo& t_info, DataHandler const& t
 	}
 
   return true;
+}
+
+// @todo Unify with detail_TypeInfo::sumWithLimit().
+static std::size_t sumWithLimit(std::size_t t_a, std::size_t t_b, std::size_t t_limit)
+{
+  std::size_t const result = t_a + t_b;
+  // If an overflow occurs then the limit has been exceeded for sure.
+  if ((result > t_limit) || (result < t_a))
+  {
+    return t_limit;
+  }
+  return result;
 }
 }
 
@@ -33,9 +48,9 @@ FunctionInfo::FunctionInfo() :
 
 FunctionInfo::FunctionInfo(Type t_objectType) :
   SafeInfo(),
-  ExtendableInfo(&detail_FunctionInfo::FunctionInfoDataHandler),
+  ExtendableInfo(&detail_FunctionInfo::functionInfoDataHandler),
   m_objectType(t_objectType),
-  m_traits(ETrait::None),
+  m_traits(EFunctionTrait::None),
   m_name(),
   m_returnType(),
   m_formalArguments(),
@@ -57,7 +72,7 @@ FunctionInfo::~FunctionInfo()
   }
 }
 
-bool FunctionInfo::SetTraits(Traits t_traits)
+bool FunctionInfo::SetTraits(FunctionTraits t_traits)
 {
   m_traits = t_traits;
   return true;
@@ -75,65 +90,48 @@ bool FunctionInfo::SetReturnType(CvrType t_returnType)
   return true;
 }
 
-FormalArgumentInfo* FunctionInfo::GetFormalArgument(std::size_t t_index) const
+bool FunctionInfo::AddFormalArguments(Span<std::unique_ptr<FormalArgumentInfo>> t_formalArguments, std::size_t t_beginIndex)
 {
-  if (t_index < m_formalArguments.size())
+  // Check that all the formal arguments to add are valid.
+  for (std::unique_ptr<FormalArgumentInfo> const& pFormalArgument : t_formalArguments)
   {
-    return m_formalArguments[t_index].get();
+    if (pFormalArgument == nullptr)
+    {
+      return false;
+    }
   }
 
-  return nullptr;
-}
-
-FormalArgumentInfo* FunctionInfo::AddFormalArgument(CvrType t_formalArgumentType)
-{
-  if (AddFormalArguments({ &t_formalArgumentType, 1 }))
+  m_formalArguments.reserve(m_formalArguments.size() + t_formalArguments.size());
+  if (t_beginIndex >= m_formalArguments.size())
   {
-    return m_formalArguments.back().get();
+    // Append.
+    std::copy(
+      std::make_move_iterator(t_formalArguments.begin()),
+      std::make_move_iterator(t_formalArguments.end()),
+      std::back_inserter(m_formalArguments));
   }
-
-  return nullptr;
-}
-
-bool FunctionInfo::AddFormalArguments(Span<CvrType const> t_formalArgumentTypes)
-{
-  m_formalArguments.reserve(m_formalArguments.size() + t_formalArgumentTypes.size());
-  for (CvrType formalArgumentType : t_formalArgumentTypes)
+  else
   {
-    m_formalArguments.push_back(std::unique_ptr<FormalArgumentInfo>{ new FormalArgumentInfo(formalArgumentType) });
+    // Insert at t_beginIndex.
+    std::copy(
+      std::make_move_iterator(t_formalArguments.begin()),
+      std::make_move_iterator(t_formalArguments.end()),
+      std::inserter(m_formalArguments, m_formalArguments.begin() + t_beginIndex));
   }
-
   return true;
 }
 
-FormalArgumentInfo* FunctionInfo::AddFormalArgument(std::size_t t_index, CvrType t_formalArgumentType)
+bool FunctionInfo::RemoveFormalArguments(std::size_t t_beginIndex, std::size_t t_count)
 {
-  if (t_index == m_formalArguments.size())
+  std::size_t const beginIndex = std::min(t_beginIndex, m_formalArguments.size());
+  std::size_t const endIndex = detail_FunctionInfo::sumWithLimit(beginIndex, t_count, m_formalArguments.size());
+  if (beginIndex == endIndex)
   {
-    // Insert at end.
-    return AddFormalArgument(t_formalArgumentType);
-  }
-
-  if (t_index < m_formalArguments.size())
-  {
-    auto const it = m_formalArguments.insert(m_formalArguments.cbegin() + t_index, std::unique_ptr<FormalArgumentInfo>{ new FormalArgumentInfo(t_formalArgumentType) });
-    if (it != m_formalArguments.end())
-    {
-      return it->get();
-    }
-    // Insertion failed.
-  }
-  return nullptr;
-}
-
-bool FunctionInfo::RemoveFormalArgument(std::size_t t_index)
-{
-  if (t_index >= m_formalArguments.size())
-  {
+    // Nothing to erase.
     return false;
   }
 
-  m_formalArguments.erase(m_formalArguments.cbegin() + t_index);
+  m_formalArguments.erase(m_formalArguments.cbegin() + beginIndex, m_formalArguments.cbegin() + endIndex);
   return true;
 }
 

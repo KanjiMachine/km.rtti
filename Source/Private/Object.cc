@@ -311,7 +311,7 @@ bool Object::Create(CustomConstructTag, Type t_type, km::Span<Object const> t_ar
 
 	// Invoke the constructor.
 	detail_rtti::ObjectReturnValue returnValue(*this, CvrType{ t_type });
-	return detail_rtti::Invoke(*constructor.m_pInfo, returnValue, nullptr, t_args);
+	return detail_rtti::invoke(*constructor.m_pInfo, returnValue, nullptr, t_args);
 }
 
 bool Object::Create(ReferenceConstructTag, Type t_type, void* t_pObject)
@@ -457,7 +457,7 @@ Object Object::Convert(Type t_destinationType) const
 		// If the invocation fails then result object will remain empty.
 		Object result;
 		detail_rtti::ObjectReturnValue returnValue(result, CvrType{ t_destinationType });
-		detail_rtti::Invoke(*converter.m_pInfo, returnValue, nullptr, { this, 1 });
+		detail_rtti::invoke(*converter.m_pInfo, returnValue, nullptr, { this, 1 });
 		return result;
 	}
 
@@ -469,7 +469,7 @@ Object Object::Convert(Type t_destinationType) const
 		// If the invocation fails then result object will remain empty.
 		Object result;
 		detail_rtti::ObjectReturnValue returnValue(result, CvrType{ t_destinationType });
-		detail_rtti::Invoke(*converter.m_pInfo, returnValue, GetData(), {});
+		detail_rtti::invoke(*converter.m_pInfo, returnValue, GetData(), {});
 		return result;
 	}
 

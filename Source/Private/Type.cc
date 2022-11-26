@@ -352,7 +352,7 @@ void* Type::Create(CustomConstructTag, Span<Object const> t_args) const
 		{
 			// Invoke the constructor.
 			detail_rtti::AllocatingReturnValue returnValue(*m_pInfo);
-			if (detail_rtti::Invoke(*constructor.m_pInfo, returnValue, nullptr, t_args))
+			if (detail_rtti::invoke(*constructor.m_pInfo, returnValue, nullptr, t_args))
 			{
 				return returnValue.GetPointer();
 			}
@@ -804,7 +804,7 @@ public:
 	{
 		// Check compatibility on number of arguments.
 		std::size_t const argumentsSize = m_argumentsTypes.size();
-		std::size_t const formalArgumentsSize = t_functionInfo.GetFormalArgumentsCount();
+		std::size_t const formalArgumentsSize = t_functionInfo.GetFormalArguments().size();
 		if (t_lookupOptions & ELookupOption::DefaultArguments)
 		{
 			if (argumentsSize > formalArgumentsSize)
@@ -815,16 +815,15 @@ public:
 			else if (argumentsSize < formalArgumentsSize)
 			{
 				// Verify that the last formal arguments have a default value.
-				std::size_t i = 0;
-				if (!t_functionInfo.ForEachFormalArgument(
-					[&i, argumentsSize](info::FormalArgumentInfo const& t_formalArgumentInfo)
-					{
-						// If the actual argument is not provided then the formal argument must have a default value.
-						return ((i++ < argumentsSize) || !t_formalArgumentInfo.GetDefaultValue().IsEmpty());
-					}))
+				for (std::size_t i = argumentsSize; i < formalArgumentsSize; ++i)
 				{
-					// Not enough default values.
-					return false;
+					info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[i].get();
+					// @todo Assert pFormalArgumentInfo.
+					if (pFormalArgumentInfo->GetDefaultValue().IsEmpty())
+					{
+						// Not enough default values.
+						return false;
+					}
 				}
 			}
 		}
@@ -839,58 +838,52 @@ public:
 
 		// Check compatibility on the given arguments types.
 		bool const signatureMustMatch = !(t_lookupOptions & ELookupOption::ActualArguments);
-		std::size_t i = 0;
-		return t_functionInfo.ForEachFormalArgument(
-			[this, &i, signatureMustMatch, argumentsSize](info::FormalArgumentInfo const& t_formalArgumentInfo)
+		for (std::size_t i = 0; i < argumentsSize; ++i)
+		{
+			info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[i].get();
+			// @todo Assert pFormalArgumentInfo.
+
+			CvrType const argumentType = m_argumentsTypes[i];
+			CvrType const formalArgumentType = pFormalArgumentInfo->GetType();
+			if (signatureMustMatch)
 			{
-				if (i >= argumentsSize)
+				// The type must be identical; we're checking for a function with this exact signature.
+				if (argumentType != formalArgumentType)
 				{
-					// No need to check default value arguments.
-					return true;
+					return false;
+				}
+			}
+			else if (formalArgumentType.IsReference())
+			{
+				// The argument's type must be cv-convertible to the formal argument's type.
+				if (argumentType.IsConst() && !formalArgumentType.IsConst())
+				{
+					return false;
+				}
+				if (argumentType.IsVolatile() && !formalArgumentType.IsVolatile())
+				{
+					return false;
 				}
 
-				CvrType const argumentType = m_argumentsTypes[i++];
-				CvrType const formalArgumentType = t_formalArgumentInfo.GetType();
-				if (signatureMustMatch)
+				// Upcasting is allowed for reference arguments.
+				Type const unqualifiedArgumentType = argumentType.GetUnqualifiedType();
+				Type const unqualifiedFormalArgumentType = formalArgumentType.GetUnqualifiedType();
+				if ((unqualifiedArgumentType != unqualifiedFormalArgumentType) && !unqualifiedArgumentType.IsDerivedOf(unqualifiedFormalArgumentType))
 				{
-					// The type must be identical; we're checking for a function with this exact signature.
-					if (argumentType != formalArgumentType)
-					{
-						return false;
-					}
+					return false;
 				}
-				else if (formalArgumentType.IsReference())
+			}
+			else
+			{
+				// The type must match exactly (no upcasting allowed), ignoring cv-qualifiers because the arguments will be passed by value (copied).
+				if (argumentType.GetUnqualifiedType() != formalArgumentType.GetUnqualifiedType())
 				{
-					// The argument's type must be cv-convertible to the formal argument's type.
-					if (argumentType.IsConst() && !formalArgumentType.IsConst())
-					{
-						return false;
-					}
-					if (argumentType.IsVolatile() && !formalArgumentType.IsVolatile())
-					{
-						return false;
-					}
+					return false;
+				}
+			}
+		}
 
-					// Upcasting is allowed for reference arguments.
-					Type const unqualifiedArgumentType = argumentType.GetUnqualifiedType();
-					Type const unqualifiedFormalArgumentType = formalArgumentType.GetUnqualifiedType();
-					if ((unqualifiedArgumentType != unqualifiedFormalArgumentType) && !unqualifiedArgumentType.IsDerivedOf(unqualifiedFormalArgumentType))
-					{
-						return false;
-					}
-				}
-				else
-				{
-					// The type must match exactly (no upcasting allowed), ignoring cv-qualifiers because the arguments will be passed by value (copied).
-					if (argumentType.GetUnqualifiedType() != formalArgumentType.GetUnqualifiedType())
-					{
-						return false;
-					}
-				}
-
-				// Next argument.
-				return true;
-			});
+		return true;
 	}
 
 private:
@@ -905,11 +898,11 @@ public:
 	{
 		return
 			// Static member functions ignore ConstThis and VolatileThis.
-			(t_functionInfo.GetTraits() & info::FunctionInfo::ETrait::Static) ||
+			(t_functionInfo.GetTraits() & info::EFunctionTrait::Static) ||
 			// If ConstThis is set, then the method must be const.
-			((!(t_lookupOptions & ELookupOption::ConstThis) || (t_functionInfo.GetTraits() & info::FunctionInfo::ETrait::Const)) &&
+			((!(t_lookupOptions & ELookupOption::ConstThis) || (t_functionInfo.GetTraits() & info::EFunctionTrait::Const)) &&
 			// If VolatileThis is set, then the method must be volatile.
-			(!(t_lookupOptions & ELookupOption::VolatileThis) || (t_functionInfo.GetTraits() & info::FunctionInfo::ETrait::Volatile)));
+			(!(t_lookupOptions & ELookupOption::VolatileThis) || (t_functionInfo.GetTraits() & info::EFunctionTrait::Volatile)));
 	}
 };
 
@@ -1013,13 +1006,9 @@ public:
 			return false;
 		}
 
-		info::FormalArgumentInfo const* const pArgumentInfo = t_functionInfo.GetFormalArgument(0);
-		if (pArgumentInfo == nullptr)
-		{
-			return false;
-		}
-
-		CvrType const sourceType = pArgumentInfo->GetType();
+		info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[0].get();
+		// @todo Assert pFormalArgumentInfo.
+		CvrType const sourceType = pFormalArgumentInfo->GetType();
 		return
 			(sourceType.GetUnqualifiedType() == m_sourceType) &&
 			// If ConstThis is set, then the argument must be passed either by value or const reference.

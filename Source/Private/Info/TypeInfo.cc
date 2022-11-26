@@ -16,6 +16,7 @@
 // C++
 #include <algorithm>
 #include <new>
+#include <utility>
 
 namespace km::rtti::info
 {
@@ -45,6 +46,7 @@ static bool typeInfoDataHandler(ExtendableInfo& t_info, DataHandler const& t_han
 	return true;
 }
 
+// @todo Unify with detail_FunctionInfo::sumWithLimit().
 static std::size_t sumWithLimit(std::size_t t_a, std::size_t t_b, std::size_t t_limit)
 {
 	std::size_t const result = t_a + t_b;

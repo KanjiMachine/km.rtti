@@ -7,11 +7,16 @@
 #pragma once
 
 #include "ExtendableInfo.h"
-#include "../Object.h"
 #include "../Type.h"
 
 // C++
+#include <memory>
 #include <string_view>
+
+namespace km::rtti
+{
+class Object;
+}
 
 namespace km::rtti::info
 {
@@ -24,9 +29,8 @@ namespace km::rtti::info
 //! @brief Low-level class describing a function's formal argument in the RTTI system.
 class KM_RTTI_API FormalArgumentInfo : public ExtendableInfo
 {
-	friend class FunctionInfo;
-
 public:
+	FormalArgumentInfo();
 	FormalArgumentInfo(FormalArgumentInfo const&) = delete;
 	FormalArgumentInfo(FormalArgumentInfo&&) = delete;
 	~FormalArgumentInfo();
@@ -55,7 +59,7 @@ public:
 
 	//! @brief Get the formal argument's default value.
 	//! @return The formal argument's default value.
-	Object const& GetDefaultValue() const { return m_defaultValue; }
+	Object const& GetDefaultValue() const { return *m_pDefaultValue; }
 
 	//! @brief Set the formal argument's default value.
 	//! On failure, the default value is not modified.
@@ -64,9 +68,6 @@ public:
 	bool SetDefaultValue(Object&& t_defaultValue);
 
 private:
-	//! @brief Only a FunctionInfo can create a FormalArgumentInfo.
-	FormalArgumentInfo(CvrType t_type);
-
 	//! @brief Safe info handler for the formal argument's default value's type.
 	static void SafeInfoHandler(SafeInfo& t_info, void* t_pState);
 
@@ -74,8 +75,8 @@ private:
 	void InvalidateDefaultValue();
 
 private:
-	CvrType          m_type;
-	std::string_view m_name;
-	Object           m_defaultValue;
+	CvrType                 m_type;
+	std::string_view        m_name;
+	std::unique_ptr<Object> m_pDefaultValue;
 };
 }

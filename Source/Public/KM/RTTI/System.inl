@@ -800,10 +800,22 @@ void SystemPrivate::FunctionNode<PFunction>::CreateFunctionInfo(info::SafeInfoPo
 template<typename ...TTypes>
 void SystemPrivate::InitFormalArgumentsInfo(info::FunctionInfo& t_info, traits::TypeList<TTypes...>)
 {
-	if constexpr (traits::TypeList<TTypes...>::kSize > 0)
+	constexpr std::size_t kArgumentsCount = traits::TypeList<TTypes...>::kSize;
+	if constexpr (kArgumentsCount > 0)
 	{
+		std::unique_ptr<info::FormalArgumentInfo> arguments[kArgumentsCount];
+		for (std::size_t i = 0; i < kArgumentsCount; ++i)
+		{
+			arguments[i] = std::make_unique<info::FormalArgumentInfo>();
+		}
+		t_info.AddFormalArguments(arguments);
+
 		CvrType const argumentTypes[] = { queryCvrType<TTypes>()... };
-		t_info.AddFormalArguments(argumentTypes);
+		for (std::size_t i = 0; i < kArgumentsCount; ++i)
+		{
+			info::FormalArgumentInfo* const pArgumentInfo = t_info.GetFormalArguments()[i].get();
+			pArgumentInfo->SetType(argumentTypes[i]);
+		}
 	}
 }
 

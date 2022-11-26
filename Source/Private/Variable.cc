@@ -33,12 +33,12 @@ static bool isMember(info::VariableInfo const& t_info)
 
 static bool isStaticMember(info::VariableInfo const& t_info)
 {
-	return isMember(t_info) && t_info.GetTraits().HasAny(info::VariableInfo::ETrait::Static);
+	return isMember(t_info) && t_info.GetTraits().HasAny(info::EVariableTrait::Static);
 }
 
 static bool isNonStaticMember(info::VariableInfo const& t_info)
 {
-	return isMember(t_info) && !t_info.GetTraits().HasAny(info::VariableInfo::ETrait::Static);
+	return isMember(t_info) && !t_info.GetTraits().HasAny(info::EVariableTrait::Static);
 }
 }
 
