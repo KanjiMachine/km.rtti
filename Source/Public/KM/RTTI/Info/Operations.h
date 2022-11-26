@@ -20,8 +20,8 @@ class Type;
 namespace km::rtti::info
 {
 class FunctionInfo;
+class TypeInfo;
 class VariableInfo;
-struct TypeInfo;
 }
 
 //! @brief Namespace containing the signature of the operations available for types.
@@ -51,7 +51,7 @@ enum class EEnumProperty
 //! @param t_index The index of the enumerator to access. Whether this parameter is relevant or not depends on t_property.
 //! @return True if the function was able to set the return parameter successfully, false otherwise.
 //! @see EEnumProperty.
-using GetEnumeratorsProperties = bool(*)(info::TypeInfo const&, void* t_pOut, EEnumProperty t_property, std::size_t t_index);
+using EnumeratorsProperties = bool(*)(info::TypeInfo const&, void* t_pOut, EEnumProperty t_property, std::size_t t_index);
 
 //! @brief Signature of a function that performs pointer dereferencing akin to the built-in operator*.
 //! A pointer to the actual pointer value is passed either as t_pPointer or t_pVolatilePointer, depending on whether the pointer itself is volatile or not.

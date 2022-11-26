@@ -31,7 +31,7 @@ namespace km::rtti::info
 {
 class ExtendableInfo;
 class FormalArgumentInfo;
-struct TypeInfo;
+class TypeInfo;
 }
 
 namespace km::rtti
@@ -378,6 +378,7 @@ class KM_RTTI_API CvrType
 
 public:
 	CvrType();
+	CvrType(info::TypeInfo* t_pInfo, bool t_isConst, bool t_isVolatile, bool t_isReference, bool t_isRValueReference);
 	explicit CvrType(Type t_type, bool t_isConst = false, bool t_isVolatile = false, bool t_isReference = false, bool t_isRValueReference = false);
 
 	static CvrType Invalid() { return {}; }

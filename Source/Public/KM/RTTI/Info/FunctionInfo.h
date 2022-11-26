@@ -23,12 +23,13 @@
 
 namespace km::rtti::info
 {
+class TypeInfo;
 class FormalArgumentInfo;
 }
 
 namespace km::rtti::info
 {
-//! @brief Description of a function.
+//! @brief Low-level class describing a function in the RTTI system.
 //! Functions can be either global or (static and non-static) member of a class.
 class KM_RTTI_API FunctionInfo : public SafeInfo, public ExtendableInfo
 {
@@ -49,6 +50,7 @@ public:
 	FunctionInfo();
 
 	//! @brief Create a member function info.
+	//! The member function must be added explicitly with TypeInfo::AddFunctions().
 	//! @param t_objectType The owning object's type.
 	explicit FunctionInfo(Type t_objectType);
 
@@ -102,7 +104,7 @@ public:
 	//! If the functor returns false then the traversal is interrupted and the method returns false. 
 	//! Use this method to iterate over all the formal arguments more efficiently than GetFormalArgument().
 	//! @param t_fnFunctor The functor to invoke for each formal argument.
-	//! @return true if all the arguments have been traversed and the last invocation of the functor returned true; false otherwise.
+	//! @return true if all the formal arguments have been traversed and the last invocation of the functor returned true; false otherwise.
 	template<typename F>
 	bool ForEachFormalArgument(F&& t_fnFunctor) const;
 

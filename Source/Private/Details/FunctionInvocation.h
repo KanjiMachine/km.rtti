@@ -22,7 +22,7 @@ class Object;
 namespace km::rtti::info
 {
 class FunctionInfo;
-struct TypeInfo;
+class TypeInfo;
 }
 
 namespace km::rtti::detail_rtti

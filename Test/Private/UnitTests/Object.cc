@@ -859,7 +859,7 @@ KM_RTTI_EXTEND_NATIVE_TYPE(TestAccessInvoke, type)
 {
   using namespace std::string_view_literals;
 
-  type.AddBaseClasses<TestAccessInvokeBase>();
+  type.SetBaseClasses<TestAccessInvokeBase>();
 
   type.AddVariable<&TestAccessInvoke::b>("b"sv);
   type.AddVariable<&TestAccessInvoke::c>("c"sv);

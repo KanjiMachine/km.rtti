@@ -371,7 +371,7 @@ KM_RTTI_EXTEND_NATIVE_TYPE(TestDerivedStruct, type)
   type.AddData<default_data::Label>("Test Derived Struct");
   type.AddData<default_data::Description>("Derived struct for RTTI unit tests.");
   type.AddData<default_data::PersistentId>("d4d04c2b-7fb7-4254-9a6d-c592eadecaae"_uuid);
-  type.AddBaseClasses<TestBaseStructA, TestBaseStructB>();
+  type.SetBaseClasses<TestBaseStructA, TestBaseStructB>();
 
   type.AddVariable<&TestDerivedStruct::b>("b"sv);
   type.AddVariable<&TestDerivedStruct::c>("c"sv);

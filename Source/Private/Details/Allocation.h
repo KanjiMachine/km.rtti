@@ -18,20 +18,20 @@ namespace km::rtti::detail_rtti
 //! @return A pointer to the memory allocated for the object on success; nullptr otherwise.
 static void* Allocate(info::TypeInfo const& t_info)
 {
-	if (t_info.fnAllocator)
+	if (t_info.GetCustomAllocator())
 	{
 		// Use the custom allocator.
-		return t_info.fnAllocator(t_info, t_info.size, t_info.alignment);
+		return t_info.GetCustomAllocator()(t_info, t_info.GetSize(), t_info.GetAlignment());
 	}
-	else if (t_info.alignment <= __STDCPP_DEFAULT_NEW_ALIGNMENT__)
+	else if (t_info.GetAlignment() <= __STDCPP_DEFAULT_NEW_ALIGNMENT__)
 	{
 		// Use the global new operator with default alignment.
-		return ::operator new(t_info.size);
+		return ::operator new(t_info.GetSize());
 	}
 	else
 	{
 		// Use the global new operator with custom alignment.
-		return ::operator new(t_info.size, std::align_val_t{ t_info.alignment });
+		return ::operator new(t_info.GetSize(), std::align_val_t{ t_info.GetAlignment() });
 	}
 }
 
@@ -40,12 +40,12 @@ static void* Allocate(info::TypeInfo const& t_info)
 //! @param t_pData Pointer to the memory to deallocate.
 static void Deallocate(info::TypeInfo const& t_info, void* t_pData)
 {
-	if (t_info.fnDeallocator)
+	if (t_info.GetCustomDeallocator())
 	{
 		// Use the custom deallocator.
-		t_info.fnDeallocator(t_info, t_pData, t_info.alignment);
+		t_info.GetCustomDeallocator()(t_info, t_pData, t_info.GetAlignment());
 	}
-	else if (t_info.alignment <= __STDCPP_DEFAULT_NEW_ALIGNMENT__)
+	else if (t_info.GetAlignment() <= __STDCPP_DEFAULT_NEW_ALIGNMENT__)
 	{
 		// Use the global delete operator with default alignment.
 		return ::operator delete(t_pData);
@@ -53,7 +53,7 @@ static void Deallocate(info::TypeInfo const& t_info, void* t_pData)
 	else
 	{
 		// Use the global delete operator with custom alignment.
-		return ::operator delete(t_pData, std::align_val_t{ t_info.alignment });
+		return ::operator delete(t_pData, std::align_val_t{ t_info.GetAlignment() });
 	}
 }
 }

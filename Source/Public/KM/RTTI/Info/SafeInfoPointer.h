@@ -67,8 +67,10 @@ class InfoPointer : private SafeInfoPointer
 
 public:
   InfoPointer();
+  InfoPointer(TInfo* t_pInfo);
   template<typename ...TArgs>
   InfoPointer(std::in_place_t, TArgs&& ...t_args);
+
   InfoPointer(InfoPointer const&) = delete;
   InfoPointer(InfoPointer&&);
   ~InfoPointer();

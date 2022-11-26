@@ -36,28 +36,28 @@ template<typename T>
 template<typename, typename>
 bool NativeTypeInfoExtender<T>::AddEnumerators(Span<std::tuple<T, std::string_view> const> t_enumerators)
 {
-  auto const pInfo = static_cast<rtti::detail::SystemPrivate::NativeEnumTypeInfo<T>*>(m_pInfo);
+  auto const pInfo = static_cast<rtti::detail::SystemPrivate::NativeEnumerationTypeInfo<T>*>(m_pInfo);
   if (pInfo == nullptr)
   {
     return false;
   }
 
-  pInfo->enumeratorsInfo.reserve(pInfo->enumeratorsInfo.size() + t_enumerators.size());
-  for (std::tuple<T, std::string_view> const& info : t_enumerators)
+  if (!TypeInfoExtender::SetEnumeratorsProperties(&GetEnumeratorsProperties<>))
   {
-    pInfo->enumeratorsInfo.push_back(info);
+    return false;
   }
 
-  return TypeInfoExtender::SetEnumeratorsProperties(&GetEnumeratorsProperties<>);
+  pInfo->AddEnumerators(t_enumerators);
+  return true;
 }
 
 template<typename T>
 template<typename ...TBaseTypes, typename, typename>
-bool NativeTypeInfoExtender<T>::AddBaseClasses()
+bool NativeTypeInfoExtender<T>::SetBaseClasses()
 {
   static_assert((std::is_base_of_v<TBaseTypes, T> && ...), "TBaseTypes must be base classes of type T. Make sure T is a complete type.");
   const std::array<info::BaseClassInfo, sizeof...(TBaseTypes)> baseTypes{ info::BaseClassInfo{ queryType<TBaseTypes>(), &TypeCast<TBaseTypes> }... };
-  return TypeInfoExtender::AddBaseClasses(ToSpan(baseTypes));
+  return TypeInfoExtender::SetBaseClasses(ToSpan(baseTypes));
 }
 
 template<typename T>
@@ -237,27 +237,27 @@ template<typename T>
 template<typename, typename>
 bool NativeTypeInfoExtender<T>::GetEnumeratorsProperties(info::TypeInfo const& t_info, void* t_pOut, operations::EEnumProperty t_property, std::size_t t_index)
 {
-  auto const& enumInfo = static_cast<rtti::detail::SystemPrivate::NativeEnumTypeInfo<T> const&>(t_info);
+  auto const& enumInfo = static_cast<rtti::detail::SystemPrivate::NativeEnumerationTypeInfo<T> const&>(t_info);
   switch (t_property)
   {
   case operations::EEnumProperty::Count:
-    *static_cast<std::size_t*>(t_pOut) = enumInfo.enumeratorsInfo.size();
+    *static_cast<std::size_t*>(t_pOut) = enumInfo.GetEnumeratorsInfo().size();
     return true;
 
   case operations::EEnumProperty::Value:
-    if (t_index >= enumInfo.enumeratorsInfo.size())
+    if (t_index >= enumInfo.GetEnumeratorsInfo().size())
     {
       return false;
     }
-    *static_cast<T*>(t_pOut) = std::get<0>(enumInfo.enumeratorsInfo[t_index]);
+    *static_cast<T*>(t_pOut) = std::get<0>(enumInfo.GetEnumeratorsInfo()[t_index]);
     return true;
 
   case operations::EEnumProperty::Name:
-    if (t_index >= enumInfo.enumeratorsInfo.size())
+    if (t_index >= enumInfo.GetEnumeratorsInfo().size())
     {
       return false;
     }
-    *static_cast<std::string_view*>(t_pOut) = std::get<1>(enumInfo.enumeratorsInfo[t_index]);
+    *static_cast<std::string_view*>(t_pOut) = std::get<1>(enumInfo.GetEnumeratorsInfo()[t_index]);
     return true;
 
   default:

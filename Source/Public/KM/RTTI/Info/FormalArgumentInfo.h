@@ -1,7 +1,7 @@
 //!
 //! @file   KM/RTTI/Info/FormalArgumentInfo.h
 //! @author KanjiMachine
-//! @brief  Function formal argument info object.
+//! @brief  Description of a function's formal argument.
 //!
 
 #pragma once
@@ -21,7 +21,7 @@ class SafeInfo;
 
 namespace km::rtti::info
 {
-//! @brief Description of a function's formal argument.
+//! @brief Low-level class describing a function's formal argument in the RTTI system.
 class KM_RTTI_API FormalArgumentInfo : public ExtendableInfo
 {
 	friend class FunctionInfo;

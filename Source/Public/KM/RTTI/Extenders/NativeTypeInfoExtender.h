@@ -17,7 +17,7 @@
 
 namespace km::rtti::info
 {
-struct TypeInfo;
+class TypeInfo;
 }
 
 namespace km::rtti::extenders
@@ -38,7 +38,7 @@ public:
   bool AddEnumerators(Span<std::tuple<T, std::string_view> const> t_enumerators);
 
   template<typename ...TBaseTypes, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
-  bool AddBaseClasses();
+  bool SetBaseClasses();
 
   template<auto PVariable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
   VariableInfoExtender AddVariable(std::string_view t_name);

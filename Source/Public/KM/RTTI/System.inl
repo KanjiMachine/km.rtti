@@ -20,9 +20,11 @@
 // KM.Common
 #include <KM/ConstexprUtils.h>
 #include <KM/MacroUtils.h>
+#include <KM/SpanUtils.h>
 #include <KM/Traits.h>
 
 // C++
+#include <array>
 #include <memory>
 #include <new>
 #include <string_view>
@@ -207,7 +209,7 @@ private:
 	};
 
 	template<typename ...TTypes>
-	static std::vector<CvrType> TypeListToCvrTypeVector(traits::TypeList<TTypes...>);
+	static auto TypeListToCvrTypeArray(traits::TypeList<TTypes...>);
 
 	//! @brief Implementation of a static node for a specific native C++ type.
 	template<typename T>
@@ -235,15 +237,24 @@ private:
 	};
 
 	//! Custom type info object for native enumerations.
-	// We don't use SFINAE here since it's private API.
+	//! We don't use SFINAE here since it's private API.
 	template<typename TEnum>
-	struct NativeEnumTypeInfo : public info::TypeInfo
+	class NativeEnumerationTypeInfo : public info::TypeInfo
 	{
-		static_assert(std::is_enum_v<TEnum>, "NativeEnumTypeInfo requires TEnum to be an enum type.");
+		static_assert(std::is_enum_v<TEnum>, "NativeEnumerationTypeInfo requires TEnum to be an enum type.");
 
-		NativeEnumTypeInfo();
+	public:
+		using EnumeratorInfo = std::tuple<TEnum, std::string_view>;
 
-		std::vector<std::tuple<TEnum, std::string_view>> enumeratorsInfo;
+	public:
+		NativeEnumerationTypeInfo();
+
+		std::vector<EnumeratorInfo> const& GetEnumeratorsInfo() const { return m_enumeratorsInfo; }
+
+		void AddEnumerators(Span<EnumeratorInfo const> t_enumerators);
+
+	private:
+		std::vector<EnumeratorInfo> m_enumeratorsInfo;
 	};
 
 	//! @brief Implementation of a static node for a specific native C++ global variable.
@@ -417,9 +428,9 @@ info::FunctionInfo* SystemPrivate::GetFunctionInfo()
 }
 
 template<typename ...TTypes>
-std::vector<CvrType> SystemPrivate::TypeListToCvrTypeVector(traits::TypeList<TTypes...>)
+auto SystemPrivate::TypeListToCvrTypeArray(traits::TypeList<TTypes...>)
 {
-	return { queryCvrType<TTypes>()... };
+	return std::array<CvrType, sizeof...(TTypes)>{ queryCvrType<TTypes>()... };
 }
 
 template<typename T>
@@ -458,40 +469,40 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::SafeInfoPointer& t_pInfo)
 {
 	if constexpr (std::is_void_v<T>)
 	{
-		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::Void));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::ETypeCategory::Void));
 	}
 	else if constexpr (std::is_arithmetic_v<T>)
 	{
-		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::Arithmetic));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::ETypeCategory::Arithmetic));
 	}
 	else if constexpr (std::is_pointer_v<T>)
 	{
-		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::Pointer));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::ETypeCategory::Pointer));
 	}
 	else if constexpr (std::is_enum_v<T>)
 	{
 		// Native enums use their own TypeInfo implementation that stores the enumerators info.
-		t_pInfo.Assign(info::InfoPointer<NativeEnumTypeInfo<T>>(std::in_place));
+		t_pInfo.Assign(info::InfoPointer<NativeEnumerationTypeInfo<T>>(std::in_place));
 	}
 	else if constexpr (std::is_class_v<T>)
 	{
-		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::Class));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::ETypeCategory::Class));
 	}
 	else if constexpr (std::is_union_v<T>)
 	{
-		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::Union));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::ETypeCategory::Union));
 	}
 	else if constexpr (std::is_function_v<T>)
 	{
-		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::Function));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::ETypeCategory::Function));
 	}
 	else if constexpr (std::is_member_object_pointer_v<T>)
 	{
-		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::MemberObjectPointer));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::ETypeCategory::MemberObjectPointer));
 	}
 	else if constexpr (std::is_member_function_pointer_v<T>)
 	{
-		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::MemberFunctionPointer));
+		t_pInfo.Assign(info::TypeInfoPointer(std::in_place, info::ETypeCategory::MemberFunctionPointer));
 	}
 	else
 	{
@@ -499,29 +510,33 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::SafeInfoPointer& t_pInfo)
 	}
 	auto const pInfo = static_cast<info::TypeInfo*>(t_pInfo.Get());
 
-	pInfo->name = GetName();
+	pInfo->SetName(GetName());
 
 	if constexpr (!std::is_void_v<T>)
 	{
 		// Native abstract types can have virtual destructors, but they're useless for RTTI so we don't reflect them.
 		// In addition, omitting the destructor makes them non-creatable in the RTTI API.
-		pInfo->traits =
-			(info::TypeInfo::ETrait::DefaultConstructible * std::is_default_constructible_v<T>) |
-			(info::TypeInfo::ETrait::CopyConstructible    * std::is_copy_constructible_v<T>) |
-			(info::TypeInfo::ETrait::MoveConstructible    * std::is_move_constructible_v<T>) |
-			(info::TypeInfo::ETrait::Destructible         * std::is_destructible_v<T> * !std::is_abstract_v<T>) |
-			(info::TypeInfo::ETrait::CopyAssignable       * std::is_copy_assignable_v<T>) |
-			(info::TypeInfo::ETrait::MoveAssignable       * std::is_move_assignable_v<T>);
+		pInfo->SetTraits(
+			(info::ETypeTrait::DefaultConstructible * std::is_default_constructible_v<T>) |
+			(info::ETypeTrait::CopyConstructible    * std::is_copy_constructible_v<T>) |
+			(info::ETypeTrait::MoveConstructible    * std::is_move_constructible_v<T>) |
+			(info::ETypeTrait::Destructible         * std::is_destructible_v<T> * !std::is_abstract_v<T>) |
+			(info::ETypeTrait::CopyAssignable       * std::is_copy_assignable_v<T>) |
+			(info::ETypeTrait::MoveAssignable       * std::is_move_assignable_v<T>));
 
 		if constexpr (!std::is_function_v<T>)
 		{
-			pInfo->size = sizeof(T);
-			pInfo->alignment = alignof(T);
+			pInfo->SetSize(sizeof(T));
+			pInfo->SetAlignment(alignof(T));
 		}
 
 		if constexpr (traits::kHasClassSpecificOperatorNew<T, std::align_val_t>)
 		{
-			pInfo->fnAllocator = [](info::TypeInfo const&, std::size_t t_size, std::size_t t_alignment) -> void* { return T::operator new(t_size, std::align_val_t{ t_alignment }); };
+			pInfo->SetCustomAllocator(
+				[](info::TypeInfo const&, std::size_t t_size, std::size_t t_alignment) -> void*
+				{
+					return T::operator new(t_size, std::align_val_t{ t_alignment });
+				});
 		}
 		else if constexpr (traits::kHasClassSpecificOperatorNew<T>)
 		{
@@ -529,82 +544,130 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::SafeInfoPointer& t_pInfo)
 			// even if there's no version accepting std::align_val_t. The reason is that the class-specific allocator is
 			// considered more "knowledgeable" about the type than the alignment-aware global allocator. This matches the
 			// resolution rules for operator new, and it basically means we're still providing the custom allocator function.
-			pInfo->fnAllocator = [](info::TypeInfo const&, std::size_t t_size, std::size_t /*t_alignment*/) -> void* { return T::operator new(t_size); };
+			pInfo->SetCustomAllocator(
+				[](info::TypeInfo const&, std::size_t t_size, std::size_t /*t_alignment*/) -> void*
+				{
+					return T::operator new(t_size);
+				});
 		}
 
 		if constexpr (traits::kHasClassSpecificOperatorDelete<T, std::align_val_t>)
 		{
-			pInfo->fnDeallocator = [](info::TypeInfo const&, void* t_pBlock, std::size_t t_alignment) -> void* { return T::operator delete(t_pBlock, std::align_val_t{ t_alignment }); };
+			pInfo->SetCustomDeallocator(
+				[](info::TypeInfo const&, void* t_pBlock, std::size_t t_alignment) -> void*
+				{
+					return T::operator delete(t_pBlock, std::align_val_t{ t_alignment });
+				});
 		}
 		else if constexpr (traits::kHasClassSpecificOperatorDelete<T>)
 		{
 			// See the comment about the alignment-unaware class-specific allocator.
-			pInfo->fnDeallocator = [](info::TypeInfo const&, void* t_pBlock, std::size_t /*t_alignment*/) { return T::operator delete(t_pBlock); };
+			pInfo->SetCustomDeallocator(
+				[](info::TypeInfo const&, void* t_pBlock, std::size_t /*t_alignment*/)
+				{
+					return T::operator delete(t_pBlock);
+				});
 		}
 		else if constexpr (traits::kHasClassSpecificOperatorDelete<T, std::size_t, std::align_val_t>)
 		{
 			// The size-aware deallocator function has less precedence over the size-unaware one if both are defined, matching the resolution rules for operator delete.
-			pInfo->fnDeallocator = [](info::TypeInfo const&, void* t_pBlock, std::size_t t_alignment) -> void* { return T::operator delete(t_pBlock, sizeof(T), std::align_val_t{ t_alignment }); };
+			pInfo->SetCustomDeallocator(
+				[](info::TypeInfo const&, void* t_pBlock, std::size_t t_alignment) -> void*
+				{
+					return T::operator delete(t_pBlock, sizeof(T), std::align_val_t{ t_alignment });
+				});
 		}
 		else if constexpr (traits::kHasClassSpecificOperatorDelete<T, std::size_t>)
 		{
-			pInfo->fnDeallocator = [](info::TypeInfo const&, void* t_pBlock, std::size_t /*t_alignment*/) { return T::operator delete(t_pBlock, sizeof(T)); };
+			pInfo->SetCustomDeallocator(
+				[](info::TypeInfo const&, void* t_pBlock, std::size_t /*t_alignment*/)
+				{
+					return T::operator delete(t_pBlock, sizeof(T));
+				});
 		}
 
 		if constexpr (std::is_default_constructible_v<T> && !std::is_trivially_default_constructible_v<T>)
 		{
 			// Perform non-allocating construction.
-			pInfo->fnDefaultConstructor = [](info::TypeInfo const&, void* t_pAddress, bool t_valueInitialize) { t_valueInitialize ? ::new (t_pAddress) T{} : ::new (t_pAddress) T; };
+			pInfo->SetCustomDefaultConstructor(
+				[](info::TypeInfo const&, void* t_pAddress, bool t_valueInitialize)
+				{
+					t_valueInitialize ? ::new (t_pAddress) T{} : ::new (t_pAddress) T;
+				});
 		}
 
 		if constexpr (std::is_copy_constructible_v<T> && !std::is_trivially_copy_constructible_v<T>)
 		{
 			// Perform non-allocating construction.
-			pInfo->fnCopyConstructor = [](info::TypeInfo const&, void* t_pAddress, void const* t_pOther) { ::new (t_pAddress) T(*static_cast<T const*>(t_pOther)); };
+			pInfo->SetCustomCopyConstructor(
+				[](info::TypeInfo const&, void* t_pAddress, void const* t_pOther)
+				{
+					::new (t_pAddress) T(*static_cast<T const*>(t_pOther));
+				});
 		}
 
 		if constexpr (std::is_move_constructible_v<T> && !std::is_trivially_move_constructible_v<T>)
 		{
 			// Perform non-allocating construction.
-			pInfo->fnMoveConstructor = [](info::TypeInfo const&, void* t_pAddress, void* t_pOther) { ::new (t_pAddress) T(std::move(*static_cast<T*>(t_pOther))); };
+			pInfo->SetCustomMoveConstructor(
+				[](info::TypeInfo const&, void* t_pAddress, void* t_pOther)
+				{
+					::new (t_pAddress) T(std::move(*static_cast<T*>(t_pOther)));
+				});
 		}
 
 		if constexpr (std::is_destructible_v<T> && !std::is_trivially_destructible_v<T> && !std::is_abstract_v<T>)
 		{
 			// Perform non-allocating destruction.
 			// The destructor is omitted for abstract types.
-			pInfo->fnDestructor = [](info::TypeInfo const&, void* t_pObject) { static_cast<T*>(t_pObject)->~T(); };
+			pInfo->SetCustomDestructor(
+				[](info::TypeInfo const&, void* t_pObject)
+				{
+					static_cast<T*>(t_pObject)->~T();
+				});
 		}
 
 		if constexpr (std::is_copy_assignable_v<T> && !std::is_trivially_copy_assignable_v<T>)
 		{
-			pInfo->fnCopyAssignmentOperator = [](info::TypeInfo const&, void* t_pObject, void const* t_pOther) { *static_cast<T*>(t_pObject) = *static_cast<T const*>(t_pOther); };
+			pInfo->SetCustomCopyAssignmentOperator(
+				[](info::TypeInfo const&, void* t_pObject, void const* t_pOther)
+				{
+					*static_cast<T*>(t_pObject) = *static_cast<T const*>(t_pOther);
+				});
 		}
 
 		if constexpr (std::is_move_assignable_v<T> && !std::is_trivially_move_assignable_v<T>)
 		{
-			pInfo->fnMoveAssignmentOperator = [](info::TypeInfo const&, void* t_pObject, void* t_pOther) { *static_cast<T*>(t_pObject) = std::move(*static_cast<T*>(t_pOther)); };
+			pInfo->SetCustomMoveAssignmentOperator(
+				[](info::TypeInfo const&, void* t_pObject, void* t_pOther)
+				{
+					*static_cast<T*>(t_pObject) = std::move(*static_cast<T*>(t_pOther));
+				});
 		}
 
 		// Category-specific properties.
 		if constexpr (std::is_pointer_v<T>)
 		{
-			pInfo->pointerSpecific.pointeeType = queryCvrType<std::remove_pointer_t<T>>();
+			pInfo->SetPointeeType(queryCvrType<std::remove_pointer_t<T>>());
 			// Only pointers to variable (except void*) are dereferenceable.
 			if constexpr (std::conjunction_v<traits::IsVariablePointerType<T>, std::negation<std::is_void<std::remove_pointer_t<T>>>>)
 			{
-				pInfo->pointerSpecific.fnDereferenceOperator = [](info::TypeInfo const&, void const* t_pPointer, void const volatile* t_pVolatilePointer) -> void const volatile* { return t_pPointer ? *static_cast<T const*>(t_pPointer) : *static_cast<T const volatile*>(t_pVolatilePointer); };
+				pInfo->SetDereferenceOperator(
+					[](info::TypeInfo const&, void const* t_pPointer, void const volatile* t_pVolatilePointer) -> void const volatile*
+					{
+						return t_pPointer ? *static_cast<T const*>(t_pPointer) : *static_cast<T const volatile*>(t_pVolatilePointer);
+					});
 			}
 		}
 		else if constexpr (std::is_enum_v<T>)
 		{
-			pInfo->enumSpecific.underlyingType = queryType<std::underlying_type_t<T>>();
+			pInfo->SetUnderlyingType(queryType<std::underlying_type_t<T>>());
 		}
 		else if constexpr (std::is_function_v<T>)
 		{
 			using FunctionTraits = traits::FunctionTraits<std::decay_t<T>>;
-			pInfo->functionSpecific.returnType = queryCvrType<typename FunctionTraits::ReturnType>();
-			pInfo->functionSpecific.argumentsTypes = TypeListToCvrTypeVector(typename FunctionTraits::ArgumentTypes{});
+			pInfo->SetReturnType(queryCvrType<typename FunctionTraits::ReturnType>());
+			pInfo->SetArgumentTypes(ToSpan(TypeListToCvrTypeArray(typename FunctionTraits::ArgumentTypes{})));
 		}
 	}
 
@@ -616,9 +679,19 @@ void SystemPrivate::TypeNode<T>::CreateTypeInfo(info::SafeInfoPointer& t_pInfo)
 }
 
 template<typename TEnum>
-SystemPrivate::NativeEnumTypeInfo<TEnum>::NativeEnumTypeInfo() :
-	TypeInfo(ECategory::Enum)
+SystemPrivate::NativeEnumerationTypeInfo<TEnum>::NativeEnumerationTypeInfo() :
+	TypeInfo(info::ETypeCategory::Enumeration)
 {
+}
+
+template<typename TEnum>
+void SystemPrivate::NativeEnumerationTypeInfo<TEnum>::AddEnumerators(Span<EnumeratorInfo const> t_enumerators)
+{
+	m_enumeratorsInfo.reserve(m_enumeratorsInfo.size() + t_enumerators.size());
+	for (EnumeratorInfo const& enumerator : t_enumerators)
+	{
+		m_enumeratorsInfo.push_back(enumerator);
+	}
 }
 
 template<auto PVariable>

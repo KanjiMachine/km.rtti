@@ -109,12 +109,12 @@ public:
 
 KM_RTTI_EXTEND_NATIVE_TYPE(CTestInterfaceImplementationA, type)
 {
-  type.AddBaseClasses<ITestInterface>();
+  type.SetBaseClasses<ITestInterface>();
 }
 
 KM_RTTI_EXTEND_NATIVE_TYPE(CTestInterfaceImplementationB, type)
 {
-  type.AddBaseClasses<ITestInterface>();
+  type.SetBaseClasses<ITestInterface>();
 }
 
 // Test that an interface of a certain class type can be created from an object of a type that derives from the first type.

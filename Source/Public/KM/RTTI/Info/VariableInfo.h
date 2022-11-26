@@ -17,9 +17,9 @@
 
 namespace km::rtti::info
 {
-//! @brief Description of a variable.
+//! @brief Low-level class describing a variable in the RTTI system.
 //! Variables can be either global or (static and non-static) member of a class.
-	class KM_RTTI_API VariableInfo : public SafeInfo, public ExtendableInfo
+class KM_RTTI_API VariableInfo : public SafeInfo, public ExtendableInfo
 {
 public:
 	//! @brief Variable traits.
@@ -35,6 +35,7 @@ public:
 	VariableInfo();
 
 	//! @brief Create a member variable info.
+	//! The member variable must be added explicitly with TypeInfo::AddVariables().
 	//! @param t_objectType The owning object's type.
 	explicit VariableInfo(Type t_objectType);
 

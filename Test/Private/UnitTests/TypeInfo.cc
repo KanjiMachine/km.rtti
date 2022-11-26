@@ -34,7 +34,7 @@ KM_TEST("KM/RTTI/TypeInfo/Stack")
   Type type;
 
   {
-    info::TypeInfo typeInfo(info::TypeInfo::ECategory::Void);
+    info::TypeInfo typeInfo(info::ETypeCategory::Void);
     type = Type(std::addressof(typeInfo));
 
     {
@@ -63,7 +63,7 @@ KM_TEST("KM/RTTI/TypeInfo/Heap")
   System const rttiSystem;
   size_t const typesCount = global_registry::getTypes().size();
 
-  auto pTypeInfo = info::TypeInfoPointer(std::in_place, info::TypeInfo::ECategory::Void);
+  auto pTypeInfo = info::TypeInfoPointer(std::in_place, info::ETypeCategory::Void);
   Type const type(pTypeInfo.Get());
 
   {

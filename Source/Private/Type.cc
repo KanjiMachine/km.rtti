@@ -51,7 +51,7 @@ bool Type::IsVoid() const
 {
 	if (m_pInfo)
 	{
-		return (m_pInfo->category == info::TypeInfo::ECategory::Void);
+		return (m_pInfo->GetCategory() == info::ETypeCategory::Void);
 	}
 
 	return false;
@@ -61,7 +61,7 @@ bool Type::IsArithmetic() const
 {
 	if (m_pInfo)
 	{
-		return (m_pInfo->category == info::TypeInfo::ECategory::Arithmetic);
+		return (m_pInfo->GetCategory() == info::ETypeCategory::Arithmetic);
 	}
 
 	return false;
@@ -71,7 +71,7 @@ bool Type::IsPointer() const
 {
 	if (m_pInfo)
 	{
-		return (m_pInfo->category == info::TypeInfo::ECategory::Pointer);
+		return (m_pInfo->GetCategory() == info::ETypeCategory::Pointer);
 	}
 
 	return false;
@@ -81,7 +81,7 @@ bool Type::IsEnum() const
 {
 	if (m_pInfo)
 	{
-		return (m_pInfo->category == info::TypeInfo::ECategory::Enum);
+		return (m_pInfo->GetCategory() == info::ETypeCategory::Enumeration);
 	}
 
 	return false;
@@ -91,7 +91,7 @@ bool Type::IsClass() const
 {
 	if (m_pInfo)
 	{
-		return (m_pInfo->category == info::TypeInfo::ECategory::Class);
+		return (m_pInfo->GetCategory() == info::ETypeCategory::Class);
 	}
 
 	return false;
@@ -101,7 +101,7 @@ bool Type::IsUnion() const
 {
 	if (m_pInfo)
 	{
-		return (m_pInfo->category == info::TypeInfo::ECategory::Union);
+		return (m_pInfo->GetCategory() == info::ETypeCategory::Union);
 	}
 
 	return false;
@@ -111,7 +111,7 @@ bool Type::IsFunction() const
 {
 	if (m_pInfo)
 	{
-		return (m_pInfo->category == info::TypeInfo::ECategory::Function);
+		return (m_pInfo->GetCategory() == info::ETypeCategory::Function);
 	}
 
 	return false;
@@ -121,7 +121,7 @@ bool Type::IsMemberPointer() const
 {
 	if (m_pInfo)
 	{
-		return ((m_pInfo->category == info::TypeInfo::ECategory::MemberObjectPointer) || (m_pInfo->category == info::TypeInfo::ECategory::MemberFunctionPointer));
+		return ((m_pInfo->GetCategory() == info::ETypeCategory::MemberObjectPointer) || (m_pInfo->GetCategory() == info::ETypeCategory::MemberFunctionPointer));
 	}
 
 	return false;
@@ -131,7 +131,7 @@ bool Type::IsMemberObjectPointer() const
 {
 	if (m_pInfo)
 	{
-		return (m_pInfo->category == info::TypeInfo::ECategory::MemberObjectPointer);
+		return (m_pInfo->GetCategory() == info::ETypeCategory::MemberObjectPointer);
 	}
 
 	return false;
@@ -141,7 +141,7 @@ bool Type::IsMemberFunctionPointer() const
 {
 	if (m_pInfo)
 	{
-		return (m_pInfo->category == info::TypeInfo::ECategory::MemberFunctionPointer);
+		return (m_pInfo->GetCategory() == info::ETypeCategory::MemberFunctionPointer);
 	}
 
 	return false;
@@ -151,7 +151,7 @@ std::string_view Type::GetName() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->name;
+		return m_pInfo->GetName();
 	}
 
 	return {};
@@ -161,7 +161,7 @@ std::size_t Type::GetSize() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->size;
+		return m_pInfo->GetSize();
 	}
 
 	return 0;
@@ -171,7 +171,7 @@ std::size_t Type::GetAlignment() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->alignment;
+		return m_pInfo->GetAlignment();
 	}
 
 	return 0;
@@ -181,7 +181,7 @@ bool Type::IsDefaultConstructible() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->traits & info::TypeInfo::ETrait::DefaultConstructible;
+		return m_pInfo->GetTraits() & info::ETypeTrait::DefaultConstructible;
 	}
 
 	return false;
@@ -191,7 +191,7 @@ bool Type::IsCopyConstructible() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->traits & info::TypeInfo::ETrait::CopyConstructible;
+		return m_pInfo->GetTraits() & info::ETypeTrait::CopyConstructible;
 	}
 
 	return false;
@@ -201,7 +201,7 @@ bool Type::IsMoveConstructible() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->traits & info::TypeInfo::ETrait::MoveConstructible;
+		return m_pInfo->GetTraits() & info::ETypeTrait::MoveConstructible;
 	}
 
 	return false;
@@ -211,7 +211,7 @@ bool Type::IsDestructible() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->traits & info::TypeInfo::ETrait::Destructible;
+		return m_pInfo->GetTraits() & info::ETypeTrait::Destructible;
 	}
 
 	return false;
@@ -221,7 +221,7 @@ bool Type::IsCopyAssignable() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->traits & info::TypeInfo::ETrait::CopyAssignable;
+		return m_pInfo->GetTraits() & info::ETypeTrait::CopyAssignable;
 	}
 
 	return false;
@@ -231,7 +231,7 @@ bool Type::IsMoveAssignable() const
 {
 	if (m_pInfo)
 	{
-		return m_pInfo->traits & info::TypeInfo::ETrait::MoveAssignable;
+		return m_pInfo->GetTraits() & info::ETypeTrait::MoveAssignable;
 	}
 
 	return false;
@@ -239,16 +239,16 @@ bool Type::IsMoveAssignable() const
 
 void* Type::Create(DefaultConstructTag) const
 {
-	if (m_pInfo && m_pInfo->traits.HasAll(info::TypeInfo::ETrait::Destructible | info::TypeInfo::ETrait::DefaultConstructible))
+	if (m_pInfo && m_pInfo->GetTraits().HasAll(info::ETypeTrait::Destructible | info::ETypeTrait::DefaultConstructible))
 	{
 		void* const pObject = detail_rtti::Allocate(*m_pInfo);
 		if (pObject)
 		{
 			// Invoke the custom default constructor if available.
 			// Nothing to do for trivially default constructible types.
-			if (m_pInfo->fnDefaultConstructor)
+			if (m_pInfo->GetCustomDefaultConstructor())
 			{
-				m_pInfo->fnDefaultConstructor(*m_pInfo, pObject, false);
+				m_pInfo->GetCustomDefaultConstructor()(*m_pInfo, pObject, false);
 			}
 
 			return pObject;
@@ -260,20 +260,20 @@ void* Type::Create(DefaultConstructTag) const
 
 void* Type::Create(ValueConstructTag) const
 {
-	if (m_pInfo && m_pInfo->traits.HasAll(info::TypeInfo::ETrait::Destructible | info::TypeInfo::ETrait::DefaultConstructible))
+	if (m_pInfo && m_pInfo->GetTraits().HasAll(info::ETypeTrait::Destructible | info::ETypeTrait::DefaultConstructible))
 	{
 		void* const pObject = detail_rtti::Allocate(*m_pInfo);
 		if (pObject)
 		{
 			// Invoke the custom default constructor if available.
-			if (m_pInfo->fnDefaultConstructor)
+			if (m_pInfo->GetCustomDefaultConstructor())
 			{
-				m_pInfo->fnDefaultConstructor(*m_pInfo, pObject, true);
+				m_pInfo->GetCustomDefaultConstructor()(*m_pInfo, pObject, true);
 			}
 			else
 			{
 				// Use std::memset() for trivially default constructible types.
-				std::memset(pObject, 0, m_pInfo->size);
+				std::memset(pObject, 0, m_pInfo->GetSize());
 			}
 
 			return pObject;
@@ -285,20 +285,20 @@ void* Type::Create(ValueConstructTag) const
 
 void* Type::Create(CopyConstructTag, void const* t_pOther) const
 {
-	if (m_pInfo && m_pInfo->traits.HasAll(info::TypeInfo::ETrait::Destructible | info::TypeInfo::ETrait::CopyConstructible))
+	if (m_pInfo && m_pInfo->GetTraits().HasAll(info::ETypeTrait::Destructible | info::ETypeTrait::CopyConstructible))
 	{
 		void* const pObject = detail_rtti::Allocate(*m_pInfo);
 		if (pObject)
 		{
 			// Invoke the custom copy constructor if available.
-			if (m_pInfo->fnCopyConstructor)
+			if (m_pInfo->GetCustomCopyConstructor())
 			{
-				m_pInfo->fnCopyConstructor(*m_pInfo, pObject, t_pOther);
+				m_pInfo->GetCustomCopyConstructor()(*m_pInfo, pObject, t_pOther);
 			}
 			else
 			{
 				// Use std::memcpy() for trivially copy constructible types.
-				std::memcpy(pObject, t_pOther, m_pInfo->size);
+				std::memcpy(pObject, t_pOther, m_pInfo->GetSize());
 			}
 
 			return pObject;
@@ -310,20 +310,20 @@ void* Type::Create(CopyConstructTag, void const* t_pOther) const
 
 void* Type::Create(MoveConstructTag, void* t_pOther) const
 {
-	if (m_pInfo && m_pInfo->traits.HasAll(info::TypeInfo::ETrait::Destructible | info::TypeInfo::ETrait::MoveConstructible))
+	if (m_pInfo && m_pInfo->GetTraits().HasAll(info::ETypeTrait::Destructible | info::ETypeTrait::MoveConstructible))
 	{
 		void* const pObject = detail_rtti::Allocate(*m_pInfo);
 		if (pObject)
 		{
 			// Invoke the custom move constructor if available.
-			if (m_pInfo->fnMoveConstructor)
+			if (m_pInfo->GetCustomMoveConstructor())
 			{
-				m_pInfo->fnMoveConstructor(*m_pInfo, pObject, t_pOther);
+				m_pInfo->GetCustomMoveConstructor()(*m_pInfo, pObject, t_pOther);
 			}
 			else
 			{
 				// Use std::memcpy() for trivially move constructible types.
-				std::memcpy(pObject, t_pOther, m_pInfo->size);
+				std::memcpy(pObject, t_pOther, m_pInfo->GetSize());
 			}
 
 			return pObject;
@@ -368,9 +368,9 @@ void Type::Destroy(void* t_pObject) const
 	{
 		// Invoke the custom destructor if available.
 		// Nothing to do for trivially destructible types.
-		if (m_pInfo->fnDestructor)
+		if (m_pInfo->GetCustomDestructor())
 		{
-			m_pInfo->fnDestructor(*m_pInfo, t_pObject);
+			m_pInfo->GetCustomDestructor()(*m_pInfo, t_pObject);
 		}
 
 		detail_rtti::Deallocate(*m_pInfo, t_pObject);
@@ -381,7 +381,7 @@ CvrType Type::GetPointeeType() const
 {
 	if (IsPointer())
 	{
-		return m_pInfo->pointerSpecific.pointeeType;
+		return m_pInfo->GetPointeeType();
 	}
 
 	return {};
@@ -389,7 +389,7 @@ CvrType Type::GetPointeeType() const
 
 bool Type::CanBeDereferenced() const
 {
-	return IsPointer() && m_pInfo->pointerSpecific.pointeeType.IsValid() && (m_pInfo->pointerSpecific.fnDereferenceOperator != nullptr);
+	return IsPointer() && m_pInfo->GetPointeeType().IsValid() && (m_pInfo->GetDereferenceOperator() != nullptr);
 }
 
 void* Type::Dereference(void const* t_pPointer) const
@@ -404,9 +404,9 @@ void* Type::Dereference(void const volatile* t_pPointer) const
 
 void* Type::Dereference(void const* t_pPointer, void const volatile* t_pVolatilePointer) const
 {
-	if (CanBeDereferenced() && !m_pInfo->pointerSpecific.pointeeType.IsConst() && !m_pInfo->pointerSpecific.pointeeType.IsVolatile())
+	if (CanBeDereferenced() && !m_pInfo->GetPointeeType().IsConst() && !m_pInfo->GetPointeeType().IsVolatile())
 	{
-		return const_cast<void*>(m_pInfo->pointerSpecific.fnDereferenceOperator(*m_pInfo, t_pPointer, t_pVolatilePointer));
+		return const_cast<void*>(m_pInfo->GetDereferenceOperator()(*m_pInfo, t_pPointer, t_pVolatilePointer));
 	}
 
 	return nullptr;
@@ -424,9 +424,9 @@ void const* Type::ConstDereference(void const volatile* t_pPointer) const
 
 void const* Type::ConstDereference(void const* t_pPointer, void const volatile* t_pVolatilePointer) const
 {
-	if (CanBeDereferenced() && !m_pInfo->pointerSpecific.pointeeType.IsVolatile())
+	if (CanBeDereferenced() && !m_pInfo->GetPointeeType().IsVolatile())
 	{
-		return const_cast<void const*>(m_pInfo->pointerSpecific.fnDereferenceOperator(*m_pInfo, t_pPointer, t_pVolatilePointer));
+		return const_cast<void const*>(m_pInfo->GetDereferenceOperator()(*m_pInfo, t_pPointer, t_pVolatilePointer));
 	}
 
 	return nullptr;
@@ -444,9 +444,9 @@ void volatile* Type::VolatileDereference(void const volatile* t_pPointer) const
 
 void volatile* Type::VolatileDereference(void const* t_pPointer, void const volatile* t_pVolatilePointer) const
 {
-	if (CanBeDereferenced() && !m_pInfo->pointerSpecific.pointeeType.IsConst())
+	if (CanBeDereferenced() && !m_pInfo->GetPointeeType().IsConst())
 	{
-		return const_cast<void volatile*>(m_pInfo->pointerSpecific.fnDereferenceOperator(*m_pInfo, t_pPointer, t_pVolatilePointer));
+		return const_cast<void volatile*>(m_pInfo->GetDereferenceOperator()(*m_pInfo, t_pPointer, t_pVolatilePointer));
 	}
 
 	return nullptr;
@@ -466,7 +466,7 @@ void const volatile* Type::ConstVolatileDereference(void const* t_pPointer, void
 {
 	if (CanBeDereferenced())
 	{
-		return m_pInfo->pointerSpecific.fnDereferenceOperator(*m_pInfo, t_pPointer, t_pVolatilePointer);
+		return m_pInfo->GetDereferenceOperator()(*m_pInfo, t_pPointer, t_pVolatilePointer);
 	}
 
 	return nullptr;
@@ -476,7 +476,7 @@ Type Type::GetUnderlyingType() const
 {
 	if (IsEnum())
 	{
-		return m_pInfo->enumSpecific.underlyingType;
+		return m_pInfo->GetUnderlyingType();
 	}
 
 	return {};
@@ -484,10 +484,10 @@ Type Type::GetUnderlyingType() const
 
 std::size_t Type::GetEnumeratorsCount() const
 {
-	if (IsEnum() && m_pInfo->enumSpecific.fnGetEnumeratorsProperties)
+	if (IsEnum() && m_pInfo->GetEnumeratorPropertiesFunction())
 	{
 		std::size_t size;
-		if (m_pInfo->enumSpecific.fnGetEnumeratorsProperties(*m_pInfo, &size, operations::EEnumProperty::Count, 0))
+		if (m_pInfo->GetEnumeratorPropertiesFunction()(*m_pInfo, &size, operations::EEnumProperty::Count, 0))
 		{
 			return size;
 		}
@@ -498,13 +498,13 @@ std::size_t Type::GetEnumeratorsCount() const
 
 Object Type::GetEnumeratorValue(std::size_t t_index) const
 {
-	if (IsEnum() && m_pInfo->enumSpecific.fnGetEnumeratorsProperties)
+	if (IsEnum() && m_pInfo->GetEnumeratorPropertiesFunction())
 	{
 		Object value;
 		if (value.Create(kDefaultConstruct, *this))
 		{
 			void* const pValue = value.Cast(*this);
-			if (pValue && m_pInfo->enumSpecific.fnGetEnumeratorsProperties(*m_pInfo, pValue, operations::EEnumProperty::Value, t_index))
+			if (pValue && m_pInfo->GetEnumeratorPropertiesFunction()(*m_pInfo, pValue, operations::EEnumProperty::Value, t_index))
 			{
 				return std::move(value);
 			}
@@ -516,10 +516,10 @@ Object Type::GetEnumeratorValue(std::size_t t_index) const
 
 std::string_view Type::GetEnumeratorName(std::size_t t_index) const
 {
-	if (IsEnum() && m_pInfo->enumSpecific.fnGetEnumeratorsProperties)
+	if (IsEnum() && m_pInfo->GetEnumeratorPropertiesFunction())
 	{
 		std::string_view name;
-		if (m_pInfo->enumSpecific.fnGetEnumeratorsProperties(*m_pInfo, &name, operations::EEnumProperty::Name, t_index))
+		if (m_pInfo->GetEnumeratorPropertiesFunction()(*m_pInfo, &name, operations::EEnumProperty::Name, t_index))
 		{
 			return name;
 		}
@@ -539,7 +539,7 @@ bool Type::IsDerivedOf(Type t_type) const
 		}
 
 		// Try with each base class.
-		for (auto const& [baseClass, fnTypeCast] : m_pInfo->classSpecific.baseClasses)
+		for (auto const& [baseClass, fnTypeCast] : m_pInfo->GetBaseClasses())
 		{
 			if (baseClass.IsDerivedOf(t_type))
 			{
@@ -556,7 +556,7 @@ std::size_t Type::GetBaseClassesCount() const
 {
 	if (IsClass())
 	{
-		return m_pInfo->classSpecific.baseClasses.size();
+		return m_pInfo->GetBaseClasses().size();
 	}
 
 	return 0;
@@ -564,9 +564,9 @@ std::size_t Type::GetBaseClassesCount() const
 
 Type Type::GetBaseClass(std::size_t t_index) const
 {
-	if (IsClass() && (t_index < m_pInfo->classSpecific.baseClasses.size()))
+	if (IsClass() && (t_index < m_pInfo->GetBaseClasses().size()))
 	{
-		return m_pInfo->classSpecific.baseClasses[t_index].type;
+		return m_pInfo->GetBaseClasses()[t_index].type;
 	}
 
 	return {};
@@ -603,7 +603,7 @@ bool Type::CastToBase(void const volatile*& t_pResult, Type t_type, void const v
 	if (IsClass() && t_type.IsClass())
 	{
 		// Try with direct base classes.
-		for (auto const& [baseClass, fnTypeCast] : m_pInfo->classSpecific.baseClasses)
+		for (auto const& [baseClass, fnTypeCast] : m_pInfo->GetBaseClasses())
 		{
 			if (t_type == baseClass)
 			{
@@ -618,7 +618,7 @@ bool Type::CastToBase(void const volatile*& t_pResult, Type t_type, void const v
 		if (!t_onlyDirectCast)
 		{
 			// Try also with non-direct base classes.
-			for (auto const& [baseClass, fnTypeCast] : m_pInfo->classSpecific.baseClasses)
+			for (auto const& [baseClass, fnTypeCast] : m_pInfo->GetBaseClasses())
 			{
 				if (fnTypeCast)
 				{
@@ -667,7 +667,7 @@ bool Type::CastToDerived(void const volatile*& t_pResult, Type t_type, void cons
 	if (IsClass() && t_type.IsClass())
 	{
 		// Try with direct base classes of the derived type.
-		for (auto const& [baseClass, fnTypeCast] : t_type.m_pInfo->classSpecific.baseClasses)
+		for (auto const& [baseClass, fnTypeCast] : t_type.m_pInfo->GetBaseClasses())
 		{
 			if (*this == baseClass)
 			{
@@ -682,7 +682,7 @@ bool Type::CastToDerived(void const volatile*& t_pResult, Type t_type, void cons
 		if (!t_onlyDirectCast)
 		{
 			// Try also with non-direct base classes of the derived type.
-			for (auto const& [baseClass, fnTypeCast] : t_type.m_pInfo->classSpecific.baseClasses)
+			for (auto const& [baseClass, fnTypeCast] : t_type.m_pInfo->GetBaseClasses())
 			{
 				if (fnTypeCast)
 				{
@@ -1070,7 +1070,7 @@ using FnGetTypeInfo = info::TypeInfo const& (*)(Type);
 template<typename TSearchResult>
 static void SearchVariables(TSearchResult& t_result, info::TypeInfo const& t_typeInfo, FnGetTypeInfo t_fnGetTypeInfo, std::string_view t_memberVariableName, LookupOptions t_lookupOptions)
 {
-	for (auto const& pVariable : t_typeInfo.classSpecific.variables)
+	for (auto const& pVariable : t_typeInfo.GetVariables())
 	{
 		if (t_result.ShouldStop())
 		{
@@ -1088,7 +1088,7 @@ static void SearchVariables(TSearchResult& t_result, info::TypeInfo const& t_typ
 	if (t_lookupOptions & ELookupOption::BaseClasses)
 	{
 		// Recurse into base classes.
-		for (auto const& [baseClass, fnTypeCast] : t_typeInfo.classSpecific.baseClasses)
+		for (auto const& [baseClass, fnTypeCast] : t_typeInfo.GetBaseClasses())
 		{
 			if (t_result.ShouldStop())
 			{
@@ -1113,7 +1113,7 @@ static void SearchVariables(TSearchResult& t_result, info::TypeInfo const& t_typ
 template<typename TSearchResult, typename TFunctionLookupPolicy>
 static void SearchFunctions(TSearchResult& t_result, info::TypeInfo const& t_typeInfo, FnGetTypeInfo t_fnGetTypeInfo, TFunctionLookupPolicy const& t_lookupPolicy, LookupOptions t_lookupOptions)
 {
-	for (auto const& pFunction : t_typeInfo.functions)
+	for (auto const& pFunction : t_typeInfo.GetFunctions())
 	{
 		if (t_result.ShouldStop())
 		{
@@ -1128,10 +1128,10 @@ static void SearchFunctions(TSearchResult& t_result, info::TypeInfo const& t_typ
 		}
 	}
 
-	if ((t_lookupOptions & ELookupOption::BaseClasses) && (t_typeInfo.category == info::TypeInfo::ECategory::Class))
+	if ((t_lookupOptions & ELookupOption::BaseClasses) && (t_typeInfo.GetCategory() == info::ETypeCategory::Class))
 	{
 		// Recurse into base classes (class types only).
-		for (auto const& [baseClass, fnTypeCast] : t_typeInfo.classSpecific.baseClasses)
+		for (auto const& [baseClass, fnTypeCast] : t_typeInfo.GetBaseClasses())
 		{
 			if (t_result.ShouldStop())
 			{
@@ -1152,7 +1152,7 @@ std::size_t Type::GetVariablesCount() const
 {
 	if (IsClass())
 	{
-		return m_pInfo->classSpecific.variables.size();
+		return m_pInfo->GetVariables().size();
 	}
 
 	return 0;
@@ -1160,9 +1160,9 @@ std::size_t Type::GetVariablesCount() const
 
 Variable Type::GetVariable(std::size_t t_index) const
 {
-	if (IsClass() && (t_index < m_pInfo->classSpecific.variables.size()))
+	if (IsClass() && (t_index < m_pInfo->GetVariables().size()))
 	{
-		return { m_pInfo->classSpecific.variables[t_index].Get() };
+		return { m_pInfo->GetVariables()[t_index].Get() };
 	}
 
 	return {};
@@ -1206,7 +1206,7 @@ std::size_t Type::GetFunctionsCount() const
 {
 	if (IsValid())
 	{
-		return m_pInfo->functions.size();
+		return m_pInfo->GetFunctions().size();
 	}
 
 	return 0;
@@ -1214,9 +1214,9 @@ std::size_t Type::GetFunctionsCount() const
 
 Function Type::GetFunction(std::size_t t_index) const
 {
-	if (IsValid() && (t_index < m_pInfo->functions.size()))
+	if (IsValid() && (t_index < m_pInfo->GetFunctions().size()))
 	{
-		return { m_pInfo->functions[t_index].Get() };
+		return { m_pInfo->GetFunctions()[t_index].Get() };
 	}
 
 	return {};
@@ -1447,7 +1447,7 @@ CvrType Type::GetReturnType() const
 {
 	if (IsFunction())
 	{
-		return m_pInfo->functionSpecific.returnType;
+		return m_pInfo->GetReturnType();
 	}
 
 	return {};
@@ -1457,7 +1457,7 @@ Span<CvrType const> Type::GetArgumentTypes() const
 {
 	if (IsFunction())
 	{
-		return ToSpan(m_pInfo->functionSpecific.argumentsTypes);
+		return ToSpan(m_pInfo->GetArgumentTypes());
 	}
 
 	return {};
@@ -1480,7 +1480,12 @@ CvrType::CvrType() :
 }
 
 CvrType::CvrType(Type t_type, bool t_isConst, bool t_isVolatile, bool t_isReference, bool t_isRValueReference) :
-	m_pInfo(t_type.m_pInfo)
+	CvrType(t_type.m_pInfo, t_isConst, t_isVolatile, t_isReference, t_isRValueReference)
+{
+}
+
+CvrType::CvrType(info::TypeInfo* t_pInfo, bool t_isConst, bool t_isVolatile, bool t_isReference, bool t_isRValueReference) :
+	m_pInfo(t_pInfo)
 {
 	if (m_pInfo)
 	{
@@ -1498,36 +1503,36 @@ CvrType::CvrType(Type t_type, bool t_isConst, bool t_isVolatile, bool t_isRefere
 
 CvrType CvrType::AddConst() const
 {
-	return CvrType{ m_pInfo, true, IsVolatile(), IsReference(), IsRValueReference() };
+	return { m_pInfo, true, IsVolatile(), IsReference(), IsRValueReference() };
 }
 
 CvrType CvrType::AddVolatile() const
 {
-	return CvrType{ m_pInfo, IsConst(), true, IsReference(), IsRValueReference() };
+	return { m_pInfo, IsConst(), true, IsReference(), IsRValueReference() };
 }
 
 CvrType CvrType::AddLValueReference() const
 {
-	return CvrType{ m_pInfo, IsConst(), IsVolatile(), true, false };
+	return { m_pInfo, IsConst(), IsVolatile(), true, false };
 }
 
 CvrType CvrType::AddRValueReference() const
 {
-	return CvrType{ m_pInfo, IsConst(), IsVolatile(), true, true };
+	return { m_pInfo, IsConst(), IsVolatile(), true, true };
 }
 
 CvrType CvrType::RemoveConst() const
 {
-	return CvrType{ m_pInfo, false, IsVolatile(), IsReference(), IsRValueReference() };
+	return { m_pInfo, false, IsVolatile(), IsReference(), IsRValueReference() };
 }
 
 CvrType CvrType::RemoveVolatile() const
 {
-	return CvrType{ m_pInfo, IsConst(), false, IsReference(), IsRValueReference() };
+	return { m_pInfo, IsConst(), false, IsReference(), IsRValueReference() };
 }
 
 CvrType CvrType::RemoveReference() const
 {
-	return CvrType{ m_pInfo, IsConst(), IsVolatile(), false, false };
+	return { m_pInfo, IsConst(), IsVolatile(), false, false };
 }
 }

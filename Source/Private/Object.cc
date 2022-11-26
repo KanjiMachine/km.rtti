@@ -125,10 +125,10 @@ static bool CanStoreLocally(info::TypeInfo const& t_info)
 		// - The storage satisfies the size and alignment requirements of the type;
 		// - The type is move-constructible (moving Object via std::move() requires local values to be move-constructed into the new Object).
 		return
-			!t_info.traits.HasAny(info::TypeInfo::ETrait::AlwaysAllocated) &&
-			(t_info.size <= Object::kLocalStorageSize) &&
-			(t_info.alignment <= Object::kLocalStorageAlignment) &&
-			t_info.traits.HasAny(info::TypeInfo::ETrait::MoveConstructible);
+			!t_info.GetTraits().HasAny(info::ETypeTrait::AlwaysAllocated) &&
+			(t_info.GetSize() <= Object::kLocalStorageSize) &&
+			(t_info.GetAlignment() <= Object::kLocalStorageAlignment) &&
+			t_info.GetTraits().HasAny(info::ETypeTrait::MoveConstructible);
 	}
 	else
 	{
@@ -147,7 +147,7 @@ bool Object::Create(DefaultConstructTag, Type t_type)
 	}
 
 	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (!info.traits.HasAll(info::TypeInfo::ETrait::DefaultConstructible | info::TypeInfo::ETrait::Destructible))
+	if (!info.GetTraits().HasAll(info::ETypeTrait::DefaultConstructible | info::ETypeTrait::Destructible))
 	{
 		// The type is not default constructible or not destructible.
 		return false;
@@ -161,9 +161,9 @@ bool Object::Create(DefaultConstructTag, Type t_type)
 
 	// Invoke the custom default constructor if available.
 	// Nothing to do for trivially default constructible types.
-	if (info.fnDefaultConstructor)
+	if (info.GetCustomDefaultConstructor())
 	{
-		info.fnDefaultConstructor(info, GetData(), false);
+		info.GetCustomDefaultConstructor()(info, GetData(), false);
 	}
 
 	return true;
@@ -178,7 +178,7 @@ bool Object::Create(ValueConstructTag, Type t_type)
 	}
 
 	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (!info.traits.HasAll(info::TypeInfo::ETrait::DefaultConstructible | info::TypeInfo::ETrait::Destructible))
+	if (!info.GetTraits().HasAll(info::ETypeTrait::DefaultConstructible | info::ETypeTrait::Destructible))
 	{
 		// The type is not default constructible or not destructible.
 		return false;
@@ -192,14 +192,14 @@ bool Object::Create(ValueConstructTag, Type t_type)
 
 	// Invoke the custom default constructor if available.
 	void* const pData = GetData();
-	if (info.fnDefaultConstructor)
+	if (info.GetCustomDefaultConstructor())
 	{
-		info.fnDefaultConstructor(info, pData, true);
+		info.GetCustomDefaultConstructor()(info, pData, true);
 	}
 	else
 	{
 		// Use std::memset() for trivially default constructible types.
-		std::memset(pData, 0, info.size);
+		std::memset(pData, 0, info.GetSize());
 	}
 
 	return true;
@@ -214,7 +214,7 @@ bool Object::Create(CopyConstructTag, Type t_type, void const* t_pOther)
 	}
 
 	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (!info.traits.HasAll(info::TypeInfo::ETrait::CopyConstructible | info::TypeInfo::ETrait::Destructible))
+	if (!info.GetTraits().HasAll(info::ETypeTrait::CopyConstructible | info::ETypeTrait::Destructible))
 	{
 		// The type is not copy constructible or not destructible.
 		return false;
@@ -228,14 +228,14 @@ bool Object::Create(CopyConstructTag, Type t_type, void const* t_pOther)
 
 	// Invoke the custom copy constructor if available.
 	void* const pData = GetData();
-	if (info.fnCopyConstructor)
+	if (info.GetCustomCopyConstructor())
 	{
-		info.fnCopyConstructor(info, pData, t_pOther);
+		info.GetCustomCopyConstructor()(info, pData, t_pOther);
 	}
 	else
 	{
 		// Use std::memcpy() for trivially copy constructible types.
-		std::memcpy(pData, t_pOther, info.size);
+		std::memcpy(pData, t_pOther, info.GetSize());
 	}
 
 	return true;
@@ -250,7 +250,7 @@ bool Object::Create(MoveConstructTag, Type t_type, void* t_pOther)
 	}
 
 	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (!info.traits.HasAll(info::TypeInfo::ETrait::MoveConstructible | info::TypeInfo::ETrait::Destructible))
+	if (!info.GetTraits().HasAll(info::ETypeTrait::MoveConstructible | info::ETypeTrait::Destructible))
 	{
 		// The type is not move constructible or not destructible.
 		return false;
@@ -264,14 +264,14 @@ bool Object::Create(MoveConstructTag, Type t_type, void* t_pOther)
 
 	// Invoke the custom move constructor if available.
 	void* const pData = GetData();
-	if (info.fnMoveConstructor)
+	if (info.GetCustomMoveConstructor())
 	{
-		info.fnMoveConstructor(info, pData, t_pOther);
+		info.GetCustomMoveConstructor()(info, pData, t_pOther);
 	}
 	else
 	{
 		// Use std::memcpy() for trivially move constructible types.
-		std::memcpy(pData, t_pOther, info.size);
+		std::memcpy(pData, t_pOther, info.GetSize());
 	}
 
 	return true;
@@ -286,7 +286,7 @@ bool Object::Create(CustomConstructTag, Type t_type, km::Span<Object const> t_ar
 	}
 
 	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (!info.traits.HasAny(info::TypeInfo::ETrait::Destructible))
+	if (!info.GetTraits().HasAny(info::ETypeTrait::Destructible))
 	{
 		// The type is not destructible.
 		return false;
@@ -379,7 +379,7 @@ bool Object::Create(UninitializedConstructTag, Type t_type)
 	}
 
 	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (!info.traits.HasAny(info::TypeInfo::ETrait::Destructible))
+	if (!info.GetTraits().HasAny(info::ETypeTrait::Destructible))
 	{
 		// The type is not destructible.
 		return false;
@@ -409,11 +409,11 @@ bool Object::Destroy()
 	{
 		info::TypeInfo const& info = *(m_type.m_pInfo);
 
-		if (!IsUninitialized() && info.fnDestructor)
+		if (!IsUninitialized() && info.GetCustomDestructor())
 		{
 			// Invoke the custom destructor if available.
 			// Nothing to do for trivially destructible types.
-			info.fnDestructor(info, GetData());
+			info.GetCustomDestructor()(info, GetData());
 		}
 
 		if (!IsLocal())
@@ -486,7 +486,7 @@ bool Object::Assign(CopyConstructTag, Object const& t_other) const
 	}
 
 	info::TypeInfo const& info = *(m_type.m_pInfo);
-	if (!info.traits.HasAny(info::TypeInfo::ETrait::CopyAssignable))
+	if (!info.GetTraits().HasAny(info::ETypeTrait::CopyAssignable))
 	{
 		// Not copy assignable.
 		return false;
@@ -494,10 +494,10 @@ bool Object::Assign(CopyConstructTag, Object const& t_other) const
 
 	void* const pData = GetData();
 	void const* const pOther = t_other.GetData();
-	if (info.fnCopyAssignmentOperator)
+	if (info.GetCustomCopyAssignmentOperator())
 	{
 		// Use copy assignment operator.
-		info.fnCopyAssignmentOperator(info, pData, pOther);
+		info.GetCustomCopyAssignmentOperator()(info, pData, pOther);
 	}
 	else
 	{
@@ -505,7 +505,7 @@ bool Object::Assign(CopyConstructTag, Object const& t_other) const
 		// Guard against self-assignment.
 		if (pData != pOther)
 		{
-			std::memcpy(pData, pOther, info.size);
+			std::memcpy(pData, pOther, info.GetSize());
 		}
 	}
 
@@ -521,7 +521,7 @@ bool Object::Assign(MoveConstructTag, Object const& t_other) const
 	}
 
 	info::TypeInfo const& info = *(m_type.m_pInfo);
-	if (!info.traits.HasAny(info::TypeInfo::ETrait::MoveAssignable))
+	if (!info.GetTraits().HasAny(info::ETypeTrait::MoveAssignable))
 	{
 		// Not move assignable.
 		return false;
@@ -529,10 +529,10 @@ bool Object::Assign(MoveConstructTag, Object const& t_other) const
 
 	void* const pData = GetData();
 	void* const pOther = t_other.GetData();
-	if (info.fnMoveAssignmentOperator)
+	if (info.GetCustomMoveAssignmentOperator())
 	{
 		// Use move assignment operator.
-		info.fnMoveAssignmentOperator(info, pData, pOther);
+		info.GetCustomMoveAssignmentOperator()(info, pData, pOther);
 	}
 	else
 	{
@@ -540,7 +540,7 @@ bool Object::Assign(MoveConstructTag, Object const& t_other) const
 		// Guard against self-assignment.
 		if (pData != pOther)
 		{
-			std::memcpy(pData, pOther, info.size);
+			std::memcpy(pData, pOther, info.GetSize());
 		}
 	}
 
@@ -650,12 +650,12 @@ Object Object::Dereference() const
 	if (IsVolatile())
 	{
 		// Pass the pointer in the "volatile slot".
-		pPointee = m_type.m_pInfo->pointerSpecific.fnDereferenceOperator(*m_type.m_pInfo, nullptr, pData);
+		pPointee = m_type.m_pInfo->GetDereferenceOperator()(*m_type.m_pInfo, nullptr, pData);
 	}
 	else
 	{
 		// Pass the pointer in the "non-volatile slot".
-		pPointee = m_type.m_pInfo->pointerSpecific.fnDereferenceOperator(*m_type.m_pInfo, pData, nullptr);
+		pPointee = m_type.m_pInfo->GetDereferenceOperator()(*m_type.m_pInfo, pData, nullptr);
 	}
 	if (pPointee == nullptr)
 	{
@@ -665,7 +665,7 @@ Object Object::Dereference() const
 	}
 
 	Object result;
-	CvrType const pointeeType = m_type.m_pInfo->pointerSpecific.pointeeType;
+	CvrType const& pointeeType = m_type.m_pInfo->GetPointeeType();
 	Type const pointeeUnqualifiedType = pointeeType.GetUnqualifiedType();
 	if (pointeeType.IsVolatile())
 	{
@@ -818,7 +818,7 @@ void Object::MoveFrom(Object&& t_other)
 
 		// We must perform move construction.
 		info::TypeInfo const& info = *(t_other.m_type.m_pInfo);
-		if (!info.traits.HasAll(info::TypeInfo::ETrait::MoveConstructible | info::TypeInfo::ETrait::Destructible))
+		if (!info.GetTraits().HasAll(info::ETypeTrait::MoveConstructible | info::ETypeTrait::Destructible))
 		{
 			// We can't move the stored object, or its type is not destructible.
 			// This should not happen as values of non-move-constructible types are not stored locally.
@@ -826,24 +826,24 @@ void Object::MoveFrom(Object&& t_other)
 			return;
 		}
 
-		if (info.fnMoveConstructor)
+		if (info.GetCustomMoveConstructor())
 		{
 			// Use the move constructor.
-			info.fnMoveConstructor(info, &m_storage.localData, &t_other.m_storage.localData);
+			info.GetCustomMoveConstructor()(info, &m_storage.localData, &t_other.m_storage.localData);
 		}
 		else
 		{
 			// Type is trivially move constructible; use std::memcpy.
-			std::memcpy(&m_storage.localData, &t_other.m_storage.localData, info.size);
+			std::memcpy(&m_storage.localData, &t_other.m_storage.localData, info.GetSize());
 		}
 
 		// Destroy the other object.
 		// The type is guaranteed to be destructible, otherwise it would not be possible to place it in an Object.
 		// Trivially destructible types do not have a destructor.
-		if (info.fnDestructor)
+		if (info.GetCustomDestructor())
 		{
 			// Use the destructor.
-			info.fnDestructor(info, &t_other.m_storage.localData);
+			info.GetCustomDestructor()(info, &t_other.m_storage.localData);
 		}
 	}
 	else

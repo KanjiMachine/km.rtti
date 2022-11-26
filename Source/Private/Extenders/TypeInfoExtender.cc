@@ -24,68 +24,58 @@ TypeInfoExtender::~TypeInfoExtender()
 {
 }
 
-bool TypeInfoExtender::SetEnumeratorsProperties(operations::GetEnumeratorsProperties t_fnGetEnumeratorsProperties)
+bool TypeInfoExtender::SetEnumeratorsProperties(operations::EnumeratorsProperties t_fnEnumeratorsProperties)
 {
   info::TypeInfo* const pInfo = GetTypeInfo();
-  if ((pInfo == nullptr) || (pInfo->category != info::TypeInfo::ECategory::Enum) || (t_fnGetEnumeratorsProperties == nullptr))
+  if (pInfo == nullptr)
   {
     return false;
   }
 
-  pInfo->enumSpecific.fnGetEnumeratorsProperties = t_fnGetEnumeratorsProperties;
-  return true;
+  return pInfo->SetEnumeratorPropertiesFunction(t_fnEnumeratorsProperties);
 }
 
-bool TypeInfoExtender::AddBaseClasses(Span<info::BaseClassInfo const> t_baseClasses)
+bool TypeInfoExtender::SetBaseClasses(Span<info::BaseClassInfo const> t_baseClasses)
 {
-  // Only classes can have base types.
   info::TypeInfo* const pInfo = GetTypeInfo();
-  if ((pInfo == nullptr) || (pInfo->category != info::TypeInfo::ECategory::Class) || t_baseClasses.empty())
+  if (pInfo == nullptr)
   {
     return false;
   }
 
-  // Check that all the base types are classes as well.
-  for (auto const [baseClass, fnTypeCast] : t_baseClasses)
-  {
-    if (!baseClass.IsClass() || (fnTypeCast == nullptr))
-    {
-      return false;
-    }
-  }
-
-  pInfo->classSpecific.baseClasses.reserve(pInfo->classSpecific.baseClasses.size() + t_baseClasses.size());
-  for (info::BaseClassInfo const& baseClassInfo : t_baseClasses)
-  {
-    pInfo->classSpecific.baseClasses.emplace_back(baseClassInfo);
-  }
-  return true;
+  return pInfo->SetBaseClasses(t_baseClasses);
 }
 
 VariableInfoExtender TypeInfoExtender::AddVariable(info::VariableInfoPointer t_pMemberVariableInfo)
 {
-  // Only classes can have member variables.
   info::TypeInfo* const pInfo = GetTypeInfo();
-  if ((pInfo == nullptr) || (pInfo->category != info::TypeInfo::ECategory::Class) || !t_pMemberVariableInfo)
+  if (pInfo == nullptr)
   {
-    return VariableInfoExtender(nullptr);
+    return VariableInfoExtender{ nullptr };
   }
 
-  pInfo->classSpecific.variables.emplace_back(std::move(t_pMemberVariableInfo));
-  return VariableInfoExtender(pInfo->classSpecific.variables.back().Get());
+  if (!pInfo->AddVariables({ &t_pMemberVariableInfo, 1 }))
+  {
+    return VariableInfoExtender{ nullptr };
+  }
+
+  return VariableInfoExtender{ pInfo->GetVariables().back().Get() };
 }
 
 FunctionInfoExtender TypeInfoExtender::AddFunction(info::FunctionInfoPointer t_pMemberFunctionInfo)
 {
-  // Only non-void types can have member functions.
   info::TypeInfo* const pInfo = GetTypeInfo();
-  if ((pInfo == nullptr) || (pInfo->category == info::TypeInfo::ECategory::Void) || !t_pMemberFunctionInfo)
+  if (pInfo == nullptr)
   {
-    return FunctionInfoExtender(nullptr);
+    return FunctionInfoExtender{ nullptr };
   }
 
-  pInfo->functions.emplace_back(std::move(t_pMemberFunctionInfo));
-  return FunctionInfoExtender(pInfo->functions.back().Get());
+  if (!pInfo->AddFunctions({ &t_pMemberFunctionInfo, 1 }))
+  {
+    return FunctionInfoExtender{ nullptr };
+  }
+
+  return FunctionInfoExtender{ pInfo->GetFunctions().back().Get() };
 }
 
 info::TypeInfo* TypeInfoExtender::GetTypeInfo() const

@@ -23,6 +23,12 @@ InfoPointer<TInfo>::InfoPointer() :
 }
 
 template<typename TInfo>
+InfoPointer<TInfo>::InfoPointer(TInfo* t_pInfo) :
+  SafeInfoPointer(t_pInfo, &Deleter)
+{
+}
+
+template<typename TInfo>
 template<typename ...TArgs>
 InfoPointer<TInfo>::InfoPointer(std::in_place_t, TArgs&& ...t_args) :
   SafeInfoPointer(new TInfo(std::forward<TArgs>(t_args)...), &Deleter)
