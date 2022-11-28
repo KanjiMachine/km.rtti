@@ -1070,7 +1070,7 @@ static void SearchVariables(TSearchResult& t_result, info::TypeInfo const& t_typ
 		if (pVariable && (pVariable->GetName() == t_memberVariableName))
 		{
 			// The variable is a valid candidate.
-			t_result.Process(Variable{ pVariable.Get() });
+			t_result.Process(Variable{ pVariable.get() });
 		}
 	}
 
@@ -1113,7 +1113,7 @@ static void SearchFunctions(TSearchResult& t_result, info::TypeInfo const& t_typ
 		if (pFunction && t_lookupPolicy.IsOk(*pFunction, t_lookupOptions))
 		{
 			// The function is a valid candidate.
-			t_result.Process(Function{ pFunction.Get() });
+			t_result.Process(Function{ pFunction.get() });
 		}
 	}
 
@@ -1151,7 +1151,7 @@ Variable Type::GetVariable(std::size_t t_index) const
 {
 	if (IsClass() && (t_index < m_pInfo->GetVariables().size()))
 	{
-		return { m_pInfo->GetVariables()[t_index].Get() };
+		return { m_pInfo->GetVariables()[t_index].get() };
 	}
 
 	return {};
@@ -1205,7 +1205,7 @@ Function Type::GetFunction(std::size_t t_index) const
 {
 	if (IsValid() && (t_index < m_pInfo->GetFunctions().size()))
 	{
-		return { m_pInfo->GetFunctions()[t_index].Get() };
+		return { m_pInfo->GetFunctions()[t_index].get() };
 	}
 
 	return {};

@@ -6,7 +6,6 @@
 
 #include "Extenders/InfoExtender.h"
 
-#include "Info/DataHandler.h"
 #include "Info/ExtendableInfo.h"
 
 namespace km::rtti::extenders

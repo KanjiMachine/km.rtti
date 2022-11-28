@@ -7,25 +7,17 @@
 #pragma once
 
 #include "InfoExtender.h"
+#include "../Info/FunctionInfo.h"
 #include "../Info/Operations.h"
-#include "../Info/SafeInfoPointer.h"
+#include "../Info/VariableInfo.h"
 
 // KM.Common
 #include <KM/Span.h>
 
-// C++
-#include <memory>
-
-namespace km::rtti
-{
-class Type;
-}
-
 namespace km::rtti::info
 {
-class FunctionInfo;
 class TypeInfo;
-class VariableInfo;
+struct BaseClassInfo;
 }
 
 namespace km::rtti::extenders
@@ -50,10 +42,10 @@ public:
   bool SetBaseClasses(Span<info::BaseClassInfo const> t_baseClasses);
 
   //! @brief Add a member variable for this type.
-  VariableInfoExtender AddVariable(info::VariableInfoPointer t_pMemberVariableInfo);
+  VariableInfoExtender AddVariable(std::unique_ptr<info::VariableInfo> t_pMemberVariableInfo);
 
   //! @brief Add a member function for this type.
-  FunctionInfoExtender AddFunction(info::FunctionInfoPointer t_pMemberFunctionInfo);
+  FunctionInfoExtender AddFunction(std::unique_ptr<info::FunctionInfo> t_pMemberFunctionInfo);
 
 private:
   info::TypeInfo* GetTypeInfo() const;

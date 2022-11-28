@@ -12,19 +12,6 @@
 
 namespace km::rtti::info
 {
-namespace detail_VariableInfo
-{
-static bool variableInfoDataHandler(ExtendableInfo& t_info, DataHandler const& t_handler, Object const& t_data, bool t_isAdded)
-{
-	if (t_handler.fnHandlerVariable)
-	{
-		return t_handler.fnHandlerVariable({ &static_cast<VariableInfo&>(t_info) }, t_data, t_isAdded);
-	}
-
-  return true;
-}
-}
-
 VariableInfo::VariableInfo() :
   VariableInfo(Type::Invalid())
 {
@@ -32,7 +19,7 @@ VariableInfo::VariableInfo() :
 
 VariableInfo::VariableInfo(Type t_objectType) :
   SafeInfo(),
-  ExtendableInfo(&detail_VariableInfo::variableInfoDataHandler),
+  ExtendableInfo(),
   m_objectType(t_objectType),
   m_traits(EVariableTrait::None),
   m_name(),
@@ -42,16 +29,20 @@ VariableInfo::VariableInfo(Type t_objectType) :
   if (!m_objectType.IsValid())
   {
     // This is a global variable. Add it to the global registry.
-    detail::s_pGlobalRegistry->AddVariable({ this });
+    detail_rtti::s_pGlobalRegistry->AddVariable({ this });
   }
 }
 
 VariableInfo::~VariableInfo()
 {
+  // Remove all the attached data and execute the cleanup handlers while this info is still valid.
+  RemoveAllData();
+  ExecuteCleanupHandlers();
+
   if (!m_objectType.IsValid())
   {
     // This is a global variable. Remove it from the global registry.
-    detail::s_pGlobalRegistry->RemoveVariable({ this });
+    detail_rtti::s_pGlobalRegistry->RemoveVariable({ this });
   }
 }
 
@@ -77,5 +68,16 @@ bool VariableInfo::SetAccessProxy(operations::VariableAccess t_fnAccess)
 {
   m_fnAccess = t_fnAccess;
   return true;
+}
+
+bool VariableInfo::ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded)
+{
+  if (t_dataHandler.fnHandlerVariable == nullptr)
+  {
+    // Accept the new data by default.
+    return true;
+  }
+
+  return t_dataHandler.fnHandlerVariable({ this }, t_data, t_isAdded);
 }
 }

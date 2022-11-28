@@ -22,57 +22,39 @@
     </Expand>
   </Type>
 
-  <Type Name="km::rtti::info::SafeInfoPointer">
-    <Intrinsic Name="IsEmpty" Expression="m_pInfo == nullptr" />
-    <DisplayString Condition="IsEmpty()">&lt;Empty&gt;</DisplayString>
-    <DisplayString Condition="!IsEmpty()">{*m_pInfo}</DisplayString>
-    <Expand>
-      <ExpandedItem Condition="!IsEmpty()">*m_pInfo</ExpandedItem>
-    </Expand>
-  </Type>
-
-  <Type Name="km::rtti::info::InfoPointer&lt;*&gt;">
-    <Intrinsic Name="IsEmpty" Expression="m_pInfo == nullptr" />
-    <DisplayString Condition="IsEmpty()">&lt;Empty&gt;</DisplayString>
-    <DisplayString Condition="!IsEmpty()">{*($T1*)m_pInfo}</DisplayString>
-    <Expand>
-      <ExpandedItem Condition="!IsEmpty()">*($T1*)m_pInfo</ExpandedItem>
-    </Expand>
-  </Type>
-
   <Type Name="km::rtti::info::TypeInfo">
     <!-- This is a trick that solves the issue with STL containers and pImpl types that needs to be prefixed with the DLL name
          in order to be visualized correctly regardless of which module the code is located in. -->
     <Intrinsic Name="This" Expression="(KM.RTTI.dll!km::rtti::info::TypeInfo*)this" />
-    <Intrinsic Name="IsPointer" Expression="category == ECategory::Pointer" />
-    <Intrinsic Name="IsEnum" Expression="category == ECategory::Enum" />
-    <Intrinsic Name="IsClass" Expression="category == ECategory::Class" />
-    <Intrinsic Name="IsFunction" Expression="category == ECategory::Function" />
-    <DisplayString>{name,s8b}</DisplayString>
+    <Intrinsic Name="IsPointer" Expression="m_category == ETypeCategory::Pointer" />
+    <Intrinsic Name="IsEnum" Expression="m_category == ETypeCategory::Enumeration" />
+    <Intrinsic Name="IsClass" Expression="m_category == ETypeCategory::Class" />
+    <Intrinsic Name="IsFunction" Expression="m_category == ETypeCategory::Function" />
+    <DisplayString>{m_name,s8b}</DisplayString>
     <Expand>
-      <Item Name="Category">category</Item>
-      <Item Name="Traits">traits</Item>
-      <Item Name="Size">size</Item>
-      <Item Name="Alignment">alignment</Item>
-      <Item Name="Pointee Type" Condition="IsPointer()">pointerSpecific.pointeeType</Item>
-      <Item Name="Underlying Type" Condition="IsEnum()">enumSpecific.underlyingType</Item>
-      <Item Name="Base Classes" Condition="IsClass()">This()->classSpecific.baseClasses</Item>
-      <Item Name="Variables" Condition="IsClass()">This()->classSpecific.variables</Item>
-      <Item Name="Functions">This()->functions</Item>
-      <Item Name="Return Type" Condition="IsFunction()">functionSpecific.returnType</Item>
-      <Item Name="Argument Types" Condition="IsFunction()">This()->functionSpecific.argumentsTypes</Item>
+      <Item Name="Category">m_category</Item>
+      <Item Name="Traits">m_traits</Item>
+      <Item Name="Size">m_size</Item>
+      <Item Name="Alignment">m_alignment</Item>
+      <Item Name="Pointee Type" Condition="IsPointer()">m_pointerSpecific.pointeeType</Item>
+      <Item Name="Underlying Type" Condition="IsEnum()">m_enumerationSpecific.underlyingType</Item>
+      <Item Name="Base Classes" Condition="IsClass()">This()->m_classSpecific.baseClasses</Item>
+      <Item Name="Variables" Condition="IsClass()">This()->m_classSpecific.variables</Item>
+      <Item Name="Functions">This()->m_functions</Item>
+      <Item Name="Return Type" Condition="IsFunction()">m_functionSpecific.returnType</Item>
+      <Item Name="Argument Types" Condition="IsFunction()">This()->m_functionSpecific.argumentsTypes</Item>
       <Synthetic Name="Operations">
         <Expand>
-          <Item Name="Custom Allocator">fnAllocator</Item>
-          <Item Name="Custom Deallocator">fnDeallocator</Item>
-          <Item Name="Custom Default Constructor">fnDefaultConstructor</Item>
-          <Item Name="Custom Copy Constructor">fnCopyConstructor</Item>
-          <Item Name="Custom Move Constructor">fnMoveConstructor</Item>
-          <Item Name="Custom Destructor">fnDestructor</Item>
-          <Item Name="Custom Copy Assignment Operator">fnCopyAssignmentOperator</Item>
-          <Item Name="Custom Move Assignment Operator">fnMoveAssignmentOperator</Item>
-          <Item Name="Dereference Operator" Condition="IsPointer()">pointerSpecific.fnDereferenceOperator</Item>
-          <Item Name="Get Enumerators Properties Function" Condition="IsEnum()">enumSpecific.fnGetEnumeratorsProperties</Item>
+          <Item Name="Custom Allocator">m_fnAllocator</Item>
+          <Item Name="Custom Deallocator">m_fnDeallocator</Item>
+          <Item Name="Custom Default Constructor">m_fnDefaultConstructor</Item>
+          <Item Name="Custom Copy Constructor">m_fnCopyConstructor</Item>
+          <Item Name="Custom Move Constructor">m_fnMoveConstructor</Item>
+          <Item Name="Custom Destructor">m_fnDestructor</Item>
+          <Item Name="Custom Copy Assignment Operator">m_fnCopyAssignmentOperator</Item>
+          <Item Name="Custom Move Assignment Operator">m_fnMoveAssignmentOperator</Item>
+          <Item Name="Dereference Operator" Condition="IsPointer()">m_pointerSpecific.fnDereferenceOperator</Item>
+          <Item Name="Enumerators Properties Function" Condition="IsEnum()">m_enumerationSpecific.fnEnumeratorsProperties</Item>
         </Expand>
       </Synthetic>
       <Item Name="Additional Data">This()->m_data</Item>
@@ -117,17 +99,17 @@
 
   <Type Name="km::rtti::info::VariableInfo">
     <Intrinsic Name="This" Expression="(KM.RTTI.dll!km::rtti::info::VariableInfo*)this" />
-    <Intrinsic Name="IsGlobal" Expression="objectType.m_pInfo == nullptr" />
-    <Intrinsic Name="IsMember" Expression="objectType.m_pInfo != nullptr" />
-    <Intrinsic Name="IsStaticMember" Expression="IsMember() &amp;&amp; (traits.m_value &amp; ETrait::Static)" />
-    <Intrinsic Name="IsNonStaticMember" Expression="IsMember() &amp;&amp; !(traits.m_value &amp; ETrait::Static)" />
-    <DisplayString Condition="IsGlobal()">{name,s8b}</DisplayString>
-    <DisplayString Condition="IsStaticMember()">static {objectType}::{name,s8b}</DisplayString>
-    <DisplayString Condition="IsNonStaticMember()">{objectType}::{name,s8b}</DisplayString>
+    <Intrinsic Name="IsGlobal" Expression="m_objectType.m_pInfo == nullptr" />
+    <Intrinsic Name="IsMember" Expression="m_objectType.m_pInfo != nullptr" />
+    <Intrinsic Name="IsStaticMember" Expression="IsMember() &amp;&amp; (m_traits.m_value &amp; EVariableTrait::Static)" />
+    <Intrinsic Name="IsNonStaticMember" Expression="IsMember() &amp;&amp; !(m_traits.m_value &amp; EVariableTrait::Static)" />
+    <DisplayString Condition="IsGlobal()">{m_name,s8b}</DisplayString>
+    <DisplayString Condition="IsStaticMember()">static {m_objectType}::{m_name,s8b}</DisplayString>
+    <DisplayString Condition="IsNonStaticMember()">{m_objectType}::{m_name,s8b}</DisplayString>
     <Expand>
-      <Item Condition="IsMember()" Name="Object Type">objectType</Item>
-      <Item Name="Type">type</Item>
-      <Item Name="Access Function">fnAccess</Item>
+      <Item Condition="IsMember()" Name="Object Type">m_objectType</Item>
+      <Item Name="Type">m_type</Item>
+      <Item Name="Access Function">m_fnAccess</Item>
       <Item Name="Additional Data">This()->m_data</Item>
     </Expand>
   </Type>
@@ -145,9 +127,9 @@
     <Intrinsic Name="This" Expression="(KM.RTTI.dll!km::rtti::info::FunctionInfo*)this" />
     <Intrinsic Name="IsGlobal" Expression="m_objectType.m_pInfo == nullptr" />
     <Intrinsic Name="IsMember" Expression="m_objectType.m_pInfo != nullptr" />
-    <Intrinsic Name="IsStaticMember" Expression="IsMember() &amp;&amp; (m_traits.m_value &amp; ETrait::Static)" />
-    <Intrinsic Name="IsNonStaticMember" Expression="IsMember() &amp;&amp; !(m_traits.m_value &amp; ETrait::Static)" />
-    <Intrinsic Name="IsConst" Expression="IsNonStaticMember() &amp;&amp; (m_traits.m_value &amp; ETrait::Const)" />
+    <Intrinsic Name="IsStaticMember" Expression="IsMember() &amp;&amp; (m_traits.m_value &amp; EFunctionTrait::Static)" />
+    <Intrinsic Name="IsNonStaticMember" Expression="IsMember() &amp;&amp; !(m_traits.m_value &amp; EFunctionTrait::Static)" />
+    <Intrinsic Name="IsConst" Expression="IsNonStaticMember() &amp;&amp; (m_traits.m_value &amp; EFunctionTrait::Const)" />
     <DisplayString Condition="IsGlobal()">{m_name,s8b}</DisplayString>
     <DisplayString Condition="IsStaticMember()">static {m_objectType}::{m_name,s8b}(...)</DisplayString>
     <DisplayString Condition="IsConst()">{m_objectType}::{m_name,s8b}(...) const</DisplayString>
@@ -181,6 +163,14 @@
     </Expand>
   </Type>
 
+  <Type Name="km::rtti::info::FormalArgumentInfo::DefaultValue">
+    <Intrinsic Name="This" Expression="(KM.RTTI.dll!km::rtti::info::FormalArgumentInfo::DefaultValue*)this" />
+    <DisplayString>{*(This()->m_pObject._Mypair._Myval2)}</DisplayString>
+    <Expand>
+      <ExpandedItem>*(This()->m_pObject._Mypair._Myval2)</ExpandedItem>
+    </Expand>
+  </Type>
+
   <Type Name="km::rtti::extenders::NativeTypeInfoExtender&lt;*&gt;">
     <Intrinsic Name="IsValid" Expression="m_pInfo != nullptr" />
     <DisplayString Condition="!IsValid()">&lt;Invalid native type extender&gt;</DisplayString>
@@ -195,48 +185,48 @@
     <Intrinsic Name="IsLocal" Expression="(bool)(m_traits.m_value &amp; ETrait::Local)" />
     <Intrinsic Name="GetData" Expression="(void*)(IsLocal() ? (&amp;m_storage.localData) : (m_storage.pData))" />
     <!-- For certain known types we can provide a more in-depth visualizer that displays the actual value stored in the object. Unfortunately this cannot be done for every type. -->
-    <Intrinsic Name="IsBool" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "bool", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsChar" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsChar8T" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char8_t", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsChar16T" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char16_t", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsChar32T" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char32_t", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsWCharT" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "wchar_t", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsUnsignedInt" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "unsigned int", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsUnsignedChar" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "unsigned char", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsUnsignedShort" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "unsigned short", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsUnsignedLong" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "unsigned long", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsSignedInt" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "int", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsSignedChar" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "signed char", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsSignedShort" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "short", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsSignedLong" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "long", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsUInt64" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "unsigned __int64", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsInt64" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "__int64", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsFloat" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "float", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsDouble" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "double", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsLongDouble" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "long double", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsVoidPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "void*", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsCharPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char*", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsConstCharPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "const char*", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsChar8TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char8_t*", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsConstChar8TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "const char8_t*", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsChar16TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char16_t*", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsConstChar16TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "const char16_t*", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsChar32TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "char32_t*", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsConstChar32TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "const char32_t*", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsWCharTPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "wchar_t*", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsConstWCharTPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "const wchar_t*", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsStdString" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string&lt;char,struct std::char_traits&lt;char&gt;,class std::allocator&lt;char&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsStdU8String" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string&lt;char8_t,struct std::char_traits&lt;char8_t&gt;,class std::allocator&lt;char8_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsStdU16String" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string&lt;char16_t,struct std::char_traits&lt;char16_t&gt;,class std::allocator&lt;char16_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsStdU32String" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string&lt;char32_t,struct std::char_traits&lt;char32_t&gt;,class std::allocator&lt;char32_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsStdWString" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string&lt;wchar_t,struct std::char_traits&lt;wchar_t&gt;,class std::allocator&lt;wchar_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsStdStringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string_view&lt;char,struct std::char_traits&lt;char&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsStdU8StringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string_view&lt;char8_t,struct std::char_traits&lt;char8_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsStdU16StringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string_view&lt;char16_t,struct std::char_traits&lt;char16_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsStdU32StringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string_view&lt;char32_t,struct std::char_traits&lt;char32_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsStdWStringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class std::basic_string_view&lt;wchar_t,struct std::char_traits&lt;wchar_t&gt; &gt; ", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsKmUuid" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "class km::Uuid", m_type.m_pInfo->name._Mysize) == 0)' />
-    <Intrinsic Name="IsKmTriState" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->name._Mydata, "enum km::TriState", m_type.m_pInfo->name._Mysize) == 0)' />
+    <Intrinsic Name="IsBool" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "bool", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "char", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar8T" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "char8_t", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar16T" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "char16_t", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar32T" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "char32_t", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsWCharT" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "wchar_t", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsUnsignedInt" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "unsigned int", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsUnsignedChar" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "unsigned char", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsUnsignedShort" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "unsigned short", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsUnsignedLong" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "unsigned long", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsSignedInt" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "int", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsSignedChar" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "signed char", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsSignedShort" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "short", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsSignedLong" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "long", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsUInt64" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "unsigned __int64", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsInt64" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "__int64", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsFloat" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "float", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsDouble" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "double", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsLongDouble" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "long double", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsVoidPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "void*", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsCharPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "char*", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsConstCharPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "const char*", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar8TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "char8_t*", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsConstChar8TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "const char8_t*", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar16TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "char16_t*", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsConstChar16TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "const char16_t*", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsChar32TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "char32_t*", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsConstChar32TPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "const char32_t*", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsWCharTPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "wchar_t*", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsConstWCharTPointer" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "const wchar_t*", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdString" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "class std::basic_string&lt;char,struct std::char_traits&lt;char&gt;,class std::allocator&lt;char&gt; &gt; ", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdU8String" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "class std::basic_string&lt;char8_t,struct std::char_traits&lt;char8_t&gt;,class std::allocator&lt;char8_t&gt; &gt; ", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdU16String" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "class std::basic_string&lt;char16_t,struct std::char_traits&lt;char16_t&gt;,class std::allocator&lt;char16_t&gt; &gt; ", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdU32String" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "class std::basic_string&lt;char32_t,struct std::char_traits&lt;char32_t&gt;,class std::allocator&lt;char32_t&gt; &gt; ", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdWString" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "class std::basic_string&lt;wchar_t,struct std::char_traits&lt;wchar_t&gt;,class std::allocator&lt;wchar_t&gt; &gt; ", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdStringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "class std::basic_string_view&lt;char,struct std::char_traits&lt;char&gt; &gt; ", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdU8StringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "class std::basic_string_view&lt;char8_t,struct std::char_traits&lt;char8_t&gt; &gt; ", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdU16StringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "class std::basic_string_view&lt;char16_t,struct std::char_traits&lt;char16_t&gt; &gt; ", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdU32StringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "class std::basic_string_view&lt;char32_t,struct std::char_traits&lt;char32_t&gt; &gt; ", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsStdWStringView" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "class std::basic_string_view&lt;wchar_t,struct std::char_traits&lt;wchar_t&gt; &gt; ", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsKmUuid" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "class km::Uuid", m_type.m_pInfo->m_name._Mysize) == 0)' />
+    <Intrinsic Name="IsKmTriState" Expression='!IsEmpty() &amp;&amp; (strncmp(m_type.m_pInfo->m_name._Mydata, "enum km::TriState", m_type.m_pInfo->m_name._Mysize) == 0)' />
     <DisplayString Condition="IsEmpty()">&lt;Empty object&gt;</DisplayString>
     <DisplayString Condition="IsBool()">[bool] {*(bool*)GetData()}</DisplayString>
     <DisplayString Condition="IsChar()">[char] {*(char*)GetData()}</DisplayString>

@@ -9,7 +9,6 @@
 #include "ExtendableInfo.h"
 #include "Operations.h"
 #include "SafeInfo.h"
-#include "SafeInfoPointer.h"
 #include "../Type.h"
 
 // KM.Common
@@ -24,7 +23,6 @@
 
 namespace km::rtti::info
 {
-class TypeInfo;
 class FormalArgumentInfo;
 }
 
@@ -62,7 +60,7 @@ public:
 
 	FunctionInfo(FunctionInfo const&) = delete;
 	FunctionInfo(FunctionInfo&&) = delete;
-	~FunctionInfo();
+	virtual ~FunctionInfo();
 
 	//! @brief Get the type owning this function.
 	//! @return The object's type for member functions; an invalid type for global functions.
@@ -125,6 +123,11 @@ public:
 	FunctionInfo& operator=(FunctionInfo const&) = delete;
 	FunctionInfo& operator=(FunctionInfo&&) = delete;
 
+protected:
+	// SafeInfo
+	virtual bool ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded) override final;
+	// ~SafeInfo
+
 private:
 	Type                                             m_objectType;
 	FunctionTraits                                   m_traits;
@@ -133,6 +136,4 @@ private:
 	std::vector<std::unique_ptr<FormalArgumentInfo>> m_formalArguments;
 	operations::FunctionInvoke                       m_fnInvoke;
 };
-
-using FunctionInfoPointer = InfoPointer<FunctionInfo>;
 }

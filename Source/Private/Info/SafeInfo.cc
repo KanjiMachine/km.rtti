@@ -6,8 +6,10 @@
 
 #include "Info/SafeInfo.h"
 
+#include "../SystemPrivate.h"
+
 // C++
-#include <algorithm>
+#include <set>
 
 namespace km::rtti::info
 {
@@ -18,39 +20,66 @@ SafeInfo::SafeInfo() :
 
 SafeInfo::~SafeInfo()
 {
+  // @todo Assert if there are still registered cleanup handlers, as it means the derived class did not call ExecuteCleanupHandlers().
 }
 
-bool SafeInfo::AddHandler(HandlerInfo&& t_handler)
+bool SafeInfo::AddCleanupHandler(ISafeInfoCleanupHandler* t_pHandler)
 {
-  if (std::find(m_cleanupHandlers.cbegin(), m_cleanupHandlers.cend(), t_handler) != m_cleanupHandlers.cend())
+  if (t_pHandler == nullptr)
   {
     return false;
   }
 
-  m_cleanupHandlers.emplace_back(std::move(t_handler));
+  m_cleanupHandlers.emplace(t_pHandler);
   return true;
 }
 
-bool SafeInfo::RemoveHandler(HandlerInfo const& t_handler)
+bool SafeInfo::RemoveCleanupHandler(ISafeInfoCleanupHandler* t_pHandler)
 {
-  auto const it = std::remove(m_cleanupHandlers.begin(), m_cleanupHandlers.end(), t_handler);
+  auto const it = m_cleanupHandlers.find(t_pHandler);
   if (it == m_cleanupHandlers.end())
   {
+    // Handler not registered.
     return false;
   }
 
-  m_cleanupHandlers.erase(it, m_cleanupHandlers.end());
+  m_cleanupHandlers.erase(it);
   return true;
 }
 
 void SafeInfo::ExecuteCleanupHandlers()
 {
-  auto const cleanupHandlers = std::move(m_cleanupHandlers);
-  for (auto const& handlerInfo : cleanupHandlers)
+  // Convert the multiset to a set, which removes duplicates as we don't want to call the same handler more than once.
+  std::set<ISafeInfoCleanupHandler*> const cleanupHandlers(m_cleanupHandlers.cbegin(), m_cleanupHandlers.cend());
+  m_cleanupHandlers.clear();
+
   {
-    if (handlerInfo.fnHandler)
+    // This helper class provides an RAII pattern to set the flag s_isInsideSafeInfoHandler that disables
+    // query functions in the global_registry namespace while the handlers are being invoked. This approach
+    // works also in case ExecuteCleanupHandlers() ends up being called inside another ExecuteCleanupHandlers().
+    // @todo Make this class a generic utility in KM.Common.
+    class ScopedSetter
     {
-      handlerInfo.fnHandler(*this, handlerInfo.pState);
+    public:
+      ScopedSetter() :
+        m_previousValue(detail_rtti::s_isInsideSafeInfoHandler)
+      {
+        detail_rtti::s_isInsideSafeInfoHandler = true;
+      }
+
+      ~ScopedSetter()
+      {
+        detail_rtti::s_isInsideSafeInfoHandler = m_previousValue;
+      }
+
+    private:
+      bool m_previousValue;
+    } scopedSetter;
+
+    for (ISafeInfoCleanupHandler* pHandler : cleanupHandlers)
+    {
+      // @todo Assert pHandler.
+      pHandler->SafeInfoCleanupCallback(*this);
     }
   }
 }

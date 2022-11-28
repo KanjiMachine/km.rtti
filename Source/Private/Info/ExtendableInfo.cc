@@ -11,23 +11,21 @@
 
 namespace km::rtti::info
 {
-ExtendableInfo::ExtendableInfo(FnDataHandler t_fnDataHandler) :
-  m_fnDataHandler(t_fnDataHandler),
+ExtendableInfo::ExtendableInfo() :
   m_data()
 {
 }
 
 ExtendableInfo::~ExtendableInfo()
 {
+  // @todo Assert if there's still attached data, as it means the derived class did not call RemoveAllData().
+}
+
+void ExtendableInfo::RemoveAllData()
+{
   for (auto it = m_data.cbegin(); it != m_data.cend();)
   {
-    Type const dataType = it->second.first.GetType();
-    if (dataType.IsValid())
-    {
-      // Remove the registered cleanup handler for the object's type (if still present).
-      dataType.m_pInfo->RemoveHandler({ &SafeInfoHandler, this });
-    }
-
+    // Remove this object.
     it = RemoveData(it);
   }
 }
@@ -55,10 +53,7 @@ bool ExtendableInfo::AddData(Uuid t_dataUuid, Object&& t_data, DataHandler const
     return false;
   }
 
-  // Register the cleanup handler.
-  // The same handler won't be registered twice for the same type.
-  dataType.m_pInfo->AddHandler({ &SafeInfoHandler, this });
-
+  dataType.m_pInfo->AddCleanupHandler(this);
   return true;
 }
 
@@ -70,26 +65,7 @@ bool ExtendableInfo::RemoveData(Uuid t_dataUuid)
     return false;
   }
 
-  Type const dataType = it->second.first.GetType();
   RemoveData(it);
-
-  // If this was the last object of its type then we need to remove the cleanup handler as well.
-  bool shouldRemoveCleanupHandler = true;
-  for (auto const& [ id, info ] : m_data)
-  {
-    if (info.first.GetType() == dataType)
-    {
-      // There's another data object with the same type.
-      // Don't remove the cleanup handler.
-      shouldRemoveCleanupHandler = false;
-      break;
-    }
-  }
-  if (shouldRemoveCleanupHandler)
-  {
-    dataType.m_pInfo->RemoveHandler({ &SafeInfoHandler, this });
-  }
-
   return true;
 }
 
@@ -105,11 +81,16 @@ Object ExtendableInfo::GetData(Uuid t_dataUuid) const
   return {};
 }
 
+void ExtendableInfo::SafeInfoCleanupCallback(SafeInfo& t_info)
+{
+  RemoveDataByType(static_cast<TypeInfo*>(&t_info));
+}
+
 bool ExtendableInfo::InvokeDataHandler(DataMap::const_iterator t_iterator, bool t_isAdded)
 {
-  if (m_fnDataHandler && (t_iterator != m_data.cend()) && (t_iterator->second.second))
+  if ((t_iterator != m_data.cend()) && (t_iterator->second.second))
   {
-    return m_fnDataHandler(*this, *t_iterator->second.second, t_iterator->second.first, t_isAdded);
+    return ExecuteDataHandler(*t_iterator->second.second, t_iterator->second.first, t_isAdded);
   }
 
   return true;
@@ -117,13 +98,20 @@ bool ExtendableInfo::InvokeDataHandler(DataMap::const_iterator t_iterator, bool 
 
 ExtendableInfo::DataMap::iterator ExtendableInfo::RemoveData(DataMap::const_iterator t_iterator)
 {
-  // The return type on removal is irrelevant.
+  // The return value is irrelevant during removal.
   InvokeDataHandler(t_iterator, false);
+
+  // Remove the cleanup handler from the data object's type.
+  Type const dataType = t_iterator->second.first.GetType();
+  dataType.m_pInfo->RemoveCleanupHandler(this);
+
+  // Erase the data from the map.
   return m_data.erase(t_iterator);
 }
 
 void ExtendableInfo::RemoveDataByType(Type t_type)
 {
+  // std::erase_if() with std::map is C++20 so we can't use it; we also need to perform some cleanup.
   for (auto it = m_data.cbegin(); it != m_data.cend();)
   {
     if (it->second.first.GetType() == t_type)
@@ -137,13 +125,5 @@ void ExtendableInfo::RemoveDataByType(Type t_type)
       ++it;
     }
   }
-
-  // Remove the previously registered cleanup handler (if still present).
-  t_type.m_pInfo->RemoveHandler({ &SafeInfoHandler, this });
-}
-
-void ExtendableInfo::SafeInfoHandler(SafeInfo& t_info, void* t_pState)
-{
-  static_cast<ExtendableInfo*>(t_pState)->RemoveDataByType({ &static_cast<TypeInfo&>(t_info) });
 }
 }

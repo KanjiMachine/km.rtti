@@ -36,16 +36,6 @@ static void destroy(T& t_object)
 	t_object.~T();
 }
 
-static bool typeInfoDataHandler(ExtendableInfo& t_info, DataHandler const& t_handler, Object const& t_data, bool t_isAdded)
-{
-	if (t_handler.fnHandlerType)
-	{
-		return t_handler.fnHandlerType({ &static_cast<TypeInfo&>(t_info) }, t_data, t_isAdded);
-	}
-
-	return true;
-}
-
 // @todo Unify with detail_FunctionInfo::sumWithLimit().
 static std::size_t sumWithLimit(std::size_t t_a, std::size_t t_b, std::size_t t_limit)
 {
@@ -61,7 +51,7 @@ static std::size_t sumWithLimit(std::size_t t_a, std::size_t t_b, std::size_t t_
 
 TypeInfo::TypeInfo(ETypeCategory t_category) :
 	SafeInfo(),
-	ExtendableInfo(&detail_TypeInfo::typeInfoDataHandler),
+	ExtendableInfo(),
 	m_category(t_category),
 	m_traits(ETypeTrait::None),
 	m_name(),
@@ -105,13 +95,17 @@ TypeInfo::TypeInfo(ETypeCategory t_category) :
 	}
 
 	// Register this type with the global registry.
-	detail::s_pGlobalRegistry->AddType({ this });
+	detail_rtti::s_pGlobalRegistry->AddType({ this });
 }
 
 TypeInfo::~TypeInfo()
 {
+	// Remove all the attached data and execute the cleanup handlers while this info is still valid.
+	RemoveAllData();
+	ExecuteCleanupHandlers();
+
 	// Unregister this type from the global registry.
-	detail::s_pGlobalRegistry->RemoveType({ this });
+	detail_rtti::s_pGlobalRegistry->RemoveType({ this });
 
 	// Destroy the union members according to the category.
 	switch (m_category)
@@ -279,7 +273,7 @@ bool TypeInfo::SetCustomMoveAssignmentOperator(operations::MoveAssignmentOperato
 	return true;
 }
 
-bool TypeInfo::AddFunctions(Span<FunctionInfoPointer> t_functions, std::size_t t_beginIndex)
+bool TypeInfo::AddFunctions(Span<std::unique_ptr<FunctionInfo>> t_functions, std::size_t t_beginIndex)
 {
 	// Void types cannot have member functions.
 	if (m_category == ETypeCategory::Void)
@@ -288,7 +282,7 @@ bool TypeInfo::AddFunctions(Span<FunctionInfoPointer> t_functions, std::size_t t
 	}
 
 	// Check that all the functions to add are valid member functions for this type.
-	for (FunctionInfoPointer const& pFunction : t_functions)
+	for (auto const& pFunction : t_functions)
 	{
 		if (!pFunction || (this != pFunction->GetObjectType()))
 		{
@@ -407,7 +401,7 @@ bool TypeInfo::SetBaseClasses(Span<BaseClassInfo const> t_baseClasses)
 	return true;
 }
 
-bool TypeInfo::AddVariables(Span<VariableInfoPointer> t_variables, std::size_t t_beginIndex)
+bool TypeInfo::AddVariables(Span<std::unique_ptr<VariableInfo>> t_variables, std::size_t t_beginIndex)
 {
 	// Classes only.
 	if (m_category != ETypeCategory::Class)
@@ -416,7 +410,7 @@ bool TypeInfo::AddVariables(Span<VariableInfoPointer> t_variables, std::size_t t
 	}
 
 	// Check that all the variables to add are valid member variables for this type.
-	for (VariableInfoPointer const& pVariable : t_variables)
+	for (auto const& pVariable : t_variables)
 	{
 		if (!pVariable || (this != pVariable->GetObjectType()))
 		{
@@ -497,5 +491,16 @@ bool TypeInfo::SetArgumentTypes(Span<CvrType const> t_argumentTypes)
 	m_functionSpecific.argumentsTypes.reserve(t_argumentTypes.size());
 	std::copy(t_argumentTypes.cbegin(), t_argumentTypes.cend(), std::back_inserter(m_functionSpecific.argumentsTypes));
 	return true;
+}
+
+bool TypeInfo::ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded)
+{
+	if (t_dataHandler.fnHandlerType == nullptr)
+	{
+		// Accept the new data by default.
+		return true;
+	}
+
+	return t_dataHandler.fnHandlerType({ this }, t_data, t_isAdded);
 }
 }

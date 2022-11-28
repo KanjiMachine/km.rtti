@@ -18,16 +18,6 @@ namespace km::rtti::info
 {
 namespace detail_FunctionInfo
 {
-static bool functionInfoDataHandler(ExtendableInfo& t_info, DataHandler const& t_handler, Object const& t_data, bool t_isAdded)
-{
-	if (t_handler.fnHandlerFunction)
-	{
-		return t_handler.fnHandlerFunction({ &static_cast<FunctionInfo&>(t_info) }, t_data, t_isAdded);
-	}
-
-  return true;
-}
-
 // @todo Unify with detail_TypeInfo::sumWithLimit().
 static std::size_t sumWithLimit(std::size_t t_a, std::size_t t_b, std::size_t t_limit)
 {
@@ -48,7 +38,7 @@ FunctionInfo::FunctionInfo() :
 
 FunctionInfo::FunctionInfo(Type t_objectType) :
   SafeInfo(),
-  ExtendableInfo(&detail_FunctionInfo::functionInfoDataHandler),
+  ExtendableInfo(),
   m_objectType(t_objectType),
   m_traits(EFunctionTrait::None),
   m_name(),
@@ -59,16 +49,20 @@ FunctionInfo::FunctionInfo(Type t_objectType) :
   if (!m_objectType.IsValid())
   {
     // This is a global function. Add it to the global registry.
-    detail::s_pGlobalRegistry->AddFunction({ this });
+    detail_rtti::s_pGlobalRegistry->AddFunction({ this });
   }
 }
 
 FunctionInfo::~FunctionInfo()
 {
+  // Remove all the attached data and execute the cleanup handlers while this info is still valid.
+  RemoveAllData();
+  ExecuteCleanupHandlers();
+
   if (!m_objectType.IsValid())
   {
     // This is a global function. Remove it from the global registry.
-    detail::s_pGlobalRegistry->RemoveFunction({ this });
+    detail_rtti::s_pGlobalRegistry->RemoveFunction({ this });
   }
 }
 
@@ -139,5 +133,16 @@ bool FunctionInfo::SetInvokeProxy(operations::FunctionInvoke t_fnInvoke)
 {
   m_fnInvoke = t_fnInvoke;
   return true;
+}
+
+bool FunctionInfo::ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded)
+{
+  if (t_dataHandler.fnHandlerFunction == nullptr)
+  {
+    // Accept the new data by default.
+    return true;
+  }
+
+  return t_dataHandler.fnHandlerFunction({ this }, t_data, t_isAdded);
 }
 }

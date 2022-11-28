@@ -56,16 +56,17 @@ static bool isDefaultValueCompatible(Object const& t_defaultValue, CvrType t_for
 }
 
 FormalArgumentInfo::FormalArgumentInfo() :
-  ExtendableInfo(nullptr), // Callbacks are not supported for formal arguments info.
+  ExtendableInfo(),
   m_type(),
   m_name(),
-  m_pDefaultValue(std::make_unique<Object>())
+  m_defaultValue()
 {
 }
 
 FormalArgumentInfo::~FormalArgumentInfo()
 {
-  InvalidateDefaultValue();
+  // Remove all the attached data while this info is still valid.
+  RemoveAllData();
 }
 
 bool FormalArgumentInfo::SetType(CvrType t_type)
@@ -74,9 +75,9 @@ bool FormalArgumentInfo::SetType(CvrType t_type)
   {
     m_type = t_type;
     // Invalidate default value if incompatible with the new type.
-    if (!detail_FormalArgumentInfo::isDefaultValueCompatible(*m_pDefaultValue, m_type))
+    if (!detail_FormalArgumentInfo::isDefaultValueCompatible(m_defaultValue.Get(), m_type))
     {
-      InvalidateDefaultValue();
+      m_defaultValue.Invalidate();
     }
   }
 
@@ -97,34 +98,53 @@ bool FormalArgumentInfo::SetDefaultValue(Object&& t_defaultValue)
     return false;
   }
 
-  InvalidateDefaultValue();
-  *m_pDefaultValue = std::move(t_defaultValue);
-
-  Type const type = m_pDefaultValue->GetType();
-  if (type.IsValid())
-  {
-    // Register a cleanup handler with the default value's type.
-    type.m_pInfo->AddHandler({ &SafeInfoHandler, this });
-  }
-
+  m_defaultValue.Set(std::move(t_defaultValue));
   return true;
 }
 
-void FormalArgumentInfo::InvalidateDefaultValue()
+bool FormalArgumentInfo::ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded)
 {
-  Type const type = m_pDefaultValue->GetType();
+  // There's no data handler callback for formal arguments, but we can still attach data to them.
+  return true;
+}
+
+FormalArgumentInfo::DefaultValue::DefaultValue() :
+  m_pObject(std::make_unique<Object>())
+{
+}
+
+FormalArgumentInfo::DefaultValue::~DefaultValue()
+{
+  Invalidate();
+}
+
+void FormalArgumentInfo::DefaultValue::Set(Object&& t_object)
+{
+  Invalidate();
+  *m_pObject = std::move(t_object);
+  Type const type = m_pObject->GetType();
+  if (type.IsValid())
+  {
+    // Register a cleanup handler with the default value's type.
+    type.m_pInfo->AddCleanupHandler(this);
+  }
+
+}
+
+void FormalArgumentInfo::DefaultValue::Invalidate()
+{
+  Type const type = m_pObject->GetType();
   if (type.IsValid())
   {
     // Remove the cleanup handler from the default value's type.
-    type.m_pInfo->RemoveHandler({ &SafeInfoHandler, this });
+    type.m_pInfo->RemoveCleanupHandler(this);
   }
 
-  m_pDefaultValue->Destroy();
+  m_pObject->Destroy();
 }
 
-void FormalArgumentInfo::SafeInfoHandler(SafeInfo& t_info, void* t_pState)
+void FormalArgumentInfo::DefaultValue::SafeInfoCleanupCallback(SafeInfo& /*t_info*/)
 {
-  // Destroy the default value.
-  static_cast<FormalArgumentInfo*>(t_pState)->m_pDefaultValue->Destroy();
+  m_pObject->Destroy();
 }
 }

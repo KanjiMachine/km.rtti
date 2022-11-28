@@ -9,7 +9,6 @@
 #include "ExtendableInfo.h"
 #include "Operations.h"
 #include "SafeInfo.h"
-#include "SafeInfoPointer.h"
 #include "../Type.h"
 
 // KM.Common
@@ -43,7 +42,7 @@ public:
 
 	VariableInfo(VariableInfo const&) = delete;
 	VariableInfo(VariableInfo&&) = delete;
-	~VariableInfo();
+	virtual ~VariableInfo();
 
 	//! @brief Get the type owning this variable.
 	//! @return The object's type for member variables; an invalid type for global variables.
@@ -89,6 +88,11 @@ public:
 	VariableInfo& operator=(VariableInfo const&) = delete;
 	VariableInfo& operator=(VariableInfo&&) = delete;
 
+protected:
+	// SafeInfo
+	virtual bool ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded) override final;
+	// ~SafeInfo
+
 private:
 	Type                       m_objectType;
 	VariableTraits             m_traits;
@@ -96,6 +100,4 @@ private:
 	CvrType                    m_type;
 	operations::VariableAccess m_fnAccess;
 };
-
-using VariableInfoPointer = InfoPointer<VariableInfo>;
 }

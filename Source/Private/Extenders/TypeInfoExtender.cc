@@ -46,7 +46,7 @@ bool TypeInfoExtender::SetBaseClasses(Span<info::BaseClassInfo const> t_baseClas
   return pInfo->SetBaseClasses(t_baseClasses);
 }
 
-VariableInfoExtender TypeInfoExtender::AddVariable(info::VariableInfoPointer t_pMemberVariableInfo)
+VariableInfoExtender TypeInfoExtender::AddVariable(std::unique_ptr<info::VariableInfo> t_pMemberVariableInfo)
 {
   info::TypeInfo* const pInfo = GetTypeInfo();
   if (pInfo == nullptr)
@@ -59,10 +59,10 @@ VariableInfoExtender TypeInfoExtender::AddVariable(info::VariableInfoPointer t_p
     return VariableInfoExtender{ nullptr };
   }
 
-  return VariableInfoExtender{ pInfo->GetVariables().back().Get() };
+  return VariableInfoExtender{ pInfo->GetVariables().back().get() };
 }
 
-FunctionInfoExtender TypeInfoExtender::AddFunction(info::FunctionInfoPointer t_pMemberFunctionInfo)
+FunctionInfoExtender TypeInfoExtender::AddFunction(std::unique_ptr<info::FunctionInfo> t_pMemberFunctionInfo)
 {
   info::TypeInfo* const pInfo = GetTypeInfo();
   if (pInfo == nullptr)
@@ -75,7 +75,7 @@ FunctionInfoExtender TypeInfoExtender::AddFunction(info::FunctionInfoPointer t_p
     return FunctionInfoExtender{ nullptr };
   }
 
-  return FunctionInfoExtender{ pInfo->GetFunctions().back().Get() };
+  return FunctionInfoExtender{ pInfo->GetFunctions().back().get() };
 }
 
 info::TypeInfo* TypeInfoExtender::GetTypeInfo() const

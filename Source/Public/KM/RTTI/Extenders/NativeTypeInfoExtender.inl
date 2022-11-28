@@ -28,7 +28,7 @@ namespace km::rtti::extenders
 {
 template<typename T>
 NativeTypeInfoExtender<T>::NativeTypeInfoExtender() :
-  TypeInfoExtender(rtti::detail::SystemPrivate::GetTypeInfo<T>())
+  TypeInfoExtender(detail_rtti::SystemPrivate::GetTypeInfo<T>())
 {
 }
 
@@ -36,7 +36,7 @@ template<typename T>
 template<typename, typename>
 bool NativeTypeInfoExtender<T>::AddEnumerators(Span<std::tuple<T, std::string_view> const> t_enumerators)
 {
-  auto const pInfo = static_cast<rtti::detail::SystemPrivate::NativeEnumerationTypeInfo<T>*>(m_pInfo);
+  auto const pInfo = static_cast<detail_rtti::SystemPrivate::NativeEnumerationTypeInfo<T>*>(m_pInfo);
   if (pInfo == nullptr)
   {
     return false;
@@ -72,7 +72,7 @@ VariableInfoExtender NativeTypeInfoExtender<T>::AddVariable(std::string_view t_n
   static_assert(PVariable != nullptr, "Pointer to member variable must be non-null.");
   using PointerType = decltype(PVariable);
 
-  auto pVariableInfo = info::VariableInfoPointer(std::in_place, queryType<T>());
+  auto pVariableInfo = std::make_unique<info::VariableInfo>(queryType<T>());
   pVariableInfo->SetName(t_name);
   if constexpr (std::is_member_object_pointer_v<PointerType>)
   {
@@ -87,7 +87,7 @@ VariableInfoExtender NativeTypeInfoExtender<T>::AddVariable(std::string_view t_n
     // Note that there's no way to verify that the variable is a static member variable (e.g. it could be a global one).
     pVariableInfo->SetTraits(info::EVariableTrait::Static);
     pVariableInfo->SetType(queryCvrType<std::remove_pointer_t<PointerType>>());
-    pVariableInfo->SetAccessProxy(&rtti::detail::SystemPrivate::VariableAccessProxy<PVariable>);
+    pVariableInfo->SetAccessProxy(&detail_rtti::SystemPrivate::VariableAccessProxy<PVariable>);
   }
   else
   {
@@ -173,13 +173,13 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_n
     return FunctionInfoExtender(nullptr);
   }
 
-  auto pFunctionInfo = info::FunctionInfoPointer(std::in_place, queryType<T>());
+  auto pFunctionInfo = std::make_unique<info::FunctionInfo>(queryType<T>());
   pFunctionInfo->SetName(t_name);
   pFunctionInfo->SetTraits(
     (info::EFunctionTrait::Const    * Traits::kObjectIsConst) |
     (info::EFunctionTrait::Volatile * Traits::kObjectIsVolatile));
   pFunctionInfo->SetReturnType(queryCvrType<typename Traits::ReturnType>());
-  rtti::detail::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
+  detail_rtti::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
   pFunctionInfo->SetInvokeProxy(MakeNonStaticInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{}));
 
   return TypeInfoExtender::AddFunction(std::move(pFunctionInfo));
@@ -201,12 +201,12 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddStaticFunction(std::string_vi
     return FunctionInfoExtender(nullptr);
   }
 
-  auto pFunctionInfo = info::FunctionInfoPointer(std::in_place, queryType<T>());
+  auto pFunctionInfo = std::make_unique<info::FunctionInfo>(queryType<T>());
   pFunctionInfo->SetName(t_name);
   pFunctionInfo->SetTraits(info::EFunctionTrait::Static);
   pFunctionInfo->SetReturnType(queryCvrType<typename Traits::ReturnType>());
-  rtti::detail::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
-  pFunctionInfo->SetInvokeProxy(rtti::detail::SystemPrivate::MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{}));
+  detail_rtti::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
+  pFunctionInfo->SetInvokeProxy(detail_rtti::SystemPrivate::MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{}));
 
   return TypeInfoExtender::AddFunction(std::move(pFunctionInfo));
 }
@@ -222,12 +222,12 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddConstructor(std::string_view 
     return FunctionInfoExtender(nullptr);
   }
 
-  auto pFunctionInfo = info::FunctionInfoPointer(std::in_place, queryType<T>());
+  auto pFunctionInfo = std::make_unique<info::FunctionInfo>(queryType<T>());
   pFunctionInfo->SetName(t_name);
   // Constructors are static functions.
   pFunctionInfo->SetTraits(info::EFunctionTrait::Static);
   pFunctionInfo->SetReturnType(queryCvrType<T>());
-  rtti::detail::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, ArgumentsTypeList{});
+  detail_rtti::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, ArgumentsTypeList{});
   pFunctionInfo->SetInvokeProxy(MakeConstructorProxy(ArgumentsTypeList{}, std::make_index_sequence<ArgumentsTypeList::kSize>{}));
 
   return TypeInfoExtender::AddFunction(std::move(pFunctionInfo));
@@ -237,7 +237,7 @@ template<typename T>
 template<typename, typename>
 bool NativeTypeInfoExtender<T>::GetEnumeratorsProperties(info::TypeInfo const& t_info, void* t_pOut, operations::EEnumProperty t_property, std::size_t t_index)
 {
-  auto const& enumInfo = static_cast<rtti::detail::SystemPrivate::NativeEnumerationTypeInfo<T> const&>(t_info);
+  auto const& enumInfo = static_cast<detail_rtti::SystemPrivate::NativeEnumerationTypeInfo<T> const&>(t_info);
   switch (t_property)
   {
   case operations::EEnumProperty::Count:

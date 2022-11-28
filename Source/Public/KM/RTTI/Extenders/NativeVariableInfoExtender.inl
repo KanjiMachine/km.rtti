@@ -14,7 +14,7 @@ namespace km::rtti::extenders
 {
 template<auto PVariable>
 NativeVariableInfoExtender<PVariable>::NativeVariableInfoExtender() :
-  VariableInfoExtender(rtti::detail::SystemPrivate::GetVariableInfo<PVariable>())
+  VariableInfoExtender(detail_rtti::SystemPrivate::GetVariableInfo<PVariable>())
 {
 }
 }

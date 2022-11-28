@@ -7,9 +7,10 @@
 #pragma once
 
 #include "ExtendableInfo.h"
+#include "FunctionInfo.h"
 #include "Operations.h"
 #include "SafeInfo.h"
-#include "SafeInfoPointer.h"
+#include "VariableInfo.h"
 #include "../Type.h"
 
 // KM.Common
@@ -23,14 +24,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-namespace km::rtti::info
-{
-class FunctionInfo;
-class VariableInfo;
-using FunctionInfoPointer = InfoPointer<FunctionInfo>;
-using VariableInfoPointer = InfoPointer<VariableInfo>;
-}
 
 namespace km::rtti::info
 {
@@ -111,7 +104,7 @@ public:
 
 	TypeInfo(TypeInfo const&) = delete;
 	TypeInfo(TypeInfo&&) = delete;
-	~TypeInfo();
+	virtual ~TypeInfo();
 
 	//! @brief Get the type's category.
 	//! @return The type's category.
@@ -240,14 +233,14 @@ public:
 
 	//! @brief Get the type's functions.
 	//! @return A vector containing this type's functions.
-	std::vector<FunctionInfoPointer> const& GetFunctions() const { return m_functions; }
+	std::vector<std::unique_ptr<FunctionInfo>> const& GetFunctions() const { return m_functions; }
 
 	//! @brief Add functions to this type.
 	//! On success, the function pointers will be moved into the functions vector, so they won't be valid anymore; on failure, the pointers will be left untouched.
 	//! @param t_functions A span containing the functions to add; the functions must be member functions of this type.
 	//! @param t_beginIndex Where to insert the new functions; if the value exceeds the current function count then the functions will be added at the end.
 	//! @return true on success; false otherwise.
-	bool AddFunctions(Span<FunctionInfoPointer> t_functions, std::size_t t_beginIndex = std::numeric_limits<std::size_t>::max());
+	bool AddFunctions(Span<std::unique_ptr<FunctionInfo>> t_functions, std::size_t t_beginIndex = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove functions from this type.
 	//! @param t_beginIndex Low end of the range of functions to remove.
@@ -315,14 +308,14 @@ public:
 	//! @brief Get the variables of this class type.
 	//! Access to this property is not guarded; call this method only if this type is a class type.
 	//! @return A vector containing the variables of this class type.
-	std::vector<VariableInfoPointer> const& GetVariables() const { return m_classSpecific.variables; }
+	std::vector<std::unique_ptr<VariableInfo>> const& GetVariables() const { return m_classSpecific.variables; }
 
 	//! @brief Add variables to this class type.
 	//! On success, the variable pointers will be moved into the variables vector, so they won't be valid anymore; on failure, the pointers will be left untouched.
 	//! @param t_variables A span containing the variables to add; the variables must be member variables of this type.
 	//! @param t_beginIndex Where to insert the new variables; if the value exceeds the current variable count then the variables will be added at the end.
 	//! @return true on success; false otherwise.
-	bool AddVariables(Span<VariableInfoPointer> t_variables, std::size_t t_beginIndex = std::numeric_limits<std::size_t>::max());
+	bool AddVariables(Span<std::unique_ptr<VariableInfo>> t_variables, std::size_t t_beginIndex = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove variables from this type.
 	//! @param t_beginIndex Low end of the range of variables to remove.
@@ -355,21 +348,26 @@ public:
 	TypeInfo& operator=(TypeInfo const&) = delete;
 	TypeInfo& operator=(TypeInfo&&) = delete;
 
+protected:
+	// SafeInfo
+	virtual bool ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded) override final;
+	// ~SafeInfo
+
 private:
-	ETypeCategory                      m_category;
-	TypeTraits                         m_traits;
-	std::string_view                   m_name;
-	std::size_t                        m_size;
-	std::size_t                        m_alignment;
-	operations::Allocator              m_fnAllocator;
-	operations::Deallocator            m_fnDeallocator;
-	operations::DefaultConstructor     m_fnDefaultConstructor;
-	operations::CopyConstructor        m_fnCopyConstructor;
-	operations::MoveConstructor        m_fnMoveConstructor;
-	operations::Destructor             m_fnDestructor;
-	operations::CopyAssignmentOperator m_fnCopyAssignmentOperator;
-	operations::MoveAssignmentOperator m_fnMoveAssignmentOperator;
-	std::vector<FunctionInfoPointer>   m_functions;
+	ETypeCategory                              m_category;
+	TypeTraits                                 m_traits;
+	std::string_view                           m_name;
+	std::size_t                                m_size;
+	std::size_t                                m_alignment;
+	operations::Allocator                      m_fnAllocator;
+	operations::Deallocator                    m_fnDeallocator;
+	operations::DefaultConstructor             m_fnDefaultConstructor;
+	operations::CopyConstructor                m_fnCopyConstructor;
+	operations::MoveConstructor                m_fnMoveConstructor;
+	operations::Destructor                     m_fnDestructor;
+	operations::CopyAssignmentOperator         m_fnCopyAssignmentOperator;
+	operations::MoveAssignmentOperator         m_fnMoveAssignmentOperator;
+	std::vector<std::unique_ptr<FunctionInfo>> m_functions;
 	// Category-specific union.
 	// The following fields depend on the type's category and are mutually exclusive.
 	union
@@ -388,8 +386,8 @@ private:
 
 		struct
 		{
-			std::vector<BaseClassInfo>       baseClasses;
-			std::vector<VariableInfoPointer> variables;
+			std::vector<BaseClassInfo>                 baseClasses;
+			std::vector<std::unique_ptr<VariableInfo>> variables;
 		} m_classSpecific;
 
 		struct
@@ -399,6 +397,4 @@ private:
 		} m_functionSpecific;
 	};
 };
-
-using TypeInfoPointer = InfoPointer<TypeInfo>;
 }

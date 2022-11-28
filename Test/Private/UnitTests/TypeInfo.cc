@@ -63,8 +63,8 @@ KM_TEST("KM/RTTI/TypeInfo/Heap")
   System const rttiSystem;
   size_t const typesCount = global_registry::getTypes().size();
 
-  auto pTypeInfo = info::TypeInfoPointer(std::in_place, info::ETypeCategory::Void);
-  Type const type(pTypeInfo.Get());
+  auto pTypeInfo = std::make_unique<info::TypeInfo>(info::ETypeCategory::Void);
+  Type const type(pTypeInfo.get());
 
   {
     Span<Type const> const span = global_registry::getTypes();
@@ -74,7 +74,7 @@ KM_TEST("KM/RTTI/TypeInfo/Heap")
     KM_TEST_REQUIRED(isInContainer(span, type));
   }
 
-  pTypeInfo.Reset();
+  pTypeInfo.reset();
   // type's pointer is now stale, but we can still use it as long as it's never dereferenced.
   // Comparing two Type objects for equality doesn't dereference the pointer.
 

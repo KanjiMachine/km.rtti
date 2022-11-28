@@ -73,14 +73,11 @@ set(
 	"Extenders/NativeVariableInfoExtender.inl"
 	"Extenders/TypeInfoExtender.h"
 	"Extenders/VariableInfoExtender.h"
-	"Info/DataHandler.h"
 	"Info/ExtendableInfo.h"
 	"Info/FormalArgumentInfo.h"
 	"Info/FunctionInfo.h"
 	"Info/Operations.h"
 	"Info/SafeInfo.h"
-	"Info/SafeInfoPointer.h"
-	"Info/SafeInfoPointer.inl"
 	"Info/TypeInfo.h"
 	"Info/VariableInfo.h"
 )
@@ -111,7 +108,6 @@ set(
 	"Info/FormalArgumentInfo.cc"
 	"Info/FunctionInfo.cc"
 	"Info/SafeInfo.cc"
-	"Info/SafeInfoPointer.cc"
 	"Info/TypeInfo.cc"
 	"Info/VariableInfo.cc"
 )

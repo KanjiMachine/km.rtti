@@ -16,35 +16,37 @@ namespace km::rtti::default_data
 {
 namespace detail_Template
 {
-template<typename TDataClass, typename TReference, typename = void>
+template<typename TDataClass, typename TIdentifier, typename = void>
 struct HasDataHandler : std::false_type {};
 
-template<typename TDataClass, typename TReference>
-struct HasDataHandler<TDataClass, TReference, std::enable_if_t<std::is_same_v<bool, decltype(TDataClass::DataHandler(std::declval<TReference>(), std::declval<typename TDataClass::DataType const&>(), std::declval<bool>()))>>> : std::true_type {};
+template<typename TDataClass, typename TIdentifier>
+struct HasDataHandler<TDataClass, TIdentifier, std::enable_if_t<std::is_same_v<bool, decltype(TDataClass::DataHandler(std::declval<TIdentifier>(), std::declval<typename TDataClass::DataType const&>(), std::declval<bool>()))>>> : std::true_type {};
 
-template<typename TDataClass, typename TReference>
-constexpr bool kHasDataHandler = HasDataHandler<TDataClass, TReference>::value;
+template<typename TDataClass, typename TIdentifier>
+constexpr bool kHasDataHandler = HasDataHandler<TDataClass, TIdentifier>::value;
 
-template<typename TDataClass, typename TReference>
-bool DataHandler(TReference t_reference, Object const& t_data, bool t_isAdded)
+template<typename TDataClass, typename TIdentifier>
+bool DataHandler(TIdentifier t_identifier, Object const& t_data, bool t_isAdded)
 {
   using DataType = typename TDataClass::DataType;
 
-  DataType const* const pData = t_data.Cast<DataType const>();
+  // DataHandler() might be executed in the context of a safe info cleanup handler, so we can't use queryType<>() and, by extension, Object::Cast<>().
+  // We must make the assumption that the data has the correct type.
+  DataType const* const pData = static_cast<DataType*>(t_data.Cast(t_data.GetType()));
   if (pData)
   {
-    return TDataClass::DataHandler(t_reference, *pData, t_isAdded);
+    return TDataClass::DataHandler(t_identifier, *pData, t_isAdded);
   }
 
   return true;
 }
 
-template<typename TDataClass, typename TReference>
-info::DataHandler::Callback<TReference>* GetDataHandler()
+template<typename TDataClass, typename TIdentifier>
+constexpr info::DataHandler::Callback<TIdentifier> GetDataHandler()
 {
-  if constexpr (kHasDataHandler<TDataClass, TReference>)
+  if constexpr (kHasDataHandler<TDataClass, TIdentifier>)
   {
-    return &DataHandler<TDataClass, TReference>;
+    return &DataHandler<TDataClass, TIdentifier>;
   }
   else
   {

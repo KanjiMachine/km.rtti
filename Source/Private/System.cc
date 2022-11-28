@@ -10,20 +10,20 @@
 
 // C++
 #include <vector>
+#include <iostream>
 
 namespace km::rtti
 {
+namespace detail_rtti
+{
 static System* s_pSystem = nullptr;
 
-namespace detail
-{
 SystemPrivate::StaticNode* SystemPrivate::StaticNode::s_pStaticNodeList = nullptr;
 
-SystemPrivate::StaticNode::StaticNode(CreateInfoFunction t_fnCreateInfo) :
+SystemPrivate::StaticNode::StaticNode() :
   m_pInfo(),
   m_pNext(s_pStaticNodeList),
-  m_pPrevious(nullptr),
-  m_fnCreateInfo(t_fnCreateInfo)
+  m_pPrevious(nullptr)
 {
   // Add this entry to the static list.
   s_pStaticNodeList = this;
@@ -57,29 +57,29 @@ SystemPrivate::StaticNode::~StaticNode()
 
 info::SafeInfo* SystemPrivate::StaticNode::GetOrCreateInfo()
 {
-  // Don't initialize the info object if the global registry is not available yet.
-  if (m_pInfo || (detail::s_pGlobalRegistry == nullptr))
+  //! Query calls are temporarily disabled inside a safe info handler, since this might cause an accidental re-creation
+  //! of an already destroyed info object, which might lead to a crash when the StaticNode is destroyed.
+  if (s_isInsideSafeInfoHandler)
   {
-    return m_pInfo.Get();
+    return nullptr;
+  }
+
+  // Don't initialize the info object if the global registry is not available yet.
+  if (m_pInfo || (s_pGlobalRegistry == nullptr))
+  {
+    return m_pInfo.get();
   }
 
   // Create and initialize the info object.
-  if (m_fnCreateInfo)
-  {
-    m_fnCreateInfo(m_pInfo);
-  }
-
-  return m_pInfo.Get();
+  CreateInfo(m_pInfo);
+  return m_pInfo.get();
 }
 
 void SystemPrivate::StaticNode::DeleteInfo()
 {
-  m_pInfo.Reset();
-}
+  m_pInfo.reset();
 }
 
-namespace extenders::detail
-{
 ExtenderNode::ExtenderNode(Callback t_fnCallback) :
 	m_fnCallback(t_fnCallback),
 	m_pNext(nullptr),
@@ -142,13 +142,13 @@ System::System() :
   m_pPrivate(new Private)
 {
   // Only one system object can be used at a time.
-  if (s_pSystem == nullptr)
+  if (detail_rtti::s_pSystem == nullptr)
   {
-    s_pSystem = this;
-    detail::s_pGlobalRegistry = &m_pPrivate->globalRegistry;
+    detail_rtti::s_pSystem = this;
+    detail_rtti::s_pGlobalRegistry = &m_pPrivate->globalRegistry;
 
     // Process the static node list and create the info objects.
-    for (detail::SystemPrivate::StaticNode* pNode = detail::SystemPrivate::StaticNode::s_pStaticNodeList; pNode != nullptr; pNode = pNode->m_pNext)
+    for (detail_rtti::SystemPrivate::StaticNode* pNode = detail_rtti::SystemPrivate::StaticNode::s_pStaticNodeList; pNode != nullptr; pNode = pNode->m_pNext)
     {
       pNode->GetOrCreateInfo();
     }
@@ -158,20 +158,20 @@ System::System() :
 System::~System()
 {
   // Don't do anything if this wasn't the actual system object.
-  if (s_pSystem == this)
+  if (detail_rtti::s_pSystem == this)
   {
     // Unregister all the types from the global registry.
     m_pPrivate->globalRegistry.Clear();
 
     // Process the static list.
     // Destroy the info objects.
-    for (detail::SystemPrivate::StaticNode* pNode = detail::SystemPrivate::StaticNode::s_pStaticNodeList; pNode != nullptr; pNode = pNode->m_pNext)
+    for (detail_rtti::SystemPrivate::StaticNode* pNode = detail_rtti::SystemPrivate::StaticNode::s_pStaticNodeList; pNode != nullptr; pNode = pNode->m_pNext)
     {
       pNode->DeleteInfo();
     }
 
-    detail::s_pGlobalRegistry = nullptr;
-    s_pSystem = nullptr;
+    detail_rtti::s_pGlobalRegistry = nullptr;
+    detail_rtti::s_pSystem = nullptr;
   }
 
   delete m_pPrivate;
@@ -179,14 +179,14 @@ System::~System()
 
 bool isSystemReady()
 {
-  return (s_pSystem != nullptr);
+  return (detail_rtti::s_pSystem != nullptr);
 }
 
 namespace global_registry
 {
 Registry const& get()
 {
-  return *rtti::detail::s_pGlobalRegistry;
+  return *detail_rtti::s_pGlobalRegistry;
 }
 
 Span<Type const> getTypes()

@@ -210,6 +210,7 @@ void dumpType(Type t_type)
 
   LogIndent const typeScope;
 
+  log() << "Name: '" << t_type.GetName() << "'";
   log() << "Is void? " << yesOrNo(t_type.IsVoid());
   log() << "Is arithmetic? " << yesOrNo(t_type.IsArithmetic());
   log() << "Is pointer? " << yesOrNo(t_type.IsPointer());
