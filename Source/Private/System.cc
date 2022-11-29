@@ -55,11 +55,11 @@ SystemPrivate::StaticNode::~StaticNode()
   }
 }
 
-info::SafeInfo* SystemPrivate::StaticNode::GetOrCreateInfo()
+info::BaseInfo* SystemPrivate::StaticNode::GetOrCreateInfo()
 {
   //! Query calls are temporarily disabled inside a safe info handler, since this might cause an accidental re-creation
   //! of an already destroyed info object, which might lead to a crash when the StaticNode is destroyed.
-  if (s_isInsideSafeInfoHandler)
+  if (s_isInsideInfoCleanupHandler)
   {
     return nullptr;
   }

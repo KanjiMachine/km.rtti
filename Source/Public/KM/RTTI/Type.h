@@ -29,7 +29,7 @@ class Variable;
 
 namespace km::rtti::info
 {
-class ExtendableInfo;
+class BaseInfo;
 class FormalArgumentInfo;
 class TypeInfo;
 }
@@ -61,7 +61,7 @@ class KM_RTTI_API Type
 	friend class CvrType;
 	friend class Object;
 	friend class info::FormalArgumentInfo;
-	friend struct info::ExtendableInfo;
+	friend class info::BaseInfo;
 
 public:
 	Type(info::TypeInfo* t_pInfo = nullptr) noexcept;

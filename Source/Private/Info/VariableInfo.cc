@@ -18,8 +18,7 @@ VariableInfo::VariableInfo() :
 }
 
 VariableInfo::VariableInfo(Type t_objectType) :
-  SafeInfo(),
-  ExtendableInfo(),
+  BaseInfo(),
   m_objectType(t_objectType),
   m_traits(EVariableTrait::None),
   m_name(),
@@ -36,8 +35,7 @@ VariableInfo::VariableInfo(Type t_objectType) :
 VariableInfo::~VariableInfo()
 {
   // Remove all the attached data and execute the cleanup handlers while this info is still valid.
-  RemoveAllData();
-  ExecuteCleanupHandlers();
+  Cleanup();
 
   if (!m_objectType.IsValid())
   {
@@ -68,16 +66,5 @@ bool VariableInfo::SetAccessProxy(operations::VariableAccess t_fnAccess)
 {
   m_fnAccess = t_fnAccess;
   return true;
-}
-
-bool VariableInfo::ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded)
-{
-  if (t_dataHandler.fnHandlerVariable == nullptr)
-  {
-    // Accept the new data by default.
-    return true;
-  }
-
-  return t_dataHandler.fnHandlerVariable({ this }, t_data, t_isAdded);
 }
 }

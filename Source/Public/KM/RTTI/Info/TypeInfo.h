@@ -6,10 +6,9 @@
 
 #pragma once
 
-#include "ExtendableInfo.h"
+#include "BaseInfo.h"
 #include "FunctionInfo.h"
 #include "Operations.h"
-#include "SafeInfo.h"
 #include "VariableInfo.h"
 #include "../Type.h"
 
@@ -95,7 +94,7 @@ struct BaseClassInfo
 //! @brief Low-level class describing a type in the RTTI system.
 //! The getters provide direct access to the class members (no safety checks for the union fields), in order to be equivalent to a direct member access.
 //! Support for unions and pointers to member variables/functions is currently very limited.
-class KM_RTTI_API TypeInfo : public SafeInfo, public ExtendableInfo
+class KM_RTTI_API TypeInfo : public BaseInfo
 {
 public:
 	//! @brief Create a type info.
@@ -349,9 +348,9 @@ public:
 	TypeInfo& operator=(TypeInfo&&) = delete;
 
 protected:
-	// SafeInfo
-	virtual bool ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded) override final;
-	// ~SafeInfo
+	// BaseInfo
+	virtual EInfoCategory GetInfoCategory() const override final { return EInfoCategory::Type; }
+	// ~BaseInfo
 
 private:
 	ETypeCategory                              m_category;

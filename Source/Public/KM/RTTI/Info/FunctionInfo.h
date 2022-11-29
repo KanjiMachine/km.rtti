@@ -6,9 +6,8 @@
 
 #pragma once
 
-#include "ExtendableInfo.h"
+#include "BaseInfo.h"
 #include "Operations.h"
-#include "SafeInfo.h"
 #include "../Type.h"
 
 // KM.Common
@@ -47,7 +46,7 @@ KM_DEFINE_BITMASK_TYPE(FunctionTraits, EFunctionTrait)
 //! @brief Low-level class describing a function in the RTTI system.
 //! Functions can be either global or (static and non-static) member of a class.
 //! The getters provide direct access to the class members, in order to be equivalent to a direct member access.
-class KM_RTTI_API FunctionInfo : public SafeInfo, public ExtendableInfo
+class KM_RTTI_API FunctionInfo : public BaseInfo
 {
 public:
 	//! @brief Create a global function info.
@@ -124,9 +123,9 @@ public:
 	FunctionInfo& operator=(FunctionInfo&&) = delete;
 
 protected:
-	// SafeInfo
-	virtual bool ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded) override final;
-	// ~SafeInfo
+	// BaseInfo
+	virtual EInfoCategory GetInfoCategory() const override final { return EInfoCategory::Function; }
+	// ~BaseInfo
 
 private:
 	Type                                             m_objectType;

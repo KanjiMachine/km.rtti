@@ -10,7 +10,7 @@
 
 #include "Type.h"
 
-#include "Info/ExtendableInfo.h"
+#include "Info/BaseInfo.h"
 #include "Info/FormalArgumentInfo.h"
 #include "Info/FunctionInfo.h"
 #include "Info/TypeInfo.h"
@@ -187,10 +187,10 @@ private:
 		StaticNode& operator=(StaticNode const&) = delete;
 		StaticNode& operator=(StaticNode&&) = delete;
 
-		info::SafeInfo* GetOrCreateInfo();
+		info::BaseInfo* GetOrCreateInfo();
 
 	protected:
-		virtual void CreateInfo(std::unique_ptr<info::SafeInfo>& t_pInfo) = 0;
+		virtual void CreateInfo(std::unique_ptr<info::BaseInfo>& t_pInfo) = 0;
 
 	private:
 		void DeleteInfo();
@@ -199,7 +199,7 @@ private:
 		static StaticNode* s_pStaticNodeList;
 
 	private:
-		std::unique_ptr<info::SafeInfo> m_pInfo;
+		std::unique_ptr<info::BaseInfo> m_pInfo;
 		StaticNode*                     m_pNext;
 		StaticNode*                     m_pPrevious;
 	};
@@ -218,7 +218,7 @@ private:
 
 	protected:
 		// StaticNode
-		virtual void CreateInfo(std::unique_ptr<info::SafeInfo>&) override;
+		virtual void CreateInfo(std::unique_ptr<info::BaseInfo>&) override;
 		// ~StaticNode
 
 	private:
@@ -275,7 +275,7 @@ private:
 
 	protected:
 		// StaticNode
-		virtual void CreateInfo(std::unique_ptr<info::SafeInfo>&) override;
+		virtual void CreateInfo(std::unique_ptr<info::BaseInfo>&) override;
 		// ~StaticNode
 
 	private:
@@ -309,7 +309,7 @@ private:
 
 	protected:
 		// StaticNode
-		virtual void CreateInfo(std::unique_ptr<info::SafeInfo>&) override;
+		virtual void CreateInfo(std::unique_ptr<info::BaseInfo>&) override;
 		// ~StaticNode
 
 	private:
@@ -467,7 +467,7 @@ std::string_view SystemPrivate::TypeNode<T>::GetName()
 }
 
 template<typename T>
-void SystemPrivate::TypeNode<T>::CreateInfo(std::unique_ptr<info::SafeInfo>& t_pInfo)
+void SystemPrivate::TypeNode<T>::CreateInfo(std::unique_ptr<info::BaseInfo>& t_pInfo)
 {
 	if constexpr (std::is_void_v<T>)
 	{
@@ -727,7 +727,7 @@ std::string_view SystemPrivate::VariableNode<PVariable>::GetName()
 }
 
 template<auto PVariable>
-void SystemPrivate::VariableNode<PVariable>::CreateInfo(std::unique_ptr<info::SafeInfo>& t_pInfo)
+void SystemPrivate::VariableNode<PVariable>::CreateInfo(std::unique_ptr<info::BaseInfo>& t_pInfo)
 {
 	t_pInfo = std::make_unique<info::VariableInfo>();
 	auto const pInfo = static_cast<info::VariableInfo*>(t_pInfo.get());
@@ -781,7 +781,7 @@ std::string_view SystemPrivate::FunctionNode<PFunction>::GetName()
 }
 
 template<auto PFunction>
-void SystemPrivate::FunctionNode<PFunction>::CreateInfo(std::unique_ptr<info::SafeInfo>& t_pInfo)
+void SystemPrivate::FunctionNode<PFunction>::CreateInfo(std::unique_ptr<info::BaseInfo>& t_pInfo)
 {
 	t_pInfo = std::make_unique<info::FunctionInfo>();
 	auto const pInfo = static_cast<info::FunctionInfo*>(t_pInfo.get());

@@ -11,6 +11,7 @@
 #include "Object.h"
 #include "System.h"
 #include "Type.h"
+#include "Info/Data.h"
 
 namespace km::rtti::default_data
 {
@@ -30,7 +31,7 @@ bool DataHandler(TIdentifier t_identifier, Object const& t_data, bool t_isAdded)
 {
   using DataType = typename TDataClass::DataType;
 
-  // DataHandler() might be executed in the context of a safe info cleanup handler, so we can't use queryType<>() and, by extension, Object::Cast<>().
+  // DataHandler() might be executed in the context of an info cleanup handler, so we can't use queryType<>() and, by extension, Object::Cast<>().
   // We must make the assumption that the data has the correct type.
   DataType const* const pData = static_cast<DataType*>(t_data.Cast(t_data.GetType()));
   if (pData)

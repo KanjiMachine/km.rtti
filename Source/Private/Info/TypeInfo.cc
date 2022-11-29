@@ -11,7 +11,6 @@
 #include "System.h"
 #include "SystemPrivate.h"
 #include "Type.h"
-#include "Info/VariableInfo.h"
 
 // C++
 #include <algorithm>
@@ -50,8 +49,7 @@ static std::size_t sumWithLimit(std::size_t t_a, std::size_t t_b, std::size_t t_
 }
 
 TypeInfo::TypeInfo(ETypeCategory t_category) :
-	SafeInfo(),
-	ExtendableInfo(),
+	BaseInfo(),
 	m_category(t_category),
 	m_traits(ETypeTrait::None),
 	m_name(),
@@ -101,8 +99,7 @@ TypeInfo::TypeInfo(ETypeCategory t_category) :
 TypeInfo::~TypeInfo()
 {
 	// Remove all the attached data and execute the cleanup handlers while this info is still valid.
-	RemoveAllData();
-	ExecuteCleanupHandlers();
+	Cleanup();
 
 	// Unregister this type from the global registry.
 	detail_rtti::s_pGlobalRegistry->RemoveType({ this });
@@ -491,16 +488,5 @@ bool TypeInfo::SetArgumentTypes(Span<CvrType const> t_argumentTypes)
 	m_functionSpecific.argumentsTypes.reserve(t_argumentTypes.size());
 	std::copy(t_argumentTypes.cbegin(), t_argumentTypes.cend(), std::back_inserter(m_functionSpecific.argumentsTypes));
 	return true;
-}
-
-bool TypeInfo::ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded)
-{
-	if (t_dataHandler.fnHandlerType == nullptr)
-	{
-		// Accept the new data by default.
-		return true;
-	}
-
-	return t_dataHandler.fnHandlerType({ this }, t_data, t_isAdded);
 }
 }

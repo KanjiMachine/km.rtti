@@ -56,7 +56,7 @@ static bool isDefaultValueCompatible(Object const& t_defaultValue, CvrType t_for
 }
 
 FormalArgumentInfo::FormalArgumentInfo() :
-  ExtendableInfo(),
+  BaseInfo(),
   m_type(),
   m_name(),
   m_defaultValue()
@@ -65,8 +65,8 @@ FormalArgumentInfo::FormalArgumentInfo() :
 
 FormalArgumentInfo::~FormalArgumentInfo()
 {
-  // Remove all the attached data while this info is still valid.
-  RemoveAllData();
+  // Remove all the attached data and execute the cleanup handlers while this info is still valid.
+  Cleanup();
 }
 
 bool FormalArgumentInfo::SetType(CvrType t_type)
@@ -102,12 +102,6 @@ bool FormalArgumentInfo::SetDefaultValue(Object&& t_defaultValue)
   return true;
 }
 
-bool FormalArgumentInfo::ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded)
-{
-  // There's no data handler callback for formal arguments, but we can still attach data to them.
-  return true;
-}
-
 FormalArgumentInfo::DefaultValue::DefaultValue() :
   m_pObject(std::make_unique<Object>())
 {
@@ -126,7 +120,7 @@ void FormalArgumentInfo::DefaultValue::Set(Object&& t_object)
   if (type.IsValid())
   {
     // Register a cleanup handler with the default value's type.
-    type.m_pInfo->AddCleanupHandler(this);
+    type.m_pInfo->AddCleanupHandler(*this);
   }
 
 }
@@ -137,13 +131,13 @@ void FormalArgumentInfo::DefaultValue::Invalidate()
   if (type.IsValid())
   {
     // Remove the cleanup handler from the default value's type.
-    type.m_pInfo->RemoveCleanupHandler(this);
+    type.m_pInfo->RemoveCleanupHandler(*this);
   }
 
   m_pObject->Destroy();
 }
 
-void FormalArgumentInfo::DefaultValue::SafeInfoCleanupCallback(SafeInfo& /*t_info*/)
+void FormalArgumentInfo::DefaultValue::InfoCleanupCallback(BaseInfo& /*t_info*/)
 {
   m_pObject->Destroy();
 }

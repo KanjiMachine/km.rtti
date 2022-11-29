@@ -1,7 +1,7 @@
 //!
 //! @file   KM/RTTI/Extenders/InfoExtender.inl
 //! @author KanjiMachine
-//! @brief  ExtendableInfo extension mechanism.
+//! @brief  Info extension mechanism.
 //!
 
 #pragma once

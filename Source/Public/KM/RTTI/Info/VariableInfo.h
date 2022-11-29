@@ -6,9 +6,8 @@
 
 #pragma once
 
-#include "ExtendableInfo.h"
+#include "BaseInfo.h"
 #include "Operations.h"
-#include "SafeInfo.h"
 #include "../Type.h"
 
 // KM.Common
@@ -29,7 +28,7 @@ KM_DEFINE_BITMASK_TYPE(VariableTraits, EVariableTrait)
 //! @brief Low-level class describing a variable in the RTTI system.
 //! Variables can be either global or (static and non-static) member of a class.
 //! The getters provide direct access to the class members, in order to be equivalent to a direct member access.
-class KM_RTTI_API VariableInfo : public SafeInfo, public ExtendableInfo
+class KM_RTTI_API VariableInfo : public BaseInfo
 {
 public:
 	//! @brief Create a global variable info.
@@ -89,9 +88,9 @@ public:
 	VariableInfo& operator=(VariableInfo&&) = delete;
 
 protected:
-	// SafeInfo
-	virtual bool ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded) override final;
-	// ~SafeInfo
+	// BaseInfo
+	virtual EInfoCategory GetInfoCategory() const override final { return EInfoCategory::Variable; }
+	// ~BaseInfo
 
 private:
 	Type                       m_objectType;

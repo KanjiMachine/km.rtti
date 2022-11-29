@@ -6,8 +6,7 @@
 
 #pragma once
 
-#include "ExtendableInfo.h"
-#include "SafeInfo.h"
+#include "BaseInfo.h"
 #include "../Type.h"
 
 // C++
@@ -27,9 +26,9 @@ class FunctionInfo;
 namespace km::rtti::info
 {
 //! @brief Low-level class describing a function's formal argument in the RTTI system.
-class KM_RTTI_API FormalArgumentInfo : public ExtendableInfo
+class KM_RTTI_API FormalArgumentInfo : public BaseInfo
 {
-	class DefaultValue : private info::ISafeInfoCleanupHandler
+	class DefaultValue final : private info::ICleanupHandler
 	{
 	public:
 		DefaultValue();
@@ -40,9 +39,9 @@ class KM_RTTI_API FormalArgumentInfo : public ExtendableInfo
 		void          Invalidate();
 
 	private:
-		// ISafeInfoCleanupHandler
-		virtual void SafeInfoCleanupCallback(SafeInfo& t_info) override final;
-		// ~ISafeInfoCleanupHandler
+		// ICleanupHandler
+		virtual void InfoCleanupCallback(BaseInfo& t_info) override final;
+		// ~ICleanupHandler
 
 	private:
 		std::unique_ptr<Object> m_pObject;
@@ -87,9 +86,9 @@ public:
 	bool SetDefaultValue(Object&& t_defaultValue);
 
 protected:
-	// ExtendableInfo
-	virtual bool ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded) override;
-	// ~ExtendableInfo
+	// BaseInfo
+	virtual EInfoCategory GetInfoCategory() const override final { return EInfoCategory::FormalArgument; }
+	// ~BaseInfo
 
 private:
 	CvrType          m_type;

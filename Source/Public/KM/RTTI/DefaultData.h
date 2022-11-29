@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "Info/ExtendableInfo.h"
+#include "Info/BaseInfo.h"
 
 // KM.Common
 #include <KM/Uuid.h>

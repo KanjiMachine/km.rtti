@@ -37,8 +37,7 @@ FunctionInfo::FunctionInfo() :
 }
 
 FunctionInfo::FunctionInfo(Type t_objectType) :
-  SafeInfo(),
-  ExtendableInfo(),
+  BaseInfo(),
   m_objectType(t_objectType),
   m_traits(EFunctionTrait::None),
   m_name(),
@@ -56,8 +55,7 @@ FunctionInfo::FunctionInfo(Type t_objectType) :
 FunctionInfo::~FunctionInfo()
 {
   // Remove all the attached data and execute the cleanup handlers while this info is still valid.
-  RemoveAllData();
-  ExecuteCleanupHandlers();
+  Cleanup();
 
   if (!m_objectType.IsValid())
   {
@@ -133,16 +131,5 @@ bool FunctionInfo::SetInvokeProxy(operations::FunctionInvoke t_fnInvoke)
 {
   m_fnInvoke = t_fnInvoke;
   return true;
-}
-
-bool FunctionInfo::ExecuteDataHandler(DataHandler const& t_dataHandler, Object const& t_data, bool t_isAdded)
-{
-  if (t_dataHandler.fnHandlerFunction == nullptr)
-  {
-    // Accept the new data by default.
-    return true;
-  }
-
-  return t_dataHandler.fnHandlerFunction({ this }, t_data, t_isAdded);
 }
 }
