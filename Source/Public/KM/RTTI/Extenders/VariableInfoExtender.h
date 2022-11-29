@@ -1,7 +1,7 @@
 //!
 //! @file   KM/RTTI/Extenders/VariableInfoExtender.h
 //! @author KanjiMachine
-//! @brief  VariableInfo extension mechanism.
+//! @brief  Extender for variables.
 //!
 
 #pragma once
@@ -15,11 +15,13 @@ class VariableInfo;
 
 namespace km::rtti::extenders
 {
-//! @brief Class that provides a mechanism to extend existing VariableInfo objects with info that cannot be retrieved automatically.
-//! This class can be used also to attach custom data to a VariableInfo object.
-class KM_RTTI_API VariableInfoExtender : public InfoExtender
+  //! @brief Extender for variables.
+  class KM_RTTI_API VariableInfoExtender : public InfoExtender
 {
 public:
+  //! @brief Create a variable extender.
+  //! @param t_pInfo The variable info object to extend.
+  //! @param t_pOwner The extender that will own the changes introduced by this extender; if nullptr, then this extender will own the changes.
   explicit VariableInfoExtender(info::VariableInfo* t_pInfo, InfoExtender const* t_pOwner = nullptr);
 
   VariableInfoExtender(VariableInfoExtender const&) = delete;

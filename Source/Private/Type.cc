@@ -484,10 +484,10 @@ Type Type::GetUnderlyingType() const
 
 std::size_t Type::GetEnumeratorsCount() const
 {
-	if (IsEnum() && m_pInfo->GetEnumeratorPropertiesFunction())
+	if (IsEnum() && m_pInfo->GetEnumeratorsPropertiesFunction())
 	{
 		std::size_t size;
-		if (m_pInfo->GetEnumeratorPropertiesFunction()(*m_pInfo, &size, operations::EEnumProperty::Count, 0))
+		if (m_pInfo->GetEnumeratorsPropertiesFunction()(*m_pInfo, &size, operations::EEnumProperty::Count, 0))
 		{
 			return size;
 		}
@@ -498,13 +498,13 @@ std::size_t Type::GetEnumeratorsCount() const
 
 Object Type::GetEnumeratorValue(std::size_t t_index) const
 {
-	if (IsEnum() && m_pInfo->GetEnumeratorPropertiesFunction())
+	if (IsEnum() && m_pInfo->GetEnumeratorsPropertiesFunction())
 	{
 		Object value;
 		if (value.Create(kDefaultConstruct, *this))
 		{
 			void* const pValue = value.Cast(*this);
-			if (pValue && m_pInfo->GetEnumeratorPropertiesFunction()(*m_pInfo, pValue, operations::EEnumProperty::Value, t_index))
+			if (pValue && m_pInfo->GetEnumeratorsPropertiesFunction()(*m_pInfo, pValue, operations::EEnumProperty::Value, t_index))
 			{
 				return std::move(value);
 			}
@@ -516,10 +516,10 @@ Object Type::GetEnumeratorValue(std::size_t t_index) const
 
 std::string_view Type::GetEnumeratorName(std::size_t t_index) const
 {
-	if (IsEnum() && m_pInfo->GetEnumeratorPropertiesFunction())
+	if (IsEnum() && m_pInfo->GetEnumeratorsPropertiesFunction())
 	{
 		std::string_view name;
-		if (m_pInfo->GetEnumeratorPropertiesFunction()(*m_pInfo, &name, operations::EEnumProperty::Name, t_index))
+		if (m_pInfo->GetEnumeratorsPropertiesFunction()(*m_pInfo, &name, operations::EEnumProperty::Name, t_index))
 		{
 			return name;
 		}

@@ -1,7 +1,7 @@
 //!
 //! @file   KM/RTTI/Extenders/NativeFunctionInfoExtender.inl
 //! @author KanjiMachine
-//! @brief  FunctionInfo extension mechanism for native C++ non-member functions.
+//! @brief  Extender for native non-member C++ functions.
 //!
 
 #pragma once

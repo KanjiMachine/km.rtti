@@ -1,7 +1,7 @@
 //!
 //! @file   KM/RTTI/Extenders/FormalArgumentInfoExtender.inl
 //! @author KanjiMachine
-//! @brief  FormalArgumentInfo extension mechanism.
+//! @brief  Extender for formal arguments.
 //!
 
 #pragma once

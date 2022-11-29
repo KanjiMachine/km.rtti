@@ -1,7 +1,7 @@
 //!
 //! @file   Extenders/FormalArgumentInfoExtender.cc
 //! @author KanjiMachine
-//! @brief  FormalArgumentInfo extension mechanism.
+//! @brief  Extender for formal arguments.
 //!
 
 #include "Extenders/FormalArgumentInfoExtender.h"

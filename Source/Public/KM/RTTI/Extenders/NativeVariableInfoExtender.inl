@@ -1,7 +1,7 @@
 //!
 //! @file   KM/RTTI/Extenders/NativeVariableInfoExtender.inl
 //! @author KanjiMachine
-//! @brief  VariableInfo extension mechanism for native C++ non-member variables.
+//! @brief  Extender for native non-member C++ variables.
 //!
 
 #pragma once

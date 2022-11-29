@@ -1,7 +1,7 @@
 //!
 //! @file   KM/RTTI/Extenders/FormalArgumentInfoExtender.h
 //! @author KanjiMachine
-//! @brief  FormalArgumentInfo extension mechanism.
+//! @brief  Extender for formal arguments.
 //!
 
 #pragma once
@@ -24,11 +24,13 @@ class FormalArgumentInfo;
 
 namespace km::rtti::extenders
 {
-//! @brief Class that provides a mechanism to extend existing FormalArgumentInfo objects with info that cannot be retrieved automatically.
-//! This class can be used also to attach custom data to a FormalArgumentInfo object.
+//! @brief Extender for formal arguments.
 class KM_RTTI_API FormalArgumentInfoExtender : public InfoExtender
 {
 public:
+  //! @brief Create a formal argument extender.
+  //! @param t_pInfo The formal argument info object to extend.
+  //! @param t_pOwner The extender that will own the changes introduced by this extender; if nullptr, then this extender will own the changes.
   explicit FormalArgumentInfoExtender(info::FormalArgumentInfo* t_pInfo, InfoExtender const* t_pOwner = nullptr);
 
   FormalArgumentInfoExtender(FormalArgumentInfoExtender const&) = delete;

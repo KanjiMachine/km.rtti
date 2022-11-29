@@ -1,7 +1,7 @@
 //!
 //! @file   Extenders/FunctionInfoExtender.cc
 //! @author KanjiMachine
-//! @brief  FunctionInfo extension mechanism.
+//! @brief  Extender for functions.
 //!
 
 #include "Extenders/FunctionInfoExtender.h"

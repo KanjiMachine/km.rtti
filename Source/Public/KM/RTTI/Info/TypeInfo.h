@@ -291,16 +291,16 @@ public:
 	//! @return true on success; false otherwise.
 	bool SetUnderlyingType(Type t_underlyingType);
 
-	//! @brief Get the enumerator properties function for this enumeration type, if present.
+	//! @brief Get the enumerators properties function for this enumeration type, if present.
 	//! if the function is not available, then no info about enumerators can be retrieved.
 	//! Access to this property is not guarded; call this method only if this type is an enumeration type.
 	//! @return The enumerator properties function.
-	operations::EnumeratorsProperties GetEnumeratorPropertiesFunction() const { return m_enumerationSpecific.fnEnumeratorsProperties; }
+	operations::EnumeratorsProperties GetEnumeratorsPropertiesFunction() const { return m_enumerationSpecific.fnEnumeratorsProperties; }
 
-	//! @brief Set the enumerator properties function for this pointer type.
-	//! @param t_fnEnumeratorProperties The new enumerator properties function.
+	//! @brief Set the enumerators properties function for this pointer type.
+	//! @param t_fnEnumeratorsProperties The new enumerator properties function.
 	//! @return true on success; false otherwise.
-	bool SetEnumeratorPropertiesFunction(operations::EnumeratorsProperties t_fnEnumeratorProperties);
+	bool SetEnumeratorsPropertiesFunction(operations::EnumeratorsProperties t_fnEnumeratorsProperties);
 
 	// Class-specific methods.
 

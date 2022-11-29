@@ -1,7 +1,7 @@
 //!
 //! @file   Extenders/VariableInfoExtender.cc
 //! @author KanjiMachine
-//! @brief  VariableInfo extension mechanism.
+//! @brief  Extender for variables.
 //!
 
 #include "Extenders/VariableInfoExtender.h"

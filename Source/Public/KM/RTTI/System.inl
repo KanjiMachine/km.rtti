@@ -249,9 +249,10 @@ private:
 	public:
 		NativeEnumerationTypeInfo();
 
-		std::vector<EnumeratorInfo> const& GetEnumeratorsInfo() const { return m_enumeratorsInfo; }
+		bool AddEnumerators(Span<EnumeratorInfo const> t_enumerators);
 
-		void AddEnumerators(Span<EnumeratorInfo const> t_enumerators);
+	private:
+		static bool EnumeratorsProperties(info::TypeInfo const&, void* t_pOut, operations::EEnumProperty t_property, std::size_t t_index);
 
 	private:
 		std::vector<EnumeratorInfo> m_enumeratorsInfo;
@@ -685,15 +686,48 @@ SystemPrivate::NativeEnumerationTypeInfo<TEnum>::NativeEnumerationTypeInfo() :
 	TypeInfo(info::ETypeCategory::Enumeration),
 	m_enumeratorsInfo()
 {
+	SetEnumeratorsPropertiesFunction(&EnumeratorsProperties);
 }
 
 template<typename TEnum>
-void SystemPrivate::NativeEnumerationTypeInfo<TEnum>::AddEnumerators(Span<EnumeratorInfo const> t_enumerators)
+bool SystemPrivate::NativeEnumerationTypeInfo<TEnum>::AddEnumerators(Span<EnumeratorInfo const> t_enumerators)
 {
 	m_enumeratorsInfo.reserve(m_enumeratorsInfo.size() + t_enumerators.size());
 	for (EnumeratorInfo const& enumerator : t_enumerators)
 	{
 		m_enumeratorsInfo.push_back(enumerator);
+	}
+	return true;
+}
+
+template<typename TEnum>
+bool SystemPrivate::NativeEnumerationTypeInfo<TEnum>::EnumeratorsProperties(info::TypeInfo const& t_info, void* t_pOut, operations::EEnumProperty t_property, std::size_t t_index)
+{
+	auto const& enumInfo = static_cast<detail_rtti::SystemPrivate::NativeEnumerationTypeInfo<TEnum> const&>(t_info);
+	switch (t_property)
+	{
+	case operations::EEnumProperty::Count:
+		*static_cast<std::size_t*>(t_pOut) = enumInfo.m_enumeratorsInfo.size();
+		return true;
+
+	case operations::EEnumProperty::Value:
+		if (t_index >= enumInfo.m_enumeratorsInfo.size())
+		{
+			return false;
+		}
+		*static_cast<TEnum*>(t_pOut) = std::get<0>(enumInfo.m_enumeratorsInfo[t_index]);
+		return true;
+
+	case operations::EEnumProperty::Name:
+		if (t_index >= enumInfo.m_enumeratorsInfo.size())
+		{
+			return false;
+		}
+		*static_cast<std::string_view*>(t_pOut) = std::get<1>(enumInfo.m_enumeratorsInfo[t_index]);
+		return true;
+
+	default:
+		return false;
 	}
 }
 

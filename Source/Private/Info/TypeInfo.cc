@@ -371,7 +371,7 @@ bool TypeInfo::SetUnderlyingType(Type t_underlyingType)
 	return true;
 }
 
-bool TypeInfo::SetEnumeratorPropertiesFunction(operations::EnumeratorsProperties t_fnEnumeratorProperties)
+bool TypeInfo::SetEnumeratorsPropertiesFunction(operations::EnumeratorsProperties t_fnEnumeratorsProperties)
 {
 	// Enumerations only.
 	if (m_category != ETypeCategory::Enumeration)
@@ -379,7 +379,7 @@ bool TypeInfo::SetEnumeratorPropertiesFunction(operations::EnumeratorsProperties
 		return false;
 	}
 
-	m_enumerationSpecific.fnEnumeratorsProperties = t_fnEnumeratorProperties;
+	m_enumerationSpecific.fnEnumeratorsProperties = t_fnEnumeratorsProperties;
 	return true;
 }
 

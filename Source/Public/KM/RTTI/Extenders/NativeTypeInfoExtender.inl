@@ -1,7 +1,7 @@
 //!
 //! @file   KM/RTTI/Extenders/NativeTypeInfoExtender.inl
 //! @author KanjiMachine
-//! @brief  TypeInfo extension mechanism for native C++ types.
+//! @brief  Extender for native C++ types.
 //!
 
 #pragma once
@@ -105,13 +105,7 @@ bool NativeTypeInfoExtender<T>::AddEnumerators(Span<std::tuple<T, std::string_vi
     return false;
   }
 
-  if (!SetEnumeratorsProperties(&EnumeratorsProperties<>))
-  {
-    return false;
-  }
-
-  pInfo->AddEnumerators(t_enumerators);
-  return true;
+  return pInfo->AddEnumerators(t_enumerators);
 }
 
 template<typename T>
@@ -152,6 +146,127 @@ FunctionInfoExtender NativeTypeInfoExtender<T>::AddConstructor(std::string_view 
 }
 
 template<typename T>
+template<auto PVariable, typename, typename>
+VariableInfoExtender NativeTypeInfoExtender<T>::GetVariable()
+{
+  static_assert(PVariable != nullptr, "Pointer to member variable must be non-null.");
+  using PointerType = decltype(PVariable);
+
+  info::VariableInfo* pVariableInfo = nullptr;
+  info::TypeInfo* const pInfo = GetInfo();
+  if (pInfo)
+  {
+    operations::VariableAccess fnProxy = nullptr;
+    if constexpr (std::is_member_object_pointer_v<PointerType>)
+    {
+      fnProxy = MakeNonStaticAccessProxy<PVariable>();
+    }
+    else if constexpr (std::is_pointer_v<PointerType>)
+    {
+      fnProxy = &detail_rtti::SystemPrivate::VariableAccessProxy<PVariable>;
+    }
+    else
+    {
+      static_assert(std::is_same_v<PointerType, PointerType>, "PVariable must be a (either static or non-static) member object pointer.");
+    }
+    auto const it = std::find_if(
+      pInfo->GetVariables().begin(),
+      pInfo->GetVariables().end(),
+      [fnProxy](info::TypeInfo::VariableData const& t_data) { t_data.data->GetAccessProxy() == fnProxy; });
+    if (it != pInfo->GetVariables().end())
+    {
+      pVariableInfo = it->data.get();
+    }
+  }
+
+  return VariableInfoExtender{ pVariableInfo, GetOwner() };
+}
+
+template<typename T>
+template<auto PFunction, typename, typename>
+FunctionInfoExtender NativeTypeInfoExtender<T>::GetFunction()
+{
+  static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
+  using PointerType = decltype(PFunction);
+
+  using Traits = detail_extenders::NonStaticMemberFunctionTraits<PointerType>;
+  static_assert(!std::is_void_v<Traits>, "PFunction must be a pointer to either non-static member function, or static member/global function with 'this' as first argument.");
+
+  // The object type must match.
+  static_assert(std::is_same_v<typename Traits::ObjectType, T>, "PFunction is not a non-static member function of this type.");
+
+  info::FunctionInfo* pFunctionInfo = nullptr;
+  info::TypeInfo* const pInfo = GetInfo();
+  if (pInfo)
+  {
+    operations::FunctionInvoke const fnProxy = MakeNonStaticInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
+    auto const it = std::find_if(
+      pInfo->GetFunctions().begin(),
+      pInfo->GetFunctions().end(),
+      [fnProxy](info::TypeInfo::FunctionData const& t_data) { t_data.data->GetInvokeProxy() == fnProxy; });
+    if (it != pInfo->GetFunctions().end())
+    {
+      pFunctionInfo = it->data.get();
+    }
+  }
+
+  return FunctionInfoExtender{ pFunctionInfo, GetOwner() };
+}
+
+template<typename T>
+template<auto PFunction, typename, typename>
+FunctionInfoExtender NativeTypeInfoExtender<T>::GetStaticFunction()
+{
+  static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
+
+  using PointerType = decltype(PFunction);
+  static_assert(std::is_pointer_v<PointerType>, "PFunction must be a pointer to either a static member function or a global function.");
+
+  using Traits = km::traits::FunctionTraits<PointerType>;
+
+  info::FunctionInfo* pFunctionInfo = nullptr;
+  info::TypeInfo* const pInfo = GetInfo();
+  if (pInfo)
+  {
+    operations::FunctionInvoke const fnProxy = detail_rtti::SystemPrivate::MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
+    auto const it = std::find_if(
+      pInfo->GetFunctions().begin(),
+      pInfo->GetFunctions().end(),
+      [fnProxy](info::TypeInfo::FunctionData const& t_data) { t_data.data->GetInvokeProxy() == fnProxy; });
+    if (it != pInfo->GetFunctions().end())
+    {
+      pFunctionInfo = it->data.get();
+    }
+  }
+
+  return FunctionInfoExtender{ pFunctionInfo, GetOwner() };
+}
+
+template<typename T>
+template<typename ...TArgs, typename, typename>
+FunctionInfoExtender NativeTypeInfoExtender<T>::GetConstructor()
+{
+  using ArgumentsTypeList = traits::TypeList<TArgs...>;
+
+  info::FunctionInfo* pFunctionInfo = nullptr;
+  info::TypeInfo* const pInfo = GetInfo();
+  if (pInfo)
+  {
+    operations::FunctionInvoke const fnProxy = MakeConstructorProxy(ArgumentsTypeList{}, std::make_index_sequence<ArgumentsTypeList::kSize>{});
+    auto const it = std::find_if(
+      pInfo->GetFunctions().begin(),
+      pInfo->GetFunctions().end(),
+      [fnProxy](info::TypeInfo::FunctionData const& t_data) { t_data.data->GetInvokeProxy() == fnProxy; });
+    if (it != pInfo->GetFunctions().end())
+    {
+      pFunctionInfo = it->data.get();
+    }
+  }
+
+  return FunctionInfoExtender{ pFunctionInfo, GetOwner() };
+}
+
+template<typename T>
 void NativeTypeInfoExtender<T>::Refresh()
 {
   RefreshInfo(GetNativeInfo());
@@ -161,38 +276,6 @@ template<typename T>
 info::TypeInfo* NativeTypeInfoExtender<T>::GetNativeInfo()
 {
   return detail_rtti::SystemPrivate::GetTypeInfo<T>();
-}
-
-template<typename T>
-template<typename, typename>
-bool NativeTypeInfoExtender<T>::EnumeratorsProperties(info::TypeInfo const& t_info, void* t_pOut, operations::EEnumProperty t_property, std::size_t t_index)
-{
-  auto const& enumInfo = static_cast<detail_rtti::SystemPrivate::NativeEnumerationTypeInfo<T> const&>(t_info);
-  switch (t_property)
-  {
-  case operations::EEnumProperty::Count:
-    *static_cast<std::size_t*>(t_pOut) = enumInfo.GetEnumeratorsInfo().size();
-    return true;
-
-  case operations::EEnumProperty::Value:
-    if (t_index >= enumInfo.GetEnumeratorsInfo().size())
-    {
-      return false;
-    }
-    *static_cast<T*>(t_pOut) = std::get<0>(enumInfo.GetEnumeratorsInfo()[t_index]);
-    return true;
-
-  case operations::EEnumProperty::Name:
-    if (t_index >= enumInfo.GetEnumeratorsInfo().size())
-    {
-      return false;
-    }
-    *static_cast<std::string_view*>(t_pOut) = std::get<1>(enumInfo.GetEnumeratorsInfo()[t_index]);
-    return true;
-
-  default:
-    return false;
-  }
 }
 
 template<typename T>
@@ -209,6 +292,17 @@ void const volatile* NativeTypeInfoExtender<T>::TypeCast(info::TypeInfo const&, 
   {
     return static_cast<T const volatile*>(reinterpret_cast<TBaseType const volatile*>(t_pObject));
   }
+}
+
+template<typename T>
+template<auto PVariable, typename, typename>
+operations::VariableAccess NativeTypeInfoExtender<T>::MakeNonStaticAccessProxy()
+{
+  return
+    [](info::VariableInfo const&, void const volatile* t_pObject) -> void const volatile*
+    {
+      return std::addressof(static_cast<T const volatile*>(t_pObject)->*PVariable);
+    };
 }
 
 template<typename T>
@@ -303,7 +397,7 @@ info::VariableInfo* NativeTypeInfoExtender<T>::AddVariableInfo(std::string_view 
     // Non-static member variable.
     pVariableInfo->SetTraits(info::EVariableTrait::None);
     pVariableInfo->SetType(queryCvrType<typename km::traits::MemberObjectPointerTraits<PointerType>::Type>());
-    pVariableInfo->SetAccessProxy([](info::VariableInfo const&, void const volatile* t_pObject) -> void const volatile* { return std::addressof(static_cast<T const volatile*>(t_pObject)->*PVariable); });
+    pVariableInfo->SetAccessProxy(MakeNonStaticAccessProxy<PVariable>());
   }
   else if constexpr (std::is_pointer_v<PointerType>)
   {
