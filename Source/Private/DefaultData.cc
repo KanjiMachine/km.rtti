@@ -14,19 +14,19 @@ namespace km::rtti::default_data
 {
 bool PersistentId::DataHandler(Type t_type, Uuid const& t_data, bool t_isAdded)
 {
-  // @todo Update the Persistent ID => Type map.
-  return true;
+	// @todo Update the Persistent ID => Type map.
+	return true;
 }
 
 bool PersistentId::DataHandler(Variable t_variable, Uuid const& t_data, bool t_isAdded)
 {
-  // @todo Update the Persistent ID => Variable map.
-  return true;
+	// @todo Update the Persistent ID => Variable map.
+	return true;
 }
 
 bool PersistentId::DataHandler(Function t_function, Uuid const& t_data, bool t_isAdded)
 {
-  // @todo Update the Persistent ID => Function map.
-  return true;
+	// @todo Update the Persistent ID => Function map.
+	return true;
 }
 }

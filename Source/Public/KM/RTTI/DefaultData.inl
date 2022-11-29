@@ -29,53 +29,53 @@ constexpr bool kHasDataHandler = HasDataHandler<TDataClass, TIdentifier>::value;
 template<typename TDataClass, typename TIdentifier>
 bool DataHandler(TIdentifier t_identifier, Object const& t_data, bool t_isAdded)
 {
-  using DataType = typename TDataClass::DataType;
+	using DataType = typename TDataClass::DataType;
 
-  // DataHandler() might be executed in the context of an info cleanup handler, so we can't use queryType<>() and, by extension, Object::Cast<>().
-  // We must make the assumption that the data has the correct type.
-  DataType const* const pData = static_cast<DataType*>(t_data.Cast(t_data.GetType()));
-  if (pData)
-  {
-    return TDataClass::DataHandler(t_identifier, *pData, t_isAdded);
-  }
+	// DataHandler() might be executed in the context of an info cleanup handler, so we can't use queryType<>() and, by extension, Object::Cast<>().
+	// We must make the assumption that the data has the correct type.
+	DataType const* const pData = static_cast<DataType*>(t_data.Cast(t_data.GetType()));
+	if (pData)
+	{
+		return TDataClass::DataHandler(t_identifier, *pData, t_isAdded);
+	}
 
-  return true;
+	return true;
 }
 
 template<typename TDataClass, typename TIdentifier>
 constexpr info::DataHandler::Callback<TIdentifier> GetDataHandler()
 {
-  if constexpr (kHasDataHandler<TDataClass, TIdentifier>)
-  {
-    return &DataHandler<TDataClass, TIdentifier>;
-  }
-  else
-  {
-    return nullptr;
-  }
+	if constexpr (kHasDataHandler<TDataClass, TIdentifier>)
+	{
+		return &DataHandler<TDataClass, TIdentifier>;
+	}
+	else
+	{
+		return nullptr;
+	}
 }
 }
 
 template<typename TDataClass>
 info::DataHandler const Template<TDataClass>::kHandler{
-  detail_Template::GetDataHandler<TDataClass, Type>(),
-  detail_Template::GetDataHandler<TDataClass, Variable>(),
-  detail_Template::GetDataHandler<TDataClass, Function>()
+	detail_Template::GetDataHandler<TDataClass, Type>(),
+	detail_Template::GetDataHandler<TDataClass, Variable>(),
+	detail_Template::GetDataHandler<TDataClass, Function>()
 };
 
 template<typename TDataClass>
 template<typename TReference>
 auto Template<TDataClass>::Get(TReference t_reference)
 {
-  using ViewType = typename TDataClass::ViewType;
-  using DataType = typename TDataClass::DataType;
+	using ViewType = typename TDataClass::ViewType;
+	using DataType = typename TDataClass::DataType;
 
-  DataType const* const pData = t_reference.GetData(TDataClass::kDataUuid).template Cast<DataType const>();
-  if (pData)
-  {
-    return ViewType{ *pData };
-  }
+	DataType const* const pData = t_reference.GetData(TDataClass::kDataUuid).template Cast<DataType const>();
+	if (pData)
+	{
+		return ViewType{ *pData };
+	}
 
-  return ViewType{};
+	return ViewType{};
 }
 }

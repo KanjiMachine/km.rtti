@@ -46,45 +46,45 @@ namespace
 class ObjectReturnValue
 {
 public:
-  ObjectReturnValue(Object& t_object, CvrType t_type);
-  ~ObjectReturnValue();
+	ObjectReturnValue(Object& t_object, CvrType t_type);
+	~ObjectReturnValue();
 
-  void* GetPointer() const;
-  bool  InitAsReference(void* t_pValue);
-  bool  InitAsValue();
-  void  FinalizeValue();
+	void* GetPointer() const;
+	bool  InitAsReference(void* t_pValue);
+	bool  InitAsValue();
+	void  FinalizeValue();
 
 private:
-  //! @brief The object that will receive the function's return value.
-  Object& m_object;
-  //! @brief The type that the object will have once initialized.
-  CvrType m_type;
-  //! @brief If true, then the object will be destroyed when the destructor of this class is called.
-  //! This happens in case of failed function invocation.
-  bool m_destroyOnDestructor;
+	//! @brief The object that will receive the function's return value.
+	Object& m_object;
+	//! @brief The type that the object will have once initialized.
+	CvrType m_type;
+	//! @brief If true, then the object will be destroyed when the destructor of this class is called.
+	//! This happens in case of failed function invocation.
+	bool m_destroyOnDestructor;
 };
 
 //! @brief Implementation of the "Return Value Storage" concept that uses an allocated memory block.
 class AllocatingReturnValue
 {
 public:
-  AllocatingReturnValue(info::TypeInfo const& t_typeInfo);
-  ~AllocatingReturnValue();
+	AllocatingReturnValue(info::TypeInfo const& t_typeInfo);
+	~AllocatingReturnValue();
 
-  void* GetPointer() const;
-  bool  InitAsReference(void* t_pValue);
-  bool  InitAsValue();
-  void  FinalizeValue();
+	void* GetPointer() const;
+	bool  InitAsReference(void* t_pValue);
+	bool  InitAsValue();
+	void  FinalizeValue();
 
 private:
-  //! @brief Pointer to the allocated memory block or to the referenced object.
-  void* m_pValue;
-  //! @brief Type of the return value.
-  //! The type info is used to allocated an appropriate memory block that will store the return value.
-  info::TypeInfo const& m_typeInfo;
-  //! @brief If true, then the memory block previously allocated needs to be deallocated when the destructor of this class is called.
-  //! This happens in case of failed function invocation.
-  bool m_deallocateOnDestructor;
+	//! @brief Pointer to the allocated memory block or to the referenced object.
+	void* m_pValue;
+	//! @brief Type of the return value.
+	//! The type info is used to allocated an appropriate memory block that will store the return value.
+	info::TypeInfo const& m_typeInfo;
+	//! @brief If true, then the memory block previously allocated needs to be deallocated when the destructor of this class is called.
+	//! This happens in case of failed function invocation.
+	bool m_deallocateOnDestructor;
 };
 }
 

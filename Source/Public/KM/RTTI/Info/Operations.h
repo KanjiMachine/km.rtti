@@ -40,9 +40,9 @@ using MoveAssignmentOperator = void(*)(info::TypeInfo const&, void*, void*);
 //! It also determines the return parameter's actual type.
 enum class EEnumProperty
 {
-  Count, //!< Retrieve the enumerators count. The parameter t_index must be ignored. The return parameter is size_t.
-  Value, //!< Retrieve the value of the enumerator at t_index. The return parameter is T (the enum type).
-  Name   //!< Retrieve the name of the enumerator at t_index. The return parameter is std::string_view.
+	Count, //!< Retrieve the enumerators count. The parameter t_index must be ignored. The return parameter is size_t.
+	Value, //!< Retrieve the value of the enumerator at t_index. The return parameter is T (the enum type).
+	Name   //!< Retrieve the name of the enumerator at t_index. The return parameter is std::string_view.
 };
 
 //! @brief Signature of a function that gives access to enumerators-specific properties for an enum type.
