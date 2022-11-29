@@ -26,77 +26,6 @@
 
 namespace km::rtti::extenders
 {
-template<typename T>
-NativeTypeInfoExtender<T>::NativeTypeInfoExtender() :
-  TypeInfoExtender(detail_rtti::SystemPrivate::GetTypeInfo<T>())
-{
-}
-
-template<typename T>
-template<typename, typename>
-bool NativeTypeInfoExtender<T>::AddEnumerators(Span<std::tuple<T, std::string_view> const> t_enumerators)
-{
-  auto const pInfo = static_cast<detail_rtti::SystemPrivate::NativeEnumerationTypeInfo<T>*>(m_pInfo);
-  if (pInfo == nullptr)
-  {
-    return false;
-  }
-
-  if (!TypeInfoExtender::SetEnumeratorsProperties(&GetEnumeratorsProperties<>))
-  {
-    return false;
-  }
-
-  pInfo->AddEnumerators(t_enumerators);
-  return true;
-}
-
-template<typename T>
-template<typename ...TBaseTypes, typename, typename>
-bool NativeTypeInfoExtender<T>::SetBaseClasses()
-{
-  static_assert((std::is_base_of_v<TBaseTypes, T> && ...), "TBaseTypes must be base classes of type T. Make sure T is a complete type.");
-  const std::array<info::BaseClassInfo, sizeof...(TBaseTypes)> baseTypes{ info::BaseClassInfo{ queryType<TBaseTypes>(), &TypeCast<TBaseTypes> }... };
-  return TypeInfoExtender::SetBaseClasses(ToSpan(baseTypes));
-}
-
-template<typename T>
-template<auto PVariable, typename, typename>
-VariableInfoExtender NativeTypeInfoExtender<T>::AddVariable(std::string_view t_name)
-{
-  if (m_pInfo == nullptr)
-  {
-    return VariableInfoExtender(nullptr);
-  }
-
-  static_assert(PVariable != nullptr, "Pointer to member variable must be non-null.");
-  using PointerType = decltype(PVariable);
-
-  auto pVariableInfo = std::make_unique<info::VariableInfo>(queryType<T>());
-  pVariableInfo->SetName(t_name);
-  if constexpr (std::is_member_object_pointer_v<PointerType>)
-  {
-    // Non-static member variable.
-    pVariableInfo->SetTraits(info::EVariableTrait::None);
-    pVariableInfo->SetType(queryCvrType<typename km::traits::MemberObjectPointerTraits<PointerType>::Type>());
-    pVariableInfo->SetAccessProxy([](info::VariableInfo const&, void const volatile* t_pObject) -> void const volatile* { return std::addressof(static_cast<T const volatile*>(t_pObject)->*PVariable); });
-  }
-  else if constexpr (std::is_pointer_v<PointerType>)
-  {
-    // Static member variable.
-    // Note that there's no way to verify that the variable is a static member variable (e.g. it could be a global one).
-    pVariableInfo->SetTraits(info::EVariableTrait::Static);
-    pVariableInfo->SetType(queryCvrType<std::remove_pointer_t<PointerType>>());
-    pVariableInfo->SetAccessProxy(&detail_rtti::SystemPrivate::VariableAccessProxy<PVariable>);
-  }
-  else
-  {
-    static_assert(std::is_same_v<PointerType, PointerType>, "PVariable must be a (either static or non-static) member object pointer.");
-  }
-
-  return TypeInfoExtender::AddVariable(std::move(pVariableInfo));
-}
-
 namespace detail_extenders
 {
 template<typename T>
@@ -156,86 +85,87 @@ using NonStaticMemberFunctionTraits = std::conditional_t<
 }
 
 template<typename T>
+NativeTypeInfoExtender<T>::NativeTypeInfoExtender() :
+  TypeInfoExtender(GetNativeInfo())
+{
+}
+
+template<typename T>
+NativeTypeInfoExtender<T>::~NativeTypeInfoExtender()
+{
+}
+
+template<typename T>
+template<typename, typename>
+bool NativeTypeInfoExtender<T>::AddEnumerators(Span<std::tuple<T, std::string_view> const> t_enumerators)
+{
+  auto const pInfo = static_cast<detail_rtti::SystemPrivate::NativeEnumerationTypeInfo<T>*>(GetInfo());
+  if (pInfo == nullptr)
+  {
+    return false;
+  }
+
+  if (!SetEnumeratorsProperties(&EnumeratorsProperties<>))
+  {
+    return false;
+  }
+
+  pInfo->AddEnumerators(t_enumerators);
+  return true;
+}
+
+template<typename T>
+template<typename ...TBaseTypes, typename, typename>
+bool NativeTypeInfoExtender<T>::SetBaseClasses()
+{
+  static_assert((std::is_base_of_v<TBaseTypes, T> && ...), "TBaseTypes must be base classes of type T. Make sure T is a complete type.");
+  const std::array<info::BaseClassInfo, sizeof...(TBaseTypes)> baseTypes{ info::BaseClassInfo{ queryType<TBaseTypes>(), &TypeCast<TBaseTypes> }... };
+  return TypeInfoExtender::SetBaseClasses(ToSpan(baseTypes));
+}
+
+template<typename T>
+template<auto PVariable, typename, typename>
+VariableInfoExtender NativeTypeInfoExtender<T>::AddVariable(std::string_view t_name)
+{
+  return VariableInfoExtender{ AddVariableInfo<PVariable>(t_name), GetOwner() };
+}
+
+template<typename T>
 template<auto PFunction, typename, typename>
 FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_name)
 {
-  static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
-  using PointerType = decltype(PFunction);
-
-  using Traits = detail_extenders::NonStaticMemberFunctionTraits<PointerType>;
-  static_assert(!std::is_void_v<Traits>, "PFunction must be a pointer to either non-static member function, or static member/global function with 'this' as first argument.");
-
-  // The object type must match.
-  static_assert(std::is_same_v<typename Traits::ObjectType, T>, "PFunction is not a non-static member function of this type.");
-
-  if (m_pInfo == nullptr)
-  {
-    return FunctionInfoExtender(nullptr);
-  }
-
-  auto pFunctionInfo = std::make_unique<info::FunctionInfo>(queryType<T>());
-  pFunctionInfo->SetName(t_name);
-  pFunctionInfo->SetTraits(
-    (info::EFunctionTrait::Const    * Traits::kObjectIsConst) |
-    (info::EFunctionTrait::Volatile * Traits::kObjectIsVolatile));
-  pFunctionInfo->SetReturnType(queryCvrType<typename Traits::ReturnType>());
-  detail_rtti::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
-  pFunctionInfo->SetInvokeProxy(MakeNonStaticInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{}));
-
-  return TypeInfoExtender::AddFunction(std::move(pFunctionInfo));
+  return FunctionInfoExtender{ AddFunctionInfo<PFunction>(t_name), GetOwner() };
 }
 
 template<typename T>
 template<auto PFunction, typename, typename>
 FunctionInfoExtender NativeTypeInfoExtender<T>::AddStaticFunction(std::string_view t_name)
 {
-  static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
-
-  using PointerType = decltype(PFunction);
-  static_assert(std::is_pointer_v<PointerType>, "PFunction must be a pointer to either a static member function or a global function.");
-
-  using Traits = km::traits::FunctionTraits<PointerType>;
-
-  if (m_pInfo == nullptr)
-  {
-    return FunctionInfoExtender(nullptr);
-  }
-
-  auto pFunctionInfo = std::make_unique<info::FunctionInfo>(queryType<T>());
-  pFunctionInfo->SetName(t_name);
-  pFunctionInfo->SetTraits(info::EFunctionTrait::Static);
-  pFunctionInfo->SetReturnType(queryCvrType<typename Traits::ReturnType>());
-  detail_rtti::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
-  pFunctionInfo->SetInvokeProxy(detail_rtti::SystemPrivate::MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{}));
-
-  return TypeInfoExtender::AddFunction(std::move(pFunctionInfo));
+  return FunctionInfoExtender{ AddStaticFunctionInfo<PFunction>(t_name), GetOwner() };
 }
 
 template<typename T>
 template<typename ...TArgs, typename, typename>
 FunctionInfoExtender NativeTypeInfoExtender<T>::AddConstructor(std::string_view t_name)
 {
-  using ArgumentsTypeList = traits::TypeList<TArgs...>;
+  return FunctionInfoExtender{ AddConstructorInfo<TArgs...>(t_name), GetOwner() };
+}
 
-  if (m_pInfo == nullptr)
-  {
-    return FunctionInfoExtender(nullptr);
-  }
+template<typename T>
+void NativeTypeInfoExtender<T>::Refresh()
+{
+  RefreshInfo(GetNativeInfo());
+}
 
-  auto pFunctionInfo = std::make_unique<info::FunctionInfo>(queryType<T>());
-  pFunctionInfo->SetName(t_name);
-  // Constructors are static functions.
-  pFunctionInfo->SetTraits(info::EFunctionTrait::Static);
-  pFunctionInfo->SetReturnType(queryCvrType<T>());
-  detail_rtti::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, ArgumentsTypeList{});
-  pFunctionInfo->SetInvokeProxy(MakeConstructorProxy(ArgumentsTypeList{}, std::make_index_sequence<ArgumentsTypeList::kSize>{}));
-
-  return TypeInfoExtender::AddFunction(std::move(pFunctionInfo));
+template<typename T>
+info::TypeInfo* NativeTypeInfoExtender<T>::GetNativeInfo()
+{
+  return detail_rtti::SystemPrivate::GetTypeInfo<T>();
 }
 
 template<typename T>
 template<typename, typename>
-bool NativeTypeInfoExtender<T>::GetEnumeratorsProperties(info::TypeInfo const& t_info, void* t_pOut, operations::EEnumProperty t_property, std::size_t t_index)
+bool NativeTypeInfoExtender<T>::EnumeratorsProperties(info::TypeInfo const& t_info, void* t_pOut, operations::EEnumProperty t_property, std::size_t t_index)
 {
   auto const& enumInfo = static_cast<detail_rtti::SystemPrivate::NativeEnumerationTypeInfo<T> const&>(t_info);
   switch (t_property)
@@ -352,5 +282,120 @@ operations::FunctionInvoke NativeTypeInfoExtender<T>::MakeConstructorProxy(km::t
     // Perform in-place construction of the new value on t_pReturnValue.
     return ::new (t_pReturnValue) T(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...);
   };
+}
+
+template<typename T>
+template<auto PVariable, typename, typename>
+info::VariableInfo* NativeTypeInfoExtender<T>::AddVariableInfo(std::string_view t_name)
+{
+  if (GetInfo() == nullptr)
+  {
+    return nullptr;
+  }
+
+  static_assert(PVariable != nullptr, "Pointer to member variable must be non-null.");
+  using PointerType = decltype(PVariable);
+
+  auto pVariableInfo = std::make_unique<info::VariableInfo>(queryType<T>());
+  pVariableInfo->SetName(t_name);
+  if constexpr (std::is_member_object_pointer_v<PointerType>)
+  {
+    // Non-static member variable.
+    pVariableInfo->SetTraits(info::EVariableTrait::None);
+    pVariableInfo->SetType(queryCvrType<typename km::traits::MemberObjectPointerTraits<PointerType>::Type>());
+    pVariableInfo->SetAccessProxy([](info::VariableInfo const&, void const volatile* t_pObject) -> void const volatile* { return std::addressof(static_cast<T const volatile*>(t_pObject)->*PVariable); });
+  }
+  else if constexpr (std::is_pointer_v<PointerType>)
+  {
+    // Static member variable.
+    // Note that there's no way to verify that the variable is a static member variable (e.g. it could be a global one).
+    pVariableInfo->SetTraits(info::EVariableTrait::Static);
+    pVariableInfo->SetType(queryCvrType<std::remove_pointer_t<PointerType>>());
+    pVariableInfo->SetAccessProxy(&detail_rtti::SystemPrivate::VariableAccessProxy<PVariable>);
+  }
+  else
+  {
+    static_assert(std::is_same_v<PointerType, PointerType>, "PVariable must be a (either static or non-static) member object pointer.");
+  }
+
+  return TypeInfoExtender::AddVariableInfo(std::move(pVariableInfo));
+}
+
+template<typename T>
+template<auto PFunction, typename, typename>
+info::FunctionInfo* NativeTypeInfoExtender<T>::AddFunctionInfo(std::string_view t_name)
+{
+  static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
+  using PointerType = decltype(PFunction);
+
+  using Traits = detail_extenders::NonStaticMemberFunctionTraits<PointerType>;
+  static_assert(!std::is_void_v<Traits>, "PFunction must be a pointer to either non-static member function, or static member/global function with 'this' as first argument.");
+
+  // The object type must match.
+  static_assert(std::is_same_v<typename Traits::ObjectType, T>, "PFunction is not a non-static member function of this type.");
+
+  if (GetInfo() == nullptr)
+  {
+    return nullptr;
+  }
+
+  auto pFunctionInfo = std::make_unique<info::FunctionInfo>(queryType<T>());
+  pFunctionInfo->SetName(t_name);
+  pFunctionInfo->SetTraits(
+    (info::EFunctionTrait::Const    * Traits::kObjectIsConst) |
+    (info::EFunctionTrait::Volatile * Traits::kObjectIsVolatile));
+  pFunctionInfo->SetReturnType(queryCvrType<typename Traits::ReturnType>());
+  detail_rtti::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
+  pFunctionInfo->SetInvokeProxy(MakeNonStaticInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{}));
+
+  return TypeInfoExtender::AddFunctionInfo(std::move(pFunctionInfo));
+}
+
+template<typename T>
+template<auto PFunction, typename, typename>
+info::FunctionInfo* NativeTypeInfoExtender<T>::AddStaticFunctionInfo(std::string_view t_name)
+{
+  static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
+
+  using PointerType = decltype(PFunction);
+  static_assert(std::is_pointer_v<PointerType>, "PFunction must be a pointer to either a static member function or a global function.");
+
+  using Traits = km::traits::FunctionTraits<PointerType>;
+
+  if (GetInfo() == nullptr)
+  {
+    return nullptr;
+  }
+
+  auto pFunctionInfo = std::make_unique<info::FunctionInfo>(queryType<T>());
+  pFunctionInfo->SetName(t_name);
+  pFunctionInfo->SetTraits(info::EFunctionTrait::Static);
+  pFunctionInfo->SetReturnType(queryCvrType<typename Traits::ReturnType>());
+  detail_rtti::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
+  pFunctionInfo->SetInvokeProxy(detail_rtti::SystemPrivate::MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{}));
+
+  return TypeInfoExtender::AddFunctionInfo(std::move(pFunctionInfo));
+}
+
+template<typename T>
+template<typename ...TArgs, typename, typename>
+info::FunctionInfo* NativeTypeInfoExtender<T>::AddConstructorInfo(std::string_view t_name)
+{
+  using ArgumentsTypeList = traits::TypeList<TArgs...>;
+
+  if (GetInfo() == nullptr)
+  {
+    return nullptr;
+  }
+
+  auto pFunctionInfo = std::make_unique<info::FunctionInfo>(queryType<T>());
+  pFunctionInfo->SetName(t_name);
+  // Constructors are static functions.
+  pFunctionInfo->SetTraits(info::EFunctionTrait::Static);
+  pFunctionInfo->SetReturnType(queryCvrType<T>());
+  detail_rtti::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, ArgumentsTypeList{});
+  pFunctionInfo->SetInvokeProxy(MakeConstructorProxy(ArgumentsTypeList{}, std::make_index_sequence<ArgumentsTypeList::kSize>{}));
+
+  return TypeInfoExtender::AddFunctionInfo(std::move(pFunctionInfo));
 }
 }

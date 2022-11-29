@@ -63,7 +63,7 @@ bool canBeConvertingConstructor(info::FunctionInfo const& t_info)
     return false;
   }
 
-  info::FormalArgumentInfo const* const pArgumentInfo = t_info.GetFormalArguments()[0].get();
+  info::FormalArgumentInfo const* const pArgumentInfo = t_info.GetFormalArguments()[0].data.get();
   // @todo Assert pArgumentInfo.
   // The argument must be passed either by value or const lvalue reference.
   CvrType const argumentType = pArgumentInfo->GetType();

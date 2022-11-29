@@ -15,8 +15,8 @@
 
 namespace km::rtti::extenders
 {
-TypeInfoExtender::TypeInfoExtender(info::TypeInfo* t_pInfo) :
-  InfoExtender(t_pInfo)
+TypeInfoExtender::TypeInfoExtender(info::TypeInfo* t_pInfo, InfoExtender const* t_pOwner) :
+  InfoExtender(t_pInfo, t_pOwner)
 {
 }
 
@@ -48,38 +48,43 @@ bool TypeInfoExtender::SetBaseClasses(Span<info::BaseClassInfo const> t_baseClas
 
 VariableInfoExtender TypeInfoExtender::AddVariable(std::unique_ptr<info::VariableInfo> t_pMemberVariableInfo)
 {
-  info::TypeInfo* const pInfo = GetTypeInfo();
-  if (pInfo == nullptr)
-  {
-    return VariableInfoExtender{ nullptr };
-  }
-
-  if (!pInfo->AddVariables({ &t_pMemberVariableInfo, 1 }))
-  {
-    return VariableInfoExtender{ nullptr };
-  }
-
-  return VariableInfoExtender{ pInfo->GetVariables().back().get() };
+  return VariableInfoExtender{ AddVariableInfo(std::move(t_pMemberVariableInfo)), GetOwner() };
 }
 
 FunctionInfoExtender TypeInfoExtender::AddFunction(std::unique_ptr<info::FunctionInfo> t_pMemberFunctionInfo)
 {
+  return FunctionInfoExtender{ AddFunctionInfo(std::move(t_pMemberFunctionInfo)), GetOwner() };
+}
+
+info::VariableInfo* TypeInfoExtender::AddVariableInfo(std::unique_ptr<info::VariableInfo> t_pMemberVariableInfo)
+{
   info::TypeInfo* const pInfo = GetTypeInfo();
   if (pInfo == nullptr)
   {
-    return FunctionInfoExtender{ nullptr };
+    return nullptr;
   }
 
-  if (!pInfo->AddFunctions({ &t_pMemberFunctionInfo, 1 }))
+  if (!pInfo->AddVariables({ &t_pMemberVariableInfo, 1 }, GetOwner() ))
   {
-    return FunctionInfoExtender{ nullptr };
+    return nullptr;
   }
 
-  return FunctionInfoExtender{ pInfo->GetFunctions().back().get() };
+  return pInfo->GetVariables().back().data.get();
 }
 
-info::TypeInfo* TypeInfoExtender::GetTypeInfo() const
+info::FunctionInfo* TypeInfoExtender::AddFunctionInfo(std::unique_ptr<info::FunctionInfo> t_pMemberFunctionInfo)
 {
-  return static_cast<info::TypeInfo*>(m_pInfo);
+  info::TypeInfo* const pInfo = GetTypeInfo();
+  if (pInfo == nullptr)
+  {
+    return nullptr;
+  }
+
+  if (!pInfo->AddFunctions({ &t_pMemberFunctionInfo, 1 }, GetOwner()))
+  {
+    return nullptr;
+  }
+
+  return pInfo->GetFunctions().back().data.get();
 }
 }

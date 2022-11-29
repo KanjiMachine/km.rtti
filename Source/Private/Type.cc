@@ -817,7 +817,7 @@ public:
 				// Verify that the last formal arguments have a default value.
 				for (std::size_t i = argumentsSize; i < formalArgumentsSize; ++i)
 				{
-					info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[i].get();
+					info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[i].data.get();
 					// @todo Assert pFormalArgumentInfo.
 					if (pFormalArgumentInfo->GetDefaultValue().IsEmpty())
 					{
@@ -840,7 +840,7 @@ public:
 		bool const signatureMustMatch = !(t_lookupOptions & ELookupOption::ActualArguments);
 		for (std::size_t i = 0; i < argumentsSize; ++i)
 		{
-			info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[i].get();
+			info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[i].data.get();
 			// @todo Assert pFormalArgumentInfo.
 
 			CvrType const argumentType = m_argumentsTypes[i];
@@ -1006,7 +1006,7 @@ public:
 			return false;
 		}
 
-		info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[0].get();
+		info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[0].data.get();
 		// @todo Assert pFormalArgumentInfo.
 		CvrType const sourceType = pFormalArgumentInfo->GetType();
 		return
@@ -1059,7 +1059,7 @@ using FnGetTypeInfo = info::TypeInfo const& (*)(Type);
 template<typename TSearchResult>
 static void SearchVariables(TSearchResult& t_result, info::TypeInfo const& t_typeInfo, FnGetTypeInfo t_fnGetTypeInfo, std::string_view t_memberVariableName, LookupOptions t_lookupOptions)
 {
-	for (auto const& pVariable : t_typeInfo.GetVariables())
+	for (auto const& [ pVariable, pOwner ] : t_typeInfo.GetVariables())
 	{
 		if (t_result.ShouldStop())
 		{
@@ -1077,7 +1077,7 @@ static void SearchVariables(TSearchResult& t_result, info::TypeInfo const& t_typ
 	if (t_lookupOptions & ELookupOption::BaseClasses)
 	{
 		// Recurse into base classes.
-		for (auto const& [baseClass, fnTypeCast] : t_typeInfo.GetBaseClasses())
+		for (auto const& [ baseClass, fnTypeCast ] : t_typeInfo.GetBaseClasses())
 		{
 			if (t_result.ShouldStop())
 			{
@@ -1102,7 +1102,7 @@ static void SearchVariables(TSearchResult& t_result, info::TypeInfo const& t_typ
 template<typename TSearchResult, typename TFunctionLookupPolicy>
 static void SearchFunctions(TSearchResult& t_result, info::TypeInfo const& t_typeInfo, FnGetTypeInfo t_fnGetTypeInfo, TFunctionLookupPolicy const& t_lookupPolicy, LookupOptions t_lookupOptions)
 {
-	for (auto const& pFunction : t_typeInfo.GetFunctions())
+	for (auto const& [ pFunction, pOwner ] : t_typeInfo.GetFunctions())
 	{
 		if (t_result.ShouldStop())
 		{
@@ -1151,7 +1151,7 @@ Variable Type::GetVariable(std::size_t t_index) const
 {
 	if (IsClass() && (t_index < m_pInfo->GetVariables().size()))
 	{
-		return { m_pInfo->GetVariables()[t_index].get() };
+		return { m_pInfo->GetVariables()[t_index].data.get() };
 	}
 
 	return {};
@@ -1205,7 +1205,7 @@ Function Type::GetFunction(std::size_t t_index) const
 {
 	if (IsValid() && (t_index < m_pInfo->GetFunctions().size()))
 	{
-		return { m_pInfo->GetFunctions()[t_index].get() };
+		return { m_pInfo->GetFunctions()[t_index].data.get() };
 	}
 
 	return {};

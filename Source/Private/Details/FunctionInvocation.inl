@@ -129,7 +129,7 @@ bool getArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsP
 	outArguments.Reserve(formalArgumentsCount);
 	for (std::size_t i = 0; i < formalArgumentsCount; ++i)
 	{
-		info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[i].get();
+		info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[i].data.get();
 		// @todo Assert pFormalArgumentInfo.
 		CvrType const formalArgumentType = pFormalArgumentInfo->GetType();
 		if (!formalArgumentType.IsValid())

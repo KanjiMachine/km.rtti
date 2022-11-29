@@ -15,6 +15,11 @@ class Type;
 class Variable;
 }
 
+namespace km::rtti::extenders
+{
+class InfoExtender;
+}
+
 namespace km::rtti::info
 {
 //! @brief Handler for data addition and removal from types/variables/functions.
@@ -41,5 +46,7 @@ struct Data
 	Object value;
 	//! @brief Data handler that will receive attach and removal events for this data.
 	DataHandler const* pHandler = nullptr;
+	//! @brief The extender that owns this data.
+	extenders::InfoExtender const* pOwner = nullptr;
 };
 }

@@ -82,7 +82,7 @@ bool FunctionInfo::SetReturnType(CvrType t_returnType)
   return true;
 }
 
-bool FunctionInfo::AddFormalArguments(Span<std::unique_ptr<FormalArgumentInfo>> t_formalArguments, std::size_t t_beginIndex)
+bool FunctionInfo::AddFormalArguments(Span<std::unique_ptr<FormalArgumentInfo>> t_formalArguments, extenders::InfoExtender const* t_pOwner, std::size_t t_beginIndex)
 {
   // Check that all the formal arguments to add are valid.
   for (std::unique_ptr<FormalArgumentInfo> const& pFormalArgument : t_formalArguments)
@@ -93,22 +93,30 @@ bool FunctionInfo::AddFormalArguments(Span<std::unique_ptr<FormalArgumentInfo>> 
     }
   }
 
+  auto fnInsert =
+    [t_pOwner](std::unique_ptr<FormalArgumentInfo> t_pInfo) -> FormalArgumentData
+    {
+      return { std::move(t_pInfo), t_pOwner };
+    };
+
   m_formalArguments.reserve(m_formalArguments.size() + t_formalArguments.size());
   if (t_beginIndex >= m_formalArguments.size())
   {
     // Append.
-    std::copy(
+    std::transform(
       std::make_move_iterator(t_formalArguments.begin()),
       std::make_move_iterator(t_formalArguments.end()),
-      std::back_inserter(m_formalArguments));
+      std::back_inserter(m_formalArguments),
+      fnInsert);
   }
   else
   {
     // Insert at t_beginIndex.
-    std::copy(
+    std::transform(
       std::make_move_iterator(t_formalArguments.begin()),
       std::make_move_iterator(t_formalArguments.end()),
-      std::inserter(m_formalArguments, m_formalArguments.begin() + t_beginIndex));
+      std::inserter(m_formalArguments, m_formalArguments.begin() + t_beginIndex),
+      fnInsert);
   }
   return true;
 }
@@ -131,5 +139,17 @@ bool FunctionInfo::SetInvokeProxy(operations::FunctionInvoke t_fnInvoke)
 {
   m_fnInvoke = t_fnInvoke;
   return true;
+}
+
+void FunctionInfo::RemoveExtensions(extenders::InfoExtender const& t_owner)
+{
+  BaseInfo::RemoveExtensions(t_owner);
+
+  m_formalArguments.erase(
+    std::remove_if(
+      m_formalArguments.begin(),
+      m_formalArguments.end(),
+      [pOwner = &t_owner](FormalArgumentData const& t_data) { return t_data.pOwner == pOwner; }),
+    m_formalArguments.end());
 }
 }

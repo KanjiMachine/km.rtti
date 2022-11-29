@@ -33,6 +33,9 @@ class NativeTypeInfoExtender : protected TypeInfoExtender
 {
 public:
   explicit NativeTypeInfoExtender();
+  NativeTypeInfoExtender(NativeTypeInfoExtender const&) = delete;
+  NativeTypeInfoExtender(NativeTypeInfoExtender&&) = delete;
+  ~NativeTypeInfoExtender();
 
   template<typename U = T, typename = std::enable_if_t<std::is_enum_v<U>>>
   bool AddEnumerators(Span<std::tuple<T, std::string_view> const> t_enumerators);
@@ -55,9 +58,16 @@ public:
   using TypeInfoExtender::AddData;
   using TypeInfoExtender::AddCustomData;
 
+  void Refresh();
+
+  NativeTypeInfoExtender& operator=(NativeTypeInfoExtender const&) = delete;
+  NativeTypeInfoExtender& operator=(NativeTypeInfoExtender&&) = delete;
+
 private:
+  static info::TypeInfo* GetNativeInfo();
+
   template<typename U = T, typename = std::enable_if_t<std::is_enum_v<U>>>
-  static bool GetEnumeratorsProperties(info::TypeInfo const&, void* t_pOut, operations::EEnumProperty t_property, std::size_t t_index);
+  static bool EnumeratorsProperties(info::TypeInfo const&, void* t_pOut, operations::EEnumProperty t_property, std::size_t t_index);
 
   template<typename TBaseType, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
   static void const volatile* TypeCast(info::TypeInfo const&, Type t_type, bool t_castToBase, void const volatile* t_pObject);
@@ -67,6 +77,18 @@ private:
 
   template<typename ...TArgs, std::size_t ...KIndexes>
   static operations::FunctionInvoke MakeConstructorProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>);
+
+  template<auto PVariable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
+  info::VariableInfo* AddVariableInfo(std::string_view t_name);
+
+  template<auto PFunction, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+  info::FunctionInfo* AddFunctionInfo(std::string_view t_name);
+
+  template<auto PFunction, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+  info::FunctionInfo* AddStaticFunctionInfo(std::string_view t_name);
+
+  template<typename ...TArgs, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+  info::FunctionInfo* AddConstructorInfo(std::string_view t_name);
 };
 }
 

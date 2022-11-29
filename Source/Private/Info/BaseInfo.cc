@@ -100,6 +100,22 @@ bool BaseInfo::RemoveCleanupHandler(ICleanupHandler& t_handler)
   return true;
 }
 
+void BaseInfo::RemoveExtensions(extenders::InfoExtender const& t_owner)
+{
+  // Remove the data owned by the extender.
+  for (auto it = m_data.begin(); it != m_data.end();)
+  {
+    if (&t_owner == it->second.pOwner)
+    {
+      it = RemoveData(it);
+    }
+    else
+    {
+      ++it;
+    }
+  }
+}
+
 void BaseInfo::Cleanup()
 {
   // Invoke all the cleanup handlers and remove them.

@@ -14,7 +14,25 @@ namespace km::rtti::extenders
 {
 template<auto PFunction>
 NativeFunctionInfoExtender<PFunction>::NativeFunctionInfoExtender() :
-  FunctionInfoExtender(detail_rtti::SystemPrivate::GetFunctionInfo<PFunction>())
+  FunctionInfoExtender(GetNativeInfo())
 {
+}
+
+template<auto PFunction>
+NativeFunctionInfoExtender<PFunction>::~NativeFunctionInfoExtender()
+{
+}
+
+template<auto PFunction>
+void NativeFunctionInfoExtender<PFunction>::Refresh()
+{
+  RefreshInfo(GetNativeInfo());
+  ResetFormalArgumentCounter();
+}
+
+template<auto PFunction>
+info::FunctionInfo* NativeFunctionInfoExtender<PFunction>::GetNativeInfo()
+{
+  return detail_rtti::SystemPrivate::GetFunctionInfo<PFunction>();
 }
 }

@@ -75,9 +75,9 @@ bool FormalArgumentInfo::SetType(CvrType t_type)
   {
     m_type = t_type;
     // Invalidate default value if incompatible with the new type.
-    if (!detail_FormalArgumentInfo::isDefaultValueCompatible(m_defaultValue.Get(), m_type))
+    if (!detail_FormalArgumentInfo::isDefaultValueCompatible(m_defaultValue.data.Get(), m_type))
     {
-      m_defaultValue.Invalidate();
+      m_defaultValue.data.Invalidate();
     }
   }
 
@@ -90,7 +90,7 @@ bool FormalArgumentInfo::SetName(std::string_view t_name)
   return true;
 }
 
-bool FormalArgumentInfo::SetDefaultValue(Object&& t_defaultValue)
+bool FormalArgumentInfo::SetDefaultValue(Object&& t_defaultValue, extenders::InfoExtender const* t_pOwner)
 {
   if (!t_defaultValue.IsEmpty() && !detail_FormalArgumentInfo::isDefaultValueCompatible(t_defaultValue, m_type))
   {
@@ -98,8 +98,25 @@ bool FormalArgumentInfo::SetDefaultValue(Object&& t_defaultValue)
     return false;
   }
 
-  m_defaultValue.Set(std::move(t_defaultValue));
+  if (!m_defaultValue.data.Set(std::move(t_defaultValue)))
+  {
+    // Data is unchanged.
+    return false;
+  }
+
+  m_defaultValue.pOwner = t_pOwner;
   return true;
+}
+
+void FormalArgumentInfo::RemoveExtensions(extenders::InfoExtender const& t_owner)
+{
+  BaseInfo::RemoveExtensions(t_owner);
+
+  if (m_defaultValue.pOwner == &t_owner)
+  {
+    m_defaultValue.data.Invalidate();
+    m_defaultValue.pOwner = nullptr;
+  }
 }
 
 FormalArgumentInfo::DefaultValue::DefaultValue() :
@@ -112,7 +129,7 @@ FormalArgumentInfo::DefaultValue::~DefaultValue()
   Invalidate();
 }
 
-void FormalArgumentInfo::DefaultValue::Set(Object&& t_object)
+bool FormalArgumentInfo::DefaultValue::Set(Object&& t_object)
 {
   Invalidate();
   *m_pObject = std::move(t_object);
@@ -123,6 +140,7 @@ void FormalArgumentInfo::DefaultValue::Set(Object&& t_object)
     type.m_pInfo->AddCleanupHandler(*this);
   }
 
+  return true;
 }
 
 void FormalArgumentInfo::DefaultValue::Invalidate()

@@ -10,8 +10,8 @@
 
 namespace km::rtti::extenders
 {
-FormalArgumentInfoExtender::FormalArgumentInfoExtender(info::FormalArgumentInfo* t_pInfo) :
-  InfoExtender(t_pInfo)
+FormalArgumentInfoExtender::FormalArgumentInfoExtender(info::FormalArgumentInfo* t_pInfo, InfoExtender const* t_pOwner) :
+  InfoExtender(t_pInfo, t_pOwner)
 {
 }
 
@@ -38,11 +38,6 @@ bool FormalArgumentInfoExtender::SetDefaultValue(Object&& t_defaultValue)
     return false;
   }
 
-  return pInfo->SetDefaultValue(std::move(t_defaultValue));
-}
-
-info::FormalArgumentInfo* FormalArgumentInfoExtender::GetInfo() const
-{
-  return static_cast<info::FormalArgumentInfo*>(m_pInfo);
+  return pInfo->SetDefaultValue(std::move(t_defaultValue), GetOwner());
 }
 }

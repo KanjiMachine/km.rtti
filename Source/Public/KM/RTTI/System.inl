@@ -816,7 +816,7 @@ void SystemPrivate::InitFormalArgumentsInfo(info::FunctionInfo& t_info, traits::
 		CvrType const argumentTypes[] = { queryCvrType<TTypes>()... };
 		for (std::size_t i = 0; i < kArgumentsCount; ++i)
 		{
-			info::FormalArgumentInfo* const pArgumentInfo = t_info.GetFormalArguments()[i].get();
+			info::FormalArgumentInfo* const pArgumentInfo = t_info.GetFormalArguments()[i].data.get();
 			pArgumentInfo->SetType(argumentTypes[i]);
 		}
 	}

@@ -20,6 +20,11 @@ class Object;
 class Type;
 }
 
+namespace km::rtti::extenders
+{
+class InfoExtender;
+}
+
 namespace km::rtti::info
 {
 class BaseInfo;
@@ -72,6 +77,17 @@ class KM_RTTI_API BaseInfo : private ICleanupHandler
 	using DataMap = std::map<Uuid, Data>;
 
 public:
+	//! @brief Utility struct that stores data that can be owned by an extender.
+	template<typename T>
+	struct OwnedData
+	{
+		//! @brief The data.
+		T data;
+		//! @brief The extender that owns the data.
+		extenders::InfoExtender const* pOwner;
+	};
+
+public:
 	BaseInfo();
 	BaseInfo(BaseInfo const&) = delete;
 	BaseInfo(BaseInfo&&) = delete;
@@ -109,6 +125,10 @@ public:
 	//! @param t_handler The handler object to remove.
 	//! @return true on success; false otherwise.
 	bool RemoveCleanupHandler(ICleanupHandler& t_handler);
+
+	//! @brief Remove all the extensions associated to a specific extender.
+	//! @param t_owner The extender whose extensions must be removed.
+	virtual void RemoveExtensions(extenders::InfoExtender const& t_owner);
 
 	BaseInfo& operator=(BaseInfo const&) = delete;
 	BaseInfo& operator=(BaseInfo&&) = delete;

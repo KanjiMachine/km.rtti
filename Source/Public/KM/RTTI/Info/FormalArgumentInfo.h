@@ -18,6 +18,11 @@ namespace km::rtti
 class Object;
 }
 
+namespace km::rtti::extenders
+{
+class InfoExtender;
+}
+
 namespace km::rtti::info
 {
 class FunctionInfo;
@@ -34,9 +39,9 @@ class KM_RTTI_API FormalArgumentInfo : public BaseInfo
 		DefaultValue();
 		~DefaultValue();
 
-		Object const& Get() const { return *m_pObject; }
-		void          Set(Object&& t_object);
-		void          Invalidate();
+		Object const&                  Get() const { return *m_pObject; }
+		bool                           Set(Object&& t_object);
+		void                           Invalidate();
 
 	private:
 		// ICleanupHandler
@@ -52,9 +57,6 @@ public:
 	FormalArgumentInfo(FormalArgumentInfo const&) = delete;
 	FormalArgumentInfo(FormalArgumentInfo&&) = delete;
 	~FormalArgumentInfo();
-
-	FormalArgumentInfo& operator=(FormalArgumentInfo const&) = delete;
-	FormalArgumentInfo& operator=(FormalArgumentInfo&&) = delete;
 
 	//! @brief Get the formal argument's type.
 	//! @return The formal argument's type.
@@ -77,13 +79,21 @@ public:
 
 	//! @brief Get the formal argument's default value.
 	//! @return The formal argument's default value.
-	Object const& GetDefaultValue() const { return m_defaultValue.Get(); }
+	Object const& GetDefaultValue() const { return m_defaultValue.data.Get(); }
 
 	//! @brief Set the formal argument's default value.
 	//! On failure, the default value is not modified.
 	//! @param t_defaultValue The formal argument's new default value.
+	//! @param t_pOwner The extender that owns the info; nullptr if it's not owned by an extender.
 	//! @return true on success; false otherwise.
-	bool SetDefaultValue(Object&& t_defaultValue);
+	bool SetDefaultValue(Object&& t_defaultValue, extenders::InfoExtender const* t_pOwner = nullptr);
+
+	// BaseInfo
+	virtual void RemoveExtensions(extenders::InfoExtender const& t_owner) override;
+	// ~BaseInfo
+
+	FormalArgumentInfo& operator=(FormalArgumentInfo const&) = delete;
+	FormalArgumentInfo& operator=(FormalArgumentInfo&&) = delete;
 
 protected:
 	// BaseInfo
@@ -91,8 +101,8 @@ protected:
 	// ~BaseInfo
 
 private:
-	CvrType          m_type;
-	std::string_view m_name;
-	DefaultValue     m_defaultValue;
+	CvrType                 m_type;
+	std::string_view        m_name;
+	OwnedData<DefaultValue> m_defaultValue;
 };
 }

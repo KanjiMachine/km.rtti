@@ -29,8 +29,11 @@ namespace km::rtti::extenders
 class KM_RTTI_API FormalArgumentInfoExtender : public InfoExtender
 {
 public:
-  explicit FormalArgumentInfoExtender(info::FormalArgumentInfo* t_pInfo);
-  ~FormalArgumentInfoExtender();
+  explicit FormalArgumentInfoExtender(info::FormalArgumentInfo* t_pInfo, InfoExtender const* t_pOwner = nullptr);
+
+  FormalArgumentInfoExtender(FormalArgumentInfoExtender const&) = delete;
+  FormalArgumentInfoExtender(FormalArgumentInfoExtender&&) = delete;
+  virtual ~FormalArgumentInfoExtender();
 
   //! @brief Set the name of the formal argument.
   //! @param t_name The name of the formal argument.
@@ -49,8 +52,11 @@ public:
   template<typename TDefaultValue, typename ...TArgs>
   bool SetDefaultValue(std::in_place_type_t<TDefaultValue>, TArgs&& ...t_args);
 
-private:
-  info::FormalArgumentInfo* GetInfo() const;
+  FormalArgumentInfoExtender& operator=(FormalArgumentInfoExtender const&) = delete;
+  FormalArgumentInfoExtender& operator=(FormalArgumentInfoExtender&&) = delete;
+
+protected:
+  info::FormalArgumentInfo* GetInfo() const { return static_cast<info::FormalArgumentInfo*>(InfoExtender::GetInfo()); }
 };
 }
 

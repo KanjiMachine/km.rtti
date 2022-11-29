@@ -20,7 +20,16 @@ namespace km::rtti::extenders
 class KM_RTTI_API VariableInfoExtender : public InfoExtender
 {
 public:
-  explicit VariableInfoExtender(info::VariableInfo* t_pInfo);
-  ~VariableInfoExtender();
+  explicit VariableInfoExtender(info::VariableInfo* t_pInfo, InfoExtender const* t_pOwner = nullptr);
+
+  VariableInfoExtender(VariableInfoExtender const&) = delete;
+  VariableInfoExtender(VariableInfoExtender&&) = delete;
+  virtual ~VariableInfoExtender();
+
+  VariableInfoExtender& operator=(VariableInfoExtender const&) = delete;
+  VariableInfoExtender& operator=(VariableInfoExtender&&) = delete;
+
+protected:
+  info::VariableInfo* GetInfo() const { return static_cast<info::VariableInfo*>(InfoExtender::GetInfo()); }
 };
 }

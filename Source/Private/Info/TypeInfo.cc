@@ -270,7 +270,7 @@ bool TypeInfo::SetCustomMoveAssignmentOperator(operations::MoveAssignmentOperato
 	return true;
 }
 
-bool TypeInfo::AddFunctions(Span<std::unique_ptr<FunctionInfo>> t_functions, std::size_t t_beginIndex)
+bool TypeInfo::AddFunctions(Span<std::unique_ptr<FunctionInfo>> t_functions, extenders::InfoExtender const* t_pOwner, std::size_t t_beginIndex)
 {
 	// Void types cannot have member functions.
 	if (m_category == ETypeCategory::Void)
@@ -287,22 +287,30 @@ bool TypeInfo::AddFunctions(Span<std::unique_ptr<FunctionInfo>> t_functions, std
 		}
 	}
 
+	auto fnInsert =
+		[t_pOwner](std::unique_ptr<FunctionInfo> t_pInfo) -> FunctionData
+		{
+			return { std::move(t_pInfo), t_pOwner };
+		};
+
 	m_functions.reserve(m_functions.size() + t_functions.size());
 	if (t_beginIndex >= m_functions.size())
 	{
 		// Append.
-		std::copy(
+		std::transform(
 			std::make_move_iterator(t_functions.begin()),
 			std::make_move_iterator(t_functions.end()),
-			std::back_inserter(m_functions));
+			std::back_inserter(m_functions),
+			fnInsert);
 	}
 	else
 	{
 		// Insert at t_beginIndex.
-		std::copy(
+		std::transform(
 			std::make_move_iterator(t_functions.begin()),
 			std::make_move_iterator(t_functions.end()),
-			std::inserter(m_functions, m_functions.begin() + t_beginIndex));
+			std::inserter(m_functions, m_functions.begin() + t_beginIndex),
+			fnInsert);
 	}
 	return true;
 }
@@ -398,7 +406,7 @@ bool TypeInfo::SetBaseClasses(Span<BaseClassInfo const> t_baseClasses)
 	return true;
 }
 
-bool TypeInfo::AddVariables(Span<std::unique_ptr<VariableInfo>> t_variables, std::size_t t_beginIndex)
+bool TypeInfo::AddVariables(Span<std::unique_ptr<VariableInfo>> t_variables, extenders::InfoExtender const* t_pOwner, std::size_t t_beginIndex)
 {
 	// Classes only.
 	if (m_category != ETypeCategory::Class)
@@ -415,22 +423,30 @@ bool TypeInfo::AddVariables(Span<std::unique_ptr<VariableInfo>> t_variables, std
 		}
 	}
 
+	auto fnInsert =
+		[t_pOwner](std::unique_ptr<VariableInfo> t_pInfo) -> VariableData
+		{
+			return { std::move(t_pInfo), t_pOwner };
+		};
+
 	m_classSpecific.variables.reserve(m_classSpecific.variables.size() + t_variables.size());
 	if (t_beginIndex >= m_classSpecific.variables.size())
 	{
 		// Append.
-		std::copy(
+		std::transform(
 			std::make_move_iterator(t_variables.begin()),
 			std::make_move_iterator(t_variables.end()),
-			std::back_inserter(m_classSpecific.variables));
+			std::back_inserter(m_classSpecific.variables),
+			fnInsert);
 	}
 	else
 	{
 		// Insert at t_index.
-		std::copy(
+		std::transform(
 			std::make_move_iterator(t_variables.begin()),
 			std::make_move_iterator(t_variables.end()),
-			std::inserter(m_classSpecific.variables, m_classSpecific.variables.begin() + t_beginIndex));
+			std::inserter(m_classSpecific.variables, m_classSpecific.variables.begin() + t_beginIndex),
+			fnInsert);
 	}
 	return true;
 }
@@ -488,5 +504,27 @@ bool TypeInfo::SetArgumentTypes(Span<CvrType const> t_argumentTypes)
 	m_functionSpecific.argumentsTypes.reserve(t_argumentTypes.size());
 	std::copy(t_argumentTypes.cbegin(), t_argumentTypes.cend(), std::back_inserter(m_functionSpecific.argumentsTypes));
 	return true;
+}
+
+void TypeInfo::RemoveExtensions(extenders::InfoExtender const& t_owner)
+{
+	BaseInfo::RemoveExtensions(t_owner);
+
+	m_functions.erase(
+		std::remove_if(
+			m_functions.begin(),
+			m_functions.end(),
+			[pOwner = &t_owner](FunctionData const& t_data) { return t_data.pOwner == pOwner; }),
+		m_functions.end());
+
+	if (m_category == ETypeCategory::Class)
+	{
+		m_classSpecific.variables.erase(
+			std::remove_if(
+				m_classSpecific.variables.begin(),
+				m_classSpecific.variables.end(),
+				[pOwner = &t_owner](VariableData const& t_data) { return t_data.pOwner == pOwner; }),
+			m_classSpecific.variables.end());
+	}
 }
 }

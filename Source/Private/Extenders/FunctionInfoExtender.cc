@@ -13,8 +13,8 @@
 
 namespace km::rtti::extenders
 {
-FunctionInfoExtender::FunctionInfoExtender(info::FunctionInfo* t_pInfo) :
-  InfoExtender(t_pInfo),
+FunctionInfoExtender::FunctionInfoExtender(info::FunctionInfo* t_pInfo, InfoExtender const* t_pOwner) :
+  InfoExtender(t_pInfo, t_pOwner),
   m_nextFormalArgumentIndex(0)
 {
 }
@@ -41,31 +41,71 @@ bool FunctionInfoExtender::MarkAsConverter()
   return pInfo->SetTraits(pInfo->GetTraits() | info::EFunctionTrait::Converter);
 }
 
+FormalArgumentInfoExtender FunctionInfoExtender::AddFormalArgument()
+{
+  return FormalArgumentInfoExtender{ AddFormalArgumentInfo(), GetOwner() };
+}
+
+FormalArgumentInfoExtender FunctionInfoExtender::AddFormalArgument(std::string_view t_name)
+{
+  info::FormalArgumentInfo* const pFormalArgumentInfo = AddFormalArgumentInfo();
+  if (pFormalArgumentInfo)
+  {
+    pFormalArgumentInfo->SetName(t_name);
+  }
+  return FormalArgumentInfoExtender{ pFormalArgumentInfo, GetOwner() };
+}
+
 FormalArgumentInfoExtender FunctionInfoExtender::GetNextFormalArgument()
 {
-  info::FunctionInfo* const pInfo = GetInfo();
-  if (pInfo == nullptr)
-  {
-    return FormalArgumentInfoExtender{ nullptr };
-  }
-
-  if (m_nextFormalArgumentIndex >= pInfo->GetFormalArguments().size())
-  {
-    return FormalArgumentInfoExtender{ nullptr };
-  }
-
-  return FormalArgumentInfoExtender{ pInfo->GetFormalArguments()[m_nextFormalArgumentIndex++].get() };
+  return FormalArgumentInfoExtender{ GetNextFormalArgumentInfo(), GetOwner() };
 }
 
 FormalArgumentInfoExtender FunctionInfoExtender::GetNextFormalArgument(std::string_view t_name)
 {
-  FormalArgumentInfoExtender extender = GetNextFormalArgument();
-  extender.SetName(t_name);
-  return extender;
+  info::FormalArgumentInfo* const pFormalArgumentInfo = GetNextFormalArgumentInfo();
+  if (pFormalArgumentInfo)
+  {
+    pFormalArgumentInfo->SetName(t_name);
+  }
+  return FormalArgumentInfoExtender{ pFormalArgumentInfo, GetOwner() };
 }
 
-info::FunctionInfo* FunctionInfoExtender::GetInfo() const
+info::FormalArgumentInfo* FunctionInfoExtender::AddFormalArgumentInfo()
 {
-  return static_cast<info::FunctionInfo*>(m_pInfo);
+  info::FunctionInfo* const pInfo = GetInfo();
+  if (pInfo == nullptr)
+  {
+    return nullptr;
+  }
+
+  auto pNewFormalArgumentInfo = std::make_unique<info::FormalArgumentInfo>();
+  if (!pInfo->AddFormalArguments({ &pNewFormalArgumentInfo , 1 }, GetOwner()))
+  {
+    return nullptr;
+  }
+
+  return pInfo->GetFormalArguments().back().data.get();
+}
+
+info::FormalArgumentInfo* FunctionInfoExtender::GetNextFormalArgumentInfo()
+{
+  info::FunctionInfo* const pInfo = GetInfo();
+  if (pInfo == nullptr)
+  {
+    return nullptr;
+  }
+
+  if (m_nextFormalArgumentIndex >= pInfo->GetFormalArguments().size())
+  {
+    return nullptr;
+  }
+
+  return pInfo->GetFormalArguments()[m_nextFormalArgumentIndex++].data.get();
+}
+
+void FunctionInfoExtender::ResetFormalArgumentCounter()
+{
+  m_nextFormalArgumentIndex = 0;
 }
 }

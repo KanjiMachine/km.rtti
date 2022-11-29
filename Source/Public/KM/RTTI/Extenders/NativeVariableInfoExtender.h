@@ -20,9 +20,20 @@ class NativeVariableInfoExtender : protected VariableInfoExtender
 
 public:
   explicit NativeVariableInfoExtender();
+  NativeVariableInfoExtender(NativeVariableInfoExtender const&) = delete;
+  NativeVariableInfoExtender(NativeVariableInfoExtender&&) = delete;
+  ~NativeVariableInfoExtender();
 
   using VariableInfoExtender::AddData;
   using VariableInfoExtender::AddCustomData;
+
+  void Refresh();
+
+  NativeVariableInfoExtender& operator=(NativeVariableInfoExtender const&) = delete;
+  NativeVariableInfoExtender& operator=(NativeVariableInfoExtender&&) = delete;
+
+private:
+  static info::VariableInfo* GetNativeInfo();
 };
 }
 

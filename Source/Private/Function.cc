@@ -53,7 +53,7 @@ bool Function::IsInvokable() const
 		std::all_of(
 			m_pInfo->GetFormalArguments().cbegin(),
 			m_pInfo->GetFormalArguments().cend(),
-			[](std::unique_ptr<info::FormalArgumentInfo> const& t_pFormalArgumentInfo) -> bool { return t_pFormalArgumentInfo->GetType().IsValid(); });
+			[](info::FunctionInfo::FormalArgumentData const& t_data) -> bool { return t_data.data->GetType().IsValid(); });
 }
 
 bool Function::IsGlobal() const
@@ -162,7 +162,7 @@ CvrType Function::GetFormalArgumentType(std::size_t t_index) const
 {
 	if (m_pInfo && (t_index < m_pInfo->GetFormalArguments().size()))
 	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].get();
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].data.get();
 		// @todo Assert pArgumentInfo.
 		return pArgumentInfo->GetType();
 	}
@@ -174,7 +174,7 @@ std::string_view Function::GetFormalArgumentName(std::size_t t_index) const
 {
 	if (m_pInfo && (t_index < m_pInfo->GetFormalArguments().size()))
 	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].get();
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].data.get();
 		// @todo Assert pArgumentInfo.
 		return pArgumentInfo->GetName();
 	}
@@ -186,7 +186,7 @@ Object Function::GetFormalArgumentDefaultValue(std::size_t t_index) const
 {
 	if (m_pInfo && (t_index < m_pInfo->GetFormalArguments().size()))
 	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].get();
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].data.get();
 		// @todo Assert pArgumentInfo.
 		// Do not allow default argument values to be modified.
 		return pArgumentInfo->GetDefaultValue().ConstReference();
@@ -278,7 +278,7 @@ Object Function::GetFormalArgumentData(std::size_t t_index, km::Uuid t_dataUuid)
 {
 	if (m_pInfo && (t_index < m_pInfo->GetFormalArguments().size()))
 	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].get();
+		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].data.get();
 		// @todo Assert pArgumentInfo.
 		return pArgumentInfo->GetData(t_dataUuid);
 	}

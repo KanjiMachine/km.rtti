@@ -32,8 +32,11 @@ namespace km::rtti::extenders
 class KM_RTTI_API TypeInfoExtender : public InfoExtender
 {
 public:
-  explicit TypeInfoExtender(info::TypeInfo* t_pInfo);
-  ~TypeInfoExtender();
+  explicit TypeInfoExtender(info::TypeInfo* t_pInfo, InfoExtender const* t_pOwner = nullptr);
+
+  TypeInfoExtender(TypeInfoExtender const&) = delete;
+  TypeInfoExtender(TypeInfoExtender&&) = delete;
+  virtual ~TypeInfoExtender();
 
   //! @brief Specify the function that provides enumerators properties for this enum type.
   bool SetEnumeratorsProperties(operations::EnumeratorsProperties t_fnEnumeratorsProperties);
@@ -47,7 +50,12 @@ public:
   //! @brief Add a member function for this type.
   FunctionInfoExtender AddFunction(std::unique_ptr<info::FunctionInfo> t_pMemberFunctionInfo);
 
-private:
-  info::TypeInfo* GetTypeInfo() const;
+  TypeInfoExtender& operator=(TypeInfoExtender const&) = delete;
+  TypeInfoExtender& operator=(TypeInfoExtender&&) = delete;
+
+protected:
+  info::TypeInfo*     GetTypeInfo() const { return static_cast<info::TypeInfo*>(InfoExtender::GetInfo()); }
+  info::VariableInfo* AddVariableInfo(std::unique_ptr<info::VariableInfo> t_pMemberVariableInfo);
+  info::FunctionInfo* AddFunctionInfo(std::unique_ptr<info::FunctionInfo> t_pMemberFunctionInfo);
 };
 }

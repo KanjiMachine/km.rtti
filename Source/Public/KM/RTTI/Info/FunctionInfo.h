@@ -20,6 +20,11 @@
 #include <string_view>
 #include <vector>
 
+namespace km::rtti::extenders
+{
+class InfoExtender;
+}
+
 namespace km::rtti::info
 {
 class FormalArgumentInfo;
@@ -48,6 +53,9 @@ KM_DEFINE_BITMASK_TYPE(FunctionTraits, EFunctionTrait)
 //! The getters provide direct access to the class members, in order to be equivalent to a direct member access.
 class KM_RTTI_API FunctionInfo : public BaseInfo
 {
+public:
+	using FormalArgumentData = OwnedData<std::unique_ptr<FormalArgumentInfo>>;
+
 public:
 	//! @brief Create a global function info.
 	FunctionInfo();
@@ -95,14 +103,15 @@ public:
 
 	//! @brief Get the function's formal arguments.
 	//! @return A vector containing this function's formal arguments.
-	std::vector<std::unique_ptr<FormalArgumentInfo>> const& GetFormalArguments() const { return m_formalArguments; }
+	std::vector<FormalArgumentData> const& GetFormalArguments() const { return m_formalArguments; }
 
 	//! @brief Add formal arguments to this type.
 	//! On success, the formal argument pointers will be moved into the formal arguments vector, so they won't be valid anymore; on failure, the pointers will be left untouched.
 	//! @param t_formalArguments A span containing the formal arguments to add.
+	//! @param t_pOwner The extender owning the new formal arguments; nullptr if there's no extender owning them.
 	//! @param t_beginIndex Where to insert the new formal arguments; if the value exceeds the current formal arguments count then the formal arguments will be added at the end.
 	//! @return true on success; false otherwise.
-	bool AddFormalArguments(Span<std::unique_ptr<FormalArgumentInfo>> t_formalArguments, std::size_t t_beginIndex = std::numeric_limits<std::size_t>::max());
+	bool AddFormalArguments(Span<std::unique_ptr<FormalArgumentInfo>> t_formalArguments, extenders::InfoExtender const* t_pOwner = nullptr, std::size_t t_beginIndex = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove formal arguments from this function.
 	//! @param t_beginIndex Low end of the range of formal arguments to remove.
@@ -119,6 +128,10 @@ public:
 	//! @return true on success; false otherwise.
 	bool SetInvokeProxy(operations::FunctionInvoke t_fnInvoke);
 
+	// BaseInfo
+	virtual void RemoveExtensions(extenders::InfoExtender const& t_owner) override;
+	// ~BaseInfo
+
 	FunctionInfo& operator=(FunctionInfo const&) = delete;
 	FunctionInfo& operator=(FunctionInfo&&) = delete;
 
@@ -128,11 +141,11 @@ protected:
 	// ~BaseInfo
 
 private:
-	Type                                             m_objectType;
-	FunctionTraits                                   m_traits;
-	std::string_view                                 m_name;
-	CvrType                                          m_returnType;
-	std::vector<std::unique_ptr<FormalArgumentInfo>> m_formalArguments;
-	operations::FunctionInvoke                       m_fnInvoke;
+	Type                            m_objectType;
+	FunctionTraits                  m_traits;
+	std::string_view                m_name;
+	CvrType                         m_returnType;
+	std::vector<FormalArgumentData> m_formalArguments;
+	operations::FunctionInvoke      m_fnInvoke;
 };
 }

@@ -20,10 +20,21 @@ class NativeFunctionInfoExtender : protected FunctionInfoExtender
 
 public:
   explicit NativeFunctionInfoExtender();
+  NativeFunctionInfoExtender(NativeFunctionInfoExtender const&) = delete;
+  NativeFunctionInfoExtender(NativeFunctionInfoExtender&&) = delete;
+  ~NativeFunctionInfoExtender();
 
   using FunctionInfoExtender::GetNextFormalArgument;
   using FunctionInfoExtender::AddData;
   using FunctionInfoExtender::AddCustomData;
+
+  void Refresh();
+
+  NativeFunctionInfoExtender& operator=(NativeFunctionInfoExtender const&) = delete;
+  NativeFunctionInfoExtender& operator=(NativeFunctionInfoExtender&&) = delete;
+
+private:
+  static info::FunctionInfo* GetNativeInfo();
 };
 }
 
