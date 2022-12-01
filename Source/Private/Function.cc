@@ -1,17 +1,17 @@
 //!
 //! @file   Function.cc
 //! @author KanjiMachine
-//! @brief  Lightweight reference to a function info object and with a safer API.
+//! @brief  Function identifier.
 //!
 
 #include "Function.h"
 
+#include "FormalArgument.h"
 #include "Object.h"
 #include "Type.h"
 
 #include "Details/FunctionInvocation.h"
 #include "Details/FunctionTraits.h"
-#include "Info/FormalArgumentInfo.h"
 #include "Info/FunctionInfo.h"
 
 // KM.Common
@@ -158,38 +158,11 @@ std::size_t Function::GetFormalArgumentsCount() const
 	return 0;
 }
 
-CvrType Function::GetFormalArgumentType(std::size_t t_index) const
+FormalArgument Function::GetFormalArgument(std::size_t t_index) const
 {
 	if (m_pInfo && (t_index < m_pInfo->GetFormalArguments().size()))
 	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].data.get();
-		// @todo Assert pArgumentInfo.
-		return pArgumentInfo->GetType();
-	}
-
-	return {};
-}
-
-std::string_view Function::GetFormalArgumentName(std::size_t t_index) const
-{
-	if (m_pInfo && (t_index < m_pInfo->GetFormalArguments().size()))
-	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].data.get();
-		// @todo Assert pArgumentInfo.
-		return pArgumentInfo->GetName();
-	}
-
-	return {};
-}
-
-Object Function::GetFormalArgumentDefaultValue(std::size_t t_index) const
-{
-	if (m_pInfo && (t_index < m_pInfo->GetFormalArguments().size()))
-	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].data.get();
-		// @todo Assert pArgumentInfo.
-		// Do not allow default argument values to be modified.
-		return pArgumentInfo->GetDefaultValue().ConstReference();
+		return { m_pInfo->GetFormalArguments()[t_index].data.get() };
 	}
 
 	return {};
@@ -269,18 +242,6 @@ Object Function::GetData(km::Uuid t_dataUuid) const
 	if (m_pInfo)
 	{
 		return m_pInfo->GetData(t_dataUuid);
-	}
-
-	return {};
-}
-
-Object Function::GetFormalArgumentData(std::size_t t_index, km::Uuid t_dataUuid) const
-{
-	if (m_pInfo && (t_index < m_pInfo->GetFormalArguments().size()))
-	{
-		info::FormalArgumentInfo const* const pArgumentInfo = m_pInfo->GetFormalArguments()[t_index].data.get();
-		// @todo Assert pArgumentInfo.
-		return pArgumentInfo->GetData(t_dataUuid);
 	}
 
 	return {};

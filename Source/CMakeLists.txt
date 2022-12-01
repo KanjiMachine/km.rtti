@@ -49,6 +49,7 @@ set(
 	"DefaultData.inl"
 	"ExtensionFramework.h"
 	"ExtensionFramework.inl"
+	"FormalArgument.h"
 	"Function.h"
 	"Interface.h"
 	"Interface.inl"
@@ -87,6 +88,7 @@ list(TRANSFORM PUBLIC_SOURCES PREPEND "Public/KM/RTTI/")
 set(
 	PRIVATE_SOURCES
 	"DefaultData.cc"
+	"FormalArgument.cc"
 	"Function.cc"
 	"Object.cc"
 	"Registry.cc"

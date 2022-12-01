@@ -10,6 +10,7 @@
 // KM.RTTI
 #include <KM/RTTI/DefaultData.h>
 #include <KM/RTTI/ExtensionFramework.h>
+#include <KM/RTTI/FormalArgument.h>
 #include <KM/RTTI/Function.h>
 #include <KM/RTTI/Object.h>
 #include <KM/RTTI/System.h>
@@ -130,18 +131,18 @@ KM_TEST("KM/RTTI/Function/Global")
 	KM_TEST_REQUIRED(!globalMethod.GetObjectCvType().IsValid());
 	KM_TEST_REQUIRED(globalMethod.GetReturnType() == queryCvrType<void>());
 	KM_TEST_REQUIRED(globalMethod.GetFormalArgumentsCount() == 3);
-	KM_TEST_REQUIRED(globalMethod.GetFormalArgumentName(0) == "t_myIntParam"sv);
-	KM_TEST_REQUIRED(globalMethod.GetFormalArgumentType(0) == queryCvrType<int>());
-	KM_TEST_REQUIRED(globalMethod.GetFormalArgumentDefaultValue(0).IsEmpty());
-	KM_TEST_REQUIRED(globalMethod.GetFormalArgumentName(1) == "t_myFloatReferenceParam"sv);
-	KM_TEST_REQUIRED(globalMethod.GetFormalArgumentType(1) == queryCvrType<float&>());
-	KM_TEST_REQUIRED(globalMethod.GetFormalArgumentDefaultValue(1).IsEmpty());
-	KM_TEST_REQUIRED(globalMethod.GetFormalArgumentName(2) == "t_myCharConstReferenceParam"sv);
-	KM_TEST_REQUIRED(globalMethod.GetFormalArgumentType(2) == queryCvrType<char const&>());
-	KM_TEST_REQUIRED(globalMethod.GetFormalArgumentDefaultValue(2).IsEmpty());
-	KM_TEST_REQUIRED(globalMethod.GetFormalArgumentName(3).empty());
-	KM_TEST_REQUIRED(!globalMethod.GetFormalArgumentType(3).IsValid());
-	KM_TEST_REQUIRED(globalMethod.GetFormalArgumentDefaultValue(3).IsEmpty());
+	KM_TEST_REQUIRED(globalMethod.GetFormalArgument(0).GetName() == "t_myIntParam"sv);
+	KM_TEST_REQUIRED(globalMethod.GetFormalArgument(0).GetType() == queryCvrType<int>());
+	KM_TEST_REQUIRED(globalMethod.GetFormalArgument(0).GetDefaultValue().IsEmpty());
+	KM_TEST_REQUIRED(globalMethod.GetFormalArgument(1).GetName() == "t_myFloatReferenceParam"sv);
+	KM_TEST_REQUIRED(globalMethod.GetFormalArgument(1).GetType() == queryCvrType<float&>());
+	KM_TEST_REQUIRED(globalMethod.GetFormalArgument(1).GetDefaultValue().IsEmpty());
+	KM_TEST_REQUIRED(globalMethod.GetFormalArgument(2).GetName() == "t_myCharConstReferenceParam"sv);
+	KM_TEST_REQUIRED(globalMethod.GetFormalArgument(2).GetType() == queryCvrType<char const&>());
+	KM_TEST_REQUIRED(globalMethod.GetFormalArgument(2).GetDefaultValue().IsEmpty());
+	KM_TEST_REQUIRED(globalMethod.GetFormalArgument(3).GetName().empty());
+	KM_TEST_REQUIRED(!globalMethod.GetFormalArgument(3).GetType().IsValid());
+	KM_TEST_REQUIRED(globalMethod.GetFormalArgument(3).GetDefaultValue().IsEmpty());
 
 	// Global function returning by value.
 	Function const globalFunctionByValue = queryFunction<std::addressof(testGlobalFunctionByValue)>();
@@ -156,16 +157,16 @@ KM_TEST("KM/RTTI/Function/Global")
 	KM_TEST_REQUIRED(!globalFunctionByValue.GetObjectCvType().IsValid());
 	KM_TEST_REQUIRED(globalFunctionByValue.GetReturnType() == queryType<int>());
 	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgumentsCount() == 2);
-	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgumentName(0) == "t_a"sv);
-	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgumentType(0) == queryCvrType<int>());
-	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgumentDefaultValue(0).IsEmpty());
-	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgumentName(1) == "t_b"sv);
-	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgumentType(1) == queryCvrType<int>());
-	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgumentDefaultValue(1).Cast<int const>() != nullptr);
-	KM_TEST_REQUIRED(*globalFunctionByValue.GetFormalArgumentDefaultValue(1).Cast<int const>() == 3);
-	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgumentName(2).empty());
-	KM_TEST_REQUIRED(!globalFunctionByValue.GetFormalArgumentType(2).IsValid());
-	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgumentDefaultValue(2).IsEmpty());
+	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgument(0).GetName() == "t_a"sv);
+	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgument(0).GetType() == queryCvrType<int>());
+	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgument(0).GetDefaultValue().IsEmpty());
+	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgument(1).GetName() == "t_b"sv);
+	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgument(1).GetType() == queryCvrType<int>());
+	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgument(1).GetDefaultValue().Cast<int const>() != nullptr);
+	KM_TEST_REQUIRED(*globalFunctionByValue.GetFormalArgument(1).GetDefaultValue().Cast<int const>() == 3);
+	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgument(2).GetName().empty());
+	KM_TEST_REQUIRED(!globalFunctionByValue.GetFormalArgument(2).GetType().IsValid());
+	KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgument(2).GetDefaultValue().IsEmpty());
 
 	// Global function returning by reference.
 	Function const globalFunctionByReference = queryFunction<std::addressof(testGlobalFunctionByReference)>();
@@ -180,9 +181,9 @@ KM_TEST("KM/RTTI/Function/Global")
 	KM_TEST_REQUIRED(!globalFunctionByReference.GetObjectCvType().IsValid());
 	KM_TEST_REQUIRED(globalFunctionByReference.GetReturnType() == queryType<bool&>());
 	KM_TEST_REQUIRED(globalFunctionByReference.GetFormalArgumentsCount() == 0);
-	KM_TEST_REQUIRED(globalFunctionByReference.GetFormalArgumentName(0).empty());
-	KM_TEST_REQUIRED(!globalFunctionByReference.GetFormalArgumentType(0).IsValid());
-	KM_TEST_REQUIRED(globalFunctionByReference.GetFormalArgumentDefaultValue(0).IsEmpty());
+	KM_TEST_REQUIRED(globalFunctionByReference.GetFormalArgument(0).GetName().empty());
+	KM_TEST_REQUIRED(!globalFunctionByReference.GetFormalArgument(0).GetType().IsValid());
+	KM_TEST_REQUIRED(globalFunctionByReference.GetFormalArgument(0).GetDefaultValue().IsEmpty());
 
 	// All the functions must be different.
 	KM_TEST_REQUIRED(globalFunctionByValue     != globalMethod);
@@ -276,12 +277,12 @@ KM_TEST("KM/RTTI/Function/Member")
 	KM_TEST_REQUIRED(memberSetValue.GetObjectCvType() == queryCvrType<TestFunction>());
 	KM_TEST_REQUIRED(memberSetValue.GetReturnType() == queryCvrType<void>());
 	KM_TEST_REQUIRED(memberSetValue.GetFormalArgumentsCount() == 1);
-	KM_TEST_REQUIRED(memberSetValue.GetFormalArgumentName(0) == "t_value"sv);
-	KM_TEST_REQUIRED(memberSetValue.GetFormalArgumentType(0) == queryCvrType<int>());
-	KM_TEST_REQUIRED(memberSetValue.GetFormalArgumentDefaultValue(0).IsEmpty());
-	KM_TEST_REQUIRED(memberSetValue.GetFormalArgumentName(1).empty());
-	KM_TEST_REQUIRED(!memberSetValue.GetFormalArgumentType(1).IsValid());
-	KM_TEST_REQUIRED(memberSetValue.GetFormalArgumentDefaultValue(1).IsEmpty());
+	KM_TEST_REQUIRED(memberSetValue.GetFormalArgument(0).GetName() == "t_value"sv);
+	KM_TEST_REQUIRED(memberSetValue.GetFormalArgument(0).GetType() == queryCvrType<int>());
+	KM_TEST_REQUIRED(memberSetValue.GetFormalArgument(0).GetDefaultValue().IsEmpty());
+	KM_TEST_REQUIRED(memberSetValue.GetFormalArgument(1).GetName().empty());
+	KM_TEST_REQUIRED(!memberSetValue.GetFormalArgument(1).GetType().IsValid());
+	KM_TEST_REQUIRED(memberSetValue.GetFormalArgument(1).GetDefaultValue().IsEmpty());
 
 	// Non-static const member.
 	Function const memberGetValue = type.GetFunction(1);
@@ -296,9 +297,9 @@ KM_TEST("KM/RTTI/Function/Member")
 	KM_TEST_REQUIRED(memberGetValue.GetObjectCvType() == queryCvrType<TestFunction const>());
 	KM_TEST_REQUIRED(memberGetValue.GetReturnType() == queryCvrType<int const&>());
 	KM_TEST_REQUIRED(memberGetValue.GetFormalArgumentsCount() == 0);
-	KM_TEST_REQUIRED(memberGetValue.GetFormalArgumentName(0).empty());
-	KM_TEST_REQUIRED(!memberGetValue.GetFormalArgumentType(0).IsValid());
-	KM_TEST_REQUIRED(memberGetValue.GetFormalArgumentDefaultValue(0).IsEmpty());
+	KM_TEST_REQUIRED(memberGetValue.GetFormalArgument(0).GetName().empty());
+	KM_TEST_REQUIRED(!memberGetValue.GetFormalArgument(0).GetType().IsValid());
+	KM_TEST_REQUIRED(memberGetValue.GetFormalArgument(0).GetDefaultValue().IsEmpty());
 
 	// Static member.
 	Function const memberRandom = type.GetFunction(2);
@@ -313,13 +314,13 @@ KM_TEST("KM/RTTI/Function/Member")
 	KM_TEST_REQUIRED(memberRandom.GetObjectCvType() == queryCvrType<TestFunction>());
 	KM_TEST_REQUIRED(memberRandom.GetReturnType() == queryCvrType<float>());
 	KM_TEST_REQUIRED(memberRandom.GetFormalArgumentsCount() == 1);
-	KM_TEST_REQUIRED(memberRandom.GetFormalArgumentName(0) == "t_even"sv);
-	KM_TEST_REQUIRED(memberRandom.GetFormalArgumentType(0) == queryCvrType<bool>());
-	KM_TEST_REQUIRED(memberRandom.GetFormalArgumentDefaultValue(0).Cast<bool const>() != nullptr);
-	KM_TEST_REQUIRED(*memberRandom.GetFormalArgumentDefaultValue(0).Cast<bool const>() == false);
-	KM_TEST_REQUIRED(memberRandom.GetFormalArgumentName(1).empty());
-	KM_TEST_REQUIRED(!memberRandom.GetFormalArgumentType(1).IsValid());
-	KM_TEST_REQUIRED(memberRandom.GetFormalArgumentDefaultValue(1).IsEmpty());
+	KM_TEST_REQUIRED(memberRandom.GetFormalArgument(0).GetName() == "t_even"sv);
+	KM_TEST_REQUIRED(memberRandom.GetFormalArgument(0).GetType() == queryCvrType<bool>());
+	KM_TEST_REQUIRED(memberRandom.GetFormalArgument(0).GetDefaultValue().Cast<bool const>() != nullptr);
+	KM_TEST_REQUIRED(*memberRandom.GetFormalArgument(0).GetDefaultValue().Cast<bool const>() == false);
+	KM_TEST_REQUIRED(memberRandom.GetFormalArgument(1).GetName().empty());
+	KM_TEST_REQUIRED(!memberRandom.GetFormalArgument(1).GetType().IsValid());
+	KM_TEST_REQUIRED(memberRandom.GetFormalArgument(1).GetDefaultValue().IsEmpty());
 
 	// No other functions.
 	KM_TEST_REQUIRED(!type.GetFunction(3).IsValid());
@@ -571,8 +572,8 @@ KM_TEST("KM/RTTI/Function/InvokeDefaultArguments")
 		Function const globalFunctionByValue = queryFunction<std::addressof(testGlobalFunctionByValue)>();
 		KM_TEST_REQUIRED(globalFunctionByValue.IsInvokable());
 		// Sanity check to make sure the default value stored in the function's info is correct.
-		KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgumentDefaultValue(1).Cast<int const>() != nullptr);
-		KM_TEST_REQUIRED(testGlobalFunctionByValue(8) == testGlobalFunctionByValue(8, *globalFunctionByValue.GetFormalArgumentDefaultValue(1).Cast<int const>()));
+		KM_TEST_REQUIRED(globalFunctionByValue.GetFormalArgument(1).GetDefaultValue().Cast<int const>() != nullptr);
+		KM_TEST_REQUIRED(testGlobalFunctionByValue(8) == testGlobalFunctionByValue(8, *globalFunctionByValue.GetFormalArgument(1).GetDefaultValue().Cast<int const>()));
 
 		constexpr int params[] = { 17 };
 		Object const arguments[] = { Object::MakeCopy<int>(params[0]) };
@@ -588,8 +589,8 @@ KM_TEST("KM/RTTI/Function/InvokeDefaultArguments")
 		Function const memberRandom = queryType<TestFunction>().GetFunction(2);
 		KM_TEST_REQUIRED(memberRandom.IsInvokable());
 		// Sanity check to make sure the default value stored in the function's info is correct.
-		KM_TEST_REQUIRED(memberRandom.GetFormalArgumentDefaultValue(0).Cast<bool const>() != nullptr);
-		KM_TEST_REQUIRED(TestFunction::Random() == TestFunction::Random(*memberRandom.GetFormalArgumentDefaultValue(0).Cast<bool const>()));
+		KM_TEST_REQUIRED(memberRandom.GetFormalArgument(0).GetDefaultValue().Cast<bool const>() != nullptr);
+		KM_TEST_REQUIRED(TestFunction::Random() == TestFunction::Random(*memberRandom.GetFormalArgument(0).GetDefaultValue().Cast<bool const>()));
 
 		// Static methods can be invoked without an object.
 		std::optional<Object> const result = memberRandom.Invoke({});

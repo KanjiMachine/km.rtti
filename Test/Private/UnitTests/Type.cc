@@ -14,6 +14,7 @@
 // KM.RTTI
 #include <KM/RTTI/DefaultData.h>
 #include <KM/RTTI/ExtensionFramework.h>
+#include <KM/RTTI/FormalArgument.h>
 #include <KM/RTTI/Object.h>
 #include <KM/RTTI/System.h>
 #include <KM/RTTI/Type.h>
@@ -1085,15 +1086,15 @@ KM_TEST("KM/RTTI/Type/Constructors")
 		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 2);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_a"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentType(0) == queryCvrType<int>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(0).IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(1) == "t_b"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentType(1) == queryCvrType<float>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(1).IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(2).empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgumentType(2).IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(2).IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_a"sv);
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<int>());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName() == "t_b"sv);
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetType() == queryCvrType<float>());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(2).GetName().empty());
+		KM_TEST_REQUIRED(!constructor.GetFormalArgument(2).GetType().IsValid());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(2).GetDefaultValue().IsEmpty());
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(67, 8.15f);
@@ -1120,12 +1121,12 @@ KM_TEST("KM/RTTI/Type/Constructors")
 		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_a"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentType(0) == queryCvrType<int>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(0).IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(1).empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgumentType(1).IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(1).IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_a"sv);
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<int>());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName().empty());
+		KM_TEST_REQUIRED(!constructor.GetFormalArgument(1).GetType().IsValid());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(20);
@@ -1152,12 +1153,12 @@ KM_TEST("KM/RTTI/Type/Constructors")
 		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_b"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentType(0) == queryCvrType<float>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(0).IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(1).empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgumentType(1).IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(1).IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_b"sv);
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<float>());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName().empty());
+		KM_TEST_REQUIRED(!constructor.GetFormalArgument(1).GetType().IsValid());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(3.f);
@@ -1184,12 +1185,12 @@ KM_TEST("KM/RTTI/Type/Constructors")
 		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_b"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentType(0) == queryCvrType<float>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(0).IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(1).empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgumentType(1).IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(1).IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_b"sv);
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<float>());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName().empty());
+		KM_TEST_REQUIRED(!constructor.GetFormalArgument(1).GetType().IsValid());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(88.f);
@@ -1216,12 +1217,12 @@ KM_TEST("KM/RTTI/Type/Constructors")
 		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_b"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentType(0) == queryCvrType<float>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(0).IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(1).empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgumentType(1).IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(1).IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_b"sv);
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<float>());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName().empty());
+		KM_TEST_REQUIRED(!constructor.GetFormalArgument(1).GetType().IsValid());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(15.f);
@@ -1355,12 +1356,12 @@ KM_TEST("KM/RTTI/Type/ConvertingConstructors")
 		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_b"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentType(0) == queryCvrType<float>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(0).IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(1).empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgumentType(1).IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(1).IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_b"sv);
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<float>());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName().empty());
+		KM_TEST_REQUIRED(!constructor.GetFormalArgument(1).GetType().IsValid());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(9.f);
@@ -1387,12 +1388,12 @@ KM_TEST("KM/RTTI/Type/ConvertingConstructors")
 		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
 		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(0) == "t_b"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentType(0) == queryCvrType<float>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(0).IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentName(1).empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgumentType(1).IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentDefaultValue(1).IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_b"sv);
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<float>());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName().empty());
+		KM_TEST_REQUIRED(!constructor.GetFormalArgument(1).GetType().IsValid());
+		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(2.f);
@@ -1489,9 +1490,9 @@ KM_TEST("KM/RTTI/Type/ConversionOperators")
 		KM_TEST_REQUIRED(converter.GetObjectCvType() == cvrType);
 		KM_TEST_REQUIRED(converter.GetReturnType() == queryCvrType<bool>());
 		KM_TEST_REQUIRED(converter.GetFormalArgumentsCount() == 0);
-		KM_TEST_REQUIRED(converter.GetFormalArgumentName(0).empty());
-		KM_TEST_REQUIRED(!converter.GetFormalArgumentType(0).IsValid());
-		KM_TEST_REQUIRED(converter.GetFormalArgumentDefaultValue(0).IsEmpty());
+		KM_TEST_REQUIRED(converter.GetFormalArgument(0).GetName().empty());
+		KM_TEST_REQUIRED(!converter.GetFormalArgument(0).GetType().IsValid());
+		KM_TEST_REQUIRED(converter.GetFormalArgument(0).GetDefaultValue().IsEmpty());
 
 		// Try invoking the conversion operator.
 		std::optional<Object> const object = converter.Invoke(thisObject, {});
@@ -1515,9 +1516,9 @@ KM_TEST("KM/RTTI/Type/ConversionOperators")
 		KM_TEST_REQUIRED(converter.GetObjectCvType() == cvrType);
 		KM_TEST_REQUIRED(converter.GetReturnType() == queryCvrType<bool>());
 		KM_TEST_REQUIRED(converter.GetFormalArgumentsCount() == 0);
-		KM_TEST_REQUIRED(converter.GetFormalArgumentName(0).empty());
-		KM_TEST_REQUIRED(!converter.GetFormalArgumentType(0).IsValid());
-		KM_TEST_REQUIRED(converter.GetFormalArgumentDefaultValue(0).IsEmpty());
+		KM_TEST_REQUIRED(converter.GetFormalArgument(0).GetName().empty());
+		KM_TEST_REQUIRED(!converter.GetFormalArgument(0).GetType().IsValid());
+		KM_TEST_REQUIRED(converter.GetFormalArgument(0).GetDefaultValue().IsEmpty());
 
 		// Try invoking the conversion operator.
 		std::optional<Object> const object = converter.Invoke(thisObject, {});

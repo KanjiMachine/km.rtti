@@ -9,6 +9,7 @@
 // KM.RTTI
 #include <KM/RTTI/DefaultData.h>
 #include <KM/RTTI/Extenders/NativeTypeInfoExtender.h>
+#include <KM/RTTI/FormalArgument.h>
 #include <KM/RTTI/Function.h>
 #include <KM/RTTI/Object.h>
 #include <KM/RTTI/Registry.h>
@@ -332,8 +333,9 @@ void dumpFunction(Function t_function)
 				argumentsTypesWithNames.append(", ");
 			}
 
-			argumentsTypesWithNames.append(getTypeName(t_function.GetFormalArgumentType(i), true));
-			std::string_view const formalArgumentName = t_function.GetFormalArgumentName(i);
+			FormalArgument const formalArgument = t_function.GetFormalArgument(i);
+			argumentsTypesWithNames.append(getTypeName(formalArgument.GetType(), true));
+			std::string_view const formalArgumentName = formalArgument.GetName();
 			if (!formalArgumentName.empty())
 			{
 				argumentsTypesWithNames.append(" ");
@@ -367,7 +369,7 @@ void dumpFunction(Function t_function)
 			argumentsTypes.append(", ");
 		}
 
-		argumentsTypes.append(getTypeName(t_function.GetFormalArgumentType(i)));
+		argumentsTypes.append(getTypeName(t_function.GetFormalArgument(i).GetType()));
 	}
 	if (argumentsTypes.empty())
 	{
