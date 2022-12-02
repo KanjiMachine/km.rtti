@@ -160,11 +160,10 @@ System::~System()
 	// Don't do anything if this wasn't the actual system object.
 	if (detail_rtti::s_pSystem == this)
 	{
-		// Unregister all the types from the global registry.
+		// Clear the global registry first.
 		m_pPrivate->globalRegistry.Clear();
 
-		// Process the static list.
-		// Destroy the info objects.
+		// Process the static list and destroy the info objects.
 		for (detail_rtti::SystemPrivate::StaticNode* pNode = detail_rtti::SystemPrivate::StaticNode::s_pStaticNodeList; pNode != nullptr; pNode = pNode->m_pNext)
 		{
 			pNode->DeleteInfo();

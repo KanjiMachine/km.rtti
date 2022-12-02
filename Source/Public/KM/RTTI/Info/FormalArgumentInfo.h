@@ -89,16 +89,12 @@ public:
 	bool SetDefaultValue(Object&& t_defaultValue, extenders::InfoExtender const* t_pOwner = nullptr);
 
 	// BaseInfo
-	virtual void RemoveExtensions(extenders::InfoExtender const& t_owner) override;
+	virtual EInfoCategory GetInfoCategory() const override final { return EInfoCategory::FormalArgument; }
+	virtual void          RemoveExtensions(extenders::InfoExtender const& t_owner) override;
 	// ~BaseInfo
 
 	FormalArgumentInfo& operator=(FormalArgumentInfo const&) = delete;
 	FormalArgumentInfo& operator=(FormalArgumentInfo&&) = delete;
-
-protected:
-	// BaseInfo
-	virtual EInfoCategory GetInfoCategory() const override final { return EInfoCategory::FormalArgument; }
-	// ~BaseInfo
 
 private:
 	CvrType                 m_type;

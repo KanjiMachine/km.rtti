@@ -356,16 +356,12 @@ public:
 	bool SetArgumentTypes(Span<CvrType const> t_argumentTypes);
 
 	// BaseInfo
-	virtual void RemoveExtensions(extenders::InfoExtender const& t_owner) override;
+	virtual EInfoCategory GetInfoCategory() const override final { return EInfoCategory::Type; }
+	virtual void          RemoveExtensions(extenders::InfoExtender const& t_owner) override;
 	// ~BaseInfo
 
 	TypeInfo& operator=(TypeInfo const&) = delete;
 	TypeInfo& operator=(TypeInfo&&) = delete;
-
-protected:
-	// BaseInfo
-	virtual EInfoCategory GetInfoCategory() const override final { return EInfoCategory::Type; }
-	// ~BaseInfo
 
 private:
 	ETypeCategory                      m_category;

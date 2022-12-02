@@ -129,16 +129,12 @@ public:
 	bool SetInvokeProxy(operations::FunctionInvoke t_fnInvoke);
 
 	// BaseInfo
-	virtual void RemoveExtensions(extenders::InfoExtender const& t_owner) override;
+	virtual EInfoCategory GetInfoCategory() const override final { return EInfoCategory::Function; }
+	virtual void          RemoveExtensions(extenders::InfoExtender const& t_owner) override;
 	// ~BaseInfo
 
 	FunctionInfo& operator=(FunctionInfo const&) = delete;
 	FunctionInfo& operator=(FunctionInfo&&) = delete;
-
-protected:
-	// BaseInfo
-	virtual EInfoCategory GetInfoCategory() const override final { return EInfoCategory::Function; }
-	// ~BaseInfo
 
 private:
 	Type                            m_objectType;

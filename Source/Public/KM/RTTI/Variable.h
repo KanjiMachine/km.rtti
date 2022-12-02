@@ -17,6 +17,7 @@ namespace km::rtti
 {
 class CvrType;
 class Object;
+class Registry;
 class Type;
 }
 
@@ -30,6 +31,7 @@ namespace km::rtti
 class KM_RTTI_API Variable
 {
 	friend class Object;
+	friend class Registry;
 
 public:
 	Variable(info::VariableInfo* t_pInfo = nullptr) noexcept;

@@ -7,8 +7,16 @@
 #include "Registry.h"
 
 #include "Function.h"
+#include "SystemPrivate.h"
 #include "Type.h"
 #include "Variable.h"
+#include "Info/BaseInfo.h"
+#include "Info/FunctionInfo.h"
+#include "Info/TypeInfo.h"
+#include "Info/VariableInfo.h"
+
+// KM.Common
+#include <KM/SpanUtils.h>
 
 // C++
 #include <algorithm>
@@ -17,11 +25,235 @@
 namespace km::rtti
 {
 //! @brief Internal state of the Registry class (pImpl idiom).
-struct Registry::Private
+class Registry::Private : private info::ICleanupHandler
 {
-	std::vector<Type>     types;
-	std::vector<Variable> variables;
-	std::vector<Function> functions;
+public:
+	Private() :
+		m_types(),
+		m_variables(),
+		m_functions()
+	{
+	}
+
+	~Private()
+	{
+		// @todo Assert if the vectors are not empty.
+	}
+
+	std::vector<Type> const& GetTypes() const
+	{
+		return m_types;
+	}
+
+	std::vector<Variable> const& GetVariables() const
+	{
+		return m_variables;
+	}
+
+	std::vector<Function> const& GetFunctions() const
+	{
+		return m_functions;
+	}
+
+	bool ContainsType(Type t_type) const
+	{
+		auto const it = std::lower_bound(m_types.cbegin(), m_types.cend(), t_type);
+		return (it != m_types.cend()) && (*it == t_type);
+	}
+
+	bool ContainsVariable(Variable t_variable) const
+	{
+		auto const it = std::lower_bound(m_variables.cbegin(), m_variables.cend(), t_variable);
+		return (it != m_variables.cend()) && (*it == t_variable);
+	}
+
+	bool ContainsFunction(Function t_function) const
+	{
+		auto const it = std::lower_bound(m_functions.cbegin(), m_functions.cend(), t_function);
+		return (it != m_functions.cend()) && (*it == t_function);
+	}
+
+	bool AddType(Type t_type, bool t_addCleanupHandler)
+	{
+		if (!t_type.IsValid())
+		{
+			// Invalid types cannot be added.
+			return false;
+		}
+
+		auto const it = std::lower_bound(m_types.cbegin(), m_types.cend(), t_type);
+		if (it != m_types.cend() && (*it == t_type))
+		{
+			// The type is already in the registry.
+			return false;
+		}
+
+		// Insert the type into the sorted vector.
+		m_types.insert(it, t_type);
+		if (t_addCleanupHandler)
+		{
+			t_type.m_pInfo->AddCleanupHandler(*this);
+		}
+		return true;
+	}
+
+	bool RemoveType(Type t_type, bool t_removeCleanupHandler)
+	{
+		auto const it = std::lower_bound(m_types.cbegin(), m_types.cend(), t_type);
+		if ((it == m_types.cend()) || (*it != t_type))
+		{
+			// The type is not in the registry.
+			return false;
+		}
+
+		if (t_removeCleanupHandler)
+		{
+			// @todo Assert it->m_pInfo.
+			it->m_pInfo->RemoveCleanupHandler(*this);
+		}
+		m_types.erase(it);
+		return true;
+	}
+
+	bool AddVariable(Variable t_variable, bool t_addCleanupHandler)
+	{
+		if (!t_variable.IsValid())
+		{
+			// Invalid variables cannot be added.
+			return false;
+		}
+
+		auto const it = std::lower_bound(m_variables.cbegin(), m_variables.cend(), t_variable);
+		if (it != m_variables.cend() && (*it == t_variable))
+		{
+			// The variable is already in the registry.
+			return false;
+		}
+
+		// Insert the variable into the sorted vector.
+		m_variables.insert(it, t_variable);
+		if (t_addCleanupHandler)
+		{
+			t_variable.m_pInfo->AddCleanupHandler(*this);
+		}
+		return true;
+	}
+
+	bool RemoveVariable(Variable t_variable, bool t_removeCleanupHandler)
+	{
+		auto const it = std::lower_bound(m_variables.cbegin(), m_variables.cend(), t_variable);
+		if ((it == m_variables.cend()) || (*it != t_variable))
+		{
+			// The variable is not in the registry.
+			return false;
+		}
+
+		if (t_removeCleanupHandler)
+		{
+			// @todo Assert it->m_pInfo.
+			it->m_pInfo->RemoveCleanupHandler(*this);
+		}
+		m_variables.erase(it);
+		return true;
+	}
+
+	bool AddFunction(Function t_function, bool t_addCleanupHandler)
+	{
+		if (!t_function.IsValid())
+		{
+			// Invalid functions cannot be added.
+			return false;
+		}
+
+		auto const it = std::lower_bound(m_functions.cbegin(), m_functions.cend(), t_function);
+		if (it != m_functions.cend() && (*it == t_function))
+		{
+			// The function is already in the registry.
+			return false;
+		}
+
+		// Insert the function into the sorted vector.
+		m_functions.insert(it, t_function);
+		if (t_addCleanupHandler)
+		{
+			t_function.m_pInfo->AddCleanupHandler(*this);
+		}
+		return true;
+	}
+
+	bool RemoveFunction(Function t_function, bool t_removeCleanupHandler)
+	{
+		auto const it = std::lower_bound(m_functions.cbegin(), m_functions.cend(), t_function);
+		if ((it == m_functions.cend()) || (*it != t_function))
+		{
+			// The function is not in the registry.
+			return false;
+		}
+
+		if (t_removeCleanupHandler)
+		{
+			// @todo Assert it->m_pInfo.
+			it->m_pInfo->RemoveCleanupHandler(*this);
+		}
+		m_functions.erase(it);
+		return true;
+	}
+
+	void Clear(bool t_removeCleanupHandlers)
+	{
+		if (t_removeCleanupHandlers)
+		{
+			for (Type type : m_types)
+			{
+				// @todo Assert type.m_pInfo.
+				type.m_pInfo->RemoveCleanupHandler(*this);
+			}
+			for (Variable variable : m_variables)
+			{
+				// @todo Assert variable.m_pInfo.
+				variable.m_pInfo->RemoveCleanupHandler(*this);
+			}
+			for (Function function : m_functions)
+			{
+				// @todo Assert function.m_pInfo.
+				function.m_pInfo->RemoveCleanupHandler(*this);
+			}
+		}
+
+		m_functions.clear();
+		m_variables.clear();
+		m_types.clear();
+	}
+
+private:
+	// info::ICleanupHandler
+	virtual void InfoCleanupCallback(info::BaseInfo& t_info) override
+	{
+		switch (t_info.GetInfoCategory())
+		{
+		case info::EInfoCategory::Type:
+			RemoveType({ static_cast<info::TypeInfo*>(&t_info) }, false);
+			break;
+
+		case info::EInfoCategory::Variable:
+			RemoveVariable({ static_cast<info::VariableInfo*>(&t_info) }, false);
+			break;
+
+		case info::EInfoCategory::Function:
+			RemoveFunction({ static_cast<info::FunctionInfo*>(&t_info) }, false);
+			break;
+
+		default:
+			// @todo Assert.
+			break;
+		}
+	}
+	// ~info::ICleanupHandler
+
+private:
+	std::vector<Type>     m_types;
+	std::vector<Variable> m_variables;
+	std::vector<Function> m_functions;
 };
 
 Registry::Registry() :
@@ -31,67 +263,77 @@ Registry::Registry() :
 
 Registry::~Registry()
 {
+	Clear();
 	delete m_pPrivate;
+}
+
+bool Registry::IsGlobalRegistry() const
+{
+	return this == detail_rtti::s_pGlobalRegistry;
 }
 
 Span<Type const> Registry::GetTypes() const
 {
-	return { (m_pPrivate->types.empty() ? nullptr : &m_pPrivate->types.front()), m_pPrivate->types.size() };
+	return ToSpan(m_pPrivate->GetTypes());
 }
 
 Span<Variable const> Registry::GetVariables() const
 {
-	return { (m_pPrivate->variables.empty() ? nullptr : &m_pPrivate->variables.front()), m_pPrivate->variables.size() };
+	return ToSpan(m_pPrivate->GetVariables());
 }
 
 Span<Function const> Registry::GetFunctions() const
 {
-	return { (m_pPrivate->functions.empty() ? nullptr : &m_pPrivate->functions.front()), m_pPrivate->functions.size() };
+	return ToSpan(m_pPrivate->GetFunctions());
 }
 
-void Registry::AddType(Type t_type)
+bool Registry::ContainsType(Type t_type) const
 {
-	if (std::find(m_pPrivate->types.cbegin(), m_pPrivate->types.cend(), t_type) == m_pPrivate->types.cend())
-	{
-		m_pPrivate->types.push_back(t_type);
-	}
+	return m_pPrivate->ContainsType(t_type);
 }
 
-void Registry::RemoveType(Type t_type)
+bool Registry::ContainsVariable(Variable t_variable) const
 {
-	std::erase(m_pPrivate->types, t_type);
+	return m_pPrivate->ContainsVariable(t_variable);
 }
 
-void Registry::AddVariable(Variable t_variable)
+bool Registry::ContainsFunction(Function t_function) const
 {
-	if (std::find(m_pPrivate->variables.cbegin(), m_pPrivate->variables.cend(), t_variable) == m_pPrivate->variables.cend())
-	{
-		m_pPrivate->variables.push_back(t_variable);
-	}
+	return m_pPrivate->ContainsFunction(t_function);
 }
 
-void Registry::RemoveVariable(Variable t_variable)
+bool Registry::AddType(Type t_type)
 {
-	std::erase(m_pPrivate->variables, t_variable);
+	return m_pPrivate->AddType(t_type, !IsGlobalRegistry());
 }
 
-void Registry::AddFunction(Function t_function)
+bool Registry::RemoveType(Type t_type)
 {
-	if (std::find(m_pPrivate->functions.cbegin(), m_pPrivate->functions.cend(), t_function) == m_pPrivate->functions.cend())
-	{
-		m_pPrivate->functions.push_back(t_function);
-	}
+	return m_pPrivate->RemoveType(t_type, !IsGlobalRegistry());
 }
 
-void Registry::RemoveFunction(Function t_function)
+bool Registry::AddVariable(Variable t_variable)
 {
-	std::erase(m_pPrivate->functions, t_function);
+	return m_pPrivate->AddVariable(t_variable, !IsGlobalRegistry());
+}
+
+bool Registry::RemoveVariable(Variable t_variable)
+{
+	return m_pPrivate->RemoveVariable(t_variable, !IsGlobalRegistry());
+}
+
+bool Registry::AddFunction(Function t_function)
+{
+	return m_pPrivate->AddFunction(t_function, !IsGlobalRegistry());
+}
+
+bool Registry::RemoveFunction(Function t_function)
+{
+	return m_pPrivate->RemoveFunction(t_function, !IsGlobalRegistry());
 }
 
 void Registry::Clear()
 {
-	m_pPrivate->functions.clear();
-	m_pPrivate->variables.clear();
-	m_pPrivate->types.clear();
+	m_pPrivate->Clear(!IsGlobalRegistry());
 }
 }

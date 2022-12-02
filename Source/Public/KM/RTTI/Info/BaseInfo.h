@@ -34,7 +34,7 @@ struct DataHandler;
 
 namespace km::rtti::info
 {
-//! @brief Safe info cleanup handler interface.
+//! @brief Info object cleanup handler interface.
 struct ICleanupHandler
 {
 	friend class BaseInfo;
@@ -126,6 +126,10 @@ public:
 	//! @return true on success; false otherwise.
 	bool RemoveCleanupHandler(ICleanupHandler& t_handler);
 
+	//! @brief Get the info category.
+	//! @return The info category.
+	virtual EInfoCategory GetInfoCategory() const = 0;
+
 	//! @brief Remove all the extensions associated to a specific extender.
 	//! @param t_owner The extender whose extensions must be removed.
 	virtual void RemoveExtensions(extenders::InfoExtender const& t_owner);
@@ -139,10 +143,6 @@ protected:
 	//! because it's not possible to remove data from within this class' destructor (removing data invokes GetInfoCategory()
 	//! for each attached data, and virtual dispatch for that function doesn't work at this point, leading to a crash).
 	void Cleanup();
-
-	//! @brief Get the info category.
-	//! @return The info category.
-	virtual EInfoCategory GetInfoCategory() const = 0;
 
 private:
 	DataMap::iterator RemoveData(DataMap::const_iterator t_where);

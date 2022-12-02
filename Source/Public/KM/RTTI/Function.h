@@ -20,6 +20,7 @@ namespace km::rtti
 class CvrType;
 class FormalArgument;
 class Object;
+class Registry;
 class Type;
 }
 
@@ -36,6 +37,7 @@ namespace km::rtti
 class KM_RTTI_API Function final
 {
 	friend class Object;
+	friend class Registry;
 	friend class Type;
 
 public:

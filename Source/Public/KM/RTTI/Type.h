@@ -24,6 +24,7 @@ namespace km::rtti
 class CvrType;
 class Function;
 class Object;
+class Registry;
 class Variable;
 }
 
@@ -60,6 +61,7 @@ class KM_RTTI_API Type
 {
 	friend class CvrType;
 	friend class Object;
+	friend class Registry;
 	friend class info::FormalArgumentInfo;
 	friend class info::BaseInfo;
 

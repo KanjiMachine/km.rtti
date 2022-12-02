@@ -510,11 +510,24 @@ void TypeInfo::RemoveExtensions(extenders::InfoExtender const& t_owner)
 {
 	BaseInfo::RemoveExtensions(t_owner);
 
+	auto const fnFilter =
+		[&t_owner](auto const& t_data) -> bool
+		{
+			if (&t_owner == t_data.pOwner)
+			{
+				return true;
+			}
+
+			// The data is not removed, but it might have extensions owned by t_owner.
+			t_data.data->RemoveExtensions(t_owner);
+			return false;
+		};
+
 	m_functions.erase(
 		std::remove_if(
 			m_functions.begin(),
 			m_functions.end(),
-			[pOwner = &t_owner](FunctionData const& t_data) { return t_data.pOwner == pOwner; }),
+			fnFilter),
 		m_functions.end());
 
 	if (m_category == ETypeCategory::Class)
@@ -523,7 +536,7 @@ void TypeInfo::RemoveExtensions(extenders::InfoExtender const& t_owner)
 			std::remove_if(
 				m_classSpecific.variables.begin(),
 				m_classSpecific.variables.end(),
-				[pOwner = &t_owner](VariableData const& t_data) { return t_data.pOwner == pOwner; }),
+				fnFilter),
 			m_classSpecific.variables.end());
 	}
 }

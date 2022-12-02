@@ -84,13 +84,12 @@ public:
 	//! @return true on success; false otherwise.
 	bool SetAccessProxy(operations::VariableAccess t_fnAccess);
 
-	VariableInfo& operator=(VariableInfo const&) = delete;
-	VariableInfo& operator=(VariableInfo&&) = delete;
-
-protected:
 	// BaseInfo
 	virtual EInfoCategory GetInfoCategory() const override final { return EInfoCategory::Variable; }
 	// ~BaseInfo
+
+	VariableInfo& operator=(VariableInfo const&) = delete;
+	VariableInfo& operator=(VariableInfo&&) = delete;
 
 private:
 	Type                       m_objectType;
