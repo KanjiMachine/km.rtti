@@ -45,6 +45,7 @@ endif()
 # Public sources.
 set(
 	PUBLIC_SOURCES
+	"Assert.h"
 	"DefaultData.h"
 	"DefaultData.inl"
 	"ExtensionFramework.h"
@@ -87,6 +88,9 @@ list(TRANSFORM PUBLIC_SOURCES PREPEND "Public/KM/RTTI/")
 # Private sources.
 set(
 	PRIVATE_SOURCES
+	"Assert.cc"
+	"AssertHelper.cc"
+	"AssertHelper.h"
 	"DefaultData.cc"
 	"FormalArgument.cc"
 	"Function.cc"

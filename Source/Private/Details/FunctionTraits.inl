@@ -8,6 +8,7 @@
 
 #include "FunctionTraits.h"
 
+#include "AssertHelper.h"
 #include "Type.h"
 #include "Info/FormalArgumentInfo.h"
 #include "Info/FunctionInfo.h"
@@ -63,10 +64,11 @@ bool canBeConvertingConstructor(info::FunctionInfo const& t_info)
 		return false;
 	}
 
-	info::FormalArgumentInfo const* const pArgumentInfo = t_info.GetFormalArguments()[0].data.get();
-	// @todo Assert pArgumentInfo.
+	info::FormalArgumentInfo const* const pFormalArgumentInfo = t_info.GetFormalArguments()[0].data.get();
+	KM_RTTI_ASSERT(pFormalArgumentInfo);
+
 	// The argument must be passed either by value or const lvalue reference.
-	CvrType const argumentType = pArgumentInfo->GetType();
+	CvrType const argumentType = pFormalArgumentInfo->GetType();
 	return argumentType.IsValid()
 		&& argumentType.GetUnqualifiedType() != t_info.GetObjectType()
 		&& ((argumentType == CvrType{ argumentType.GetUnqualifiedType() }) || (argumentType == CvrType{ argumentType.GetUnqualifiedType(), true, false, true, false }));

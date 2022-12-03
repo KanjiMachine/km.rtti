@@ -28,6 +28,7 @@ using namespace km::test;
 // Its type must be also invalid and it must be neither const nor a reference.
 KM_TEST("KM/RTTI/Object/Empty")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Object const object;
@@ -145,6 +146,7 @@ static_assert(!std::is_move_assignable_v<TestNoMoveAssign>, "TestNoMoveAssign mu
 // a value of such type, and that the object is neither const nor a reference.
 KM_TEST("KM/RTTI/Object/DefaultConstruct")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	{
@@ -175,6 +177,7 @@ KM_TEST("KM/RTTI/Object/DefaultConstruct")
 // The object's value must also be equal to a value-initialized object of that type.
 KM_TEST("KM/RTTI/Object/ValueConstruct")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	{
@@ -207,6 +210,7 @@ KM_TEST("KM/RTTI/Object/ValueConstruct")
 // The object's value must also be equal to the reference object's value.
 KM_TEST("KM/RTTI/Object/CopyConstruct")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	float source = 42.f;
@@ -248,6 +252,7 @@ KM_TEST("KM/RTTI/Object/CopyConstruct")
 // The object's value must also be equal to the reference object's value before the move.
 KM_TEST("KM/RTTI/Object/MoveConstruct")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	char source = 'Z';
@@ -293,6 +298,7 @@ KM_TEST("KM/RTTI/Object/MoveConstruct")
 // as the passed reference.
 KM_TEST("KM/RTTI/Object/Reference")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	bool source = true;
@@ -356,6 +362,7 @@ KM_TEST("KM/RTTI/Object/Reference")
 // type T holds a const reference of type T to that value.
 KM_TEST("KM/RTTI/Object/ConstReference")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	float source{};
@@ -409,6 +416,7 @@ KM_TEST("KM/RTTI/Object/ConstReference")
 // a value of such type, and that the object is neither const nor a reference.
 KM_TEST("KM/RTTI/Object/UninitializedConstruct")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	{
@@ -480,6 +488,7 @@ struct TestCustomOperations
 // of that type invokes the corresponding custom constructor.
 KM_TEST("KM/RTTI/Object/CustomConstructors")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	{
@@ -519,6 +528,7 @@ KM_TEST("KM/RTTI/Object/CustomConstructors")
 // is destroyed, then its custom destructor is invoked.
 KM_TEST("KM/RTTI/Object/CustomDestroyInitialized")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	// Fully initialized with kDefaultConstruct.
@@ -575,6 +585,7 @@ KM_TEST("KM/RTTI/Object/CustomDestroyInitialized")
 // is destroyed, then its custom destructor is not invoked.
 KM_TEST("KM/RTTI/Object/CustomDestroyUninitialized")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	TestCustomOperations::s_destructorInvoked = false;
@@ -590,6 +601,7 @@ KM_TEST("KM/RTTI/Object/CustomDestroyUninitialized")
 // Test that Object::SetConst() marks the object as const.
 KM_TEST("KM/RTTI/Object/SetConst")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Object object = Object::MakeDefault<int>();
@@ -697,6 +709,7 @@ static_assert(std::is_move_assignable_v<TestMoveAssign>, "TestMoveAssign must be
 // In all the other cases the assignment should fail and hold no effect.
 KM_TEST("KM/RTTI/Object/CopyAssign")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	KM_TEST_REQUIRED(queryType<TestCopyAssign>().IsCopyAssignable());
@@ -753,6 +766,7 @@ KM_TEST("KM/RTTI/Object/CopyAssign")
 // In all the other cases the assignment should fail and hold no effect.
 KM_TEST("KM/RTTI/Object/MoveAssign")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	KM_TEST_REQUIRED(queryType<TestMoveAssign>().IsMoveAssignable());
@@ -873,7 +887,8 @@ KM_TEST("KM/RTTI/Object/Access")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	Object object = Object::MakeDefault<TestAccessInvoke>();
 	TestAccessInvoke* const pObject = object.Cast<TestAccessInvoke>();
@@ -933,7 +948,8 @@ KM_TEST("KM/RTTI/Object/Invoke")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	Object object = Object::MakeDefault<TestAccessInvoke>();
 	TestAccessInvoke* const pObject = object.Cast<TestAccessInvoke>();

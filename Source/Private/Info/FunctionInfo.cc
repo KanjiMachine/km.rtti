@@ -6,6 +6,7 @@
 
 #include "Info/FunctionInfo.h"
 
+#include "AssertHelper.h"
 #include "Function.h"
 #include "Registry.h"
 #include "SystemPrivate.h"
@@ -48,6 +49,7 @@ FunctionInfo::FunctionInfo(Type t_objectType) :
 	if (!m_objectType.IsValid())
 	{
 		// This is a global function. Add it to the global registry.
+		KM_RTTI_ASSERT(detail_rtti::s_pGlobalRegistry != nullptr, "Function info object cannot be constructed if the RTTI system is not available.");
 		detail_rtti::s_pGlobalRegistry->AddFunction({ this });
 	}
 }
@@ -60,6 +62,7 @@ FunctionInfo::~FunctionInfo()
 	if (!m_objectType.IsValid())
 	{
 		// This is a global function. Remove it from the global registry.
+		KM_RTTI_ASSERT(detail_rtti::s_pGlobalRegistry != nullptr, "Function info object cannot be destroyed if the RTTI system is not available.");
 		detail_rtti::s_pGlobalRegistry->RemoveFunction({ this });
 	}
 }

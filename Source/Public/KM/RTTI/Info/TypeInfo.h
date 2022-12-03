@@ -116,7 +116,7 @@ public:
 
 	//! @brief Get the type's category.
 	//! @return The type's category.
-	ETypeCategory const& GetCategory() const { return m_category; }
+	ETypeCategory const& GetCategory() const { return m_categorySpecificInfo.category; }
 
 	//! @brief Get the type's traits.
 	//! @return The type's traits.
@@ -262,7 +262,7 @@ public:
 	//! @brief Get the pointee's type for this pointer type.
 	//! Access to this property is not guarded; call this method only if this type is a pointer type.
 	//! @return The pointee's type.
-	CvrType GetPointeeType() const { return m_pointerSpecific.pointeeType; }
+	CvrType GetPointeeType() const { return m_categorySpecificInfo.pointerSpecific.pointeeType; }
 
 	//! @brief Set the pointee's type for this pointer type.
 	//! @param t_pointeeType The new pointee's type.
@@ -272,7 +272,7 @@ public:
 	//! @brief Get the dereference operator function for this pointer type.
 	//! Access to this property is not guarded; call this method only if this type is a pointer type.
 	//! @return The dereference operator function.
-	operations::DereferenceOperator GetDereferenceOperator() const { return m_pointerSpecific.fnDereferenceOperator; }
+	operations::DereferenceOperator GetDereferenceOperator() const { return m_categorySpecificInfo.pointerSpecific.fnDereferenceOperator; }
 
 	//! @brief Set the dereference operator function for this pointer type.
 	//! @param t_fnDereferenceOperator The new dereference operator function.
@@ -284,7 +284,7 @@ public:
 	//! @brief Get the underlying type for this enumeration type.
 	//! Access to this property is not guarded; call this method only if this type is an enumeration type.
 	//! @return The underlying type.
-	Type GetUnderlyingType() const { return m_enumerationSpecific.underlyingType; }
+	Type GetUnderlyingType() const { return m_categorySpecificInfo.enumerationSpecific.underlyingType; }
 
 	//! @brief Set the underlying type for this enumeration type.
 	//! @param t_underlyingType The new underlying type.
@@ -295,7 +295,7 @@ public:
 	//! if the function is not available, then no info about enumerators can be retrieved.
 	//! Access to this property is not guarded; call this method only if this type is an enumeration type.
 	//! @return The enumerator properties function.
-	operations::EnumeratorsProperties GetEnumeratorsPropertiesFunction() const { return m_enumerationSpecific.fnEnumeratorsProperties; }
+	operations::EnumeratorsProperties GetEnumeratorsPropertiesFunction() const { return m_categorySpecificInfo.enumerationSpecific.fnEnumeratorsProperties; }
 
 	//! @brief Set the enumerators properties function for this pointer type.
 	//! @param t_fnEnumeratorsProperties The new enumerator properties function.
@@ -307,7 +307,7 @@ public:
 	//! @brief Get the base classes of this class type.
 	//! Access to this property is not guarded; call this method only if this type is a class type.
 	//! @return A vector containing the base classes of this class type.
-	std::vector<BaseClassInfo> const& GetBaseClasses() const { return m_classSpecific.baseClasses; }
+	std::vector<BaseClassInfo> const& GetBaseClasses() const { return m_categorySpecificInfo.classSpecific.baseClasses; }
 
 	//! @brief Set the base classes of this class type.
 	//! @param t_baseClasses The new base classes.
@@ -317,7 +317,7 @@ public:
 	//! @brief Get the variables of this class type.
 	//! Access to this property is not guarded; call this method only if this type is a class type.
 	//! @return A vector containing the variables of this class type.
-	std::vector<VariableData> const& GetVariables() const { return m_classSpecific.variables; }
+	std::vector<VariableData> const& GetVariables() const { return m_categorySpecificInfo.classSpecific.variables; }
 
 	//! @brief Add variables to this class type.
 	//! On success, the variable pointers will be moved into the variables vector, so they won't be valid anymore; on failure, the pointers will be left untouched.
@@ -338,7 +338,7 @@ public:
 	//! @brief Get the return type of this function type.
 	//! Access to this property is not guarded; call this method only if this type is a function type.
 	//! @return The return type of this function type.
-	CvrType const& GetReturnType() const { return m_functionSpecific.returnType; }
+	CvrType const& GetReturnType() const { return m_categorySpecificInfo.functionSpecific.returnType; }
 
 	//! @brief Set the return type of this function type.
 	//! @param t_returnType The new return type.
@@ -348,7 +348,7 @@ public:
 	//! @brief Get the arguments types of this function type.
 	//! Access to this property is not guarded; call this method only if this type is a function type.
 	//! @return The vector containing the arguments types of this function type.
-	std::vector<CvrType> const& GetArgumentTypes() const { return m_functionSpecific.argumentsTypes; }
+	std::vector<CvrType> const& GetArgumentTypes() const { return m_categorySpecificInfo.functionSpecific.argumentsTypes; }
 
 	//! @brief Set the arguments types of this function type.
 	//! @param t_argumentTypes The new arguments types.
@@ -364,7 +364,41 @@ public:
 	TypeInfo& operator=(TypeInfo&&) = delete;
 
 private:
-	ETypeCategory                      m_category;
+	// Category-specific info.
+	// The union fields are active depending on the type's category and are mutually exclusive.
+	struct CategorySpecificInfo
+	{
+		ETypeCategory category;
+		union
+		{
+			struct
+			{
+				CvrType                         pointeeType;
+				operations::DereferenceOperator fnDereferenceOperator;
+			} pointerSpecific;
+
+			struct
+			{
+				Type                              underlyingType;
+				operations::EnumeratorsProperties fnEnumeratorsProperties;
+			} enumerationSpecific;
+
+			struct
+			{
+				std::vector<BaseClassInfo> baseClasses;
+				std::vector<VariableData>  variables;
+			} classSpecific;
+
+			struct
+			{
+				CvrType              returnType;
+				std::vector<CvrType> argumentsTypes;
+			} functionSpecific;
+		};
+
+		CategorySpecificInfo(ETypeCategory t_category);
+		~CategorySpecificInfo();
+	} m_categorySpecificInfo;
 	TypeTraits                         m_traits;
 	std::string_view                   m_name;
 	std::size_t                        m_size;
@@ -378,33 +412,5 @@ private:
 	operations::CopyAssignmentOperator m_fnCopyAssignmentOperator;
 	operations::MoveAssignmentOperator m_fnMoveAssignmentOperator;
 	std::vector<FunctionData>          m_functions;
-	// Category-specific union.
-	// The following fields depend on the type's category and are mutually exclusive.
-	union
-	{
-		struct
-		{
-			CvrType                         pointeeType;
-			operations::DereferenceOperator fnDereferenceOperator;
-		} m_pointerSpecific;
-
-		struct
-		{
-			Type                              underlyingType;
-			operations::EnumeratorsProperties fnEnumeratorsProperties;
-		} m_enumerationSpecific;
-
-		struct
-		{
-			std::vector<BaseClassInfo> baseClasses;
-			std::vector<VariableData>  variables;
-		} m_classSpecific;
-
-		struct
-		{
-			CvrType              returnType;
-			std::vector<CvrType> argumentsTypes;
-		} m_functionSpecific;
-	};
 };
 }

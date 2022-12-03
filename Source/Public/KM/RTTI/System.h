@@ -17,6 +17,11 @@
 
 namespace km::rtti
 {
+struct IAssertHandler;
+}
+
+namespace km::rtti
+{
 //! @brief RTTI system class.
 //! A single instance of this class must be created at the beginning of program execution
 //! in order to initialize the RTTI system. It's recommended to create such object on the
@@ -28,6 +33,7 @@ class KM_RTTI_API System
 	struct Private;
 
 public:
+	//! @brief Create the RTTI system instance.
 	System();
 	~System();
 

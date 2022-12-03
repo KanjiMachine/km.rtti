@@ -6,13 +6,13 @@
 
 #include "Type.h"
 
-#include "Details/Allocation.h"
-#include "Details/FunctionInvocation.h"
-#include "Details/FunctionTraits.h"
+#include "AssertHelper.h"
 #include "Function.h"
 #include "Object.h"
 #include "Variable.h"
-
+#include "Details/Allocation.h"
+#include "Details/FunctionInvocation.h"
+#include "Details/FunctionTraits.h"
 #include "Info/FormalArgumentInfo.h"
 #include "Info/FunctionInfo.h"
 #include "Info/TypeInfo.h"
@@ -818,7 +818,7 @@ public:
 				for (std::size_t i = argumentsSize; i < formalArgumentsSize; ++i)
 				{
 					info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[i].data.get();
-					// @todo Assert pFormalArgumentInfo.
+					KM_RTTI_ASSERT(pFormalArgumentInfo);
 					if (pFormalArgumentInfo->GetDefaultValue().IsEmpty())
 					{
 						// Not enough default values.
@@ -841,7 +841,7 @@ public:
 		for (std::size_t i = 0; i < argumentsSize; ++i)
 		{
 			info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[i].data.get();
-			// @todo Assert pFormalArgumentInfo.
+			KM_RTTI_ASSERT(pFormalArgumentInfo);
 
 			CvrType const argumentType = m_argumentsTypes[i];
 			CvrType const formalArgumentType = pFormalArgumentInfo->GetType();
@@ -1007,7 +1007,8 @@ public:
 		}
 
 		info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[0].data.get();
-		// @todo Assert pFormalArgumentInfo.
+		KM_RTTI_ASSERT(pFormalArgumentInfo);
+
 		CvrType const sourceType = pFormalArgumentInfo->GetType();
 		return
 			(sourceType.GetUnqualifiedType() == m_sourceType) &&

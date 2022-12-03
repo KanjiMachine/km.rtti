@@ -10,11 +10,12 @@
 
 #include "Allocation.h"
 
+#include "AssertHelper.h"
+#include "Object.h"
+#include "Type.h"
 #include "Info/FormalArgumentInfo.h"
 #include "Info/FunctionInfo.h"
 #include "Info/TypeInfo.h"
-#include "Object.h"
-#include "Type.h"
 
 // KM.Common
 #include <KM/SpanUtils.h>
@@ -130,11 +131,12 @@ bool getArgumentsSpan(TOutVector& t_outArguments, TValuesVector& t_outArgumentsP
 	for (std::size_t i = 0; i < formalArgumentsCount; ++i)
 	{
 		info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[i].data.get();
-		// @todo Assert pFormalArgumentInfo.
+		KM_RTTI_ASSERT(pFormalArgumentInfo);
+
 		CvrType const formalArgumentType = pFormalArgumentInfo->GetType();
 		if (!formalArgumentType.IsValid())
 		{
-			// @todo Assert.
+			// Formal argument type is invalid.
 			return false;
 		}
 		Type const formalArgumentUnqualifiedType = formalArgumentType.GetUnqualifiedType();

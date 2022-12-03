@@ -6,6 +6,7 @@
 
 #include "Registry.h"
 
+#include "AssertHelper.h"
 #include "Function.h"
 #include "SystemPrivate.h"
 #include "Type.h"
@@ -37,7 +38,7 @@ public:
 
 	~Private()
 	{
-		// @todo Assert if the vectors are not empty.
+		KM_RTTI_ASSERT(m_types.empty() && m_variables.empty() && m_functions.empty(), "The registry is not empty, and it's not possible to clear it at this point because we don't know if its the global registry or not.");
 	}
 
 	std::vector<Type> const& GetTypes() const
@@ -108,7 +109,7 @@ public:
 
 		if (t_removeCleanupHandler)
 		{
-			// @todo Assert it->m_pInfo.
+			KM_RTTI_ASSERT(it->m_pInfo, "Found an invalid type identifier in the registry!");
 			it->m_pInfo->RemoveCleanupHandler(*this);
 		}
 		m_types.erase(it);
@@ -150,7 +151,7 @@ public:
 
 		if (t_removeCleanupHandler)
 		{
-			// @todo Assert it->m_pInfo.
+			KM_RTTI_ASSERT(it->m_pInfo, "Found an invalid variable identifier in the registry!");
 			it->m_pInfo->RemoveCleanupHandler(*this);
 		}
 		m_variables.erase(it);
@@ -192,7 +193,7 @@ public:
 
 		if (t_removeCleanupHandler)
 		{
-			// @todo Assert it->m_pInfo.
+			KM_RTTI_ASSERT(it->m_pInfo, "Found an invalid function identifier in the registry!");
 			it->m_pInfo->RemoveCleanupHandler(*this);
 		}
 		m_functions.erase(it);
@@ -205,17 +206,17 @@ public:
 		{
 			for (Type type : m_types)
 			{
-				// @todo Assert type.m_pInfo.
+				KM_RTTI_ASSERT(type.m_pInfo, "Found an invalid type identifier in the registry!");
 				type.m_pInfo->RemoveCleanupHandler(*this);
 			}
 			for (Variable variable : m_variables)
 			{
-				// @todo Assert variable.m_pInfo.
+				KM_RTTI_ASSERT(variable.m_pInfo, "Found an invalid variable identifier in the registry!");
 				variable.m_pInfo->RemoveCleanupHandler(*this);
 			}
 			for (Function function : m_functions)
 			{
-				// @todo Assert function.m_pInfo.
+				KM_RTTI_ASSERT(function.m_pInfo, "Found an invalid function identifier in the registry!");
 				function.m_pInfo->RemoveCleanupHandler(*this);
 			}
 		}
@@ -244,7 +245,7 @@ private:
 			break;
 
 		default:
-			// @todo Assert.
+			KM_RTTI_ASSERT(false, "Info object belongs to unexpected info category '%zu'.", std::size_t(t_info.GetInfoCategory()));
 			break;
 		}
 	}

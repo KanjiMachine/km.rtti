@@ -6,6 +6,7 @@
 
 #include "System.h"
 
+#include "AssertHelper.h"
 #include "SystemPrivate.h"
 
 // C++
@@ -16,8 +17,6 @@ namespace km::rtti
 {
 namespace detail_rtti
 {
-static System* s_pSystem = nullptr;
-
 SystemPrivate::StaticNode* SystemPrivate::StaticNode::s_pStaticNodeList = nullptr;
 
 SystemPrivate::StaticNode::StaticNode() :
@@ -64,14 +63,13 @@ info::BaseInfo* SystemPrivate::StaticNode::GetOrCreateInfo()
 		return nullptr;
 	}
 
-	// Don't initialize the info object if the global registry is not available yet.
-	if (m_pInfo || (s_pGlobalRegistry == nullptr))
+	// Don't initialize the info object if the RTTI system is not available.
+	if ((m_pInfo == nullptr) && s_pSystem)
 	{
-		return m_pInfo.get();
+		// Create and initialize the info object.
+		CreateInfo(m_pInfo);
 	}
 
-	// Create and initialize the info object.
-	CreateInfo(m_pInfo);
 	return m_pInfo.get();
 }
 
@@ -185,6 +183,7 @@ namespace global_registry
 {
 Registry const& get()
 {
+	KM_RTTI_ASSERT(detail_rtti::s_pGlobalRegistry != nullptr, "RTTI system not initialized yet!");
 	return *detail_rtti::s_pGlobalRegistry;
 }
 

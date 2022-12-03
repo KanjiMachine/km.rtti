@@ -29,6 +29,7 @@ using namespace km::test;
 // Test the IsValid() and Invalid() methods of Type.
 KM_TEST("KM/RTTI/Type/Invalid")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Type const invalidType;
@@ -42,6 +43,7 @@ KM_TEST("KM/RTTI/Type/Invalid")
 // Also check that the type is in the global registry.
 KM_TEST("KM/RTTI/Type/QueryType")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Type const voidType = queryType<void>();
@@ -55,6 +57,7 @@ KM_TEST("KM/RTTI/Type/QueryType")
 // Test that multiple calls to queryType() with the same type return equivalent Type objects.
 KM_TEST("KM/RTTI/Type/QuerySame")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Type const intType1 = queryType<int>();
@@ -73,6 +76,7 @@ struct TestStruct {};
 // Test that multiple calls to queryType() with different types return different Type objects.
 KM_TEST("KM/RTTI/Type/QueryDifferent")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Type const voidType = queryType<void>();
@@ -114,6 +118,7 @@ KM_TEST("KM/RTTI/Type/QueryDifferent")
 // That is, cvr qualifiers don't matter and arrays decay to pointers.
 KM_TEST("KM/RTTI/Type/QueryDecay")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Type const intType = queryType<int>();
@@ -223,6 +228,7 @@ union TestUnion
 // Test that the info provided by queryType<T>() is correct for various native C++ types.
 KM_TYPED_TEST(NativeTypesProperties, "KM/RTTI/Type/NativeTypesProperties")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Type const type = queryType<KM_TEST_TYPE>();
@@ -389,6 +395,7 @@ KM_RTTI_EXTEND_NATIVE_TYPE(TestDerivedStruct, type)
 // the info can be retrieved correctly.
 KM_TEST("KM/RTTI/Type/BaseTypes")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Type const type = queryType<TestDerivedStruct>();
@@ -400,6 +407,7 @@ KM_TEST("KM/RTTI/Type/BaseTypes")
 // Test that cast to base/derived works properly for types with base types info.
 KM_TEST("KM/RTTI/Type/BaseDerivedCast")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	TestDerivedStruct derived;
@@ -422,7 +430,8 @@ KM_TEST("KM/RTTI/Type/FindVariable")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	// 'double TestBaseStructA::a' is the first reflected variable.
 	Variable result = queryType<TestBaseStructA>().FindVariable("a"sv);
@@ -459,7 +468,8 @@ KM_TEST("KM/RTTI/Type/FindVariableBaseClasses")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	// The returned variable should be 'double TestBaseStructA::a'.
 	Variable const result = queryType<TestDerivedStruct>().FindVariable("a"sv, ELookupOption::BaseClasses);
@@ -472,7 +482,8 @@ KM_TEST("KM/RTTI/Type/FindVariables")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	// 'double TestBaseStructA::a' is the first reflected variable.
 	std::vector<Variable> result = queryType<TestBaseStructA>().FindVariables("a"sv);
@@ -524,7 +535,8 @@ KM_TEST("KM/RTTI/Type/FindFunction")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	// 'void TestBaseStructA::A(char)' is the first reflected function.
 	Function result = queryType<TestBaseStructA>().FindFunction("A"sv);
@@ -578,7 +590,8 @@ KM_TEST("KM/RTTI/Type/FindFunctionBaseClasses")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	// The returned function should be 'void TestBaseStructA::A(char)'.
 	Function result = queryType<TestDerivedStruct>().FindFunction("A"sv, ELookupOption::BaseClasses);
@@ -597,7 +610,8 @@ KM_TEST("KM/RTTI/Type/FindFunctionFormalArguments")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	// 'void TestBaseStructA::A(char)'
 	Function result = queryType<TestBaseStructA>().FindFunction("A"sv, ToSpan(makeCvrTypeArray<char>()));
@@ -661,7 +675,8 @@ KM_TEST("KM/RTTI/Type/FindFunctionActualArguments")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	// Formal parameters by value will accept anything of the same type as the argument, ignoring cvr-qualifiers.
 	Function result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestBaseStructA>()), ELookupOption::ActualArguments);
@@ -862,7 +877,8 @@ KM_TEST("KM/RTTI/Type/FindFunctionDefaultArguments")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	// The char argument has a default value, so it can be omitted.
 	Function result = queryType<TestBaseStructA>().FindFunction("A"sv, ToSpan(makeCvrTypeArray<>()), ELookupOption::DefaultArguments);
@@ -892,7 +908,8 @@ KM_TEST("KM/RTTI/Type/FindFunctions")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	// 'void TestBaseStructA::A(char)' is the first reflected function.
 	std::vector<Function> result = queryType<TestBaseStructA>().FindFunctions("A"sv);
@@ -1065,7 +1082,8 @@ KM_TEST("KM/RTTI/Type/Constructors")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	Type const type = queryType<TestConstructorsAndConverters>();
 	CvrType const cvrType = queryCvrType<TestConstructorsAndConverters>();
@@ -1241,7 +1259,8 @@ KM_TEST("KM/RTTI/Type/FindConstructor")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	Type const type = queryType<TestConstructorsAndConverters>();
 	std::vector<Function> const constructors = type.GetConstructors();
@@ -1285,7 +1304,8 @@ KM_TEST("KM/RTTI/Type/FindConstructors")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	Type const type = queryType<TestConstructorsAndConverters>();
 	std::vector<Function> const constructors = type.GetConstructors();
@@ -1335,7 +1355,8 @@ KM_TEST("KM/RTTI/Type/ConvertingConstructors")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	Type const type = queryType<TestConstructorsAndConverters>();
 	CvrType const cvrType = queryCvrType<TestConstructorsAndConverters>();
@@ -1412,7 +1433,8 @@ KM_TEST("KM/RTTI/Type/FindConvertingConstructor")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	Type const type = queryType<TestConstructorsAndConverters>();
 	std::vector<Function> const constructors = type.GetConvertingConstructors();
@@ -1438,7 +1460,8 @@ KM_TEST("KM/RTTI/Type/FindConvertingConstructors")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	Type const type = queryType<TestConstructorsAndConverters>();
 	std::vector<Function> const constructors = type.GetConvertingConstructors();
@@ -1467,7 +1490,8 @@ KM_TEST("KM/RTTI/Type/ConversionOperators")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	Type const type = queryType<TestConstructorsAndConverters>();
 	CvrType const cvrType = queryCvrType<TestConstructorsAndConverters const>();
@@ -1534,7 +1558,8 @@ KM_TEST("KM/RTTI/Type/FindConversionOperator")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	Type const type = queryType<TestConstructorsAndConverters>();
 	std::vector<Function> const converters = type.GetConversionOperators();
@@ -1560,7 +1585,8 @@ KM_TEST("KM/RTTI/Type/FindConversionOperators")
 {
 	using namespace std::string_view_literals;
 
-	System rttiSystem;
+	ScopedAssertHandler const assertHandler;
+	System const rttiSystem;
 
 	Type const type = queryType<TestConstructorsAndConverters>();
 	std::vector<Function> const converters = type.GetConversionOperators();
@@ -1627,6 +1653,7 @@ KM_TEST("KM/RTTI/Type/Enumerators")
 {
 	using namespace std::string_view_literals;
 
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Type const type = queryType<TestEnumWithEnumerators>();
@@ -1651,6 +1678,7 @@ static bool functionPointerTest(int)
 // Test that dereferenceable pointer types can be dereferenced using the Type::Dereference() API family.
 KM_TEST("KM/RTTI/Type/Dereference")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	{
@@ -1745,6 +1773,7 @@ KM_TEST("KM/RTTI/Type/Dereference")
 
 KM_TYPED_TEST(CvrTypeNativeTypesProperties, "KM/RTTI/CvrType/NativeTypesProperties")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	CvrType const type = queryCvrType<KM_TEST_TYPE>();

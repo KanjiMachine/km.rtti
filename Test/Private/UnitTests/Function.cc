@@ -4,6 +4,8 @@
 //! @brief  Unit tests for km::rtti::Function.
 //!
 
+#include "Utils.h"
+
 // KM.Common
 #include <KM/Traits.h>
 
@@ -30,6 +32,7 @@ using namespace km::test;
 // Test the IsValid() and Invalid() methods of Function.
 KM_TEST("KM/RTTI/Function/Invalid")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Function const invalidFunction;
@@ -116,6 +119,7 @@ KM_TEST("KM/RTTI/Function/Global")
 {
 	using namespace std::string_view_literals;
 
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	// Global method.
@@ -259,6 +263,7 @@ KM_TEST("KM/RTTI/Function/Member")
 {
 	using namespace std::string_view_literals;
 
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Type const type = queryType<TestFunction>();
@@ -334,6 +339,7 @@ KM_TEST("KM/RTTI/Function/Member")
 // Test that invokable functions can be invoked with the correct parameters.
 KM_TEST("KM/RTTI/Function/Invoke")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	{
@@ -433,6 +439,7 @@ KM_TEST("KM/RTTI/Function/Invoke")
 // Test that global and static member functions can be invoked regardless of whether a 'this' object is provided or not.
 KM_TEST("KM/RTTI/Function/InvokeStaticGlobalWithThis")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	{
@@ -499,6 +506,7 @@ KM_TEST("KM/RTTI/Function/InvokeStaticGlobalWithThis")
 // Test that functions invoked with the wrong arguments (wrong number or type, including 'this') return an empty optional.
 KM_TEST("KM/RTTI/Function/InvokeWrongArguments")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	{
@@ -566,6 +574,7 @@ KM_TEST("KM/RTTI/Function/InvokeWrongArguments")
 // Test that functions can be invoked with less actual arguments than their formal ones if they provide default values for the missing arguments.
 KM_TEST("KM/RTTI/Function/InvokeDefaultArguments")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	{

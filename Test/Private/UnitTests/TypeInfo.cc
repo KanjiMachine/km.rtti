@@ -28,7 +28,9 @@ using namespace km::test;
 // Also check that, when the TypeInfo object is destroyed, it is correctly removed from the global registry.
 KM_TEST("KM/RTTI/TypeInfo/Stack")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
+
 	size_t const typesCount = global_registry::getTypes().size();
 
 	Type type;
@@ -60,7 +62,9 @@ KM_TEST("KM/RTTI/TypeInfo/Stack")
 // Same as TypeInfo/Stack, but the TypeInfo object is created on the heap instead.
 KM_TEST("KM/RTTI/TypeInfo/Heap")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
+
 	size_t const typesCount = global_registry::getTypes().size();
 
 	auto pTypeInfo = std::make_unique<info::TypeInfo>(info::ETypeCategory::Void);

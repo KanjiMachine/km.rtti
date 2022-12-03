@@ -6,6 +6,7 @@
 
 #include "Info/VariableInfo.h"
 
+#include "AssertHelper.h"
 #include "Registry.h"
 #include "SystemPrivate.h"
 #include "Variable.h"
@@ -28,6 +29,7 @@ VariableInfo::VariableInfo(Type t_objectType) :
 	if (!m_objectType.IsValid())
 	{
 		// This is a global variable. Add it to the global registry.
+		KM_RTTI_ASSERT(detail_rtti::s_pGlobalRegistry != nullptr, "Variable info object cannot be constructed if the RTTI system is not available.");
 		detail_rtti::s_pGlobalRegistry->AddVariable({ this });
 	}
 }
@@ -40,6 +42,7 @@ VariableInfo::~VariableInfo()
 	if (!m_objectType.IsValid())
 	{
 		// This is a global variable. Remove it from the global registry.
+		KM_RTTI_ASSERT(detail_rtti::s_pGlobalRegistry != nullptr, "Variable info object cannot be destroyed if the RTTI system is not available.");
 		detail_rtti::s_pGlobalRegistry->RemoveVariable({ this });
 	}
 }

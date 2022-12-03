@@ -33,6 +33,7 @@ struct AnotherStruct
 // Test that a default constructed Interface is "empty".
 KM_TEST("KM/RTTI/Interface/Empty")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Interface<SimpleStruct> const interface;
@@ -48,6 +49,7 @@ KM_TEST("KM/RTTI/Interface/Empty")
 // Test that an interface of a certain class type can be created from an object of the same type.
 KM_TEST("KM/RTTI/Interface/SameClass")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Interface<SimpleStruct> const interface{ Object::MakeDefault<SimpleStruct>() };
@@ -68,6 +70,7 @@ KM_TEST("KM/RTTI/Interface/SameClass")
 // although the object itself is still non-empty.
 KM_TEST("KM/RTTI/Interface/UnrelatedTypes")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Interface<SimpleStruct> const interface{ Object::MakeDefault<AnotherStruct>() };
@@ -118,8 +121,9 @@ KM_RTTI_EXTEND_NATIVE_TYPE(CTestInterfaceImplementationB, type)
 }
 
 // Test that an interface of a certain class type can be created from an object of a type that derives from the first type.
-KM_TEST("KM/RTTI/Object/DerivedClass")
+KM_TEST("KM/RTTI/Interface/DerivedClass")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	{
@@ -157,6 +161,7 @@ KM_TEST("KM/RTTI/Object/DerivedClass")
 // Also test that Interface::Reset() with an Object argument assigns the new object to the interface and releases the old one.
 KM_TEST("KM/RTTI/Interface/Reset")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	{
@@ -210,6 +215,7 @@ KM_TEST("KM/RTTI/Interface/Reset")
 // Test that assigment operators behave like Reset().
 KM_TEST("KM/RTTI/Interface/AssignmentOperator")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	{

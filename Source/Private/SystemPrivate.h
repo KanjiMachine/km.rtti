@@ -6,13 +6,20 @@
 
 #pragma once
 
+#include "Assert.h"
+
 namespace km::rtti
 {
 class Registry;
+class System;
 }
 
 namespace km::rtti::detail_rtti
 {
+//! @brief The global assert handler.
+inline IAssertHandler* s_pAssertHandler = nullptr;
+//! @brief The RTTI system object.
+inline System* s_pSystem = nullptr;
 //! @brief Pointer to the global registry (owned by the RTTI system instance).
 inline Registry* s_pGlobalRegistry = nullptr;
 //! @brief Whether we are currently inside an info cleanup handler.

@@ -11,6 +11,7 @@
 #include "Info/FunctionInfo.h"
 #include "Info/TypeInfo.h"
 #include "Info/VariableInfo.h"
+#include "../AssertHelper.h"
 #include "../SystemPrivate.h"
 
 namespace km::rtti::info
@@ -19,11 +20,13 @@ BaseInfo::BaseInfo() :
 	m_data(),
 	m_cleanupHandlers()
 {
+	// Every info object requires the RTTI system in order to function.
+	KM_RTTI_ASSERT(detail_rtti::s_pSystem != nullptr, "Info objects require the RTTI system to function.");
 }
 
 BaseInfo::~BaseInfo()
 {
-	// @todo Assert if there's still data or cleanup handlers left.
+	KM_RTTI_ASSERT(m_data.empty() && m_cleanupHandlers.empty(), "An info object still contains data and cleanup handlers. Clear() hasn't been called in the derived info object's destructor.");
 }
 
 Object BaseInfo::GetData(Uuid t_dataUuid) const
@@ -147,7 +150,7 @@ void BaseInfo::Cleanup()
 
 		for (ICleanupHandler* pHandler : cleanupHandlers)
 		{
-			// @todo Assert pHandler.
+			KM_RTTI_ASSERT(pHandler, "Invalid info cleanup handler pointer found!");
 			pHandler->InfoCleanupCallback(*this);
 		}
 	}
@@ -219,7 +222,7 @@ bool BaseInfo::InvokeDataHandler(Data const& t_data, bool t_isAdded)
 			break;
 
 		default:
-			// @todo Assert.
+			KM_RTTI_ASSERT(false, "Info object has unknown info category '%zu'!", std::size_t(GetInfoCategory()));
 			return false;
 		}
 	}

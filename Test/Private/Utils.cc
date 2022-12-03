@@ -7,6 +7,7 @@
 #include "Utils.h"
 
 // KM.RTTI
+#include <KM/RTTI/Assert.h>
 #include <KM/RTTI/DefaultData.h>
 #include <KM/RTTI/Extenders/NativeTypeInfoExtender.h>
 #include <KM/RTTI/FormalArgument.h>
@@ -22,14 +23,50 @@
 #include <KM/Test/Test.h>
 
 // C++
+#include <cstring>
+#include <exception>
 #include <iomanip>
 #include <memory>
+#include <stdexcept>
 #include <type_traits>
 
 namespace km::rtti::test
 {
 namespace
 {
+//! @brief Custom exception class thrown by the assert handler.
+class AssertHandlerException : public std::runtime_error
+{
+public:
+	AssertHandlerException() :
+		std::runtime_error("KM_RTTI_ASSERT")
+	{
+	}
+};
+
+class AssertHandler : public IAssertHandler
+{
+public:
+	// IAssertHandler
+	virtual void AssertCallback(AssertInfo const& t_info) override
+	{
+		// Print the assert's details.
+		log() << "An assert has been triggered inside KM.RTTI! Here are the details:";
+		log() << "  File:      " << t_info.fileName;
+		log() << "  Line:      " << t_info.lineNumber;
+		log() << "  Condition: " << t_info.condition;
+		if (!t_info.message.empty())
+		{
+			log() << "  Message:   " << t_info.message;
+		}
+
+		// KM.RTTI is transparent for exceptions, which means it doesn't use them, but the code is exception-safe (so they can pass through the library).
+		// An uncaught exception in a test will cause the test to fail.
+		throw AssertHandlerException{};
+	}
+	// ~IAssertHandler
+};
+
 //! Extract the type's name.
 //! @param t_type The type from which to extract the name.
 //! @param t_inline If true then surrounding quotes are omitted.
@@ -167,6 +204,35 @@ std::string getArgumentTypes(Type t_type, bool t_inline = false)
 	}
 	return list;
 }
+}
+
+ScopedAssertHandler::ScopedAssertHandler() :
+	m_pPreviousHandler(installAssertHandler(new AssertHandler))
+{
+}
+
+ScopedAssertHandler::~ScopedAssertHandler()
+{
+	delete installAssertHandler(m_pPreviousHandler);
+}
+
+bool isAssertException()
+{
+	std::exception_ptr const pCurrentException = std::current_exception();
+	try
+	{
+		if (pCurrentException)
+		{
+			std::rethrow_exception(pCurrentException);
+		}
+	}
+	catch (AssertHandlerException const& e_error)
+	{
+		return true;
+	}
+
+	// This is not the exception thrown by the assert handler.
+	return false;
 }
 
 void dumpRegistry(Registry const& t_registry)

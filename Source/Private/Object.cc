@@ -6,10 +6,10 @@
 
 #include "Object.h"
 
+#include "AssertHelper.h"
+#include "Variable.h"
 #include "Details/Allocation.h"
 #include "Details/FunctionInvocation.h"
-#include "Variable.h"
-
 #include "Info/TypeInfo.h"
 
 // KM.Common
@@ -116,7 +116,7 @@ namespace detail_Object
 {
 //! @brief Determine whether an object of the given type can be stored in an Object's local storage or not.
 //! @return true if it's ok to use the local storage, false otherwise.
-static bool CanStoreLocally(info::TypeInfo const& t_info)
+static bool canStoreLocally(info::TypeInfo const& t_info)
 {
 	if constexpr (Object::HasLocalStorage())
 	{
@@ -757,7 +757,7 @@ void* Object::GetData() const
 bool Object::Allocate(Type t_type)
 {
 	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (detail_Object::CanStoreLocally(info))
+	if (detail_Object::canStoreLocally(info))
 	{
 		// Use local storage.
 		m_traits.Add(ETrait::Local);
@@ -809,22 +809,13 @@ void Object::MoveFrom(Object&& t_other)
 
 	if (t_other.IsLocal())
 	{
-		if (t_other.IsVolatile())
-		{
-			// Only references can be volatile and references are never local so this should not happen.
-			// @todo Assert?
-			return;
-		}
+		// Only references can be volatile.
+		KM_RTTI_ASSERT(!t_other.IsVolatile(), "Found object with local volatile value. This is not supported and should not happen!");
 
 		// We must perform move construction.
+		// This requires the type to be both move-constructible and destructible, which should be guaranteed by detail_Object::canStoreLocally().
 		info::TypeInfo const& info = *(t_other.m_type.m_pInfo);
-		if (!info.GetTraits().HasAll(info::ETypeTrait::MoveConstructible | info::ETypeTrait::Destructible))
-		{
-			// We can't move the stored object, or its type is not destructible.
-			// This should not happen as values of non-move-constructible types are not stored locally.
-			// @todo Assert?
-			return;
-		}
+		KM_RTTI_ASSERT(info.GetTraits().HasAll(info::ETypeTrait::MoveConstructible | info::ETypeTrait::Destructible), "Found object with local value that is not move-constructible or destructible. It's not possible to move this object!");
 
 		if (info.GetCustomMoveConstructor())
 		{

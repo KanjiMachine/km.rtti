@@ -4,6 +4,8 @@
 //! @brief  Unit tests for km::rtti::Variable.
 //!
 
+#include "Utils.h"
+
 // KM.RTTI
 #include <KM/RTTI/DefaultData.h>
 #include <KM/RTTI/ExtensionFramework.h>
@@ -26,6 +28,7 @@ using namespace km::test;
 // Test the IsValid() and Invalid() methods of Variable.
 KM_TEST("KM/RTTI/Variable/Invalid")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Variable const invalidVariable;
@@ -56,6 +59,7 @@ KM_RTTI_EXTEND_NATIVE_VARIABLE(g_globalConstVariable, variable)
 // Test that reflected global variables can be accessed correctly.
 KM_TEST("KM/RTTI/Variable/Global")
 {
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	// Non-const global variable.
@@ -123,6 +127,7 @@ KM_TEST("KM/RTTI/Variable/Member")
 {
 	using namespace std::string_view_literals;
 
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	Type const type = queryType<TestVariable>();
@@ -185,6 +190,7 @@ KM_TEST("KM/RTTI/Variable/Access")
 {
 	using namespace std::string_view_literals;
 
+	ScopedAssertHandler const assertHandler;
 	System const rttiSystem;
 
 	// Global variables.

@@ -26,11 +26,30 @@ class Object;
 class Registry;
 class Type;
 class Variable;
+struct IAssertHandler;
 }
 
 namespace km::rtti::test
 {
 using namespace km::test;
+
+//! @brief RAII class that installs a custom assert handler.
+//! The assert handler will throw an exception, which will cause the current test to fail.
+//! The old handler is restored on destruction.
+class ScopedAssertHandler
+{
+public:
+	ScopedAssertHandler();
+	~ScopedAssertHandler();
+
+private:
+	IAssertHandler* m_pPreviousHandler;
+};
+
+//! @brief Check if the current exception has been thrown by the assert handler (that is, an assert has been triggered).
+//! Call this function inside the catch clause.
+//! @return true if the exception comes from the assert handler, false otherwise.
+bool isAssertException();
 
 template<typename ...TTypes>
 std::vector<CvrType> typeListToCvrTypeVector(traits::TypeList<TTypes...>);
