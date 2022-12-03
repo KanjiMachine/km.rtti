@@ -6,6 +6,7 @@
 
 #include "DefaultData.h"
 
+#include "FormalArgument.h"
 #include "Function.h"
 #include "Type.h"
 #include "Variable.h"
@@ -28,5 +29,11 @@ bool PersistentId::DataHandler(Function t_function, Uuid const& t_data, bool t_i
 {
 	// @todo Update the Persistent ID => Function map.
 	return true;
+}
+
+bool PersistentId::DataHandler(FormalArgument t_formalArgument, Uuid const& t_data, bool t_isAdded)
+{
+	// PersistentId on formal arguments is not supported.
+	return false;
 }
 }

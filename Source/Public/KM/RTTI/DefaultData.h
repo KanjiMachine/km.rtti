@@ -17,6 +17,7 @@
 
 namespace km::rtti
 {
+class FormalArgument;
 class Function;
 class Type;
 class Variable;
@@ -71,6 +72,7 @@ struct PersistentId : Template<PersistentId>
 	KM_RTTI_API static bool DataHandler(Type t_type, Uuid const& t_data, bool t_isAdded);
 	KM_RTTI_API static bool DataHandler(Variable t_variable, Uuid const& t_data, bool t_isAdded);
 	KM_RTTI_API static bool DataHandler(Function t_function, Uuid const& t_data, bool t_isAdded);
+	KM_RTTI_API static bool DataHandler(FormalArgument t_formalArgument, Uuid const& t_data, bool t_isAdded);
 };
 }
 

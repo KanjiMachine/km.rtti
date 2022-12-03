@@ -6,13 +6,18 @@
 
 #include "Info/BaseInfo.h"
 
+#include "AssertHelper.h"
+#include "FormalArgument.h"
+#include "Function.h"
 #include "Object.h"
+#include "SystemPrivate.h"
+#include "Type.h"
+#include "Variable.h"
 #include "Info/Data.h"
+#include "Info/FormalArgumentInfo.h"
 #include "Info/FunctionInfo.h"
 #include "Info/TypeInfo.h"
 #include "Info/VariableInfo.h"
-#include "../AssertHelper.h"
-#include "../SystemPrivate.h"
 
 namespace km::rtti::info
 {
@@ -218,7 +223,10 @@ bool BaseInfo::InvokeDataHandler(Data const& t_data, bool t_isAdded)
 			break;
 
 		case EInfoCategory::FormalArgument:
-			// Formal arguments don't have a data handler yet.
+			if (t_data.pHandler->fnHandlerFormalArgument)
+			{
+				return t_data.pHandler->fnHandlerFormalArgument({ static_cast<FormalArgumentInfo*>(this) }, t_data.value, t_isAdded);
+			}
 			break;
 
 		default:

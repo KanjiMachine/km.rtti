@@ -8,9 +8,12 @@
 
 #include "DefaultData.h"
 
+#include "FormalArgument.h"
+#include "Function.h"
 #include "Object.h"
 #include "System.h"
 #include "Type.h"
+#include "Variable.h"
 #include "Info/Data.h"
 
 namespace km::rtti::default_data
@@ -60,7 +63,8 @@ template<typename TDataClass>
 info::DataHandler const Template<TDataClass>::kHandler{
 	detail_Template::GetDataHandler<TDataClass, Type>(),
 	detail_Template::GetDataHandler<TDataClass, Variable>(),
-	detail_Template::GetDataHandler<TDataClass, Function>()
+	detail_Template::GetDataHandler<TDataClass, Function>(),
+	detail_Template::GetDataHandler<TDataClass, FormalArgument>()
 };
 
 template<typename TDataClass>
