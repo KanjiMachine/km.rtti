@@ -19,6 +19,9 @@
 #include "Info/TypeInfo.h"
 #include "Info/VariableInfo.h"
 
+// KM.Common
+#include <KM/ScopedValue.h>
+
 namespace km::rtti::info
 {
 BaseInfo::BaseInfo() :
@@ -131,28 +134,8 @@ void BaseInfo::Cleanup()
 	std::set<ICleanupHandler*> const cleanupHandlers(m_cleanupHandlers.cbegin(), m_cleanupHandlers.cend());
 	m_cleanupHandlers.clear();
 	{
-		// This helper class provides an RAII pattern to set the flag s_isInsideInfoCleanupHandler that disables
-		// query functions in the global_registry namespace while the handlers are being invoked. This approach
-		// works also in case Cleanup() ends up being called inside another Cleanup().
-		// @todo Make this class a generic utility in KM.Common.
-		class ScopedSetter
-		{
-		public:
-			ScopedSetter() :
-				m_previousValue(detail_rtti::s_isInsideInfoCleanupHandler)
-			{
-				detail_rtti::s_isInsideInfoCleanupHandler = true;
-			}
-
-			~ScopedSetter()
-			{
-				detail_rtti::s_isInsideInfoCleanupHandler = m_previousValue;
-			}
-
-		private:
-			bool m_previousValue;
-		} scopedSetter;
-
+		// Disable query functions while we're executing the cleanup handlers.
+		auto insideCleanupHandler = makeScopedValue(detail_rtti::s_isInsideInfoCleanupHandler, true);
 		for (ICleanupHandler* pHandler : cleanupHandlers)
 		{
 			KM_RTTI_ASSERT(pHandler, "Invalid info cleanup handler pointer found!");

@@ -670,7 +670,7 @@ void SystemPrivate::TypeNode<T>::CreateInfo(std::unique_ptr<info::BaseInfo>& t_p
 		{
 			using FunctionTraits = traits::FunctionTraits<std::decay_t<T>>;
 			pInfo->SetReturnType(queryCvrType<typename FunctionTraits::ReturnType>());
-			pInfo->SetArgumentTypes(ToSpan(TypeListToCvrTypeArray(typename FunctionTraits::ArgumentTypes{})));
+			pInfo->SetArgumentTypes(toSpan(TypeListToCvrTypeArray(typename FunctionTraits::ArgumentTypes{})));
 		}
 	}
 

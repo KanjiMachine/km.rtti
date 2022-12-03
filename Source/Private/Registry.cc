@@ -275,17 +275,17 @@ bool Registry::IsGlobalRegistry() const
 
 Span<Type const> Registry::GetTypes() const
 {
-	return ToSpan(m_pPrivate->GetTypes());
+	return toSpan(m_pPrivate->GetTypes());
 }
 
 Span<Variable const> Registry::GetVariables() const
 {
-	return ToSpan(m_pPrivate->GetVariables());
+	return toSpan(m_pPrivate->GetVariables());
 }
 
 Span<Function const> Registry::GetFunctions() const
 {
-	return ToSpan(m_pPrivate->GetFunctions());
+	return toSpan(m_pPrivate->GetFunctions());
 }
 
 bool Registry::ContainsType(Type t_type) const

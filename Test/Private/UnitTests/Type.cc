@@ -286,7 +286,7 @@ KM_TYPED_TEST(NativeTypesProperties, "KM/RTTI/Type/NativeTypesProperties")
 		expectedArgumentTypes = typeListToCvrTypeVector(typename FunctionTraits::ArgumentTypes{});
 	}
 	KM_TEST_REQUIRED(type.GetReturnType() == expectedReturnType);
-	KM_TEST_REQUIRED(areSpansEqual<CvrType const>(type.GetArgumentTypes(), ToSpan(expectedArgumentTypes)));
+	KM_TEST_REQUIRED(areSpansEqual<CvrType const>(type.GetArgumentTypes(), toSpan(expectedArgumentTypes)));
 }
 // Test with all the fundamental types.
 KM_TYPED_TEST_INSTANCE(NativeTypesProperties, void)
@@ -487,31 +487,31 @@ KM_TEST("KM/RTTI/Type/FindVariables")
 
 	// 'double TestBaseStructA::a' is the first reflected variable.
 	std::vector<Variable> result = queryType<TestBaseStructA>().FindVariables("a"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Variable const>(ToSpan(result), ToSpan(std::array<Variable, 1>{
+	KM_TEST_REQUIRED(areSpansEqual<Variable const>(toSpan(result), toSpan(std::array<Variable, 1>{
 		queryType<TestBaseStructA>().GetVariable(0)
 	})));
 
 	// 'float TestBaseStructB::b' is the first reflected variable.
 	result = queryType<TestBaseStructB>().FindVariables("b"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Variable const>(ToSpan(result), ToSpan(std::array<Variable, 1>{
+	KM_TEST_REQUIRED(areSpansEqual<Variable const>(toSpan(result), toSpan(std::array<Variable, 1>{
 		queryType<TestBaseStructB>().GetVariable(0)
 	})));
 
 	// 'int TestDerivedStruct::b' is the first reflected function.
 	result = queryType<TestDerivedStruct>().FindVariables("b"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Variable const>(ToSpan(result), ToSpan(std::array<Variable, 1>{
+	KM_TEST_REQUIRED(areSpansEqual<Variable const>(toSpan(result), toSpan(std::array<Variable, 1>{
 		queryType<TestDerivedStruct>().GetVariable(0)
 	})));
 	// 'float TestBaseStructB::b' is not returned unless BaseClasses is used.
 	result = queryType<TestDerivedStruct>().FindVariables("b"sv, ELookupOption::BaseClasses);
-	KM_TEST_REQUIRED(areSpansEqual<Variable const>(ToSpan(result), ToSpan(std::array<Variable, 2>{
+	KM_TEST_REQUIRED(areSpansEqual<Variable const>(toSpan(result), toSpan(std::array<Variable, 2>{
 		queryType<TestDerivedStruct>().GetVariable(0),
 		queryType<TestBaseStructB>().GetVariable(0)
 	})));
 
 	// 'bool TestDerivedStruct::c' is the second reflected function.
 	result = queryType<TestDerivedStruct>().FindVariables("c"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Variable const>(ToSpan(result), ToSpan(std::array<Variable, 1>{
+	KM_TEST_REQUIRED(areSpansEqual<Variable const>(toSpan(result), toSpan(std::array<Variable, 1>{
 		queryType<TestDerivedStruct>().GetVariable(1)
 	})));
 
@@ -524,7 +524,7 @@ KM_TEST("KM/RTTI/Type/FindVariables")
 	KM_TEST_REQUIRED(result.empty());
 	// With BaseClasses we should get the variable named 'a' from the base class.
 	result = queryType<TestDerivedStruct>().FindVariables("a"sv, ELookupOption::BaseClasses);
-	KM_TEST_REQUIRED(areSpansEqual<Variable const>(ToSpan(result), ToSpan(std::array<Variable, 1>{
+	KM_TEST_REQUIRED(areSpansEqual<Variable const>(toSpan(result), toSpan(std::array<Variable, 1>{
 		queryType<TestBaseStructA>().GetVariable(0)
 	})));
 }
@@ -614,58 +614,58 @@ KM_TEST("KM/RTTI/Type/FindFunctionFormalArguments")
 	System const rttiSystem;
 
 	// 'void TestBaseStructA::A(char)'
-	Function result = queryType<TestBaseStructA>().FindFunction("A"sv, ToSpan(makeCvrTypeArray<char>()));
+	Function result = queryType<TestBaseStructA>().FindFunction("A"sv, toSpan(makeCvrTypeArray<char>()));
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestBaseStructA>().GetFunction(0));
 	// BaseClasses is required in order to find the function from a derived class.
-	result = queryType<TestDerivedStruct>().FindFunction("A"sv, ToSpan(makeCvrTypeArray<char>()));
+	result = queryType<TestDerivedStruct>().FindFunction("A"sv, toSpan(makeCvrTypeArray<char>()));
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("A"sv, ToSpan(makeCvrTypeArray<char>()), ELookupOption::BaseClasses);
+	result = queryType<TestDerivedStruct>().FindFunction("A"sv, toSpan(makeCvrTypeArray<char>()), ELookupOption::BaseClasses);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestBaseStructA>().GetFunction(0));
 
 	// 'void TestBaseStructA::B(int, int const&)'.
-	result = queryType<TestBaseStructB>().FindFunction("B"sv, ToSpan(makeCvrTypeArray<int, int const&>()));
+	result = queryType<TestBaseStructB>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int, int const&>()));
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestBaseStructB>().GetFunction(0));
 	// BaseClasses is required in order to find the function from a derived class.
 	// Note that there's no B(int, int const&) in TestDerivedStruct.
-	result = queryType<TestDerivedStruct>().FindFunction("B"sv, ToSpan(makeCvrTypeArray<int, int const&>()));
+	result = queryType<TestDerivedStruct>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int, int const&>()));
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("B"sv, ToSpan(makeCvrTypeArray<int, int const&>()), ELookupOption::BaseClasses);
+	result = queryType<TestDerivedStruct>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int, int const&>()), ELookupOption::BaseClasses);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestBaseStructB>().GetFunction(0));
 
 	// 'void TestDerivedStruct::B(int)'.
-	result = queryType<TestDerivedStruct>().FindFunction("B"sv, ToSpan(makeCvrTypeArray<int>()));
+	result = queryType<TestDerivedStruct>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int>()));
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(0));
 	// 'void TestDerivedStruct::B(bool const&)' can be selected by supplying the correct parameter types.
-	result = queryType<TestDerivedStruct>().FindFunction("B"sv, ToSpan(makeCvrTypeArray<bool const&>()));
+	result = queryType<TestDerivedStruct>().FindFunction("B"sv, toSpan(makeCvrTypeArray<bool const&>()));
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(1));
 
 	// 'void TestDerivedStruct::C()'.
-	result = queryType<TestDerivedStruct>().FindFunction("C"sv, ToSpan(makeCvrTypeArray<>()));
+	result = queryType<TestDerivedStruct>().FindFunction("C"sv, toSpan(makeCvrTypeArray<>()));
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(2));
 
 	// Supplying more parameters makes the search fail.
-	result = queryType<TestDerivedStruct>().FindFunction("C"sv, ToSpan(makeCvrTypeArray<bool>()));
+	result = queryType<TestDerivedStruct>().FindFunction("C"sv, toSpan(makeCvrTypeArray<bool>()));
 	KM_TEST_REQUIRED(!result.IsValid());
 
 	// Also supplying less parameters makes the search fail, even in case of default arguments (they are ignored without the DefaultArguments option).
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<>()));
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<>()));
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestBaseStructA>().FindFunction("A"sv, ToSpan(makeCvrTypeArray<>()));
+	result = queryType<TestBaseStructA>().FindFunction("A"sv, toSpan(makeCvrTypeArray<>()));
 	KM_TEST_REQUIRED(!result.IsValid());
 
 	// Mismatching cvr-qualifiers make the search fail.
-	result = queryType<TestBaseStructB>().FindFunction("B"sv, ToSpan(makeCvrTypeArray<int, int&>()));
+	result = queryType<TestBaseStructB>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int, int&>()));
 	KM_TEST_REQUIRED(!result.IsValid());
 
 	// Mismatching types make the search fail.
-	result = queryType<TestBaseStructB>().FindFunction("B"sv, ToSpan(makeCvrTypeArray<long int, int const&>()));
+	result = queryType<TestBaseStructB>().FindFunction("B"sv, toSpan(makeCvrTypeArray<long int, int const&>()));
 	KM_TEST_REQUIRED(!result.IsValid());
 }
 
@@ -679,195 +679,195 @@ KM_TEST("KM/RTTI/Type/FindFunctionActualArguments")
 	System const rttiSystem;
 
 	// Formal parameters by value will accept anything of the same type as the argument, ignoring cvr-qualifiers.
-	Function result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestBaseStructA>()), ELookupOption::ActualArguments);
+	Function result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA const>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestBaseStructA volatile>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const volatile>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestBaseStructA&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA const&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestBaseStructA volatile&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const volatile&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestBaseStructA &&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA &&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA const&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestBaseStructA volatile&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const volatile&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
 
 	// Upcasting is not allowed in case of formal parameters passed by value.
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct volatile>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const volatile>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct volatile&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const volatile&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct volatile&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const volatile&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
 
 	// Formal parameters passed by reference will accept actual types that are cv-convertible to the formal type.
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestBaseStructA>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(4));
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA const>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestBaseStructA volatile>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const volatile>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestBaseStructA&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(4));
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA const&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestBaseStructA volatile&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const volatile&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestBaseStructA&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(4));
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA const&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestBaseStructA volatile&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const volatile&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
 
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestBaseStructA>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA const>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestBaseStructA volatile>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const volatile>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestBaseStructA&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA const&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestBaseStructA volatile&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const volatile&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestBaseStructA&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA const&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestBaseStructA volatile&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestBaseStructA const volatile&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
 
 	// Upcasting is allowed in case of formal parameters passed by reference. The actual type must be also also cv-convertible to the formal type.
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(4));
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct volatile>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const volatile>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(4));
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct volatile&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const volatile&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(4));
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct volatile&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const volatile&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
 
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct volatile>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const volatile>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct volatile&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const volatile&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct volatile&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<TestDerivedStruct const volatile&&>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile&&>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
 
 	// Unrelated types make the search fail regardless.
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, ToSpan(makeCvrTypeArray<int>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<int>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, ToSpan(makeCvrTypeArray<int>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<int>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, ToSpan(makeCvrTypeArray<int>()), ELookupOption::ActualArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<int>()), ELookupOption::ActualArguments);
 	KM_TEST_REQUIRED(!result.IsValid());
 }
 
@@ -881,24 +881,24 @@ KM_TEST("KM/RTTI/Type/FindFunctionDefaultArguments")
 	System const rttiSystem;
 
 	// The char argument has a default value, so it can be omitted.
-	Function result = queryType<TestBaseStructA>().FindFunction("A"sv, ToSpan(makeCvrTypeArray<>()), ELookupOption::DefaultArguments);
+	Function result = queryType<TestBaseStructA>().FindFunction("A"sv, toSpan(makeCvrTypeArray<>()), ELookupOption::DefaultArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestBaseStructA>().GetFunction(0));
 	// Omitting AllowDefaultArguments makes the previous call fail.
-	result = queryType<TestBaseStructA>().FindFunction("A"sv, ToSpan(makeCvrTypeArray<>()));
+	result = queryType<TestBaseStructA>().FindFunction("A"sv, toSpan(makeCvrTypeArray<>()));
 	KM_TEST_REQUIRED(!result.IsValid());
 
 	// The int const& argument has a default value, so it can be omitted.
-	result = queryType<TestBaseStructB>().FindFunction("B"sv, ToSpan(makeCvrTypeArray<int>()), ELookupOption::DefaultArguments);
+	result = queryType<TestBaseStructB>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int>()), ELookupOption::DefaultArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestBaseStructB>().GetFunction(0));
 	// Omitting AllowDefaultArguments makes the previous call fail.
-	result = queryType<TestBaseStructB>().FindFunction("B"sv, ToSpan(makeCvrTypeArray<int>()));
+	result = queryType<TestBaseStructB>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int>()));
 	KM_TEST_REQUIRED(!result.IsValid());
 
 	// There are two functions named B that accept int (the overload in the base class has a default argument).
 	// Even when using BaseClasses, the function in the derived class will be selected.
-	result = queryType<TestDerivedStruct>().FindFunction("B"sv, ToSpan(makeCvrTypeArray<int>()), ELookupOption::BaseClasses | ELookupOption::DefaultArguments);
+	result = queryType<TestDerivedStruct>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int>()), ELookupOption::BaseClasses | ELookupOption::DefaultArguments);
 	KM_TEST_REQUIRED(result.IsValid());
 	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(0));
 }
@@ -913,27 +913,27 @@ KM_TEST("KM/RTTI/Type/FindFunctions")
 
 	// 'void TestBaseStructA::A(char)' is the first reflected function.
 	std::vector<Function> result = queryType<TestBaseStructA>().FindFunctions("A"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 1>{
+	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
 		queryType<TestBaseStructA>().GetFunction(0)
 	})));
 
 	// 'void TestBaseStructB::B(int, int const&)' is the first reflected function.
 	result = queryType<TestBaseStructB>().FindFunctions("B"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 1>{
+	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
 		queryType<TestBaseStructB>().GetFunction(0)
 	})));
 
 	// 'void TestDerivedStruct::B(int)' is the first reflected function.
 	// 'void TestDerivedStruct::B(bool const&)' is the second reflected function.
 	result = queryType<TestDerivedStruct>().FindFunctions("B"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 2>{
+	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 2>{
 		queryType<TestDerivedStruct>().GetFunction(0),
 		queryType<TestDerivedStruct>().GetFunction(1)
 	})));
 
 	// With BaseClasses we also get 'void TestBaseStructB::B(int, int const&)' from the base class.
 	result = queryType<TestDerivedStruct>().FindFunctions("B"sv, ELookupOption::BaseClasses);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 3>{
+	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 3>{
 		queryType<TestDerivedStruct>().GetFunction(0),
 		queryType<TestDerivedStruct>().GetFunction(1),
 		queryType<TestBaseStructB>().GetFunction(0)
@@ -941,25 +941,25 @@ KM_TEST("KM/RTTI/Type/FindFunctions")
 
 	// 'void TestDerivedStruct::C()' is the third reflected function.
 	result = queryType<TestDerivedStruct>().FindFunctions("C"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 1>{
+	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
 		queryType<TestDerivedStruct>().GetFunction(2)
 	})));
 
 	// 'void TestDerivedStruct::D(TestDerivedStruct)' is the fourth reflected function.
 	result = queryType<TestDerivedStruct>().FindFunctions("D"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 1>{
+	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
 		queryType<TestDerivedStruct>().GetFunction(3)
 	})));
 
 	// 'void TestDerivedStruct::E(TestDerivedStruct&)' is the fifth reflected function.
 	result = queryType<TestDerivedStruct>().FindFunctions("E"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 1>{
+	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
 		queryType<TestDerivedStruct>().GetFunction(4)
 	})));
 
 	// 'void TestDerivedStruct::F(TestDerivedStruct const&)' is the sixth reflected function.
 	result = queryType<TestDerivedStruct>().FindFunctions("F"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 1>{
+	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
 		queryType<TestDerivedStruct>().GetFunction(5)
 	})));
 
@@ -972,7 +972,7 @@ KM_TEST("KM/RTTI/Type/FindFunctions")
 	KM_TEST_REQUIRED(result.empty());
 	// With BaseClasses we should get the function named A from the base class.
 	result = queryType<TestDerivedStruct>().FindFunctions("A"sv, ELookupOption::BaseClasses);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 1>{
+	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
 		queryType<TestBaseStructA>().GetFunction(0)
 	})));
 }
@@ -1116,7 +1116,7 @@ KM_TEST("KM/RTTI/Type/Constructors")
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(67, 8.15f);
-		std::optional<Object> const object = constructor.Invoke(ToSpan(arguments));
+		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
 		KM_TEST_REQUIRED(object.has_value());
 
 		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
@@ -1148,7 +1148,7 @@ KM_TEST("KM/RTTI/Type/Constructors")
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(20);
-		std::optional<Object> const object = constructor.Invoke(ToSpan(arguments));
+		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
 		KM_TEST_REQUIRED(object.has_value());
 
 		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
@@ -1180,7 +1180,7 @@ KM_TEST("KM/RTTI/Type/Constructors")
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(3.f);
-		std::optional<Object> const object = constructor.Invoke(ToSpan(arguments));
+		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
 		KM_TEST_REQUIRED(object.has_value());
 
 		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
@@ -1212,7 +1212,7 @@ KM_TEST("KM/RTTI/Type/Constructors")
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(88.f);
-		std::optional<Object> const object = constructor.Invoke(ToSpan(arguments));
+		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
 		KM_TEST_REQUIRED(object.has_value());
 
 		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
@@ -1244,7 +1244,7 @@ KM_TEST("KM/RTTI/Type/Constructors")
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(15.f);
-		std::optional<Object> const object = constructor.Invoke(ToSpan(arguments));
+		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
 		KM_TEST_REQUIRED(object.has_value());
 
 		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
@@ -1269,14 +1269,14 @@ KM_TEST("KM/RTTI/Type/FindConstructor")
 	{
 		// TestConstructorsAndConverters(int, float) is the first constructor function.
 		auto const signature = makeCvrTypeArray<int, float>();
-		Function const constructor = type.FindConstructor(ToSpan(signature));
+		Function const constructor = type.FindConstructor(toSpan(signature));
 		KM_TEST_REQUIRED(constructor == constructors[0]);
 	}
 
 	{
 		// TestConstructorsAndConverters(int) is the second constructor function.
 		auto const signature = makeCvrTypeArray<int>();
-		Function const constructor = type.FindConstructor(ToSpan(signature));
+		Function const constructor = type.FindConstructor(toSpan(signature));
 		KM_TEST_REQUIRED(constructor == constructors[1]);
 	}
 
@@ -1287,14 +1287,14 @@ KM_TEST("KM/RTTI/Type/FindConstructor")
 		// static TestConstructors StaticConvertingConstructor(float) is the fifth constructor function;
 		// however, it's hidden for the same reason.
 		auto const signature = makeCvrTypeArray<float>();
-		Function const constructor = type.FindConstructor(ToSpan(signature));
+		Function const constructor = type.FindConstructor(toSpan(signature));
 		KM_TEST_REQUIRED(constructor == constructors[2]);
 	}
 
 	{
 		// There's no constructor accepting float then int.
 		auto const signature = makeCvrTypeArray<float, int>();
-		Function const constructor = type.FindConstructor(ToSpan(signature));
+		Function const constructor = type.FindConstructor(toSpan(signature));
 		KM_TEST_REQUIRED(!constructor.IsValid());
 	}
 }
@@ -1314,8 +1314,8 @@ KM_TEST("KM/RTTI/Type/FindConstructors")
 	{
 		// TestConstructorsAndConverters(int, float) is the first constructor function.
 		auto const signature = makeCvrTypeArray<int, float>();
-		std::vector<Function> const result = type.FindConstructors(ToSpan(signature));
-		KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 1>{
+		std::vector<Function> const result = type.FindConstructors(toSpan(signature));
+		KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
 			constructors[0]
 		})));
 	}
@@ -1323,8 +1323,8 @@ KM_TEST("KM/RTTI/Type/FindConstructors")
 	{
 		// TestConstructorsAndConverters(int) is the second constructor function.
 		auto const signature = makeCvrTypeArray<int>();
-		std::vector<Function> const result = type.FindConstructors(ToSpan(signature));
-		KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 1>{
+		std::vector<Function> const result = type.FindConstructors(toSpan(signature));
+		KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
 			constructors[1]
 		})));
 	}
@@ -1334,8 +1334,8 @@ KM_TEST("KM/RTTI/Type/FindConstructors")
 		// static TestConstructorsAndConverters StaticConstructor(float) is the fourth constructor function.
 		// static TestConstructors StaticConvertingConstructor(float) is the fifth constructor function.
 		auto const signature = makeCvrTypeArray<float>();
-		std::vector<Function> const result = type.FindConstructors(ToSpan(signature));
-		KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 3>{
+		std::vector<Function> const result = type.FindConstructors(toSpan(signature));
+		KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 3>{
 			constructors[2],
 			constructors[3],
 			constructors[4]
@@ -1345,7 +1345,7 @@ KM_TEST("KM/RTTI/Type/FindConstructors")
 	{
 		// There's no constructor accepting float then int.
 		auto const signature = makeCvrTypeArray<float, int>();
-		std::vector<Function> const result = type.FindConstructors(ToSpan(signature));
+		std::vector<Function> const result = type.FindConstructors(toSpan(signature));
 		KM_TEST_REQUIRED(result.empty());
 	}
 }
@@ -1386,7 +1386,7 @@ KM_TEST("KM/RTTI/Type/ConvertingConstructors")
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(9.f);
-		std::optional<Object> const object = constructor.Invoke(ToSpan(arguments));
+		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
 		KM_TEST_REQUIRED(object.has_value());
 
 		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
@@ -1418,7 +1418,7 @@ KM_TEST("KM/RTTI/Type/ConvertingConstructors")
 
 		// Try invoking the constructor.
 		auto const arguments = makeObjectArray(2.f);
-		std::optional<Object> const object = constructor.Invoke(ToSpan(arguments));
+		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
 		KM_TEST_REQUIRED(object.has_value());
 
 		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
@@ -1472,7 +1472,7 @@ KM_TEST("KM/RTTI/Type/FindConvertingConstructors")
 		// static TestConstructors StaticConvertingConstructor(float) is the second converting constructor function.
 		auto const signature = makeCvrTypeArray<float>();
 		std::vector<Function> const result = type.FindConvertingConstructors(queryType<float>());
-		KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 2>{
+		KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 2>{
 			constructors[0],
 			constructors[1]
 		})));
@@ -1597,7 +1597,7 @@ KM_TEST("KM/RTTI/Type/FindConversionOperators")
 		// static bool ExternalBoolConverter(TestConstructorsAndConverters const&) is the second conversion operator function.
 		auto const signature = makeCvrTypeArray<float>();
 		std::vector<Function> const result = type.FindConversionOperators(queryType<bool>());
-		KM_TEST_REQUIRED(areSpansEqual<Function const>(ToSpan(result), ToSpan(std::array<Function, 2>{
+		KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 2>{
 			converters[0],
 			converters[1]
 		})));

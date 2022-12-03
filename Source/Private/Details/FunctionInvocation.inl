@@ -360,7 +360,7 @@ bool invoke(info::FunctionInfo const& t_functionInfo, TReturnValueStorage& t_ret
 		if (getArgumentsSpan(arguments, argumentsByValue, t_functionInfo, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return invokeInternal(t_functionInfo, t_returnValue, t_pThis, ToSpan(arguments));
+			return invokeInternal(t_functionInfo, t_returnValue, t_pThis, toSpan(arguments));
 		}
 	}
 
@@ -372,7 +372,7 @@ bool invoke(info::FunctionInfo const& t_functionInfo, TReturnValueStorage& t_ret
 		if (getArgumentsSpan(arguments, argumentsByValue, t_functionInfo, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return invokeInternal(t_functionInfo, t_returnValue, t_pThis, ToSpan(arguments));
+			return invokeInternal(t_functionInfo, t_returnValue, t_pThis, toSpan(arguments));
 		}
 	}
 
@@ -384,7 +384,7 @@ bool invoke(info::FunctionInfo const& t_functionInfo, TReturnValueStorage& t_ret
 		if (getArgumentsSpan(arguments, argumentsByValue, t_functionInfo, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return invokeInternal(t_functionInfo, t_returnValue, t_pThis, ToSpan(arguments));
+			return invokeInternal(t_functionInfo, t_returnValue, t_pThis, toSpan(arguments));
 		}
 	}
 
@@ -396,7 +396,7 @@ bool invoke(info::FunctionInfo const& t_functionInfo, TReturnValueStorage& t_ret
 		if (getArgumentsSpan(arguments, argumentsByValue, t_functionInfo, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return invokeInternal(t_functionInfo, t_returnValue, t_pThis, ToSpan(arguments));
+			return invokeInternal(t_functionInfo, t_returnValue, t_pThis, toSpan(arguments));
 		}
 	}
 
@@ -409,7 +409,7 @@ bool invoke(info::FunctionInfo const& t_functionInfo, TReturnValueStorage& t_ret
 		if (getArgumentsSpan(arguments, argumentsByValue, t_functionInfo, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return invokeInternal(t_functionInfo, t_returnValue, t_pThis, ToSpan(arguments));
+			return invokeInternal(t_functionInfo, t_returnValue, t_pThis, toSpan(arguments));
 		}
 #if KM_RTTI_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION
 		break;

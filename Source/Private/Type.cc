@@ -346,7 +346,7 @@ void* Type::Create(CustomConstructTag, Span<Object const> t_args) const
 			std::back_inserter(argumentsTypes),
 			[](Object const& t_object) { return t_object.GetCvrType(); });
 
-		Function const constructor = FindConstructor(ToSpan(argumentsTypes), ELookupOption::ActualArguments | ELookupOption::DefaultArguments);
+		Function const constructor = FindConstructor(toSpan(argumentsTypes), ELookupOption::ActualArguments | ELookupOption::DefaultArguments);
 		argumentsTypes.clear();
 		if (constructor)
 		{
@@ -1447,7 +1447,7 @@ Span<CvrType const> Type::GetArgumentTypes() const
 {
 	if (IsFunction())
 	{
-		return ToSpan(m_pInfo->GetArgumentTypes());
+		return toSpan(m_pInfo->GetArgumentTypes());
 	}
 
 	return {};

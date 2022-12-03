@@ -301,7 +301,7 @@ bool Object::Create(CustomConstructTag, Type t_type, km::Span<Object const> t_ar
 		std::back_inserter(argumentsTypes),
 		[](Object const& t_object) { return t_object.GetCvrType(); });
 
-	Function const constructor = m_type.FindConstructor(ToSpan(argumentsTypes), ELookupOption::ActualArguments | ELookupOption::DefaultArguments);
+	Function const constructor = m_type.FindConstructor(toSpan(argumentsTypes), ELookupOption::ActualArguments | ELookupOption::DefaultArguments);
 	argumentsTypes.clear();
 	if (!constructor)
 	{
@@ -728,7 +728,7 @@ std::optional<Object> Object::Invoke(std::string_view t_memberFunctionName, km::
 		(ELookupOption::VolatileThis * IsVolatile());
 
 	return m_type
-		.FindFunction(t_memberFunctionName, ToSpan(argumentTypes), options)
+		.FindFunction(t_memberFunctionName, toSpan(argumentTypes), options)
 		.Invoke(*this, t_arguments);
 }
 

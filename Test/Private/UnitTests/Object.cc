@@ -967,7 +967,7 @@ KM_TEST("KM/RTTI/Object/Invoke")
 	{
 		// Invoke member function 'int TestAccessInvoke::Function(int, int)'.
 		int const args[] = { 55, 321 };
-		std::optional<Object> const result = object.Invoke("Function"sv, ToSpan(copyIntoObjectArray(args)));
+		std::optional<Object> const result = object.Invoke("Function"sv, toSpan(copyIntoObjectArray(args)));
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().Cast<int const>() != nullptr);
 		KM_TEST_REQUIRED(*result.value().Cast<int const>() == pObject->Function(args[0], args[1]));
@@ -977,7 +977,7 @@ KM_TEST("KM/RTTI/Object/Invoke")
 		// Invoke member function 'void TestAccessInvokeBase::Set(int)' in the base class.
 		int const args[] = { 3 };
 		pObject->i = 0;
-		std::optional<Object> const result = object.Invoke("Set"sv, ToSpan(copyIntoObjectArray(args)));
+		std::optional<Object> const result = object.Invoke("Set"sv, toSpan(copyIntoObjectArray(args)));
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().IsEmpty());
 		KM_TEST_REQUIRED(pObject->i == args[0]);
@@ -986,7 +986,7 @@ KM_TEST("KM/RTTI/Object/Invoke")
 	{
 		// Invoke member function 'int TestAccessInvokeBase::Function(int, int)' in the base class by exploiting the default argument of the function.
 		int const args[] = { 25 };
-		std::optional<Object> const result = object.Invoke("Function"sv, ToSpan(copyIntoObjectArray(args)));
+		std::optional<Object> const result = object.Invoke("Function"sv, toSpan(copyIntoObjectArray(args)));
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().Cast<int const>() != nullptr);
 		KM_TEST_REQUIRED(*result.value().Cast<int const>() == pObject->TestAccessInvokeBase::Function(args[0]));
@@ -1004,7 +1004,7 @@ KM_TEST("KM/RTTI/Object/Invoke")
 	{
 		// Member function 'int TestAccessInvoke::Function(int, int)' is const and can be invoked.
 		int const args[] = { 88, 77 };
-		std::optional<Object> const result = object.Invoke("Function"sv, ToSpan(copyIntoObjectArray(args)));
+		std::optional<Object> const result = object.Invoke("Function"sv, toSpan(copyIntoObjectArray(args)));
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().Cast<int const>() != nullptr);
 		KM_TEST_REQUIRED(*result.value().Cast<int const>() == pObject->Function(args[0], args[1]));
@@ -1013,14 +1013,14 @@ KM_TEST("KM/RTTI/Object/Invoke")
 	{
 		// Member function 'void TestAccessInvokeBase::Set(int)' in the base class is not const and cannot be invoked.
 		int const args[] = { 7 };
-		std::optional<Object> const result = object.Invoke("Set"sv, ToSpan(copyIntoObjectArray(args)));
+		std::optional<Object> const result = object.Invoke("Set"sv, toSpan(copyIntoObjectArray(args)));
 		KM_TEST_REQUIRED(!result.has_value());
 	}
 
 	{
 		// Member function 'int TestAccessInvokeBase::Function(int, int)' in the base class is const and can be invoked by exploiting the default argument.
 		int const args[] = { 99 };
-		std::optional<Object> const result = object.Invoke("Function"sv, ToSpan(copyIntoObjectArray(args)));
+		std::optional<Object> const result = object.Invoke("Function"sv, toSpan(copyIntoObjectArray(args)));
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().Cast<int const>() != nullptr);
 		KM_TEST_REQUIRED(*result.value().Cast<int const>() == pObject->TestAccessInvokeBase::Function(args[0]));

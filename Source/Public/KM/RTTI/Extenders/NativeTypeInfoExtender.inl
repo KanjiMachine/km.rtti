@@ -114,7 +114,7 @@ bool NativeTypeInfoExtender<T>::SetBaseClasses()
 {
 	static_assert((std::is_base_of_v<TBaseTypes, T> && ...), "TBaseTypes must be base classes of type T. Make sure T is a complete type.");
 	const std::array<info::BaseClassInfo, sizeof...(TBaseTypes)> baseTypes{ info::BaseClassInfo{ queryType<TBaseTypes>(), &TypeCast<TBaseTypes> }... };
-	return TypeInfoExtender::SetBaseClasses(ToSpan(baseTypes));
+	return TypeInfoExtender::SetBaseClasses(toSpan(baseTypes));
 }
 
 template<typename T>
