@@ -13,6 +13,9 @@
 #include "SystemPrivate.h"
 #include "Type.h"
 
+// KM.Common
+#include <KM/MathUtils.h>
+
 // C++
 #include <algorithm>
 #include <new>
@@ -34,18 +37,6 @@ template<typename T>
 static void destroy(T& t_object)
 {
 	t_object.~T();
-}
-
-// @todo Unify with detail_FunctionInfo::sumWithLimit().
-static std::size_t sumWithLimit(std::size_t t_a, std::size_t t_b, std::size_t t_limit)
-{
-	std::size_t const result = t_a + t_b;
-	// If an overflow occurs then the limit has been exceeded for sure.
-	if ((result > t_limit) || (result < t_a))
-	{
-		return t_limit;
-	}
-	return result;
 }
 }
 
@@ -273,7 +264,7 @@ bool TypeInfo::RemoveFunctions(std::size_t t_beginIndex, std::size_t t_count)
 	}
 
 	std::size_t const beginIndex = std::min(t_beginIndex, m_functions.size());
-	std::size_t const endIndex = detail_TypeInfo::sumWithLimit(beginIndex, t_count, m_functions.size());
+	std::size_t const endIndex = std::min(sumNoOverflow(beginIndex, t_count), m_functions.size());
 	if (beginIndex == endIndex)
 	{
 		// Nothing to erase.
@@ -409,7 +400,7 @@ bool TypeInfo::RemoveVariables(std::size_t t_beginIndex, std::size_t t_count)
 	}
 
 	std::size_t const beginIndex = std::min(t_beginIndex, m_categorySpecificInfo.classSpecific.variables.size());
-	std::size_t const endIndex = detail_TypeInfo::sumWithLimit(beginIndex, t_count, m_categorySpecificInfo.classSpecific.variables.size());
+	std::size_t const endIndex = std::min(sumNoOverflow(beginIndex, t_count), m_categorySpecificInfo.classSpecific.variables.size());
 	if (beginIndex == endIndex)
 	{
 		// Nothing to erase.

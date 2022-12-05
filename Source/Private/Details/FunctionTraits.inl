@@ -13,8 +13,6 @@
 #include "Info/FormalArgumentInfo.h"
 #include "Info/FunctionInfo.h"
 
-// @todo We should probably move all the function traits checks here.
-
 namespace km::rtti::detail_rtti
 {
 bool isGlobal(info::FunctionInfo const& t_info)

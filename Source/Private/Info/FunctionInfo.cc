@@ -12,26 +12,14 @@
 #include "SystemPrivate.h"
 #include "Info/FormalArgumentInfo.h"
 
+// KM.Common
+#include <KM/MathUtils.h>
+
 // C++
 #include <utility>
 
 namespace km::rtti::info
 {
-namespace detail_FunctionInfo
-{
-// @todo Unify with detail_TypeInfo::sumWithLimit().
-static std::size_t sumWithLimit(std::size_t t_a, std::size_t t_b, std::size_t t_limit)
-{
-	std::size_t const result = t_a + t_b;
-	// If an overflow occurs then the limit has been exceeded for sure.
-	if ((result > t_limit) || (result < t_a))
-	{
-		return t_limit;
-	}
-	return result;
-}
-}
-
 FunctionInfo::FunctionInfo() :
 	FunctionInfo(Type::Invalid())
 {
@@ -127,7 +115,7 @@ bool FunctionInfo::AddFormalArguments(Span<std::unique_ptr<FormalArgumentInfo>> 
 bool FunctionInfo::RemoveFormalArguments(std::size_t t_beginIndex, std::size_t t_count)
 {
 	std::size_t const beginIndex = std::min(t_beginIndex, m_formalArguments.size());
-	std::size_t const endIndex = detail_FunctionInfo::sumWithLimit(beginIndex, t_count, m_formalArguments.size());
+	std::size_t const endIndex = std::min(sumNoOverflow(beginIndex, t_count), m_formalArguments.size());
 	if (beginIndex == endIndex)
 	{
 		// Nothing to erase.
