@@ -1,20 +1,22 @@
-km_find_package(KM.Test REQUIRED)
+find_package(KM.Test REQUIRED)
 
 add_library(km_rtti_unit_tests MODULE)
 
 set_target_properties(
 	km_rtti_unit_tests PROPERTIES
-	PROJECT_LABEL "Unit Tests"
+	PROJECT_LABEL "RTTI Unit Tests"
+	FOLDER "KM/UnitTests"
 	OUTPUT_NAME "KM.RTTI.UnitTests"
 	LIBRARY_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}/UnitTests"
 	PDB_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}/UnitTests"
 )
 
 # Make project headers accessible by specifying their path from the source directory.
+set(PRIVATE_PREFIX "Private")
 target_include_directories(
 	km_rtti_unit_tests
 	PRIVATE
-		"Private"
+		"${PRIVATE_PREFIX}"
 )
 
 target_link_libraries(
@@ -39,7 +41,7 @@ set(
 	"UnitTests/TypeInfo.cc"
 	"UnitTests/Variable.cc"
 )
-list(TRANSFORM PRIVATE_SOURCES PREPEND "Private/")
+list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 
 target_sources(
 	km_rtti_unit_tests
@@ -50,7 +52,7 @@ target_sources(
 
 # Create IDE filters for source files, based on their path.
 source_group(
-	TREE "${CMAKE_CURRENT_SOURCE_DIR}/Private"
+	TREE "${CMAKE_CURRENT_SOURCE_DIR}/${PRIVATE_PREFIX}"
 	PREFIX "Private sources"
 	FILES ${PRIVATE_SOURCES}
 )
@@ -60,7 +62,7 @@ source_group(
 
 add_dependencies(
 	km_rtti_unit_tests
-	km_rtti_cmake_scripts
+	km_cmake
 )
 
 # This custom target will bring a dependency to the KM.Test console runner target for the current project.
@@ -75,7 +77,8 @@ add_dependencies(
 )
 set_target_properties(
 	km_rtti_unit_tests_deps PROPERTIES
-	PROJECT_LABEL "Unit Tests [Console Runner dependency]"
+	PROJECT_LABEL "RTTI Unit Tests [Console Runner dependency]"
+	FOLDER "KM/Tools/Console Runner dependencies"
 )
 add_test(
 	NAME "KM.RTTI.UnitTests"

@@ -4,6 +4,9 @@ cmake_minimum_required(VERSION 3.23)
 # Enable grouping projects into folders. It also groups CMake targets together.
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
+# KM-CMake is found via CMAKE_MODULE_PATH.
+set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/KM.CMake" CACHE STRING "Additional search paths for CMake modules.")
+
 project(
 	KM.RTTI
 	VERSION 0.1
@@ -11,7 +14,10 @@ project(
 	LANGUAGES CXX
 )
 
-include("CMake/Common.cmake")
+include(KM-CMake OPTIONAL RESULT_VARIABLE KM_CMAKE_INCLUDED)
+if(NOT KM_CMAKE_INCLUDED)
+	message(FATAL_ERROR "Failed to include the KM-CMake module. Make sure that either the KM.CMake modules have been installed or that CMAKE_MODULE_PATH points to the KM.CMake repository root.")
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
@@ -24,25 +30,10 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
 set(CMAKE_PDB_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}")
-# Put all the projects under a common IDE filter.
-set(CMAKE_FOLDER "KM/RTTI")
 # All the exported targets will be prefixed with this namespace.
 set(KM_EXPORT_NAMESPACE "KM::")
 # The CMake files will be installed under this prefix.
 set(KM_CMAKE_INSTALL_PREFIX "lib/cmake/${PROJECT_NAME}")
-
-# Add a custom target that collects all the CMake scripts.
-add_custom_target(km_rtti_cmake_scripts)
-set_target_properties(
-	km_rtti_cmake_scripts PROPERTIES
-	PROJECT_LABEL "CMake scripts"
-)
-target_sources(
-	km_rtti_cmake_scripts
-	PRIVATE
-	"CMake/Common.cmake"
-	"CMake/PackageConfig.cmake"
-)
 
 add_subdirectory("Source")
 

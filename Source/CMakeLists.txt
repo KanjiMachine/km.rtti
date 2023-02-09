@@ -1,4 +1,4 @@
-km_find_package(KM.Common REQUIRED)
+find_package(KM.Common REQUIRED)
 
 option(
 	OPTION_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION
@@ -13,19 +13,22 @@ km_define_api_macro(km_rtti KM_RTTI_API)
 set_target_properties(
 	km_rtti PROPERTIES
 	PROJECT_LABEL "RTTI"
+	FOLDER "KM"
 	OUTPUT_NAME "KM.RTTI"
 	EXPORT_NAME "RTTI"
 )
 
 # Make public headers accessible internally without the public prefix.
+set(PUBLIC_PREFIX "Public/KM/RTTI")
+set(PRIVATE_PREFIX "Private")
 target_include_directories(
 	km_rtti
 	INTERFACE
 		"$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Public>"
 		"$<INSTALL_INTERFACE:Public>"
 	PRIVATE
-		"Public/KM/RTTI"
-		"Private"
+		"${PUBLIC_PREFIX}"
+		"${PRIVATE_PREFIX}"
 )
 
 target_link_libraries(
@@ -83,7 +86,7 @@ set(
 	"Info/TypeInfo.h"
 	"Info/VariableInfo.h"
 )
-list(TRANSFORM PUBLIC_SOURCES PREPEND "Public/KM/RTTI/")
+list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 
 # Private sources.
 set(
@@ -116,7 +119,7 @@ set(
 	"Info/TypeInfo.cc"
 	"Info/VariableInfo.cc"
 )
-list(TRANSFORM PRIVATE_SOURCES PREPEND "Private/")
+list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 
 # Other sources.
 set(
@@ -138,12 +141,12 @@ target_sources(
 
 # Create IDE filters for source files, based on their path.
 source_group(
-	TREE "${CMAKE_CURRENT_SOURCE_DIR}/Public/KM/RTTI"
+	TREE "${CMAKE_CURRENT_SOURCE_DIR}/${PUBLIC_PREFIX}"
 	PREFIX "Public sources"
 	FILES ${PUBLIC_SOURCES}
 )
 source_group(
-	TREE "${CMAKE_CURRENT_SOURCE_DIR}/Private"
+	TREE "${CMAKE_CURRENT_SOURCE_DIR}/${PRIVATE_PREFIX}"
 	PREFIX "Private sources"
 	FILES ${PRIVATE_SOURCES}
 )
@@ -152,5 +155,5 @@ km_install_target(km_rtti)
 
 add_dependencies(
 	km_rtti
-	km_rtti_cmake_scripts
+	km_cmake
 )
