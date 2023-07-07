@@ -35,11 +35,11 @@ set(KM_EXPORT_NAMESPACE "KM::")
 # The CMake files will be installed under this prefix.
 set(KM_CMAKE_INSTALL_PREFIX "lib/cmake/${PROJECT_NAME}")
 
-add_subdirectory("Source")
+add_subdirectory("source")
 
 # Tests.
 include(CTest)
-add_subdirectory("Test")
+add_subdirectory("test")
 
 # Configure the package config file.
 km_generate_package_config()
