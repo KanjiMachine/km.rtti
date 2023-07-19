@@ -10,34 +10,36 @@
 
 namespace km::rtti::extenders
 {
-FormalArgumentInfoExtender::FormalArgumentInfoExtender(info::FormalArgumentInfo* t_pInfo, InfoExtender const* t_pOwner) :
-	InfoExtender(t_pInfo, t_pOwner)
+
+formal_argument_info_extender::formal_argument_info_extender(info::formal_argument_info* t_info, info_extender const* t_owner) :
+	info_extender{ t_info, t_owner }
 {
 }
 
-FormalArgumentInfoExtender::~FormalArgumentInfoExtender()
+formal_argument_info_extender::~formal_argument_info_extender()
 {
 }
 
-bool FormalArgumentInfoExtender::SetName(std::string_view t_name)
+bool formal_argument_info_extender::set_name(std::string_view t_name)
 {
-	info::FormalArgumentInfo* const pInfo = GetInfo();
-	if (pInfo == nullptr)
+	info::formal_argument_info* const info = get_info();
+	if (info == nullptr)
 	{
 		return false;
 	}
 
-	return pInfo->SetName(t_name);
+	return info->set_name(t_name);
 }
 
-bool FormalArgumentInfoExtender::SetDefaultValue(Object&& t_defaultValue)
+bool formal_argument_info_extender::set_default_value(object&& t_default_value)
 {
-	info::FormalArgumentInfo* const pInfo = GetInfo();
-	if (pInfo == nullptr)
+	info::formal_argument_info* const info = get_info();
+	if (info == nullptr)
 	{
 		return false;
 	}
 
-	return pInfo->SetDefaultValue(std::move(t_defaultValue), GetOwner());
+	return info->set_default_value(std::move(t_default_value), get_owner());
 }
+
 }

@@ -6,6 +6,13 @@
 
 #include "type.h"
 
+// C++
+#include <cstring>
+#include <vector>
+
+// km.common
+#include <km/span_utils.h>
+
 #include "assert_helper.h"
 #include "function.h"
 #include "object.h"
@@ -18,343 +25,337 @@
 #include "info/type_info.h"
 #include "info/variable_info.h"
 
-// KM.Common
-#include <KM/SpanUtils.h>
-
-// C++
-#include <cstring>
-#include <vector>
-
 namespace km::rtti
 {
-Type::Type(info::TypeInfo* t_pInfo) noexcept :
-	m_pInfo(t_pInfo)
+
+type::type(info::type_info* t_info) noexcept :
+	m_info{ t_info }
 {
 }
 
-Type::Type(Type&& t_other) noexcept :
-	m_pInfo(std::exchange(t_other.m_pInfo, nullptr))
+type::type(type&& t_other) noexcept :
+	m_info{ std::exchange(t_other.m_info, nullptr) }
 {
 }
 
-Type& Type::operator=(Type&& t_other) noexcept
+type& type::operator=(type&& t_other) noexcept
 {
 	if (this != &t_other)
 	{
-		m_pInfo = std::exchange(t_other.m_pInfo, nullptr);
+		m_info = std::exchange(t_other.m_info, nullptr);
 	}
 
 	return *this;
 }
 
-bool Type::IsVoid() const
+bool type::is_void() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return (m_pInfo->GetCategory() == info::ETypeCategory::Void);
+		return (m_info->get_category() == info::type_category::void_type);
 	}
 
 	return false;
 }
 
-bool Type::IsArithmetic() const
+bool type::is_arithmetic() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return (m_pInfo->GetCategory() == info::ETypeCategory::Arithmetic);
+		return (m_info->get_category() == info::type_category::arithmetic_type);
 	}
 
 	return false;
 }
 
-bool Type::IsPointer() const
+bool type::is_pointer() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return (m_pInfo->GetCategory() == info::ETypeCategory::Pointer);
+		return (m_info->get_category() == info::type_category::pointer_type);
 	}
 
 	return false;
 }
 
-bool Type::IsEnum() const
+bool type::is_enum() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return (m_pInfo->GetCategory() == info::ETypeCategory::Enumeration);
+		return (m_info->get_category() == info::type_category::enumeration_type);
 	}
 
 	return false;
 }
 
-bool Type::IsClass() const
+bool type::is_class() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return (m_pInfo->GetCategory() == info::ETypeCategory::Class);
+		return (m_info->get_category() == info::type_category::class_type);
 	}
 
 	return false;
 }
 
-bool Type::IsUnion() const
+bool type::is_union() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return (m_pInfo->GetCategory() == info::ETypeCategory::Union);
+		return (m_info->get_category() == info::type_category::union_type);
 	}
 
 	return false;
 }
 
-bool Type::IsFunction() const
+bool type::is_function() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return (m_pInfo->GetCategory() == info::ETypeCategory::Function);
+		return (m_info->get_category() == info::type_category::function_type);
 	}
 
 	return false;
 }
 
-bool Type::IsMemberPointer() const
+bool type::is_member_pointer() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return ((m_pInfo->GetCategory() == info::ETypeCategory::MemberObjectPointer) || (m_pInfo->GetCategory() == info::ETypeCategory::MemberFunctionPointer));
+		return ((m_info->get_category() == info::type_category::member_object_pointer_type) || (m_info->get_category() == info::type_category::member_function_pointer_type));
 	}
 
 	return false;
 }
 
-bool Type::IsMemberObjectPointer() const
+bool type::is_member_object_pointer() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return (m_pInfo->GetCategory() == info::ETypeCategory::MemberObjectPointer);
+		return (m_info->get_category() == info::type_category::member_object_pointer_type);
 	}
 
 	return false;
 }
 
-bool Type::IsMemberFunctionPointer() const
+bool type::is_member_function_pointer() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return (m_pInfo->GetCategory() == info::ETypeCategory::MemberFunctionPointer);
+		return (m_info->get_category() == info::type_category::member_function_pointer_type);
 	}
 
 	return false;
 }
 
-std::string_view Type::GetName() const
+std::string_view type::get_name() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetName();
+		return m_info->get_name();
 	}
 
 	return {};
 }
 
-std::size_t Type::GetSize() const
+std::size_t type::get_size() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetSize();
+		return m_info->get_size();
 	}
 
 	return 0;
 }
 
-std::size_t Type::GetAlignment() const
+std::size_t type::get_alignment() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetAlignment();
+		return m_info->get_alignment();
 	}
 
 	return 0;
 }
 
-bool Type::IsDefaultConstructible() const
+bool type::is_default_constructible() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetTraits() & info::ETypeTrait::DefaultConstructible;
+		return m_info->get_traits() & info::type_trait::default_constructible;
 	}
 
 	return false;
 }
 
-bool Type::IsCopyConstructible() const
+bool type::is_copy_constructible() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetTraits() & info::ETypeTrait::CopyConstructible;
+		return m_info->get_traits() & info::type_trait::copy_constructible;
 	}
 
 	return false;
 }
 
-bool Type::IsMoveConstructible() const
+bool type::is_move_constructible() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetTraits() & info::ETypeTrait::MoveConstructible;
+		return m_info->get_traits() & info::type_trait::move_constructible;
 	}
 
 	return false;
 }
 
-bool Type::IsDestructible() const
+bool type::is_destructible() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetTraits() & info::ETypeTrait::Destructible;
+		return m_info->get_traits() & info::type_trait::destructible;
 	}
 
 	return false;
 }
 
-bool Type::IsCopyAssignable() const
+bool type::is_copy_assignable() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetTraits() & info::ETypeTrait::CopyAssignable;
+		return m_info->get_traits() & info::type_trait::copy_assignable;
 	}
 
 	return false;
 }
 
-bool Type::IsMoveAssignable() const
+bool type::is_move_assignable() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetTraits() & info::ETypeTrait::MoveAssignable;
+		return m_info->get_traits() & info::type_trait::move_assignable;
 	}
 
 	return false;
 }
 
-void* Type::Create(DefaultConstructTag) const
+void* type::create(default_initialization_tag) const
 {
-	if (m_pInfo && m_pInfo->GetTraits().HasAll(info::ETypeTrait::Destructible | info::ETypeTrait::DefaultConstructible))
+	if (m_info && m_info->get_traits().has_all(info::type_trait::destructible | info::type_trait::default_constructible))
 	{
-		void* const pObject = detail_rtti::Allocate(*m_pInfo);
-		if (pObject)
+		void* const new_object = type_helpers::allocate(*m_info);
+		if (new_object)
 		{
 			// Invoke the custom default constructor if available.
 			// Nothing to do for trivially default constructible types.
-			if (m_pInfo->GetCustomDefaultConstructor())
+			if (m_info->get_default_constructor())
 			{
-				m_pInfo->GetCustomDefaultConstructor()(*m_pInfo, pObject, false);
+				m_info->get_default_constructor()(*m_info, new_object, false);
 			}
 
-			return pObject;
+			return new_object;
 		}
 	}
 
 	return nullptr;
 }
 
-void* Type::Create(ValueConstructTag) const
+void* type::create(value_initialization_tag) const
 {
-	if (m_pInfo && m_pInfo->GetTraits().HasAll(info::ETypeTrait::Destructible | info::ETypeTrait::DefaultConstructible))
+	if (m_info && m_info->get_traits().has_all(info::type_trait::destructible | info::type_trait::default_constructible))
 	{
-		void* const pObject = detail_rtti::Allocate(*m_pInfo);
-		if (pObject)
+		void* const new_object = type_helpers::allocate(*m_info);
+		if (new_object)
 		{
 			// Invoke the custom default constructor if available.
-			if (m_pInfo->GetCustomDefaultConstructor())
+			if (m_info->get_default_constructor())
 			{
-				m_pInfo->GetCustomDefaultConstructor()(*m_pInfo, pObject, true);
+				m_info->get_default_constructor()(*m_info, new_object, true);
 			}
 			else
 			{
 				// Use std::memset() for trivially default constructible types.
-				std::memset(pObject, 0, m_pInfo->GetSize());
+				std::memset(new_object, 0, m_info->get_size());
 			}
 
-			return pObject;
+			return new_object;
 		}
 	}
 
 	return nullptr;
 }
 
-void* Type::Create(CopyConstructTag, void const* t_pOther) const
+void* type::create(copy_initialization_tag, void const* t_other) const
 {
-	if (m_pInfo && m_pInfo->GetTraits().HasAll(info::ETypeTrait::Destructible | info::ETypeTrait::CopyConstructible))
+	if (m_info && m_info->get_traits().has_all(info::type_trait::destructible | info::type_trait::copy_constructible))
 	{
-		void* const pObject = detail_rtti::Allocate(*m_pInfo);
-		if (pObject)
+		void* const new_object = type_helpers::allocate(*m_info);
+		if (new_object)
 		{
 			// Invoke the custom copy constructor if available.
-			if (m_pInfo->GetCustomCopyConstructor())
+			if (m_info->get_copy_constructor())
 			{
-				m_pInfo->GetCustomCopyConstructor()(*m_pInfo, pObject, t_pOther);
+				m_info->get_copy_constructor()(*m_info, new_object, t_other);
 			}
 			else
 			{
 				// Use std::memcpy() for trivially copy constructible types.
-				std::memcpy(pObject, t_pOther, m_pInfo->GetSize());
+				std::memcpy(new_object, t_other, m_info->get_size());
 			}
 
-			return pObject;
+			return new_object;
 		}
 	}
 
 	return nullptr;
 }
 
-void* Type::Create(MoveConstructTag, void* t_pOther) const
+void* type::create(move_initialization_tag, void* t_other) const
 {
-	if (m_pInfo && m_pInfo->GetTraits().HasAll(info::ETypeTrait::Destructible | info::ETypeTrait::MoveConstructible))
+	if (m_info && m_info->get_traits().has_all(info::type_trait::destructible | info::type_trait::move_constructible))
 	{
-		void* const pObject = detail_rtti::Allocate(*m_pInfo);
-		if (pObject)
+		void* const new_object = type_helpers::allocate(*m_info);
+		if (new_object)
 		{
 			// Invoke the custom move constructor if available.
-			if (m_pInfo->GetCustomMoveConstructor())
+			if (m_info->get_move_constructor())
 			{
-				m_pInfo->GetCustomMoveConstructor()(*m_pInfo, pObject, t_pOther);
+				m_info->get_move_constructor()(*m_info, new_object, t_other);
 			}
 			else
 			{
 				// Use std::memcpy() for trivially move constructible types.
-				std::memcpy(pObject, t_pOther, m_pInfo->GetSize());
+				std::memcpy(new_object, t_other, m_info->get_size());
 			}
 
-			return pObject;
+			return new_object;
 		}
 	}
 
 	return nullptr;
 }
 
-void* Type::Create(CustomConstructTag, Span<Object const> t_args) const
+void* type::create(custom_initialization_tag, span<object const> t_args) const
 {
-	if (IsClass() && IsDestructible())
+	if (is_class() && is_destructible())
 	{
 		// Search for a constructor function compatible with the arguments types.
-		std::vector<CvrType> argumentsTypes;
-		argumentsTypes.reserve(t_args.size());
+		std::vector<cvr_type> argument_types;
+		argument_types.reserve(t_args.get_size());
 		std::transform(
 			t_args.cbegin(),
 			t_args.cend(),
-			std::back_inserter(argumentsTypes),
-			[](Object const& t_object) { return t_object.GetCvrType(); });
+			std::back_inserter(argument_types),
+			[](object const& t_object) { return t_object.get_cvr_type(); });
 
-		Function const constructor = FindConstructor(toSpan(argumentsTypes), ELookupOption::ActualArguments | ELookupOption::DefaultArguments);
-		argumentsTypes.clear();
+		function const constructor = find_constructor(to_span(argument_types), lookup_option::actual_arguments | lookup_option::default_arguments);
+		argument_types.clear();
 		if (constructor)
 		{
 			// Invoke the constructor.
-			detail_rtti::AllocatingReturnValue returnValue(*m_pInfo);
-			if (detail_rtti::invoke(*constructor.m_pInfo, returnValue, nullptr, t_args))
+			function_helpers::allocating_return_value return_value(*m_info);
+			if (function_helpers::invoke(*constructor.m_info, return_value, nullptr, t_args))
 			{
-				return returnValue.GetPointer();
+				return return_value.get_pointer();
 			}
 		}
 	}
@@ -362,132 +363,132 @@ void* Type::Create(CustomConstructTag, Span<Object const> t_args) const
 	return nullptr;
 }
 
-void Type::Destroy(void* t_pObject) const
+void type::destroy(void* t_object) const
 {
-	if (t_pObject && IsDestructible())
+	if (t_object && is_destructible())
 	{
 		// Invoke the custom destructor if available.
 		// Nothing to do for trivially destructible types.
-		if (m_pInfo->GetCustomDestructor())
+		if (m_info->get_destructor())
 		{
-			m_pInfo->GetCustomDestructor()(*m_pInfo, t_pObject);
+			m_info->get_destructor()(*m_info, t_object);
 		}
 
-		detail_rtti::Deallocate(*m_pInfo, t_pObject);
+		type_helpers::deallocate(*m_info, t_object);
 	}
 }
 
-CvrType Type::GetPointeeType() const
+cvr_type type::get_pointee_type() const
 {
-	if (IsPointer())
+	if (is_pointer())
 	{
-		return m_pInfo->GetPointeeType();
+		return m_info->get_pointee_type();
 	}
 
 	return {};
 }
 
-bool Type::CanBeDereferenced() const
+bool type::can_be_dereferenced() const
 {
-	return IsPointer() && m_pInfo->GetPointeeType().IsValid() && (m_pInfo->GetDereferenceOperator() != nullptr);
+	return is_pointer() && m_info->get_pointee_type().is_valid() && (m_info->get_dereference_operator() != nullptr);
 }
 
-void* Type::Dereference(void const* t_pPointer) const
+void* type::dereference(void const* t_pointer) const
 {
-	return Dereference(t_pPointer, nullptr);
+	return _dereference(t_pointer, nullptr);
 }
 
-void* Type::Dereference(void const volatile* t_pPointer) const
+void* type::dereference(void const volatile* t_pointer) const
 {
-	return Dereference(nullptr, t_pPointer);
+	return _dereference(nullptr, t_pointer);
 }
 
-void* Type::Dereference(void const* t_pPointer, void const volatile* t_pVolatilePointer) const
+void* type::_dereference(void const* t_pointer, void const volatile* t_volatile_pointer) const
 {
-	if (CanBeDereferenced() && !m_pInfo->GetPointeeType().IsConst() && !m_pInfo->GetPointeeType().IsVolatile())
+	if (can_be_dereferenced() && !m_info->get_pointee_type().is_const() && !m_info->get_pointee_type().is_volatile())
 	{
-		return const_cast<void*>(m_pInfo->GetDereferenceOperator()(*m_pInfo, t_pPointer, t_pVolatilePointer));
+		return const_cast<void*>(m_info->get_dereference_operator()(*m_info, t_pointer, t_volatile_pointer));
 	}
 
 	return nullptr;
 }
 
-void const* Type::ConstDereference(void const* t_pPointer) const
+void const* type::dereference_const(void const* t_pointer) const
 {
-	return ConstDereference(t_pPointer, nullptr);
+	return _dereference_const(t_pointer, nullptr);
 }
 
-void const* Type::ConstDereference(void const volatile* t_pPointer) const
+void const* type::dereference_const(void const volatile* t_pointer) const
 {
-	return ConstDereference(nullptr, t_pPointer);
+	return _dereference_const(nullptr, t_pointer);
 }
 
-void const* Type::ConstDereference(void const* t_pPointer, void const volatile* t_pVolatilePointer) const
+void const* type::_dereference_const(void const* t_pointer, void const volatile* t_volatile_pointer) const
 {
-	if (CanBeDereferenced() && !m_pInfo->GetPointeeType().IsVolatile())
+	if (can_be_dereferenced() && !m_info->get_pointee_type().is_volatile())
 	{
-		return const_cast<void const*>(m_pInfo->GetDereferenceOperator()(*m_pInfo, t_pPointer, t_pVolatilePointer));
+		return const_cast<void const*>(m_info->get_dereference_operator()(*m_info, t_pointer, t_volatile_pointer));
 	}
 
 	return nullptr;
 }
 
-void volatile* Type::VolatileDereference(void const* t_pPointer) const
+void volatile* type::dereference_volatile(void const* t_pointer) const
 {
-	return VolatileDereference(t_pPointer, nullptr);
+	return _dereference_volatile(t_pointer, nullptr);
 }
 
-void volatile* Type::VolatileDereference(void const volatile* t_pPointer) const
+void volatile* type::dereference_volatile(void const volatile* t_pointer) const
 {
-	return VolatileDereference(nullptr, t_pPointer);
+	return _dereference_volatile(nullptr, t_pointer);
 }
 
-void volatile* Type::VolatileDereference(void const* t_pPointer, void const volatile* t_pVolatilePointer) const
+void volatile* type::_dereference_volatile(void const* t_pointer, void const volatile* t_volatile_pointer) const
 {
-	if (CanBeDereferenced() && !m_pInfo->GetPointeeType().IsConst())
+	if (can_be_dereferenced() && !m_info->get_pointee_type().is_const())
 	{
-		return const_cast<void volatile*>(m_pInfo->GetDereferenceOperator()(*m_pInfo, t_pPointer, t_pVolatilePointer));
+		return const_cast<void volatile*>(m_info->get_dereference_operator()(*m_info, t_pointer, t_volatile_pointer));
 	}
 
 	return nullptr;
 }
 
-void const volatile* Type::ConstVolatileDereference(void const* t_pPointer) const
+void const volatile* type::dereference_const_volatile(void const* t_pointer) const
 {
-	return ConstVolatileDereference(t_pPointer, nullptr);
+	return _dereference_const_volatile(t_pointer, nullptr);
 }
 
-void const volatile* Type::ConstVolatileDereference(void const volatile* t_pPointer) const
+void const volatile* type::dereference_const_volatile(void const volatile* t_pointer) const
 {
-	return ConstVolatileDereference(nullptr, t_pPointer);
+	return _dereference_const_volatile(nullptr, t_pointer);
 }
 
-void const volatile* Type::ConstVolatileDereference(void const* t_pPointer, void const volatile* t_pVolatilePointer) const
+void const volatile* type::_dereference_const_volatile(void const* t_pointer, void const volatile* t_volatile_pointer) const
 {
-	if (CanBeDereferenced())
+	if (can_be_dereferenced())
 	{
-		return m_pInfo->GetDereferenceOperator()(*m_pInfo, t_pPointer, t_pVolatilePointer);
+		return m_info->get_dereference_operator()(*m_info, t_pointer, t_volatile_pointer);
 	}
 
 	return nullptr;
 }
 
-Type Type::GetUnderlyingType() const
+type type::get_underlying_type() const
 {
-	if (IsEnum())
+	if (is_enum())
 	{
-		return m_pInfo->GetUnderlyingType();
+		return m_info->get_underlying_type();
 	}
 
 	return {};
 }
 
-std::size_t Type::GetEnumeratorsCount() const
+std::size_t type::get_enumerators_count() const
 {
-	if (IsEnum() && m_pInfo->GetEnumeratorsPropertiesFunction())
+	if (is_enum() && m_info->get_enumerator_properties_function())
 	{
 		std::size_t size;
-		if (m_pInfo->GetEnumeratorsPropertiesFunction()(*m_pInfo, &size, operations::EEnumProperty::Count, 0))
+		if (m_info->get_enumerator_properties_function()(*m_info, &size, operations::enum_property::count, 0))
 		{
 			return size;
 		}
@@ -496,15 +497,15 @@ std::size_t Type::GetEnumeratorsCount() const
 	return 0;
 }
 
-Object Type::GetEnumeratorValue(std::size_t t_index) const
+object type::get_enumerator_value(std::size_t t_index) const
 {
-	if (IsEnum() && m_pInfo->GetEnumeratorsPropertiesFunction())
+	if (is_enum() && m_info->get_enumerator_properties_function())
 	{
-		Object value;
-		if (value.Create(kDefaultConstruct, *this))
+		object value;
+		if (value.create(default_initialization, *this))
 		{
-			void* const pValue = value.Cast(*this);
-			if (pValue && m_pInfo->GetEnumeratorsPropertiesFunction()(*m_pInfo, pValue, operations::EEnumProperty::Value, t_index))
+			void* const value_data = value.cast(*this);
+			if (value_data && m_info->get_enumerator_properties_function()(*m_info, value_data, operations::enum_property::value, t_index))
 			{
 				return std::move(value);
 			}
@@ -514,12 +515,12 @@ Object Type::GetEnumeratorValue(std::size_t t_index) const
 	return {};
 }
 
-std::string_view Type::GetEnumeratorName(std::size_t t_index) const
+std::string_view type::get_enumerator_name(std::size_t t_index) const
 {
-	if (IsEnum() && m_pInfo->GetEnumeratorsPropertiesFunction())
+	if (is_enum() && m_info->get_enumerator_properties_function())
 	{
 		std::string_view name;
-		if (m_pInfo->GetEnumeratorsPropertiesFunction()(*m_pInfo, &name, operations::EEnumProperty::Name, t_index))
+		if (m_info->get_enumerator_properties_function()(*m_info, &name, operations::enum_property::name, t_index))
 		{
 			return name;
 		}
@@ -528,9 +529,9 @@ std::string_view Type::GetEnumeratorName(std::size_t t_index) const
 	return {};
 }
 
-bool Type::IsDerivedOf(Type t_type) const
+bool type::is_derived_of(type t_type) const
 {
-	if (IsClass() && t_type.IsClass())
+	if (is_class() && t_type.is_class())
 	{
 		if (*this == t_type)
 		{
@@ -539,9 +540,9 @@ bool Type::IsDerivedOf(Type t_type) const
 		}
 
 		// Try with each base class.
-		for (auto const& [baseClass, fnTypeCast] : m_pInfo->GetBaseClasses())
+		for (auto const& [base_class, type_cast] : m_info->get_base_classes())
 		{
-			if (baseClass.IsDerivedOf(t_type))
+			if (base_class.is_derived_of(t_type))
 			{
 				return true;
 			}
@@ -552,77 +553,77 @@ bool Type::IsDerivedOf(Type t_type) const
 	return false;
 }
 
-std::size_t Type::GetBaseClassesCount() const
+std::size_t type::get_base_classes_count() const
 {
-	if (IsClass())
+	if (is_class())
 	{
-		return m_pInfo->GetBaseClasses().size();
+		return m_info->get_base_classes().size();
 	}
 
 	return 0;
 }
 
-Type Type::GetBaseClass(std::size_t t_index) const
+type type::get_base_class(std::size_t t_index) const
 {
-	if (IsClass() && (t_index < m_pInfo->GetBaseClasses().size()))
+	if (is_class() && (t_index < m_info->get_base_classes().size()))
 	{
-		return m_pInfo->GetBaseClasses()[t_index].type;
+		return m_info->get_base_classes()[t_index].type;
 	}
 
 	return {};
 }
 
-void* Type::CastToBase(Type t_type, void* t_pObject, bool t_onlyDirectCast) const
+void* type::upcast(type t_type, void* t_object, bool t_direct_cast_only) const
 {
-	return const_cast<void*>(CastToBase(t_type, const_cast<const void volatile*>(t_pObject), t_onlyDirectCast));
+	return const_cast<void*>(upcast(t_type, const_cast<const void volatile*>(t_object), t_direct_cast_only));
 }
 
-void const* Type::CastToBase(Type t_type, void const* t_pObject, bool t_onlyDirectCast) const
+void const* type::upcast(type t_type, void const* t_object, bool t_direct_cast_only) const
 {
-	return const_cast<void const*>(CastToBase(t_type, const_cast<const void volatile*>(t_pObject), t_onlyDirectCast));
+	return const_cast<void const*>(upcast(t_type, const_cast<const void volatile*>(t_object), t_direct_cast_only));
 }
 
-void volatile* Type::CastToBase(Type t_type, void volatile* t_pObject, bool t_onlyDirectCast) const
+void volatile* type::upcast(type t_type, void volatile* t_object, bool t_direct_cast_only) const
 {
-	return const_cast<void volatile*>(CastToBase(t_type, const_cast<const void volatile*>(t_pObject), t_onlyDirectCast));
+	return const_cast<void volatile*>(upcast(t_type, const_cast<const void volatile*>(t_object), t_direct_cast_only));
 }
 
-void const volatile* Type::CastToBase(Type t_type, void const volatile* t_pObject, bool t_onlyDirectCast) const
+void const volatile* type::upcast(type t_type, void const volatile* t_object, bool t_direct_cast_only) const
 {
-	void const volatile* pResult = nullptr;
-	if (CastToBase(pResult, t_type, t_pObject, t_onlyDirectCast))
+	void const volatile* result = nullptr;
+	if (_upcast(result, t_type, t_object, t_direct_cast_only))
 	{
-		return pResult;
+		return result;
 	}
 
 	return nullptr;
 }
 
-bool Type::CastToBase(void const volatile*& t_pResult, Type t_type, void const volatile* t_pObject, bool t_onlyDirectCast) const
+bool type::_upcast(void const volatile*& t_result, type t_type, void const volatile* t_object, bool t_direct_cast_only) const
 {
-	if (IsClass() && t_type.IsClass())
+	if (is_class() && t_type.is_class())
 	{
 		// Try with direct base classes.
-		for (auto const& [baseClass, fnTypeCast] : m_pInfo->GetBaseClasses())
+		for (auto const& [base_class, type_cast] : m_info->get_base_classes())
 		{
-			if (t_type == baseClass)
+			if (t_type == base_class)
 			{
-				if (fnTypeCast)
+				if (type_cast)
 				{
-					t_pResult = fnTypeCast(*m_pInfo, t_type, true, t_pObject);
+					t_result = type_cast(*m_info, t_type, true, t_object);
 				}
 				return true;
 			}
 		}
 
-		if (!t_onlyDirectCast)
+		if (!t_direct_cast_only)
 		{
 			// Try also with non-direct base classes.
-			for (auto const& [baseClass, fnTypeCast] : m_pInfo->GetBaseClasses())
+			for (auto const& [base_class, type_cast] : m_info->get_base_classes())
 			{
-				if (fnTypeCast)
+				if (type_cast)
 				{
-					if (baseClass.CastToBase(t_pResult, t_type, fnTypeCast(*m_pInfo, baseClass, true, t_pObject), true))
+					if (base_class._upcast(t_result, t_type, type_cast(*m_info, base_class, true, t_object), true))
 					{
 						return true;
 					}
@@ -636,59 +637,59 @@ bool Type::CastToBase(void const volatile*& t_pResult, Type t_type, void const v
 	return false;
 }
 
-void* Type::CastToDerived(Type t_type, void* t_pObject, bool t_onlyDirectCast) const
+void* type::downcast(type t_type, void* t_object, bool t_direct_cast_only) const
 {
-	return const_cast<void*>(CastToDerived(t_type, const_cast<void const volatile*>(t_pObject), t_onlyDirectCast));
+	return const_cast<void*>(downcast(t_type, const_cast<void const volatile*>(t_object), t_direct_cast_only));
 }
 
-void const* Type::CastToDerived(Type t_type, void const* t_pObject, bool t_onlyDirectCast) const
+void const* type::downcast(type t_type, void const* t_object, bool t_direct_cast_only) const
 {
-	return const_cast<void const*>(CastToDerived(t_type, const_cast<void const volatile*>(t_pObject), t_onlyDirectCast));
+	return const_cast<void const*>(downcast(t_type, const_cast<void const volatile*>(t_object), t_direct_cast_only));
 }
 
-void volatile* Type::CastToDerived(Type t_type, void volatile* t_pObject, bool t_onlyDirectCast) const
+void volatile* type::downcast(type t_type, void volatile* t_object, bool t_direct_cast_only) const
 {
-	return const_cast<void volatile*>(CastToDerived(t_type, const_cast<void const volatile*>(t_pObject), t_onlyDirectCast));
+	return const_cast<void volatile*>(downcast(t_type, const_cast<void const volatile*>(t_object), t_direct_cast_only));
 }
 
-void const volatile* Type::CastToDerived(Type t_type, void const volatile* t_pObject, bool t_onlyDirectCast) const
+void const volatile* type::downcast(type t_type, void const volatile* t_object, bool t_direct_cast_only) const
 {
-	void const volatile* pResult = nullptr;
-	if (CastToDerived(pResult, t_type, t_pObject, t_onlyDirectCast))
+	void const volatile* result = nullptr;
+	if (_downcast(result, t_type, t_object, t_direct_cast_only))
 	{
-		return pResult;
+		return result;
 	}
 
 	return nullptr;
 }
 
-bool Type::CastToDerived(void const volatile*& t_pResult, Type t_type, void const volatile* t_pObject, bool t_onlyDirectCast) const
+bool type::_downcast(void const volatile*& t_result, type t_type, void const volatile* t_object, bool t_direct_cast_only) const
 {
-	if (IsClass() && t_type.IsClass())
+	if (is_class() && t_type.is_class())
 	{
 		// Try with direct base classes of the derived type.
-		for (auto const& [baseClass, fnTypeCast] : t_type.m_pInfo->GetBaseClasses())
+		for (auto const& [base_class, type_cast] : t_type.m_info->get_base_classes())
 		{
-			if (*this == baseClass)
+			if (*this == base_class)
 			{
-				if (fnTypeCast)
+				if (type_cast)
 				{
-					t_pResult = fnTypeCast(*t_type.m_pInfo, *this, false, t_pObject);
+					t_result = type_cast(*t_type.m_info, *this, false, t_object);
 				}
 				return true;
 			}
 		}
 
-		if (!t_onlyDirectCast)
+		if (!t_direct_cast_only)
 		{
 			// Try also with non-direct base classes of the derived type.
-			for (auto const& [baseClass, fnTypeCast] : t_type.m_pInfo->GetBaseClasses())
+			for (auto const& [base_class, type_cast] : t_type.m_info->get_base_classes())
 			{
-				if (fnTypeCast)
+				if (type_cast)
 				{
-					if (baseClass.CastToBase(t_pResult, *this, t_pObject, true))
+					if (base_class._upcast(t_result, *this, t_object, true))
 					{
-						t_pResult = fnTypeCast(*t_type.m_pInfo, baseClass, false, t_pResult);
+						t_result = type_cast(*t_type.m_info, base_class, false, t_result);
 						return true;
 					}
 				}
@@ -701,125 +702,127 @@ bool Type::CastToDerived(void const volatile*& t_pResult, Type t_type, void cons
 	return false;
 }
 
-namespace detail_Type
+namespace detail_type
 {
+
 // Types declared inside anonymous namespaces have internal linkage, hiding them from outside the translation unit.
 namespace
 {
-// The functions SearchVariables() and SearchFunctions() accept a "Search Result" argument (template parameter TSearchResult).
+
+// The functions search_variables() and search_functions() accept a "Search Result" argument (template parameter SearchResult).
 // This type determines how the search results are stored and whether the search can continue or not.
-// Any class that implements the Search Result "concept" must provide the following member functions:
-// - void Process(Element const&);
+// Any class that implements the "Search Result" concept must provide the following member functions:
+// - void process(T const&);
 //     Process a new result.
-//     Element is the type being searched (either Variable or Function).
-// - bool ShouldStop() const;
+//     Element is the type being searched (either variable or function).
+// - bool should_stop() const;
 //     This method should return true if the search should stop immediately.
 
 //! @brief Implementation of the "Search Result" concept that accepts the first value assigned to it and makes the search end immediately.
 template<typename T>
-class FirstResult
+class first_result
 {
 public:
-	FirstResult() :
-		m_value(),
-		m_hasValue(false)
+	first_result() :
+		m_value{},
+		m_has_value{ false }
 	{
 	}
 
-	T Release() { return std::move(m_value); }
+	T release() { return std::move(m_value); }
 
-	void Process(T const& t_value)
+	void process(T const& t_value)
 	{
 		m_value = t_value;
-		m_hasValue = true;
+		m_has_value = true;
 	}
 
-	bool ShouldStop() const { return m_hasValue; }
+	bool should_stop() const { return m_has_value; }
 
 private:
-	T    m_value;
-	bool m_hasValue;
+	T m_value;
+	bool m_has_value;
 };
 
 //! @brief Implementation of the "Search Result" concept that can accept multiple values and stores them all.
 //! The search is never interrupted.
 template<typename T>
-class MultipleResult
+class multiple_result
 {
 public:
-	MultipleResult() :
+	multiple_result() :
 		m_values()
 	{
 	}
 
-	std::vector<T> Release() { return std::move(m_values); }
+	std::vector<T> release() { return std::move(m_values); }
 
-	void Process(T const& t_value)
+	void process(T const& t_value)
 	{
 		m_values.emplace_back(t_value);
 	}
 
 	// Never stop the seach.
-	constexpr bool ShouldStop() const { return false; }
+	constexpr bool should_stop() const { return false; }
 
 private:
 	std::vector<T> m_values;
 };
 
-// The function SearchFunctions() accepts a "Function Lookup Policy" argument (template parameter TFunctionLookupPolicy).
+// The function search_functions() accepts a "Function Lookup Policy" argument (template parameter FunctionLookupPolicy).
 // This type determines which values are "acceptable" for the search.
-// Any class that implements the Function Lookup Policy "concept" must provide the following member function:
-// - bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const;
-//     This method should return true if the function identified by t_functionInfo is "acceptable".
-//     t_lookupOptions can be used to customize the search even further.
+// Any class that implements the "Function Lookup Policy" concept must provide the following member function:
+// - bool is_ok(info::function_info const& t_info, lookup_options t_lookup_options) const;
+//     This method should return true if the function identified by t_info is "acceptable".
+//     t_lookup_options can be used to customize the search even further.
 
-//! @brief A function lookup policy type that accepts functions with a specific name.
-class LookupByName
+//! @brief Implementation of the "Function Lookup Policy" concept that accepts functions with a specific name.
+class lookup_by_name
 {
 public:
-	explicit LookupByName(std::string_view t_name) :
-		m_name(t_name)
+	explicit lookup_by_name(std::string_view t_name) :
+		m_name{ t_name }
 	{
 	}
 
-	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions /*t_lookupOptions*/) const
+	bool is_ok(info::function_info const& t_info, lookup_options /*t_lookup_options*/) const
 	{
-		return t_functionInfo.GetName() == m_name;
+		return t_info.get_name() == m_name;
 	}
 
 private:
 	std::string_view m_name;
 };
 
-//! @brief A function lookup policy type that accepts function with a compatible signature.
-class LookupByArguments
+//! @brief Implementation of the "Function Lookup Policy" concept that accepts function with a compatible signature.
+class lookup_by_arguments
 {
 public:
-	explicit LookupByArguments(Span<CvrType const> t_argumentsTypes) :
-		m_argumentsTypes(t_argumentsTypes)
+	explicit lookup_by_arguments(span<cvr_type const> t_argument_types) :
+		m_argument_types{ t_argument_types }
 	{
 	}
 
-	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
+	bool is_ok(info::function_info const& t_info, lookup_options t_lookup_options) const
 	{
 		// Check compatibility on number of arguments.
-		std::size_t const argumentsSize = m_argumentsTypes.size();
-		std::size_t const formalArgumentsSize = t_functionInfo.GetFormalArguments().size();
-		if (t_lookupOptions & ELookupOption::DefaultArguments)
+		std::size_t const arguments_count = m_argument_types.get_size();
+		std::size_t const formal_arguments_count = t_info.get_formal_arguments().size();
+		if (t_lookup_options & lookup_option::default_arguments)
 		{
-			if (argumentsSize > formalArgumentsSize)
+			if (arguments_count > formal_arguments_count)
 			{
 				// Too many arguments.
 				return false;
 			}
-			else if (argumentsSize < formalArgumentsSize)
+			else if (arguments_count < formal_arguments_count)
 			{
 				// Verify that the last formal arguments have a default value.
-				for (std::size_t i = argumentsSize; i < formalArgumentsSize; ++i)
+				for (std::size_t i = arguments_count; i < formal_arguments_count; ++i)
 				{
-					info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[i].data.get();
-					KM_RTTI_ASSERT(pFormalArgumentInfo);
-					if (pFormalArgumentInfo->GetDefaultValue().IsEmpty())
+					info::formal_argument_info const* const argument_info = t_info.get_formal_arguments()[i].data.get();
+					KM_RTTI_ASSERT(argument_info);
+					if (argument_info->get_default_value().is_empty())
 					{
 						// Not enough default values.
 						return false;
@@ -830,45 +833,45 @@ public:
 		else
 		{
 			// Default value for arguments are not allowed, so the number of arguments must match exactly.
-			if (argumentsSize != formalArgumentsSize)
+			if (arguments_count != formal_arguments_count)
 			{
 				return false;
 			}
 		}
 
 		// Check compatibility on the given arguments types.
-		bool const signatureMustMatch = !(t_lookupOptions & ELookupOption::ActualArguments);
-		for (std::size_t i = 0; i < argumentsSize; ++i)
+		bool const signature_must_match = !(t_lookup_options & lookup_option::actual_arguments);
+		for (std::size_t i = 0; i < arguments_count; ++i)
 		{
-			info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[i].data.get();
-			KM_RTTI_ASSERT(pFormalArgumentInfo);
+			info::formal_argument_info const* const argument_info = t_info.get_formal_arguments()[i].data.get();
+			KM_RTTI_ASSERT(argument_info);
 
-			CvrType const argumentType = m_argumentsTypes[i];
-			CvrType const formalArgumentType = pFormalArgumentInfo->GetType();
-			if (signatureMustMatch)
+			cvr_type const argument_type = m_argument_types[i];
+			cvr_type const formal_argument_type = argument_info->get_type();
+			if (signature_must_match)
 			{
 				// The type must be identical; we're checking for a function with this exact signature.
-				if (argumentType != formalArgumentType)
+				if (argument_type != formal_argument_type)
 				{
 					return false;
 				}
 			}
-			else if (formalArgumentType.IsReference())
+			else if (formal_argument_type.is_reference())
 			{
 				// The argument's type must be cv-convertible to the formal argument's type.
-				if (argumentType.IsConst() && !formalArgumentType.IsConst())
+				if (argument_type.is_const() && !formal_argument_type.is_const())
 				{
 					return false;
 				}
-				if (argumentType.IsVolatile() && !formalArgumentType.IsVolatile())
+				if (argument_type.is_volatile() && !formal_argument_type.is_volatile())
 				{
 					return false;
 				}
 
 				// Upcasting is allowed for reference arguments.
-				Type const unqualifiedArgumentType = argumentType.GetUnqualifiedType();
-				Type const unqualifiedFormalArgumentType = formalArgumentType.GetUnqualifiedType();
-				if ((unqualifiedArgumentType != unqualifiedFormalArgumentType) && !unqualifiedArgumentType.IsDerivedOf(unqualifiedFormalArgumentType))
+				type const unqualified_argument_type = argument_type.get_unqualified_type();
+				type const unqualified_formal_argument_type = formal_argument_type.get_unqualified_type();
+				if ((unqualified_argument_type != unqualified_formal_argument_type) && !unqualified_argument_type.is_derived_of(unqualified_formal_argument_type))
 				{
 					return false;
 				}
@@ -876,7 +879,7 @@ public:
 			else
 			{
 				// The type must match exactly (no upcasting allowed), ignoring cv-qualifiers because the arguments will be passed by value (copied).
-				if (argumentType.GetUnqualifiedType() != formalArgumentType.GetUnqualifiedType())
+				if (argument_type.get_unqualified_type() != formal_argument_type.get_unqualified_type())
 				{
 					return false;
 				}
@@ -887,208 +890,209 @@ public:
 	}
 
 private:
-	Span<CvrType const> m_argumentsTypes;
+	span<cvr_type const> m_argument_types;
 };
 
-//! @brief A function lookup policy type that accepts all the functions except non-static ones that aren't cv-compatible with 'this'.
-class LookupThis
+//! @brief Implementation of the "Function Lookup Policy" concept that accepts all the functions except non-static ones that aren't cv-compatible with 'this'.
+class lookup_this
 {
 public:
-	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
+	bool is_ok(info::function_info const& t_info, lookup_options t_lookup_options) const
 	{
 		return
-			// Static member functions ignore ConstThis and VolatileThis.
-			(t_functionInfo.GetTraits() & info::EFunctionTrait::Static) ||
-			// If ConstThis is set, then the method must be const.
-			((!(t_lookupOptions & ELookupOption::ConstThis) || (t_functionInfo.GetTraits() & info::EFunctionTrait::Const)) &&
-			// If VolatileThis is set, then the method must be volatile.
-			(!(t_lookupOptions & ELookupOption::VolatileThis) || (t_functionInfo.GetTraits() & info::EFunctionTrait::Volatile)));
+			// Static member functions ignore const_this and volatile_this.
+			(t_info.get_traits() & info::function_trait::is_static) ||
+			// If const_this is set, then the method must be const.
+			((!(t_lookup_options & lookup_option::const_this) || (t_info.get_traits() & info::function_trait::is_const)) &&
+			// If volatile_this is set, then the method must be volatile.
+			(!(t_lookup_options & lookup_option::volatile_this) || (t_info.get_traits() & info::function_trait::is_volatile)));
 	}
 };
 
-//! @brief A function lookup policy type that accepts only constructor functions.
-class LookupConstructor
+//! @brief Implementation of the "Function Lookup Policy" concept that accepts only constructor functions.
+class lookup_constructor
 {
 public:
-	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions /*t_lookupOptions*/) const
+	bool is_ok(info::function_info const& t_info, lookup_options /*t_lookup_options*/) const
 	{
-		return detail_rtti::isConstructor(t_functionInfo);
+		return function_helpers::is_constructor(t_info);
 	}
 };
 
-//! @brief A function lookup policy type that accepts only converting constructor functions.
-class LookupConvertingConstructor
+//! @brief Implementation of the "Function Lookup Policy" concept that accepts only converting constructor functions.
+class lookup_converting_constructor
 {
 public:
-	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions /*t_lookupOptions*/) const
+	bool is_ok(info::function_info const& t_info, lookup_options /*t_lookup_options*/) const
 	{
-		return detail_rtti::isConvertingConstructor(t_functionInfo);
+		return function_helpers::is_converting_constructor(t_info);
 	}
 };
 
-//! @brief A function lookup policy type that accepts only conversion operator functions.
-class LookupConversionOperator
+//! @brief Implementation of the "Function Lookup Policy" concept that accepts only conversion operator functions.
+class lookup_conversion_operator
 {
 public:
-	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions /*t_lookupOptions*/) const
+	bool is_ok(info::function_info const& t_info, lookup_options /*t_lookup_options*/) const
 	{
-		return detail_rtti::isConversionOperator(t_functionInfo);
+		return function_helpers::is_conversion_operator(t_info);
 	}
 };
 
-//! @brief A function lookup policy type that combines LookupThis and LookupByName.
-class LookupThisByName : private LookupThis, private LookupByName
+//! @brief Implementation of the "Function Lookup Policy" concept that combines lookup_this and lookup_by_name.
+class lookup_this_by_name : private lookup_this, private lookup_by_name
 {
 public:
-	explicit LookupThisByName(std::string_view t_name) :
-		LookupThis(),
-		LookupByName(t_name)
+	explicit lookup_this_by_name(std::string_view t_name) :
+		lookup_this{},
+		lookup_by_name{ t_name }
 	{
 	}
 
-	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
+	bool is_ok(info::function_info const& t_info, lookup_options t_lookup_options) const
 	{
 		return
-			LookupThis::IsOk(t_functionInfo, t_lookupOptions) &&
-			LookupByName::IsOk(t_functionInfo, t_lookupOptions);
+			lookup_this::is_ok(t_info, t_lookup_options) &&
+			lookup_by_name::is_ok(t_info, t_lookup_options);
 	}
 };
 
-//! @brief A function lookup policy type that combines LookupThisByName and LookupByArguments.
-class LookupThisByNameAndArguments : private LookupThisByName, private LookupByArguments
+//! @brief Implementation of the "Function Lookup Policy" concept that combines lookup_this_by_name and lookup_by_arguments.
+class lookup_this_by_name_and_arguments : private lookup_this_by_name, private lookup_by_arguments
 {
 public:
-	explicit LookupThisByNameAndArguments(std::string_view t_name, Span<CvrType const> t_argumentsTypes) :
-		LookupThisByName(t_name),
-		LookupByArguments(t_argumentsTypes)
+	explicit lookup_this_by_name_and_arguments(std::string_view t_name, span<cvr_type const> t_argument_types) :
+		lookup_this_by_name{ t_name },
+		lookup_by_arguments{ t_argument_types }
 	{
 	}
 
-	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
+	bool is_ok(info::function_info const& t_info, lookup_options t_lookup_options) const
 	{
-		return LookupThisByName::IsOk(t_functionInfo, t_lookupOptions)
-			&& LookupByArguments::IsOk(t_functionInfo, t_lookupOptions);
+		return lookup_this_by_name::is_ok(t_info, t_lookup_options)
+			&& lookup_by_arguments::is_ok(t_info, t_lookup_options);
 	}
 };
 
 
-//! @brief A function lookup policy type that combines LookupConstructor and LookupByArguments.
-class LookupConstructorByArguments : private LookupConstructor, private LookupByArguments
+//! @brief Implementation of the "Function Lookup Policy" concept that combines lookup_constructor and lookup_by_arguments.
+class lookup_constructor_by_arguments : private lookup_constructor, private lookup_by_arguments
 {
 public:
-	explicit LookupConstructorByArguments(Span<CvrType const> t_argumentsTypes) :
-		LookupConstructor(),
-		LookupByArguments(t_argumentsTypes)
+	explicit lookup_constructor_by_arguments(span<cvr_type const> t_argument_types) :
+		lookup_constructor{},
+		lookup_by_arguments{ t_argument_types }
 	{
 	}
 
-	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
+	bool is_ok(info::function_info const& t_info, lookup_options t_lookup_options) const
 	{
-		return LookupConstructor::IsOk(t_functionInfo, t_lookupOptions)
-			&& LookupByArguments::IsOk(t_functionInfo, t_lookupOptions);
+		return lookup_constructor::is_ok(t_info, t_lookup_options)
+			&& lookup_by_arguments::is_ok(t_info, t_lookup_options);
 	}
 };
 
-//! @brief A function lookup policy type that accepts only converting constructor functions that convert from a specific type.
-class LookupConvertingConstructorByType : private LookupConvertingConstructor
+//! @brief Implementation of the "Function Lookup Policy" concept that accepts only converting constructor functions that convert from a specific type.
+class lookup_converting_constructor_by_type : private lookup_converting_constructor
 {
 public:
-	explicit LookupConvertingConstructorByType(Type t_sourceType) :
-		LookupConvertingConstructor(),
-		m_sourceType(t_sourceType)
+	explicit lookup_converting_constructor_by_type(type t_type) :
+		lookup_converting_constructor{},
+		m_source_type{ t_type }
 	{
 	}
 
-	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
+	bool is_ok(info::function_info const& t_info, lookup_options t_lookup_options) const
 	{
-		if (!LookupConvertingConstructor::IsOk(t_functionInfo, t_lookupOptions))
+		if (!lookup_converting_constructor::is_ok(t_info, t_lookup_options))
 		{
 			return false;
 		}
 
-		info::FormalArgumentInfo const* const pFormalArgumentInfo = t_functionInfo.GetFormalArguments()[0].data.get();
-		KM_RTTI_ASSERT(pFormalArgumentInfo);
+		info::formal_argument_info const* const argument_info = t_info.get_formal_arguments()[0].data.get();
+		KM_RTTI_ASSERT(argument_info);
 
-		CvrType const sourceType = pFormalArgumentInfo->GetType();
+		cvr_type const source_type = argument_info->get_type();
 		return
-			(sourceType.GetUnqualifiedType() == m_sourceType) &&
-			// If ConstThis is set, then the argument must be passed either by value or const reference.
-			(!(t_lookupOptions & ELookupOption::ConstThis) || (!sourceType.IsReference() || sourceType.IsConst())) &&
-			// If VolatileThis is set, then the argument must be passed as volatile reference (passing by value implies a copy which we don't support with volatile).
-			(!(t_lookupOptions & ELookupOption::VolatileThis) || (sourceType.IsReference() && sourceType.IsVolatile()));
+			(source_type.get_unqualified_type() == m_source_type) &&
+			// If const_this is set, then the argument must be passed either by value or const reference.
+			(!(t_lookup_options & lookup_option::const_this) || (!source_type.is_reference() || source_type.is_const())) &&
+			// If volatile_this is set, then the argument must be passed as volatile reference (passing by value implies a copy which we don't support with volatile).
+			(!(t_lookup_options & lookup_option::volatile_this) || (source_type.is_reference() && source_type.is_volatile()));
 	}
 
 private:
-	Type m_sourceType;
+	type m_source_type;
 };
 
-//! @brief A function lookup policy type that accepts only conversion operator functions that are cv-compatible with 'this' and convert to a specific type.
-class LookupConversionOperatorByType : private LookupThis, private LookupConversionOperator
+//! @brief Implementation of the "Function Lookup Policy" concept that accepts only conversion operator functions that are cv-compatible with 'this' and convert to a specific type.
+class lookup_conversion_operator_by_type : private lookup_this, private lookup_conversion_operator
 {
 public:
-	explicit LookupConversionOperatorByType(Type t_destinationType) :
-		LookupThis(),
-		LookupConversionOperator(),
-		m_destinationType(t_destinationType)
+	explicit lookup_conversion_operator_by_type(type t_type) :
+		lookup_this{},
+		lookup_conversion_operator{},
+		m_destination_type{ t_type }
 	{
 	}
 
-	bool IsOk(info::FunctionInfo const& t_functionInfo, LookupOptions t_lookupOptions) const
+	bool is_ok(info::function_info const& t_info, lookup_options t_lookup_options) const
 	{
 		return
-			LookupThis::IsOk(t_functionInfo, t_lookupOptions) &&
-			LookupConversionOperator::IsOk(t_functionInfo, t_lookupOptions) &&
-			(t_functionInfo.GetReturnType().GetUnqualifiedType() == m_destinationType);
+			lookup_this::is_ok(t_info, t_lookup_options) &&
+			lookup_conversion_operator::is_ok(t_info, t_lookup_options) &&
+			(t_info.get_return_type().get_unqualified_type() == m_destination_type);
 	}
 
 private:
-	Type m_destinationType;
+	type m_destination_type;
 };
 
-//! @brief Signature of a function that extracts the TypeInfo object from a Type.
-//! A pointer to the TypeInfo object is stored inside Type and it's not accessible to non-member functions.
+//! @brief Signature of a function that extracts the type_info object from a type.
+//! A pointer to the type_info object is stored inside type and it's not accessible to non-member functions.
 //! This mechanism allows selected non-friend functions to access the private info.
-using FnGetTypeInfo = info::TypeInfo const& (*)(Type);
+using get_type_info_t = info::type_info const& (*)(type);
+
 }
 
 //! @brief Search variables with the given name.
 //! @param t_result The result object that will store the search results; different result types implement different continuation behaviours.
-//! @param t_typeInfo The class type where the variables will be searched.
-//! @param t_fnGetTypeInfo A function that allows to access the TypeInfo object pointed by a Type.
-//! @param t_memberVariableName The name of the function to search.
-//! @param t_lookupOptions Options that affect the search process.
-template<typename TSearchResult>
-static void SearchVariables(TSearchResult& t_result, info::TypeInfo const& t_typeInfo, FnGetTypeInfo t_fnGetTypeInfo, std::string_view t_memberVariableName, LookupOptions t_lookupOptions)
+//! @param t_type_info The class type where the variables will be searched.
+//! @param t_get_type_info A function that allows to access the type_info object pointed by a type.
+//! @param t_member_variable_name The name of the function to search.
+//! @param t_lookup_options Options that affect the search process.
+template<typename SearchResult>
+static void search_variables(SearchResult& t_result, info::type_info const& t_type_info, get_type_info_t t_get_type_info, std::string_view t_member_variable_name, lookup_options t_lookup_options)
 {
-	for (auto const& [ pVariable, pOwner ] : t_typeInfo.GetVariables())
+	for (auto const& [ variable_info, _ ] : t_type_info.get_variables())
 	{
-		if (t_result.ShouldStop())
+		if (t_result.should_stop())
 		{
 			// Stop here.
 			return;
 		}
 
-		if (pVariable && (pVariable->GetName() == t_memberVariableName))
+		if (variable_info && (variable_info->get_name() == t_member_variable_name))
 		{
 			// The variable is a valid candidate.
-			t_result.Process(Variable{ pVariable.get() });
+			t_result.process(variable{ variable_info.get() });
 		}
 	}
 
-	if (t_lookupOptions & ELookupOption::BaseClasses)
+	if (t_lookup_options & lookup_option::base_classes)
 	{
 		// Recurse into base classes.
-		for (auto const& [ baseClass, fnTypeCast ] : t_typeInfo.GetBaseClasses())
+		for (auto const& [ base_class, _ ] : t_type_info.get_base_classes())
 		{
-			if (t_result.ShouldStop())
+			if (t_result.should_stop())
 			{
 				// Stop here.
 				return;
 			}
 
-			if (baseClass.IsClass())
+			if (base_class.is_class())
 			{
-				SearchVariables(t_result, t_fnGetTypeInfo(baseClass), t_fnGetTypeInfo, t_memberVariableName, t_lookupOptions);
+				search_variables(t_result, t_get_type_info(base_class), t_get_type_info, t_member_variable_name, t_lookup_options);
 			}
 		}
 	}
@@ -1096,433 +1100,434 @@ static void SearchVariables(TSearchResult& t_result, info::TypeInfo const& t_typ
 
 //! @brief Search functions according to a lookup policy.
 //! @param t_result The result object that will store the search results; different result types implement different continuation behaviours.
-//! @param t_typeInfo The class type where the functions will be searched.
-//! @param t_fnGetTypeInfo A function that allows to access the TypeInfo object pointed by a Type.
-//! @param t_lookupPolicy A policy object that determines which functions will be accepted; different policy types implement different search behaviours.
-//! @param t_lookupOptions Options that affect the search process.
-template<typename TSearchResult, typename TFunctionLookupPolicy>
-static void SearchFunctions(TSearchResult& t_result, info::TypeInfo const& t_typeInfo, FnGetTypeInfo t_fnGetTypeInfo, TFunctionLookupPolicy const& t_lookupPolicy, LookupOptions t_lookupOptions)
+//! @param t_type_info The class type where the functions will be searched.
+//! @param t_get_type_info A function that allows to access the type_info object pointed by a type.
+//! @param t_function_lookup_policy A policy object that determines which functions will be accepted; different policy types implement different search behaviours.
+//! @param t_lookup_options Options that affect the search process.
+template<typename SearchResult, typename FunctionLookupPolicy>
+static void search_functions(SearchResult& t_result, info::type_info const& t_type_info, get_type_info_t t_get_type_info, FunctionLookupPolicy const& t_function_lookup_policy, lookup_options t_lookup_options)
 {
-	for (auto const& [ pFunction, pOwner ] : t_typeInfo.GetFunctions())
+	for (auto const& [ function_info, _ ] : t_type_info.get_functions())
 	{
-		if (t_result.ShouldStop())
+		if (t_result.should_stop())
 		{
 			// Stop here.
 			return;
 		}
 
-		if (pFunction && t_lookupPolicy.IsOk(*pFunction, t_lookupOptions))
+		if (function_info && t_function_lookup_policy.is_ok(*function_info, t_lookup_options))
 		{
 			// The function is a valid candidate.
-			t_result.Process(Function{ pFunction.get() });
+			t_result.process(function{ function_info.get() });
 		}
 	}
 
-	if ((t_lookupOptions & ELookupOption::BaseClasses) && (t_typeInfo.GetCategory() == info::ETypeCategory::Class))
+	if ((t_lookup_options & lookup_option::base_classes) && (t_type_info.get_category() == info::type_category::class_type))
 	{
 		// Recurse into base classes (class types only).
-		for (auto const& [baseClass, fnTypeCast] : t_typeInfo.GetBaseClasses())
+		for (auto const& [ base_class, _ ] : t_type_info.get_base_classes())
 		{
-			if (t_result.ShouldStop())
+			if (t_result.should_stop())
 			{
 				// Stop here.
 				return;
 			}
 
-			if (baseClass.IsClass())
+			if (base_class.is_class())
 			{
-				SearchFunctions(t_result, t_fnGetTypeInfo(baseClass), t_fnGetTypeInfo, t_lookupPolicy, t_lookupOptions);
+				search_functions(t_result, t_get_type_info(base_class), t_get_type_info, t_function_lookup_policy, t_lookup_options);
 			}
 		}
 	}
 }
 }
 
-std::size_t Type::GetVariablesCount() const
+std::size_t type::get_variables_count() const
 {
-	if (IsClass())
+	if (is_class())
 	{
-		return m_pInfo->GetVariables().size();
+		return m_info->get_variables().size();
 	}
 
 	return 0;
 }
 
-Variable Type::GetVariable(std::size_t t_index) const
+variable type::get_variable(std::size_t t_index) const
 {
-	if (IsClass() && (t_index < m_pInfo->GetVariables().size()))
+	if (is_class() && (t_index < m_info->get_variables().size()))
 	{
-		return { m_pInfo->GetVariables()[t_index].data.get() };
+		return { m_info->get_variables()[t_index].data.get() };
 	}
 
 	return {};
 }
 
-Variable Type::FindVariable(std::string_view t_memberVariableName, LookupOptions t_lookupOptions) const
+variable type::find_variable(std::string_view t_member_variable_name, lookup_options t_lookup_options) const
 {
-	if (IsClass())
+	if (is_class())
 	{
-		detail_Type::FirstResult<Variable> result;
-		detail_Type::SearchVariables(
+		detail_type::first_result<variable> result;
+		detail_type::search_variables(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			t_memberVariableName,
-			t_lookupOptions);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			t_member_variable_name,
+			t_lookup_options);
+		return result.release();
 	}
 
 	return {};
 }
 
-std::vector<Variable> Type::FindVariables(std::string_view t_memberVariableName, LookupOptions t_lookupOptions) const
+std::vector<variable> type::find_variables(std::string_view t_member_variable_name, lookup_options t_lookup_options) const
 {
-	if (IsClass())
+	if (is_class())
 	{
-		detail_Type::MultipleResult<Variable> result;
-		detail_Type::SearchVariables(
+		detail_type::multiple_result<variable> result;
+		detail_type::search_variables(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			t_memberVariableName,
-			t_lookupOptions);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			t_member_variable_name,
+			t_lookup_options);
+		return result.release();
 	}
 
 	return {};
 }
 
-std::size_t Type::GetFunctionsCount() const
+std::size_t type::get_functions_count() const
 {
-	if (IsValid())
+	if (is_valid())
 	{
-		return m_pInfo->GetFunctions().size();
+		return m_info->get_functions().size();
 	}
 
 	return 0;
 }
 
-Function Type::GetFunction(std::size_t t_index) const
+function type::get_function(std::size_t t_index) const
 {
-	if (IsValid() && (t_index < m_pInfo->GetFunctions().size()))
+	if (is_valid() && (t_index < m_info->get_functions().size()))
 	{
-		return { m_pInfo->GetFunctions()[t_index].data.get() };
+		return { m_info->get_functions()[t_index].data.get() };
 	}
 
 	return {};
 }
 
-std::vector<Function> Type::GetConstructors() const
+std::vector<function> type::get_constructors() const
 {
-	if (IsValid())
+	if (is_valid())
 	{
-		detail_Type::MultipleResult<Function> result;
-		detail_Type::SearchFunctions(
+		detail_type::multiple_result<function> result;
+		detail_type::search_functions(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			detail_Type::LookupConstructor{},
-			ELookupOption::None);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			detail_type::lookup_constructor{},
+			lookup_option::none);
+		return result.release();
 	}
 
 	return {};
 }
 
-std::vector<Function> Type::GetConvertingConstructors() const
+std::vector<function> type::get_converting_constructors() const
 {
-	if (IsValid())
+	if (is_valid())
 	{
-		detail_Type::MultipleResult<Function> result;
-		detail_Type::SearchFunctions(
+		detail_type::multiple_result<function> result;
+		detail_type::search_functions(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			detail_Type::LookupConvertingConstructor{},
-			ELookupOption::None);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			detail_type::lookup_converting_constructor{},
+			lookup_option::none);
+		return result.release();
 	}
 
 	return {};
 }
 
-std::vector<Function> Type::GetConversionOperators() const
+std::vector<function> type::get_conversion_operators() const
 {
-	if (IsValid())
+	if (is_valid())
 	{
-		detail_Type::MultipleResult<Function> result;
-		detail_Type::SearchFunctions(
+		detail_type::multiple_result<function> result;
+		detail_type::search_functions(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			detail_Type::LookupConversionOperator{},
-			ELookupOption::None);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			detail_type::lookup_conversion_operator{},
+			lookup_option::none);
+		return result.release();
 	}
 
 	return {};
 }
 
-Function Type::FindFunction(std::string_view t_memberFunctionName, LookupOptions t_lookupOptions) const
+function type::find_function(std::string_view t_member_function_name, lookup_options t_lookup_options) const
 {
-	if (IsValid())
+	if (is_valid())
 	{
-		detail_Type::FirstResult<Function> result;
-		detail_Type::SearchFunctions(
+		detail_type::first_result<function> result;
+		detail_type::search_functions(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			detail_Type::LookupThisByName{ t_memberFunctionName },
-			t_lookupOptions);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			detail_type::lookup_this_by_name{ t_member_function_name },
+			t_lookup_options);
+		return result.release();
 	}
 
 	return {};
 }
 
-Function Type::FindFunction(std::string_view t_memberFunctionName, Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions) const
+function type::find_function(std::string_view t_member_function_name, span<cvr_type const> t_argument_types, lookup_options t_lookup_options) const
 {
-	if (IsValid())
+	if (is_valid())
 	{
-		detail_Type::FirstResult<Function> result;
-		detail_Type::SearchFunctions(
+		detail_type::first_result<function> result;
+		detail_type::search_functions(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			detail_Type::LookupThisByNameAndArguments{ t_memberFunctionName, t_argumentsTypes },
-			t_lookupOptions);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			detail_type::lookup_this_by_name_and_arguments{ t_member_function_name, t_argument_types },
+			t_lookup_options);
+		return result.release();
 	}
 
 	return {};
 }
 
-std::vector<Function> Type::FindFunctions(std::string_view t_memberFunctionName, LookupOptions t_lookupOptions) const
+std::vector<function> type::find_functions(std::string_view t_member_function_name, lookup_options t_lookup_options) const
 {
-	if (IsValid())
+	if (is_valid())
 	{
-		detail_Type::MultipleResult<Function> result;
-		detail_Type::SearchFunctions(
+		detail_type::multiple_result<function> result;
+		detail_type::search_functions(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			detail_Type::LookupThisByName{ t_memberFunctionName },
-			t_lookupOptions);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			detail_type::lookup_this_by_name{ t_member_function_name },
+			t_lookup_options);
+		return result.release();
 	}
 
 	return {};
 }
 
-std::vector<Function> Type::FindFunctions(std::string_view t_memberFunctionName, Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions) const
+std::vector<function> type::find_functions(std::string_view t_member_function_name, span<cvr_type const> t_argument_types, lookup_options t_lookup_options) const
 {
-	if (IsValid())
+	if (is_valid())
 	{
-		detail_Type::MultipleResult<Function> result;
-		detail_Type::SearchFunctions(
+		detail_type::multiple_result<function> result;
+		detail_type::search_functions(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			detail_Type::LookupThisByNameAndArguments{ t_memberFunctionName, t_argumentsTypes },
-			t_lookupOptions);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			detail_type::lookup_this_by_name_and_arguments{ t_member_function_name, t_argument_types },
+			t_lookup_options);
+		return result.release();
 	}
 
 	return {};
 }
 
-Function Type::FindConstructor(Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions) const
+function type::find_constructor(span<cvr_type const> t_argument_types, lookup_options t_lookup_options) const
 {
-	if (IsValid())
+	if (is_valid())
 	{
-		detail_Type::FirstResult<Function> result;
-		detail_Type::SearchFunctions(
+		detail_type::first_result<function> result;
+		detail_type::search_functions(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			detail_Type::LookupConstructorByArguments{ t_argumentsTypes },
-			t_lookupOptions & ~ELookupOption::BaseClasses);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			detail_type::lookup_constructor_by_arguments{ t_argument_types },
+			t_lookup_options & ~lookup_option::base_classes);
+		return result.release();
 	}
 
 	return {};
 }
 
-std::vector<Function> Type::FindConstructors(Span<CvrType const> t_argumentsTypes, LookupOptions t_lookupOptions) const
+std::vector<function> type::find_constructors(span<cvr_type const> t_argument_types, lookup_options t_lookup_options) const
 {
-	if (IsValid())
+	if (is_valid())
 	{
-		detail_Type::MultipleResult<Function> result;
-		detail_Type::SearchFunctions(
+		detail_type::multiple_result<function> result;
+		detail_type::search_functions(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			detail_Type::LookupConstructorByArguments{ t_argumentsTypes },
-			t_lookupOptions & ~ELookupOption::BaseClasses);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			detail_type::lookup_constructor_by_arguments{ t_argument_types },
+			t_lookup_options & ~lookup_option::base_classes);
+		return result.release();
 	}
 
 	return {};
 }
 
-Function Type::FindConvertingConstructor(Type t_sourceType, LookupOptions t_lookupOptions) const
+function type::find_converting_constructor(type t_type, lookup_options t_lookup_options) const
 {
-	if (t_sourceType.IsValid() && IsValid())
+	if (t_type.is_valid() && is_valid())
 	{
-		detail_Type::FirstResult<Function> result;
-		detail_Type::SearchFunctions(
+		detail_type::first_result<function> result;
+		detail_type::search_functions(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			detail_Type::LookupConvertingConstructorByType{ t_sourceType },
-			t_lookupOptions & ~ELookupOption::BaseClasses);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			detail_type::lookup_converting_constructor_by_type{ t_type },
+			t_lookup_options & ~lookup_option::base_classes);
+		return result.release();
 	}
 
 	return {};
 }
 
-std::vector<Function> Type::FindConvertingConstructors(Type t_sourceType, LookupOptions t_lookupOptions) const
+std::vector<function> type::find_converting_constructors(type t_type, lookup_options t_lookup_options) const
 {
-	if (t_sourceType.IsValid() && IsValid())
+	if (t_type.is_valid() && is_valid())
 	{
-		detail_Type::MultipleResult<Function> result;
-		detail_Type::SearchFunctions(
+		detail_type::multiple_result<function> result;
+		detail_type::search_functions(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			detail_Type::LookupConvertingConstructorByType{ t_sourceType },
-			t_lookupOptions & ~ELookupOption::BaseClasses);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			detail_type::lookup_converting_constructor_by_type{ t_type },
+			t_lookup_options & ~lookup_option::base_classes);
+		return result.release();
 	}
 
 	return {};
 }
 
-Function Type::FindConversionOperator(Type t_destinationType, LookupOptions t_lookupOptions) const
+function type::find_conversion_operator(type t_type, lookup_options t_lookup_options) const
 {
-	if (t_destinationType.IsValid() && IsValid())
+	if (t_type.is_valid() && is_valid())
 	{
-		detail_Type::FirstResult<Function> result;
-		detail_Type::SearchFunctions(
+		detail_type::first_result<function> result;
+		detail_type::search_functions(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			detail_Type::LookupConversionOperatorByType{ t_destinationType },
-			t_lookupOptions & ~ELookupOption::BaseClasses);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			detail_type::lookup_conversion_operator_by_type{ t_type },
+			t_lookup_options & ~lookup_option::base_classes);
+		return result.release();
 	}
 
 	return {};
 }
 
-std::vector<Function> Type::FindConversionOperators(Type t_destinationType, LookupOptions t_lookupOptions) const
+std::vector<function> type::find_conversion_operators(type t_type, lookup_options t_lookup_options) const
 {
-	if (t_destinationType.IsValid() && IsValid())
+	if (t_type.is_valid() && is_valid())
 	{
-		detail_Type::MultipleResult<Function> result;
-		detail_Type::SearchFunctions(
+		detail_type::multiple_result<function> result;
+		detail_type::search_functions(
 			result,
-			*m_pInfo,
-			[](Type t_type) -> info::TypeInfo const& { return *t_type.m_pInfo; },
-			detail_Type::LookupConversionOperatorByType{ t_destinationType },
-			t_lookupOptions & ~ELookupOption::BaseClasses);
-		return result.Release();
+			*m_info,
+			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
+			detail_type::lookup_conversion_operator_by_type{ t_type },
+			t_lookup_options & ~lookup_option::base_classes);
+		return result.release();
 	}
 
 	return {};
 }
 
-CvrType Type::GetReturnType() const
+cvr_type type::get_return_type() const
 {
-	if (IsFunction())
+	if (is_function())
 	{
-		return m_pInfo->GetReturnType();
+		return m_info->get_return_type();
 	}
 
 	return {};
 }
 
-Span<CvrType const> Type::GetArgumentTypes() const
+span<cvr_type const> type::get_argument_types() const
 {
-	if (IsFunction())
+	if (is_function())
 	{
-		return toSpan(m_pInfo->GetArgumentTypes());
+		return to_span(m_info->get_argument_types());
 	}
 
 	return {};
 }
 
-Object Type::GetData(km::Uuid t_dataUuid) const
+object type::get_data(km::uuid t_uuid) const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetData(t_dataUuid);
+		return m_info->get_data(t_uuid);
 	}
 
 	return {};
 }
 
-CvrType::CvrType() :
-	m_pInfo(nullptr),
-	m_cvrTraits(ETrait::None)
+cvr_type::cvr_type() :
+	m_info{},
+	m_traits{ trait::none }
 {
 }
 
-CvrType::CvrType(Type t_type, bool t_isConst, bool t_isVolatile, bool t_isReference, bool t_isRValueReference) :
-	CvrType(t_type.m_pInfo, t_isConst, t_isVolatile, t_isReference, t_isRValueReference)
+cvr_type::cvr_type(type t_type, bool t_is_const, bool t_is_volatile, bool t_is_reference, bool t_is_rvalue_reference) :
+	cvr_type{ t_type.m_info, t_is_const, t_is_volatile, t_is_reference, t_is_rvalue_reference }
 {
 }
 
-CvrType::CvrType(info::TypeInfo* t_pInfo, bool t_isConst, bool t_isVolatile, bool t_isReference, bool t_isRValueReference) :
-	m_pInfo(t_pInfo)
+cvr_type::cvr_type(info::type_info* t_info, bool t_is_const, bool t_is_volatile, bool t_is_reference, bool t_is_rvalue_reference) :
+	m_info{ t_info }
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		m_cvrTraits =
-			(ETrait::Const * t_isConst) |
-			(ETrait::Volatile * t_isVolatile) |
-			(ETrait::Reference * t_isReference) |
-			(ETrait::RValueReference * (t_isReference && t_isRValueReference));
+		m_traits =
+			(trait::is_const * t_is_const) |
+			(trait::is_volatile * t_is_volatile) |
+			(trait::is_reference * t_is_reference) |
+			(trait::is_rvalue_reference * (t_is_reference && t_is_rvalue_reference));
 	}
 	else
 	{
-		m_cvrTraits = ETrait::None;
+		m_traits = trait::none;
 	}
 }
 
-CvrType CvrType::AddConst() const
+cvr_type cvr_type::with_const() const
 {
-	return { m_pInfo, true, IsVolatile(), IsReference(), IsRValueReference() };
+	return { m_info, true, is_volatile(), is_reference(), is_rvalue_reference() };
 }
 
-CvrType CvrType::AddVolatile() const
+cvr_type cvr_type::with_volatile() const
 {
-	return { m_pInfo, IsConst(), true, IsReference(), IsRValueReference() };
+	return { m_info, is_const(), true, is_reference(), is_rvalue_reference() };
 }
 
-CvrType CvrType::AddLValueReference() const
+cvr_type cvr_type::with_lvalue_reference() const
 {
-	return { m_pInfo, IsConst(), IsVolatile(), true, false };
+	return { m_info, is_const(), is_volatile(), true, false };
 }
 
-CvrType CvrType::AddRValueReference() const
+cvr_type cvr_type::with_rvalue_reference() const
 {
-	return { m_pInfo, IsConst(), IsVolatile(), true, true };
+	return { m_info, is_const(), is_volatile(), true, true };
 }
 
-CvrType CvrType::RemoveConst() const
+cvr_type cvr_type::without_const() const
 {
-	return { m_pInfo, false, IsVolatile(), IsReference(), IsRValueReference() };
+	return { m_info, false, is_volatile(), is_reference(), is_rvalue_reference() };
 }
 
-CvrType CvrType::RemoveVolatile() const
+cvr_type cvr_type::without_volatile() const
 {
-	return { m_pInfo, IsConst(), false, IsReference(), IsRValueReference() };
+	return { m_info, is_const(), false, is_reference(), is_rvalue_reference() };
 }
 
-CvrType CvrType::RemoveReference() const
+cvr_type cvr_type::without_reference() const
 {
-	return { m_pInfo, IsConst(), IsVolatile(), false, false };
+	return { m_info, is_const(), is_volatile(), false, false };
 }
+
 }

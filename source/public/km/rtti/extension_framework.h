@@ -13,9 +13,9 @@
 
 //! @brief Extend the info for a C++ type.
 //! Use it like this:
-//! KM_RTTI_EXTEND_NATIVE_TYPE(MyType, extender)
+//! KM_RTTI_EXTEND_NATIVE_TYPE(my_type, t_extender)
 //! {
-//!   // extender is an object of type km::rtti::extenders::NativeTypeInfoExtender<MyType>.
+//!   // t_extender is an object of type km::rtti::extenders::native_type_info_extender<my_type>.
 //!   // Use its methods to add information about the type.
 //! }
 //! @param T_TYPE The C++ type whose info will be extended.
@@ -24,9 +24,9 @@
 
 //! @brief Extend the info for a C++ non-member variable.
 //! Use it like this:
-//! KM_RTTI_EXTEND_NATIVE_VARIABLE(myGlobalVariable, extender)
+//! KM_RTTI_EXTEND_NATIVE_VARIABLE(my_global_variable, t_extender)
 //! {
-//!   // extender is an object of type km::rtti::extenders::NativeVariableInfoExtender<std::addressof(myGlobalVariable)>.
+//!   // t_extender is an object of type km::rtti::extenders::native_variable_info_extender<std::addressof(my_global_variable)>.
 //!   // Use its methods to add information about the variable.
 //! }
 //! @param T_VARIABLE The C++ non-member variable whose info will be extended.
@@ -35,9 +35,9 @@
 
 //! @brief Extend the info for a C++ non-member function.
 //! Use it like this:
-//! KM_RTTI_EXTEND_NATIVE_FUNCTION(myGlobalFunction, extender)
+//! KM_RTTI_EXTEND_NATIVE_FUNCTION(my_global_function, t_extender)
 //! {
-//!   // extender is an object of type km::rtti::extenders::NativeFunctionInfoExtender<std::addressof(myGlobalFunction)>.
+//!   // t_extender is an object of type km::rtti::extenders::native_function_info_extender<std::addressof(my_global_function)>.
 //!   // Use its methods to add information about the function.
 //! }
 //! @param T_FUNCTION The C++ non-member function whose info will be extended.

@@ -6,187 +6,191 @@
 
 #include "variable.h"
 
+#include "info/type_info.h"
+#include "info/variable_info.h"
 #include "object.h"
 #include "type.h"
 
-#include "info/type_info.h"
-#include "info/variable_info.h"
-
 namespace km::rtti
 {
-namespace detail_Variable
+
+namespace variable_helpers
 {
-static bool canAccess(info::VariableInfo const& t_info)
+
+static bool can_access(info::variable_info const& t_info)
 {
-	return (t_info.GetAccessProxy() != nullptr);
+	return (t_info.get_access_proxy() != nullptr);
 }
 
-static bool isGlobal(info::VariableInfo const& t_info)
+static bool is_global(info::variable_info const& t_info)
 {
-	return !t_info.GetObjectType().IsValid();
+	return !t_info.get_object_type().is_valid();
 }
 
-static bool isMember(info::VariableInfo const& t_info)
+static bool is_member(info::variable_info const& t_info)
 {
-	return t_info.GetObjectType().IsValid();
+	return t_info.get_object_type().is_valid();
 }
 
-static bool isStaticMember(info::VariableInfo const& t_info)
+static bool is_static_member(info::variable_info const& t_info)
 {
-	return isMember(t_info) && t_info.GetTraits().HasAny(info::EVariableTrait::Static);
+	return is_member(t_info) && (t_info.get_traits() & info::variable_trait::is_static);
 }
 
-static bool isNonStaticMember(info::VariableInfo const& t_info)
+static bool is_non_static_member(info::variable_info const& t_info)
 {
-	return isMember(t_info) && !t_info.GetTraits().HasAny(info::EVariableTrait::Static);
-}
+	return is_member(t_info) && !(t_info.get_traits() & info::variable_trait::is_static);
 }
 
-Variable::Variable(info::VariableInfo* t_pInfo) noexcept :
-	m_pInfo(t_pInfo)
-{
 }
 
-Variable::Variable(Variable&& t_other) noexcept :
-	m_pInfo(std::exchange(t_other.m_pInfo, nullptr))
+variable::variable(info::variable_info* t_info) noexcept :
+	m_info{ t_info }
 {
 }
 
-Variable& Variable::operator=(Variable&& t_other) noexcept
+variable::variable(variable&& t_other) noexcept :
+	m_info{ std::exchange(t_other.m_info, nullptr) }
+{
+}
+
+variable& variable::operator=(variable&& t_other) noexcept
 {
 	if (this != &t_other)
 	{
-		m_pInfo = std::exchange(t_other.m_pInfo, nullptr);
+		m_info = std::exchange(t_other.m_info, nullptr);
 	}
 
 	return *this;
 }
 
-bool Variable::CanAccess() const
+bool variable::can_access() const
 {
-	return m_pInfo && detail_Variable::canAccess(*m_pInfo);
+	return m_info && variable_helpers::can_access(*m_info);
 }
 
-bool Variable::IsGlobal() const
+bool variable::is_global() const
 {
-	return m_pInfo && detail_Variable::isGlobal(*m_pInfo);
+	return m_info && variable_helpers::is_global(*m_info);
 }
 
-bool Variable::IsMember() const
+bool variable::is_member() const
 {
-	return m_pInfo && detail_Variable::isMember(*m_pInfo);
+	return m_info && variable_helpers::is_member(*m_info);
 }
 
-bool Variable::IsStaticMember() const
+bool variable::is_static_member() const
 {
-	return m_pInfo && detail_Variable::isStaticMember(*m_pInfo);
+	return m_info && variable_helpers::is_static_member(*m_info);
 }
 
-bool Variable::IsNonStaticMember() const
+bool variable::is_non_static_member() const
 {
-	return m_pInfo && detail_Variable::isNonStaticMember(*m_pInfo);
+	return m_info && variable_helpers::is_non_static_member(*m_info);
 }
 
-std::string_view Variable::GetName() const
+std::string_view variable::get_name() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetName();
+		return m_info->get_name();
 	}
 
 	return {};
 }
 
-CvrType Variable::GetType() const
+cvr_type variable::get_type() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetType();
+		return m_info->get_type();
 	}
 
 	return {};
 }
 
-Type Variable::GetObjectType() const
+type variable::get_object_type() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetObjectType();
+		return m_info->get_object_type();
 	}
 
 	return {};
 }
 
-namespace detail_Variable
+namespace variable_helpers
 {
-static Object createObject(CvrType t_type, void const volatile* t_pObject)
+
+static object create_object(cvr_type t_type, void const volatile* t_object)
 {
-	Object object;
-	if (t_type.IsVolatile())
+	object object;
+	if (t_type.is_volatile())
 	{
-		if (t_type.IsConst())
+		if (t_type.is_const())
 		{
-			object.Create(kConstVolatileReferenceConstruct, t_type.GetUnqualifiedType(), t_pObject);
+			object.create(const_volatile_reference_initialization, t_type.get_unqualified_type(), t_object);
 		}
 		else
 		{
-			object.Create(kVolatileReferenceConstruct, t_type.GetUnqualifiedType(), const_cast<void volatile*>(t_pObject));
+			object.create(volatile_reference_initialization, t_type.get_unqualified_type(), const_cast<void volatile*>(t_object));
 		}
 	}
 	else
 	{
-		if (t_type.IsConst())
+		if (t_type.is_const())
 		{
-			object.Create(kConstReferenceConstruct, t_type.GetUnqualifiedType(), const_cast<void const*>(t_pObject));
+			object.create(const_reference_initialization, t_type.get_unqualified_type(), const_cast<void const*>(t_object));
 		}
 		else
 		{
-			object.Create(kReferenceConstruct, t_type.GetUnqualifiedType(), const_cast<void*>(t_pObject));
+			object.create(reference_initialization, t_type.get_unqualified_type(), const_cast<void*>(t_object));
 		}
 	}
 	return object;
 }
+
 }
 
-Object Variable::Access() const
+object variable::access() const
 {
-	if (CanAccess() && (detail_Variable::isGlobal(*m_pInfo) || detail_Variable::isStaticMember(*m_pInfo)))
+	if (can_access() && (variable_helpers::is_global(*m_info) || variable_helpers::is_static_member(*m_info)))
 	{
-		void const volatile* const pObject = m_pInfo->GetAccessProxy()(*m_pInfo, nullptr);
-		if (pObject)
+		void const volatile* const member_data = m_info->get_access_proxy()(*m_info, nullptr);
+		if (member_data)
 		{
-			return detail_Variable::createObject(m_pInfo->GetType(), pObject);
+			return variable_helpers::create_object(m_info->get_type(), member_data);
 		}
 	}
 
 	return {};
 }
 
-Object Variable::Access(Object const& t_object) const
+object variable::access(object const& t_object) const
 {
-	if (!IsNonStaticMember())
+	if (!is_non_static_member())
 	{
-		return Access();
+		return access();
 	}
 
-	if (CanAccess())
+	if (can_access())
 	{
-		void const volatile* pObject = t_object.ConstVolatileCast(m_pInfo->GetObjectType());
-		if (pObject)
+		void const volatile* member_data = t_object.cast_const_volatile(m_info->get_object_type());
+		if (member_data)
 		{
-			pObject = m_pInfo->GetAccessProxy()(*m_pInfo, pObject);
-			if (pObject)
+			member_data = m_info->get_access_proxy()(*m_info, member_data);
+			if (member_data)
 			{
-				CvrType variableType = m_pInfo->GetType();
-				if (t_object.IsConst())
+				cvr_type member_type = m_info->get_type();
+				if (t_object.is_const())
 				{
-					variableType = variableType.AddConst();
+					member_type = member_type.with_const();
 				}
-				if (t_object.IsVolatile())
+				if (t_object.is_volatile())
 				{
-					variableType = variableType.AddVolatile();
+					member_type = member_type.with_volatile();
 				}
-				return detail_Variable::createObject(variableType, pObject);
+				return variable_helpers::create_object(member_type, member_data);
 			}
 		}
 	}
@@ -194,13 +198,14 @@ Object Variable::Access(Object const& t_object) const
 	return {};
 }
 
-Object Variable::GetData(km::Uuid t_dataUuid) const
+object variable::get_data(km::uuid t_uuid) const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetData(t_dataUuid);
+		return m_info->get_data(t_uuid);
 	}
 
 	return {};
 }
+
 }

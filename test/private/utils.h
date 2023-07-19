@@ -6,13 +6,13 @@
 
 #pragma once
 
-// KM.Common
-#include <KM/Span.h>
-#include <KM/Traits.h>
-
 // C++
 #include <array>
 #include <vector>
+
+// km.common
+#include <km/span.h>
+#include <km/traits.h>
 
 namespace km::test
 {
@@ -20,68 +20,70 @@ namespace km::test
 
 namespace km::rtti
 {
-class CvrType;
-class Function;
-class Object;
-class Registry;
-class Type;
-class Variable;
-struct IAssertHandler;
+class assert_handler;
+class cvr_type;
+class function;
+class object;
+class registry;
+class type;
+class variable;
 }
 
 namespace km::rtti::test
 {
+
 using namespace km::test;
 
 //! @brief RAII class that installs a custom assert handler.
 //! The assert handler will throw an exception, which will cause the current test to fail.
 //! The old handler is restored on destruction.
-class ScopedAssertHandler
+class scoped_assert_handler
 {
 public:
-	ScopedAssertHandler();
-	~ScopedAssertHandler();
+	scoped_assert_handler();
+	~scoped_assert_handler();
 
 private:
-	IAssertHandler* m_pPreviousHandler;
+	assert_handler* m_previous_handler;
 };
 
 //! @brief Check if the current exception has been thrown by the assert handler (that is, an assert has been triggered).
 //! Call this function inside the catch clause.
 //! @return true if the exception comes from the assert handler, false otherwise.
-bool isAssertException();
+bool is_assert_exception();
 
-template<typename ...TTypes>
-std::vector<CvrType> typeListToCvrTypeVector(traits::TypeList<TTypes...>);
+template<typename ...Types>
+auto type_list_to_cvr_type_vector(traits::type_list<Types...>);
 
-template<typename ...TTypes>
-std::array<CvrType, sizeof...(TTypes)> typeListToCvrTypeArray(traits::TypeList<TTypes...>);
+template<typename ...Types>
+auto type_list_to_cvr_type_array(traits::type_list<Types...>);
 
-template<typename ...TTypes>
-std::array<CvrType, sizeof...(TTypes)> makeCvrTypeArray();
+template<typename ...Types>
+auto make_cvr_type_array();
 
-template<typename TContainer, typename TValue>
-bool isInContainer(TContainer const& t_container, TValue const& t_value);
+template<typename Container, typename Value>
+bool is_in_container(Container const& t_container, Value const& t_value);
 
 template<typename T>
-bool areSpansEqual(Span<T> t_left, Span<T> t_right);
+bool are_spans_equal(span<T> t_left, span<T> t_right);
 
 template<typename T, std::size_t N>
-std::array<Object, N> copyIntoObjectArray(T(&t_array)[N]);
+auto copy_array_to_object_array(T(&t_array)[N]);
 
-template<typename ...TObjects>
-std::array<Object, sizeof...(TObjects)> makeObjectArray(TObjects&& ...t_objects);
+template<typename ...Objects>
+auto make_object_array_by_copy(Objects&& ...t_objects);
 
-void dumpRegistry(Registry const& t_registry);
+void dump_registry(registry const& t_registry);
 
-void dumpType(Type t_type);
+void dump_type(type t_type);
 
-void dumpVariable(Variable t_variable);
+void dump_variable(variable t_variable);
 
-void dumpFunction(Function t_function);
+void dump_function(function t_function);
 
-template<typename TReference>
-void dumpData(TReference t_reference);
+template<typename Identifier>
+void dump_data(Identifier t_identifier);
+
 }
 
 #include "utils.inl"

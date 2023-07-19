@@ -1,7 +1,7 @@
 //!
 //! @file   system_private.h
 //! @author KanjiMachine
-//! @brief  Private include that contains some RTTI implementation details.
+//! @brief  Shared RTTI implementation details.
 //!
 
 #pragma once
@@ -10,19 +10,24 @@
 
 namespace km::rtti
 {
-class Registry;
-class System;
+class registry;
+class system;
 }
 
 namespace km::rtti::detail_rtti
 {
+
 //! @brief The global assert handler.
-inline IAssertHandler* s_pAssertHandler = nullptr;
+inline rtti::assert_handler* assert_handler = nullptr;
+
 //! @brief The RTTI system object.
-inline System* s_pSystem = nullptr;
+inline rtti::system* system = nullptr;
+
 //! @brief Pointer to the global registry (owned by the RTTI system instance).
-inline Registry* s_pGlobalRegistry = nullptr;
+inline registry* global_registry = nullptr;
+
 //! @brief Whether we are currently inside an info cleanup handler.
 //! This flag disables the templated query functions in the global_registry namespace, which are not safe in such scenario.
-inline bool s_isInsideInfoCleanupHandler = false;
+inline bool is_inside_info_cleanup_handler = false;
+
 }

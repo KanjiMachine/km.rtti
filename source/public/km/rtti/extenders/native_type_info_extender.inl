@@ -8,488 +8,492 @@
 
 #include "native_type_info_extender.h"
 
-#include "function_info_extender.h"
-#include "variable_info_extender.h"
-#include "../info/function_info.h"
-#include "../info/variable_info.h"
-#include "../system.h"
-
-// KM.Common
-#include <KM/SpanUtils.h>
-#include <KM/Traits.h>
-
 // C++
 #include <array>
 #include <memory>
 #include <string_view>
 #include <type_traits>
 
+// km.common
+#include <km/span_utils.h>
+#include <km/traits.h>
+
+#include "function_info_extender.h"
+#include "variable_info_extender.h"
+#include "../info/function_info.h"
+#include "../info/variable_info.h"
+#include "../system.h"
+
 namespace km::rtti::extenders
 {
-namespace detail_extenders
+
+namespace detail_native_type_info_extender
 {
+
 template<typename T>
-struct ExternalMemberFunctionTraits
+struct external_member_function_traits
 {
-	static constexpr bool kIsValid = false;
+	static constexpr bool is_valid = false;
 };
 
-template<typename TObject, typename TReturnType, typename ...TArgs>
-struct ExternalMemberFunctionTraits<TReturnType(*)(TObject&, TArgs...)>
+template<typename Object, typename ReturnType, typename ...Args>
+struct external_member_function_traits<ReturnType(*)(Object&, Args...)>
 {
-	static constexpr bool kIsValid = true;
+	static constexpr bool is_valid = true;
 
-	using ObjectType = std::remove_cv_t<TObject>;
-	using ObjectCvrType = std::add_lvalue_reference_t<TObject>;
-	using ReturnType = TReturnType;
-	using ArgumentTypes = traits::TypeList<TArgs...>;
-	using FunctionType = TReturnType(TArgs...);
-	static constexpr bool kObjectIsConst = std::is_const_v<TObject>;
-	static constexpr bool kObjectIsVolatile = std::is_volatile_v<TObject>;
-	static constexpr bool kObjectIsReference = true;
-	static constexpr bool kObjectIsRValueReference = false;
+	using object_type = std::remove_cv_t<Object>;
+	using object_cvr_type = std::add_lvalue_reference_t<Object>;
+	using return_type = ReturnType;
+	using argument_types = traits::type_list<Args...>;
+	using function_type = ReturnType(Args...);
+	static constexpr bool object_is_const = std::is_const_v<Object>;
+	static constexpr bool object_is_volatile = std::is_volatile_v<Object>;
+	static constexpr bool object_is_reference = true;
+	static constexpr bool object_is_rvalue_eference = false;
 };
 
-template<typename TObject, typename TReturnType, typename ...TArgs>
-struct ExternalMemberFunctionTraits<TReturnType(*)(TObject&&, TArgs...)>
+template<typename Object, typename ReturnType, typename ...Args>
+struct external_member_function_traits<ReturnType(*)(Object&&, Args...)>
 {
-	static constexpr bool kIsValid = true;
+	static constexpr bool is_valid = true;
 
-	using ObjectType = std::remove_cv_t<TObject>;
-	using ObjectCvrType = std::add_rvalue_reference_t<TObject>;
-	using ReturnType = TReturnType;
-	using ArgumentTypes = traits::TypeList<TArgs...>;
-	using FunctionType = TReturnType(TArgs...);
-	static constexpr bool kObjectIsConst = std::is_const_v<TObject>;
-	static constexpr bool kObjectIsVolatile = std::is_volatile_v<TObject>;
-	static constexpr bool kObjectIsReference = true;
-	static constexpr bool kObjectIsRValueReference = true;
+	using object_type = std::remove_cv_t<Object>;
+	using object_cvr_type = std::add_rvalue_reference_t<Object>;
+	using return_type = ReturnType;
+	using argument_types = traits::type_list<Args...>;
+	using function_type = ReturnType(Args...);
+	static constexpr bool object_is_const = std::is_const_v<Object>;
+	static constexpr bool object_is_volatile = std::is_volatile_v<Object>;
+	static constexpr bool object_is_reference = true;
+	static constexpr bool object_is_rvalue_eference = true;
 };
 
-template<typename TFunctionPointer>
-constexpr bool kCanBeExternalMemberFunction = ExternalMemberFunctionTraits<TFunctionPointer>::kIsValid;
+template<typename T>
+constexpr bool is_external_member_function_v = external_member_function_traits<T>::is_valid;
 
 //! @brief Helper that provides the correct function traits class for the given function pointer type.
 //! It works with non-static member functions (only for class types) and external member functions (static member/global functions
 //! with an explicit 'this' parameter as first argument).
-template<typename TFunctionPointer>
-using NonStaticMemberFunctionTraits = std::conditional_t<
-	std::is_member_function_pointer_v<TFunctionPointer>,
-	traits::MemberFunctionPointerTraits<TFunctionPointer>,
+template<typename T>
+using non_static_member_function_traits_t = std::conditional_t<
+	std::is_member_function_pointer_v<T>,
+	traits::member_function_traits<T>,
 	std::conditional_t<
-		kCanBeExternalMemberFunction<TFunctionPointer>,
-		ExternalMemberFunctionTraits<TFunctionPointer>,
+		is_external_member_function_v<T>,
+		external_member_function_traits<T>,
 		void
 	>
 >;
+
 }
 
 template<typename T>
-NativeTypeInfoExtender<T>::NativeTypeInfoExtender() :
-	TypeInfoExtender(GetNativeInfo())
+native_type_info_extender<T>::native_type_info_extender() :
+	type_info_extender{ get_native_info() }
 {
 }
 
 template<typename T>
-NativeTypeInfoExtender<T>::~NativeTypeInfoExtender()
+native_type_info_extender<T>::~native_type_info_extender()
 {
 }
 
 template<typename T>
 template<typename, typename>
-bool NativeTypeInfoExtender<T>::AddEnumerators(Span<std::tuple<T, std::string_view> const> t_enumerators)
+bool native_type_info_extender<T>::add_enumerators(span<std::tuple<T, std::string_view> const> t_enumerators)
 {
-	auto const pInfo = static_cast<detail_rtti::SystemPrivate::NativeEnumerationTypeInfo<T>*>(GetInfo());
-	if (pInfo == nullptr)
+	auto const info = static_cast<detail_rtti::_impl::native_enumeration_type_info<T>*>(get_info());
+	if (info == nullptr)
 	{
 		return false;
 	}
 
-	return pInfo->AddEnumerators(t_enumerators);
+	return info->add_enumerators(t_enumerators);
 }
 
 template<typename T>
-template<typename ...TBaseTypes, typename, typename>
-bool NativeTypeInfoExtender<T>::SetBaseClasses()
+template<typename ...BaseClasses, typename, typename>
+bool native_type_info_extender<T>::set_base_classes()
 {
-	static_assert((std::is_base_of_v<TBaseTypes, T> && ...), "TBaseTypes must be base classes of type T. Make sure T is a complete type.");
-	const std::array<info::BaseClassInfo, sizeof...(TBaseTypes)> baseTypes{ info::BaseClassInfo{ queryType<TBaseTypes>(), &TypeCast<TBaseTypes> }... };
-	return TypeInfoExtender::SetBaseClasses(toSpan(baseTypes));
+	static_assert((std::is_base_of_v<BaseClasses, T> && ...), "BaseClasses must be base classes of type T. Make sure T is a complete type.");
+	const std::array<info::base_class_info, sizeof...(BaseClasses)> base_classes{ info::base_class_info{ query_type<BaseClasses>(), &type_cast<BaseClasses> }... };
+	return type_info_extender::set_base_classes(to_span(base_classes));
 }
 
 template<typename T>
-template<auto PVariable, typename, typename>
-VariableInfoExtender NativeTypeInfoExtender<T>::AddVariable(std::string_view t_name)
+template<auto Variable, typename, typename>
+variable_info_extender native_type_info_extender<T>::add_variable(std::string_view t_name)
 {
-	return VariableInfoExtender{ AddVariableInfo<PVariable>(t_name), GetOwner() };
+	return variable_info_extender{ add_variable_info<Variable>(t_name), get_owner() };
 }
 
 template<typename T>
-template<auto PFunction, typename, typename>
-FunctionInfoExtender NativeTypeInfoExtender<T>::AddFunction(std::string_view t_name)
+template<auto Function, typename, typename>
+function_info_extender native_type_info_extender<T>::add_function(std::string_view t_name)
 {
-	return FunctionInfoExtender{ AddFunctionInfo<PFunction>(t_name), GetOwner() };
+	return function_info_extender{ add_function_info<Function>(t_name), get_owner() };
 }
 
 template<typename T>
-template<auto PFunction, typename, typename>
-FunctionInfoExtender NativeTypeInfoExtender<T>::AddStaticFunction(std::string_view t_name)
+template<auto Function, typename, typename>
+function_info_extender native_type_info_extender<T>::add_static_function(std::string_view t_name)
 {
-	return FunctionInfoExtender{ AddStaticFunctionInfo<PFunction>(t_name), GetOwner() };
+	return function_info_extender{ add_static_function_info<Function>(t_name), get_owner() };
 }
 
 template<typename T>
-template<typename ...TArgs, typename, typename>
-FunctionInfoExtender NativeTypeInfoExtender<T>::AddConstructor(std::string_view t_name)
+template<typename ...Args, typename, typename>
+function_info_extender native_type_info_extender<T>::add_constructor(std::string_view t_name)
 {
-	return FunctionInfoExtender{ AddConstructorInfo<TArgs...>(t_name), GetOwner() };
+	return function_info_extender{ add_constructor_info<Args...>(t_name), get_owner() };
 }
 
 template<typename T>
-template<auto PVariable, typename, typename>
-VariableInfoExtender NativeTypeInfoExtender<T>::GetVariable()
+template<auto Variable, typename, typename>
+variable_info_extender native_type_info_extender<T>::get_variable()
 {
-	static_assert(PVariable != nullptr, "Pointer to member variable must be non-null.");
-	using PointerType = decltype(PVariable);
+	static_assert(Variable != nullptr, "Variable must be non-null.");
+	using pointer_type = decltype(Variable);
 
-	info::VariableInfo* pVariableInfo = nullptr;
-	info::TypeInfo* const pInfo = GetInfo();
-	if (pInfo)
+	info::variable_info* variable_info = nullptr;
+	info::type_info* const info = get_info();
+	if (info)
 	{
-		operations::VariableAccess fnProxy = nullptr;
-		if constexpr (std::is_member_object_pointer_v<PointerType>)
+		operations::variable_access access_proxy = nullptr;
+		if constexpr (std::is_member_object_pointer_v<pointer_type>)
 		{
-			fnProxy = MakeNonStaticAccessProxy<PVariable>();
+			access_proxy = make_non_static_access_proxy<Variable>();
 		}
-		else if constexpr (std::is_pointer_v<PointerType>)
+		else if constexpr (std::is_pointer_v<pointer_type>)
 		{
-			fnProxy = &detail_rtti::SystemPrivate::VariableAccessProxy<PVariable>;
+			access_proxy = &detail_rtti::_impl::variable_access_proxy<Variable>;
 		}
 		else
 		{
-			static_assert(std::is_same_v<PointerType, PointerType>, "PVariable must be a (either static or non-static) member object pointer.");
+			static_assert(traits::static_error_v<pointer_type>, "Variable must be a static or non-static member object pointer.");
 		}
 		auto const it = std::find_if(
-			pInfo->GetVariables().begin(),
-			pInfo->GetVariables().end(),
-			[fnProxy](info::TypeInfo::VariableData const& t_data) { t_data.data->GetAccessProxy() == fnProxy; });
-		if (it != pInfo->GetVariables().end())
+			info->get_variables().begin(),
+			info->get_variables().end(),
+			[access_proxy](info::type_info::variable_data const& t_data) { t_data.data->get_access_proxy() == access_proxy; });
+		if (it != info->get_variables().end())
 		{
-			pVariableInfo = it->data.get();
+			variable_info = it->data.get();
 		}
 	}
 
-	return VariableInfoExtender{ pVariableInfo, GetOwner() };
+	return variable_info_extender{ variable_info, get_owner() };
 }
 
 template<typename T>
-template<auto PFunction, typename, typename>
-FunctionInfoExtender NativeTypeInfoExtender<T>::GetFunction()
+template<auto Function, typename, typename>
+function_info_extender native_type_info_extender<T>::get_function()
 {
-	static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
-	using PointerType = decltype(PFunction);
+	static_assert(Function != nullptr, "Function must be non-null.");
+	using pointer_type = decltype(Function);
 
-	using Traits = detail_extenders::NonStaticMemberFunctionTraits<PointerType>;
-	static_assert(!std::is_void_v<Traits>, "PFunction must be a pointer to either non-static member function, or static member/global function with 'this' as first argument.");
+	using function_traits = detail_native_type_info_extender::non_static_member_function_traits_t<pointer_type>;
+	static_assert(!std::is_void_v<function_traits>, "Function must be a pointer to a non-static member function or a static member/global function with 'this' as first argument.");
 
 	// The object type must match.
-	static_assert(std::is_same_v<typename Traits::ObjectType, T>, "PFunction is not a non-static member function of this type.");
+	static_assert(std::is_same_v<typename function_traits::object_type, T>, "Function is not a non-static member function of this type.");
 
-	info::FunctionInfo* pFunctionInfo = nullptr;
-	info::TypeInfo* const pInfo = GetInfo();
-	if (pInfo)
+	info::function_info* function_info = nullptr;
+	info::type_info* const info = get_info();
+	if (info)
 	{
-		operations::FunctionInvoke const fnProxy = MakeNonStaticInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
+		operations::function_invoke const invoke_proxy = make_non_static_invoke_proxy<Function>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{});
 		auto const it = std::find_if(
-			pInfo->GetFunctions().begin(),
-			pInfo->GetFunctions().end(),
-			[fnProxy](info::TypeInfo::FunctionData const& t_data) { t_data.data->GetInvokeProxy() == fnProxy; });
-		if (it != pInfo->GetFunctions().end())
+			info->get_functions().begin(),
+			info->get_functions().end(),
+			[invoke_proxy](info::type_info::function_data const& t_data) { t_data.data->get_invoke_proxy() == invoke_proxy; });
+		if (it != info->get_functions().end())
 		{
-			pFunctionInfo = it->data.get();
+			function_info = it->data.get();
 		}
 	}
 
-	return FunctionInfoExtender{ pFunctionInfo, GetOwner() };
+	return function_info_extender{ function_info, get_owner() };
 }
 
 template<typename T>
-template<auto PFunction, typename, typename>
-FunctionInfoExtender NativeTypeInfoExtender<T>::GetStaticFunction()
+template<auto Function, typename, typename>
+function_info_extender native_type_info_extender<T>::get_static_function()
 {
-	static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
+	static_assert(Function != nullptr, "Function must be non-null.");
 
-	using PointerType = decltype(PFunction);
-	static_assert(std::is_pointer_v<PointerType>, "PFunction must be a pointer to either a static member function or a global function.");
+	using function_pointer_type = decltype(Function);
+	static_assert(std::is_pointer_v<function_pointer_type>, "Function must be a pointer to a static member function or a global function.");
 
-	using Traits = km::traits::FunctionTraits<PointerType>;
+	using function_traits = traits::function_traits<function_pointer_type>;
 
-	info::FunctionInfo* pFunctionInfo = nullptr;
-	info::TypeInfo* const pInfo = GetInfo();
-	if (pInfo)
+	info::function_info* function_info = nullptr;
+	info::type_info* const info = get_info();
+	if (info)
 	{
-		operations::FunctionInvoke const fnProxy = detail_rtti::SystemPrivate::MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{});
+		operations::function_invoke const invoke_proxy = detail_rtti::_impl::make_function_invoke_proxy<Function>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{});
 		auto const it = std::find_if(
-			pInfo->GetFunctions().begin(),
-			pInfo->GetFunctions().end(),
-			[fnProxy](info::TypeInfo::FunctionData const& t_data) { t_data.data->GetInvokeProxy() == fnProxy; });
-		if (it != pInfo->GetFunctions().end())
+			info->get_functions().begin(),
+			info->get_functions().end(),
+			[invoke_proxy](info::type_info::function_data const& t_data) { t_data.data->get_invoke_proxy() == invoke_proxy; });
+		if (it != info->get_functions().end())
 		{
-			pFunctionInfo = it->data.get();
+			function_info = it->data.get();
 		}
 	}
 
-	return FunctionInfoExtender{ pFunctionInfo, GetOwner() };
+	return function_info_extender{ function_info, get_owner() };
 }
 
 template<typename T>
-template<typename ...TArgs, typename, typename>
-FunctionInfoExtender NativeTypeInfoExtender<T>::GetConstructor()
+template<typename ...Args, typename, typename>
+function_info_extender native_type_info_extender<T>::get_constructor()
 {
-	using ArgumentsTypeList = traits::TypeList<TArgs...>;
+	using arguments_type_list = traits::type_list<Args...>;
 
-	info::FunctionInfo* pFunctionInfo = nullptr;
-	info::TypeInfo* const pInfo = GetInfo();
-	if (pInfo)
+	info::function_info* function_info = nullptr;
+	info::type_info* const info = get_info();
+	if (info)
 	{
-		operations::FunctionInvoke const fnProxy = MakeConstructorProxy(ArgumentsTypeList{}, std::make_index_sequence<ArgumentsTypeList::kSize>{});
+		operations::function_invoke const invoke_proxy = make_constructor_proxy(arguments_type_list{}, std::make_index_sequence<arguments_type_list::size>{});
 		auto const it = std::find_if(
-			pInfo->GetFunctions().begin(),
-			pInfo->GetFunctions().end(),
-			[fnProxy](info::TypeInfo::FunctionData const& t_data) { t_data.data->GetInvokeProxy() == fnProxy; });
-		if (it != pInfo->GetFunctions().end())
+			info->get_functions().begin(),
+			info->get_functions().end(),
+			[invoke_proxy](info::type_info::function_data const& t_data) { t_data.data->get_invoke_proxy() == invoke_proxy; });
+		if (it != info->get_functions().end())
 		{
-			pFunctionInfo = it->data.get();
+			function_info = it->data.get();
 		}
 	}
 
-	return FunctionInfoExtender{ pFunctionInfo, GetOwner() };
+	return function_info_extender{ function_info, get_owner() };
 }
 
 template<typename T>
-void NativeTypeInfoExtender<T>::Refresh()
+void native_type_info_extender<T>::refresh()
 {
-	RefreshInfo(GetNativeInfo());
+	refresh_info(get_native_info());
 }
 
 template<typename T>
-info::TypeInfo* NativeTypeInfoExtender<T>::GetNativeInfo()
+info::type_info* native_type_info_extender<T>::get_native_info()
 {
-	return detail_rtti::SystemPrivate::GetTypeInfo<T>();
+	return detail_rtti::_impl::get_type_info<T>();
 }
 
 template<typename T>
-template<typename TBaseType, typename, typename>
-void const volatile* NativeTypeInfoExtender<T>::TypeCast(info::TypeInfo const&, Type, bool t_castToBase, void const volatile* t_pObject)
+template<typename BaseClass, typename, typename>
+void const volatile* native_type_info_extender<T>::type_cast(info::type_info const&, type, bool t_upcast, void const volatile* t_object)
 {
-	static_assert(std::is_base_of_v<TBaseType, T>, "BaseType must be a base class of type T. Make sure T is a complete type.");
+	static_assert(std::is_base_of_v<BaseClass, T>, "BaseClass must be a base class of type T. Make sure T is a complete type.");
 
-	if (t_castToBase)
+	if (t_upcast)
 	{
-		return static_cast<TBaseType const volatile*>(reinterpret_cast<T const volatile*>(t_pObject));
+		return static_cast<BaseClass const volatile*>(reinterpret_cast<T const volatile*>(t_object));
 	}
 	else
 	{
-		return static_cast<T const volatile*>(reinterpret_cast<TBaseType const volatile*>(t_pObject));
+		return static_cast<T const volatile*>(reinterpret_cast<BaseClass const volatile*>(t_object));
 	}
 }
 
 template<typename T>
-template<auto PVariable, typename, typename>
-operations::VariableAccess NativeTypeInfoExtender<T>::MakeNonStaticAccessProxy()
+template<auto Variable, typename, typename>
+operations::variable_access native_type_info_extender<T>::make_non_static_access_proxy()
 {
 	return
-		[](info::VariableInfo const&, void const volatile* t_pObject) -> void const volatile*
+		[](info::variable_info const&, void const volatile* t_object) -> void const volatile*
 		{
-			return std::addressof(static_cast<T const volatile*>(t_pObject)->*PVariable);
+			return std::addressof(static_cast<T const volatile*>(t_object)->*Variable);
 		};
 }
 
 template<typename T>
-template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
-operations::FunctionInvoke NativeTypeInfoExtender<T>::MakeNonStaticInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>)
+template<auto Function, typename ...Args, std::size_t ...Indices>
+operations::function_invoke native_type_info_extender<T>::make_non_static_invoke_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>)
 {
-	using PointerType = decltype(PFunction);
-	using Traits = detail_extenders::NonStaticMemberFunctionTraits<PointerType>;
-	static_assert(!std::is_void_v<Traits>, "PFunction must be a pointer to either non-static member function, or static member/global function with 'this' as first argument.");
+	using function_pointer_type = decltype(Function);
+	using function_traits = detail_native_type_info_extender::non_static_member_function_traits_t<function_pointer_type>;
+	static_assert(!std::is_void_v<function_traits>, "Function must be a pointer to a non-static member function or a static member/global function with 'this' as first argument.");
 
-	// ObjectCvrType is forced to lvalue if it's not a reference type.
-	using ObjectCvrType = std::conditional_t<
-		Traits::kObjectIsReference,
-		typename Traits::ObjectCvrType,
-		std::add_lvalue_reference_t<typename Traits::ObjectCvrType>
+	// object_cvr_type is forced to lvalue if it's not a reference type.
+	using object_cvr_type = std::conditional_t<
+		function_traits::object_is_reference,
+		typename function_traits::object_cvr_type,
+		std::add_lvalue_reference_t<typename function_traits::object_cvr_type>
 	>;
-	using ObjectCvType = std::remove_reference_t<ObjectCvrType>;
-	using ReturnType = typename Traits::ReturnType;
-	static_assert(std::is_same_v<km::traits::TypeList<TArgs...>, typename Traits::ArgumentTypes>);
+	using object_cv_type = std::remove_reference_t<object_cvr_type>;
+	using return_type = typename function_traits::return_type;
+	static_assert(std::is_same_v<traits::type_list<Args...>, typename function_traits::argument_types>);
 
-	constexpr bool isMemberFunction = std::is_member_function_pointer_v<PointerType>;
+	constexpr bool is_member = std::is_member_function_pointer_v<function_pointer_type>;
 
-	return [](info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, Span<void* const> t_arguments) -> void const volatile*
+	return [](info::function_info const&, void* t_return_value, void* t_this, span<void* const> t_arguments) -> void const volatile*
 	{
-		if constexpr (std::is_void_v<ReturnType>)
+		if constexpr (std::is_void_v<return_type>)
 		{
 			// The function has no return value; return nullptr.
-			if constexpr (isMemberFunction)
+			if constexpr (is_member)
 			{
-				(static_cast<ObjectCvrType>(*static_cast<ObjectCvType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...);
+				(static_cast<object_cvr_type>(*static_cast<object_cv_type*>(t_this)).*Function)(std::forward<Args>(*static_cast<std::remove_reference_t<Args>*>(t_arguments[Indices]))...);
 			}
 			else
 			{
-				(*PFunction)(static_cast<ObjectCvrType>(*static_cast<ObjectCvType*>(t_pThis)), std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...);
+				(*Function)(static_cast<object_cvr_type>(*static_cast<object_cv_type*>(t_this)), std::forward<Args>(*static_cast<std::remove_reference_t<Args>*>(t_arguments[Indices]))...);
 			}
 			return nullptr;
 		}
-		else if constexpr (std::is_lvalue_reference_v<ReturnType>)
+		else if constexpr (std::is_lvalue_reference_v<return_type>)
 		{
 			// Return a pointer to the referenced object.
-			if constexpr (isMemberFunction)
+			if constexpr (is_member)
 			{
-				return &((static_cast<ObjectCvrType>(*static_cast<ObjectCvType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...));
+				return &((static_cast<object_cvr_type>(*static_cast<object_cv_type*>(t_this)).*Function)(std::forward<Args>(*static_cast<std::remove_reference_t<Args>*>(t_arguments[Indices]))...));
 			}
 			else
 			{
-				return &((*PFunction)(static_cast<ObjectCvrType>(*static_cast<ObjectCvType*>(t_pThis)), std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...));
+				return &((*Function)(static_cast<object_cvr_type>(*static_cast<object_cv_type*>(t_this)), std::forward<Args>(*static_cast<std::remove_reference_t<Args>*>(t_arguments[Indices]))...));
 			}
 		}
 		else
 		{
-			// Perform in-place construction of the return value on t_pReturnValue.
-			if constexpr (isMemberFunction)
+			// Perform in-place construction of the return value on t_return_value.
+			if constexpr (is_member)
 			{
-				return ::new (t_pReturnValue) ReturnType((static_cast<ObjectCvrType>(*static_cast<ObjectCvType*>(t_pThis)).*PFunction)(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...));
+				return ::new (t_return_value) return_type((static_cast<object_cvr_type>(*static_cast<object_cv_type*>(t_this)).*Function)(std::forward<Args>(*static_cast<std::remove_reference_t<Args>*>(t_arguments[Indices]))...));
 			}
 			else
 			{
-				return ::new (t_pReturnValue) ReturnType((*PFunction)(static_cast<ObjectCvrType>(*static_cast<ObjectCvType*>(t_pThis)), std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...));
+				return ::new (t_return_value) return_type((*Function)(static_cast<object_cvr_type>(*static_cast<object_cv_type*>(t_this)), std::forward<Args>(*static_cast<std::remove_reference_t<Args>*>(t_arguments[Indices]))...));
 			}
 		}
 	};
 }
 
 template<typename T>
-template<typename ...TArgs, std::size_t ...KIndexes>
-operations::FunctionInvoke NativeTypeInfoExtender<T>::MakeConstructorProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>)
+template<typename ...Args, std::size_t ...Indices>
+operations::function_invoke native_type_info_extender<T>::make_constructor_proxy(km::traits::type_list<Args...>, std::index_sequence<Indices...>)
 {
-	return [](info::FunctionInfo const&, void* t_pReturnValue, void* t_pThis, Span<void* const> t_arguments) -> void const volatile*
+	return [](info::function_info const&, void* t_return_value, void* t_this, span<void* const> t_arguments) -> void const volatile*
 	{
-		// Perform in-place construction of the new value on t_pReturnValue.
-		return ::new (t_pReturnValue) T(std::forward<TArgs>(*static_cast<std::remove_reference_t<TArgs>*>(t_arguments[KIndexes]))...);
+		// Perform in-place construction of the new value on t_return_value.
+		return ::new (t_return_value) T(std::forward<Args>(*static_cast<std::remove_reference_t<Args>*>(t_arguments[Indices]))...);
 	};
 }
 
 template<typename T>
-template<auto PVariable, typename, typename>
-info::VariableInfo* NativeTypeInfoExtender<T>::AddVariableInfo(std::string_view t_name)
+template<auto Variable, typename, typename>
+info::variable_info* native_type_info_extender<T>::add_variable_info(std::string_view t_name)
 {
-	if (GetInfo() == nullptr)
+	if (get_info() == nullptr)
 	{
 		return nullptr;
 	}
 
-	static_assert(PVariable != nullptr, "Pointer to member variable must be non-null.");
-	using PointerType = decltype(PVariable);
+	static_assert(Variable != nullptr, "Variable must be non-null.");
+	using variable_pointer_type = decltype(Variable);
 
-	auto pVariableInfo = std::make_unique<info::VariableInfo>(queryType<T>());
-	pVariableInfo->SetName(t_name);
-	if constexpr (std::is_member_object_pointer_v<PointerType>)
+	auto variable_info = std::make_unique<info::variable_info>(query_type<T>());
+	variable_info->set_name(t_name);
+	if constexpr (std::is_member_object_pointer_v<variable_pointer_type>)
 	{
 		// Non-static member variable.
-		pVariableInfo->SetTraits(info::EVariableTrait::None);
-		pVariableInfo->SetType(queryCvrType<typename km::traits::MemberObjectPointerTraits<PointerType>::Type>());
-		pVariableInfo->SetAccessProxy(MakeNonStaticAccessProxy<PVariable>());
+		variable_info->set_traits(info::variable_trait::none);
+		variable_info->set_type(query_cvr_type<typename traits::member_object_traits<variable_pointer_type>::type>());
+		variable_info->set_access_proxy(make_non_static_access_proxy<Variable>());
 	}
-	else if constexpr (std::is_pointer_v<PointerType>)
+	else if constexpr (std::is_pointer_v<variable_pointer_type>)
 	{
 		// Static member variable.
 		// Note that there's no way to verify that the variable is a static member variable (e.g. it could be a global one).
-		pVariableInfo->SetTraits(info::EVariableTrait::Static);
-		pVariableInfo->SetType(queryCvrType<std::remove_pointer_t<PointerType>>());
-		pVariableInfo->SetAccessProxy(&detail_rtti::SystemPrivate::VariableAccessProxy<PVariable>);
+		variable_info->set_traits(info::variable_trait::is_static);
+		variable_info->set_type(query_cvr_type<std::remove_pointer_t<variable_pointer_type>>());
+		variable_info->set_access_proxy(&detail_rtti::_impl::variable_access_proxy<Variable>);
 	}
 	else
 	{
-		static_assert(std::is_same_v<PointerType, PointerType>, "PVariable must be a (either static or non-static) member object pointer.");
+		static_assert(traits::static_error_v<variable_pointer_type>, "Variable must be a static or a non-static member object pointer.");
 	}
 
-	return TypeInfoExtender::AddVariableInfo(std::move(pVariableInfo));
+	return type_info_extender::add_variable_info(std::move(variable_info));
 }
 
 template<typename T>
-template<auto PFunction, typename, typename>
-info::FunctionInfo* NativeTypeInfoExtender<T>::AddFunctionInfo(std::string_view t_name)
+template<auto Function, typename, typename>
+info::function_info* native_type_info_extender<T>::add_function_info(std::string_view t_name)
 {
-	static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
-	using PointerType = decltype(PFunction);
+	static_assert(Function != nullptr, "Function must be non-null.");
+	using function_pointer_type = decltype(Function);
 
-	using Traits = detail_extenders::NonStaticMemberFunctionTraits<PointerType>;
-	static_assert(!std::is_void_v<Traits>, "PFunction must be a pointer to either non-static member function, or static member/global function with 'this' as first argument.");
+	using function_traits = detail_native_type_info_extender::non_static_member_function_traits_t<function_pointer_type>;
+	static_assert(!std::is_void_v<function_traits>, "Function must be a pointer to a non-static member function or a static member/global function with 'this' as first argument.");
 
 	// The object type must match.
-	static_assert(std::is_same_v<typename Traits::ObjectType, T>, "PFunction is not a non-static member function of this type.");
+	static_assert(std::is_same_v<typename function_traits::object_type, T>, "Function is not a non-static member function of this type.");
 
-	if (GetInfo() == nullptr)
+	if (get_info() == nullptr)
 	{
 		return nullptr;
 	}
 
-	auto pFunctionInfo = std::make_unique<info::FunctionInfo>(queryType<T>());
-	pFunctionInfo->SetName(t_name);
-	pFunctionInfo->SetTraits(
-		(info::EFunctionTrait::Const    * Traits::kObjectIsConst) |
-		(info::EFunctionTrait::Volatile * Traits::kObjectIsVolatile));
-	pFunctionInfo->SetReturnType(queryCvrType<typename Traits::ReturnType>());
-	detail_rtti::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
-	pFunctionInfo->SetInvokeProxy(MakeNonStaticInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{}));
+	auto function_info = std::make_unique<info::function_info>(query_type<T>());
+	function_info->set_name(t_name);
+	function_info->set_traits(
+		(info::function_trait::is_const * function_traits::object_is_const) |
+		(info::function_trait::is_volatile * function_traits::object_is_volatile));
+	function_info->set_return_type(query_cvr_type<typename function_traits::return_type>());
+	detail_rtti::_impl::init_formal_arguments_info(*function_info, typename function_traits::argument_types{});
+	function_info->set_invoke_proxy(make_non_static_invoke_proxy<Function>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{}));
 
-	return TypeInfoExtender::AddFunctionInfo(std::move(pFunctionInfo));
+	return type_info_extender::add_function_info(std::move(function_info));
 }
 
 template<typename T>
-template<auto PFunction, typename, typename>
-info::FunctionInfo* NativeTypeInfoExtender<T>::AddStaticFunctionInfo(std::string_view t_name)
+template<auto Function, typename, typename>
+info::function_info* native_type_info_extender<T>::add_static_function_info(std::string_view t_name)
 {
-	static_assert(PFunction != nullptr, "Pointer to member function must be non-null.");
+	static_assert(Function != nullptr, "Function must be non-null.");
 
-	using PointerType = decltype(PFunction);
-	static_assert(std::is_pointer_v<PointerType>, "PFunction must be a pointer to either a static member function or a global function.");
+	using function_pointer_type = decltype(Function);
+	static_assert(std::is_pointer_v<function_pointer_type>, "Function must be a pointer t a static member function or a global function.");
 
-	using Traits = km::traits::FunctionTraits<PointerType>;
+	using function_traits = km::traits::function_traits<function_pointer_type>;
 
-	if (GetInfo() == nullptr)
+	if (get_info() == nullptr)
 	{
 		return nullptr;
 	}
 
-	auto pFunctionInfo = std::make_unique<info::FunctionInfo>(queryType<T>());
-	pFunctionInfo->SetName(t_name);
-	pFunctionInfo->SetTraits(info::EFunctionTrait::Static);
-	pFunctionInfo->SetReturnType(queryCvrType<typename Traits::ReturnType>());
-	detail_rtti::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, typename Traits::ArgumentTypes{});
-	pFunctionInfo->SetInvokeProxy(detail_rtti::SystemPrivate::MakeFunctionInvokeProxy<PFunction>(typename Traits::ArgumentTypes{}, std::make_index_sequence<Traits::ArgumentTypes::kSize>{}));
+	auto function_info = std::make_unique<info::function_info>(query_type<T>());
+	function_info->set_name(t_name);
+	function_info->set_traits(info::function_trait::is_static);
+	function_info->set_return_type(query_cvr_type<typename function_traits::return_type>());
+	detail_rtti::_impl::init_formal_arguments_info(*function_info, typename function_traits::argument_types{});
+	function_info->set_invoke_proxy(detail_rtti::_impl::make_function_invoke_proxy<Function>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{}));
 
-	return TypeInfoExtender::AddFunctionInfo(std::move(pFunctionInfo));
+	return type_info_extender::add_function_info(std::move(function_info));
 }
 
 template<typename T>
-template<typename ...TArgs, typename, typename>
-info::FunctionInfo* NativeTypeInfoExtender<T>::AddConstructorInfo(std::string_view t_name)
+template<typename ...Args, typename, typename>
+info::function_info* native_type_info_extender<T>::add_constructor_info(std::string_view t_name)
 {
-	using ArgumentsTypeList = traits::TypeList<TArgs...>;
+	using arguments_type_list = traits::type_list<Args...>;
 
-	if (GetInfo() == nullptr)
+	if (get_info() == nullptr)
 	{
 		return nullptr;
 	}
 
-	auto pFunctionInfo = std::make_unique<info::FunctionInfo>(queryType<T>());
-	pFunctionInfo->SetName(t_name);
+	auto function_info = std::make_unique<info::function_info>(query_type<T>());
+	function_info->set_name(t_name);
 	// Constructors are static functions.
-	pFunctionInfo->SetTraits(info::EFunctionTrait::Static);
-	pFunctionInfo->SetReturnType(queryCvrType<T>());
-	detail_rtti::SystemPrivate::InitFormalArgumentsInfo(*pFunctionInfo, ArgumentsTypeList{});
-	pFunctionInfo->SetInvokeProxy(MakeConstructorProxy(ArgumentsTypeList{}, std::make_index_sequence<ArgumentsTypeList::kSize>{}));
+	function_info->set_traits(info::function_trait::is_static);
+	function_info->set_return_type(query_cvr_type<T>());
+	detail_rtti::_impl::init_formal_arguments_info(*function_info, arguments_type_list{});
+	function_info->set_invoke_proxy(make_constructor_proxy(arguments_type_list{}, std::make_index_sequence<arguments_type_list::size>{}));
 
-	return TypeInfoExtender::AddFunctionInfo(std::move(pFunctionInfo));
+	return type_info_extender::add_function_info(std::move(function_info));
 }
+
 }

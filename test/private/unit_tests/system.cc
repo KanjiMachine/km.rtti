@@ -1,97 +1,96 @@
 //!
 //! @file   unit_tests/system.cc
 //! @author KanjiMachine
-//! @brief  Unit tests for km::rtti::System.
+//! @brief  Unit tests for km::rtti::system.
 //!
-
-#include "utils.h"
-
-// KM.RTTI
-#include <km/rtti/assert.h>
-#include <km/rtti/system.h>
-
-// KM.Test
-#include <KM/Test/TestFramework.h>
 
 // C++
 #include <memory>
 
+// km.test
+#include <km/test/framework.h>
+
+// km.rtti
+#include <km/rtti/assert.h>
+#include <km/rtti/system.h>
+
+#include "utils.h"
+
 namespace km::rtti::test
 {
-using namespace km::test;
 
-// Test that a System can be created that IsReady() returns true only when there's a System.
-KM_TEST("KM/RTTI/System/Ready")
+// Test that a system can be created that is_system_ready() returns true only when there's a system.
+KM_TEST("km/rtti/system/ready")
 {
-	ScopedAssertHandler const assertHandler;
+	scoped_assert_handler const use_assert_handler;
 
-	KM_TEST_REQUIRED(!isSystemReady());
+	KM_TEST_REQUIRED(!is_system_ready());
 
 	{
-		System const rttiSystem;
-		KM_TEST_REQUIRED(isSystemReady());
+		system const rtti_system;
+		KM_TEST_REQUIRED(is_system_ready());
 	}
 
-	KM_TEST_REQUIRED(!isSystemReady());
+	KM_TEST_REQUIRED(!is_system_ready());
 }
 
-// Test that a System can be re-created after the previous one has been destroyed.
-KM_TEST("KM/RTTI/System/MultipleSystems")
+// Test that a system can be re-created after the previous one has been destroyed.
+KM_TEST("km/rtti/system/multiple_systems")
 {
-	ScopedAssertHandler const assertHandler;
+	scoped_assert_handler const use_assert_handler;
 
-	KM_TEST_REQUIRED(!isSystemReady());
-
-	{
-		System const rttiSystem;
-		KM_TEST_REQUIRED(isSystemReady());
-	}
-
-	KM_TEST_REQUIRED(!isSystemReady());
+	KM_TEST_REQUIRED(!is_system_ready());
 
 	{
-		System anotherRttiSystem;
-		KM_TEST_REQUIRED(isSystemReady());
+		system const rtti_system;
+		KM_TEST_REQUIRED(is_system_ready());
 	}
 
-	KM_TEST_REQUIRED(!isSystemReady());
+	KM_TEST_REQUIRED(!is_system_ready());
+
+	{
+		system const another_rtti_system;
+		KM_TEST_REQUIRED(is_system_ready());
+	}
+
+	KM_TEST_REQUIRED(!is_system_ready());
 }
 
-// Test that System objects created when another System exists have no effect on the global registry (it's the same object).
-// The global registry must belong to the oldest System object.
-KM_TEST("KM/RTTI/System/MultipleSystemsAtSameTime")
+// Test that system objects created when another system exists have no effect on the global registry (it's the same object).
+// The global registry must belong to the oldest system object.
+KM_TEST("km/rtti/system/multiple_systems_at_same_time")
 {
-	ScopedAssertHandler const assertHandler;
+	scoped_assert_handler const use_assert_handler;
 
-	KM_TEST_REQUIRED(!isSystemReady());
+	KM_TEST_REQUIRED(!is_system_ready());
 
 	{
-		System const rttiSystem;
-		Registry const& globalRegistry = global_registry::get();
+		system const rtti_system;
+		registry const& current_global_registry = global_registry::get();
 
-		KM_TEST_REQUIRED(isSystemReady());
+		KM_TEST_REQUIRED(is_system_ready());
 
 		{
-			System const anotherRttiSystem;
-			KM_TEST_REQUIRED(isSystemReady());
+			system const another_rtti_system;
+			KM_TEST_REQUIRED(is_system_ready());
 
-			Registry const& globalRegistry2 = global_registry::get();
-			KM_TEST_REQUIRED(std::addressof(globalRegistry) == std::addressof(globalRegistry2));
+			registry const& current_global_registry_2 = global_registry::get();
+			KM_TEST_REQUIRED(std::addressof(current_global_registry) == std::addressof(current_global_registry_2));
 		}
 
-		KM_TEST_REQUIRED(isSystemReady());
+		KM_TEST_REQUIRED(is_system_ready());
 
-		Registry const& globalRegistry3 = global_registry::get();
-		KM_TEST_REQUIRED(std::addressof(globalRegistry) == std::addressof(globalRegistry3));
+		registry const& current_global_registry_3 = global_registry::get();
+		KM_TEST_REQUIRED(std::addressof(current_global_registry) == std::addressof(current_global_registry_3));
 	}
 
-	KM_TEST_REQUIRED(!isSystemReady());
+	KM_TEST_REQUIRED(!is_system_ready());
 }
 
-// Verify that calling methods in the global_registry namespace (excluding the query...() functions) will trigger an assert if there's no System object.
-KM_TEST("KM/RTTI/System/GlobalRegistryWithoutSystem")
+// Verify that calling methods in the global_registry namespace (excluding the query_...() functions) will trigger an assert if there's no system object.
+KM_TEST("km/rtti/system/global_registry_without_system")
 {
-	ScopedAssertHandler const assertHandler;
+	scoped_assert_handler const use_assert_handler;
 
 	try
 	{
@@ -101,76 +100,70 @@ KM_TEST("KM/RTTI/System/GlobalRegistryWithoutSystem")
 	}
 	catch (...)
 	{
-		KM_TEST_REQUIRED(isAssertException());
+		KM_TEST_REQUIRED(is_assert_exception());
 	}
 
 	try
 	{
-		global_registry::getTypes();
+		global_registry::get_types();
 		// This should not be executed.
 		KM_TEST_FAILED;
 	}
 	catch (...)
 	{
-		KM_TEST_REQUIRED(isAssertException());
+		KM_TEST_REQUIRED(is_assert_exception());
 	}
 
 	try
 	{
-		global_registry::getVariables();
+		global_registry::get_variables();
 		// This should not be executed.
 		KM_TEST_FAILED;
 	}
 	catch (...)
 	{
-		KM_TEST_REQUIRED(isAssertException());
+		KM_TEST_REQUIRED(is_assert_exception());
 	}
 
 	try
 	{
-		global_registry::getFunctions();
+		global_registry::get_functions();
 		// This should not be executed.
 		KM_TEST_FAILED;
 	}
 	catch (...)
 	{
-		KM_TEST_REQUIRED(isAssertException());
+		KM_TEST_REQUIRED(is_assert_exception());
 	}
 }
 
-namespace
-{
-//! @brief Test type used in the GlobalRegistryWithoutSystem test.
-struct GlobalRegistryQueryTypeTest
-{
-};
+//! @brief Test type used in the query_without_system test.
+struct type_to_query {};
 
-//! @brief Test global variable used in the GlobalRegistryWithoutSystem test.
-bool s_globalRegistryQueryVariableTest;
+//! @brief Test global variable used in the query_without_system test.
+static bool variable_to_query;
 
-//! @brief Test global function used in the GlobalRegistryWithoutSystem test.
-void globalRegistryQueryFunctionTest()
+//! @brief Test global function used in the query_without_system test.
+void function_to_query() {}
+
+// Verify that calling the query_...() functions without the RTTI system ready will return invalid identifiers.
+KM_TEST("km/rtti/system/query_without_system")
 {
-}
-}
+	scoped_assert_handler const use_assert_handler;
 
-// Verify that calling the query...() functions without the RTTI system ready will return invalid identifiers.
-KM_TEST("KM/RTTI/System/QueryWithoutSystem")
-{
-	ScopedAssertHandler const assertHandler;
-
-	KM_TEST_REQUIRED(!global_registry::queryType<GlobalRegistryQueryTypeTest>().IsValid());
-	KM_TEST_REQUIRED(!global_registry::queryCvrType<GlobalRegistryQueryTypeTest>().IsValid());
-	KM_TEST_REQUIRED(!global_registry::queryVariable<std::addressof(s_globalRegistryQueryVariableTest)>().IsValid());
-	KM_TEST_REQUIRED(!global_registry::queryFunction<std::addressof(globalRegistryQueryFunctionTest)>().IsValid());
+	KM_TEST_REQUIRED(!global_registry::query_type<type_to_query>().is_valid());
+	KM_TEST_REQUIRED(!global_registry::query_cvr_type<type_to_query>().is_valid());
+	KM_TEST_REQUIRED(!global_registry::query_variable<std::addressof(variable_to_query)>().is_valid());
+	KM_TEST_REQUIRED(!global_registry::query_function<std::addressof(function_to_query)>().is_valid());
 }
 
-// Not a real test. It just dumps the content of the global registry with all the types used with at least one query(Cvr)Type() call.
-KM_TEST("KM/RTTI/System/DumpGlobalRegistry")
+// Not a real test. It just dumps the content of the global registry with all the types used with at least one query(Cvr)type() call.
+KM_TEST("km/rtti/system/dump_global_registry")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	dumpRegistry(global_registry::get());
+	dump_registry(global_registry::get());
 }
+
 }

@@ -1,17 +1,18 @@
 //!
 //! @file   unit_tests/type.cc
 //! @author KanjiMachine
-//! @brief  Unit tests for km::rtti::Type.
+//! @brief  Unit tests for km::rtti::type.
 //!
 
-#include "utils.h"
+// km.common
+#include <km/span.h>
+#include <km/span_utils.h>
+#include <km/traits.h>
 
-// KM.Common
-#include <KM/Span.h>
-#include <KM/SpanUtils.h>
-#include <KM/Traits.h>
+// km.test
+#include <km/test/framework.h>
 
-// KM.RTTI
+// km.rtti
 #include <km/rtti/default_data.h>
 #include <km/rtti/extension_framework.h>
 #include <km/rtti/formal_argument.h>
@@ -19,1323 +20,1323 @@
 #include <km/rtti/system.h>
 #include <km/rtti/type.h>
 
-// KM.Test
-#include <KM/Test/TestFramework.h>
+#include "utils.h"
 
 namespace km::rtti::test
 {
-using namespace km::test;
 
-// Test the IsValid() and Invalid() methods of Type.
-KM_TEST("KM/RTTI/Type/Invalid")
+// Test the is_valid() and invalid() methods of type.
+KM_TEST("km/rtti/type/invalid")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const invalidType;
-	Type const invalidType2 = Type::Invalid();
-	KM_TEST_REQUIRED(!invalidType.IsValid());
-	KM_TEST_REQUIRED(!invalidType2.IsValid());
-	KM_TEST_REQUIRED(invalidType == invalidType2);
+	type const invalid_type_1;
+	type const invalid_type_2 = type::invalid();
+	KM_TEST_REQUIRED(!invalid_type_1.is_valid());
+	KM_TEST_REQUIRED(!invalid_type_2.is_valid());
+	KM_TEST_REQUIRED(invalid_type_1 == invalid_type_2);
 }
 
-// Test that the Type object returned by queryType() is valid.
+// Test that the type object returned by query_type() is valid.
 // Also check that the type is in the global registry.
-KM_TEST("KM/RTTI/Type/QueryType")
+KM_TEST("km/rtti/type/query_type")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const voidType = queryType<void>();
-	KM_TEST_REQUIRED(voidType.IsValid());
-	KM_TEST_REQUIRED(voidType != Type::Invalid());
+	type const type_void = query_type<void>();
+	KM_TEST_REQUIRED(type_void.is_valid());
+	KM_TEST_REQUIRED(type_void != type::invalid());
 
 	// The type must be in the global registry.
-	KM_TEST_REQUIRED(isInContainer(global_registry::getTypes(), voidType));
+	KM_TEST_REQUIRED(is_in_container(global_registry::get_types(), type_void));
 }
 
-// Test that multiple calls to queryType() with the same type return equivalent Type objects.
-KM_TEST("KM/RTTI/Type/QuerySame")
+// Test that multiple calls to query_type() with the same type return equivalent type objects.
+KM_TEST("km/rtti/type/query_same")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const intType1 = queryType<int>();
-	Type const intType2 = queryType<int>();
-	KM_TEST_REQUIRED(intType1.IsValid());
-	KM_TEST_REQUIRED(intType2.IsValid());
-	KM_TEST_REQUIRED(intType1 == intType2);
+	type const type_int_1 = query_type<int>();
+	type const type_int_2 = query_type<int>();
+	KM_TEST_REQUIRED(type_int_1.is_valid());
+	KM_TEST_REQUIRED(type_int_2.is_valid());
+	KM_TEST_REQUIRED(type_int_1 == type_int_2);
 }
 
 //! @brief Enum type for RTTI unit tests.
-enum class TestEnum : uint16_t {};
+enum class simple_enum : uint16_t {};
 
 //! @brief Class/struct type for RTTI unit tests.
-struct TestStruct {};
+struct simple_struct_type {};
 
-// Test that multiple calls to queryType() with different types return different Type objects.
-KM_TEST("KM/RTTI/Type/QueryDifferent")
+// Test that multiple calls to query_type() with different types return different type objects.
+KM_TEST("km/rtti/type/query_different")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const voidType = queryType<void>();
-	Type const charType = queryType<char>();
-	Type const charPointerType = queryType<char*>();
-	Type const floatType = queryType<float>();
-	Type const testEnumType = queryType<TestEnum>();
-	Type const testStructType = queryType<TestStruct>();
+	type const type_void = query_type<void>();
+	type const type_char = query_type<char>();
+	type const type_char_pointer = query_type<char*>();
+	type const type_float = query_type<float>();
+	type const type_simple_enum = query_type<simple_enum>();
+	type const type_simple_struct_type = query_type<simple_struct_type>();
 
-	KM_TEST_REQUIRED(voidType.IsValid());
-	KM_TEST_REQUIRED(charType.IsValid());
-	KM_TEST_REQUIRED(charPointerType.IsValid());
-	KM_TEST_REQUIRED(floatType.IsValid());
-	KM_TEST_REQUIRED(testEnumType.IsValid());
-	KM_TEST_REQUIRED(testStructType.IsValid());
+	KM_TEST_REQUIRED(type_void.is_valid());
+	KM_TEST_REQUIRED(type_char.is_valid());
+	KM_TEST_REQUIRED(type_char_pointer.is_valid());
+	KM_TEST_REQUIRED(type_float.is_valid());
+	KM_TEST_REQUIRED(type_simple_enum.is_valid());
+	KM_TEST_REQUIRED(type_simple_struct_type.is_valid());
 
-	KM_TEST_REQUIRED(voidType != charType);
-	KM_TEST_REQUIRED(voidType != charPointerType);
-	KM_TEST_REQUIRED(voidType != floatType);
-	KM_TEST_REQUIRED(voidType != testEnumType);
-	KM_TEST_REQUIRED(voidType != testStructType);
+	KM_TEST_REQUIRED(type_void != type_char);
+	KM_TEST_REQUIRED(type_void != type_char_pointer);
+	KM_TEST_REQUIRED(type_void != type_float);
+	KM_TEST_REQUIRED(type_void != type_simple_enum);
+	KM_TEST_REQUIRED(type_void != type_simple_struct_type);
 
-	KM_TEST_REQUIRED(charType != charPointerType);
-	KM_TEST_REQUIRED(charType != floatType);
-	KM_TEST_REQUIRED(charType != testEnumType);
-	KM_TEST_REQUIRED(charType != testStructType);
+	KM_TEST_REQUIRED(type_char != type_char_pointer);
+	KM_TEST_REQUIRED(type_char != type_float);
+	KM_TEST_REQUIRED(type_char != type_simple_enum);
+	KM_TEST_REQUIRED(type_char != type_simple_struct_type);
 
-	KM_TEST_REQUIRED(charPointerType != floatType);
-	KM_TEST_REQUIRED(charPointerType != testEnumType);
-	KM_TEST_REQUIRED(charPointerType != testStructType);
+	KM_TEST_REQUIRED(type_char_pointer != type_float);
+	KM_TEST_REQUIRED(type_char_pointer != type_simple_enum);
+	KM_TEST_REQUIRED(type_char_pointer != type_simple_struct_type);
 
-	KM_TEST_REQUIRED(floatType != testEnumType);
-	KM_TEST_REQUIRED(floatType != testStructType);
+	KM_TEST_REQUIRED(type_float != type_simple_enum);
+	KM_TEST_REQUIRED(type_float != type_simple_struct_type);
 
-	KM_TEST_REQUIRED(testEnumType != testStructType);
+	KM_TEST_REQUIRED(type_simple_enum != type_simple_struct_type);
 }
 
-// Test that proper type decay applies to queryType().
+// Test that proper type decay applies to query_type().
 // That is, cvr qualifiers don't matter and arrays decay to pointers.
-KM_TEST("KM/RTTI/Type/QueryDecay")
+KM_TEST("km/rtti/type/query_type_cvr_decay")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const intType = queryType<int>();
-	Type const intConstType = queryType<int const>();
-	Type const intVolatileType = queryType<int volatile>();
-	Type const intConstVolatileType = queryType<int const volatile>();
+	type const type_int = query_type<int>();
+	type const type_int_const = query_type<int const>();
+	type const type_int_volatile = query_type<int volatile>();
+	type const type_int_const_volatile = query_type<int const volatile>();
 
-	Type const intLReferenceType = queryType<int&>();
-	Type const intConstLReferenceType = queryType<int const&>();
-	Type const intVolatileLReferenceType = queryType<int volatile&>();
-	Type const intConstVolatileLReferenceType = queryType<int const volatile&>();
+	type const type_int_lvalue_reference = query_type<int&>();
+	type const type_int_const_lvalue_reference = query_type<int const&>();
+	type const type_int_volatile_lvalue_reference = query_type<int volatile&>();
+	type const type_int_const_volatile_lvalue_reference = query_type<int const volatile&>();
 
-	Type const intRReferenceType = queryType<int&&>();
-	Type const intConstRReferenceType = queryType<int const&&>();
-	Type const intVolatileRReferenceType = queryType<int volatile&&>();
-	Type const intConstVolatileRReferenceType = queryType<int const volatile&&>();
+	type const type_int_rvalue_reference = query_type<int&&>();
+	type const type_int_const_rvalue_reference = query_type<int const&&>();
+	type const type_int_volatile_rvalue_reference = query_type<int volatile&&>();
+	type const type_int_const_volatile_rvalue_reference = query_type<int const volatile&&>();
 
-	Type const intPointerType = queryType<int*>();
-	Type const intArrayUnboundType = queryType<int[]>();
-	Type const intArray4Type = queryType<int[4]>();
+	type const type_int_pointer = query_type<int*>();
+	type const type_int_array_unbound = query_type<int[]>();
+	type const type_int_array_4 = query_type<int[4]>();
 
-	Type const intConstPointerType = queryType<int const*>();
-	Type const intConstArrayUnboundType = queryType<int const []>();
-	Type const intConstArray7Type = queryType<int const [7]>();
+	type const type_int_const_pointer = query_type<int const*>();
+	type const type_int_const_array_unbound = query_type<int const []>();
+	type const type_int_const_array_7 = query_type<int const [7]>();
 
-	Type const intVolatilePointerType = queryType<int volatile*>();
-	Type const intVolatileArrayUnboundType = queryType<int volatile[]>();
-	Type const intVolatileArray3Type = queryType<int volatile[3]>();
+	type const type_int_volatile_pointer = query_type<int volatile*>();
+	type const type_int_volatile_array_unbound = query_type<int volatile[]>();
+	type const type_int_volatile_array_3 = query_type<int volatile[3]>();
 
-	Type const intConstVolatilePointerType = queryType<int const volatile*>();
-	Type const intConstVolatileArrayUnboundType = queryType<int const volatile[]>();
-	Type const intConstVolatileArray2Type = queryType<int const volatile[2]>();
+	type const type_int_const_volatile_pointer = query_type<int const volatile*>();
+	type const type_int_const_volatile_array_unbound = query_type<int const volatile[]>();
+	type const type_int_const_volatile_array_2 = query_type<int const volatile[2]>();
 
-	KM_TEST_REQUIRED(intType.IsValid());
-	KM_TEST_REQUIRED(intConstType.IsValid());
-	KM_TEST_REQUIRED(intVolatileType.IsValid());
-	KM_TEST_REQUIRED(intConstVolatileType.IsValid());
+	KM_TEST_REQUIRED(type_int.is_valid());
+	KM_TEST_REQUIRED(type_int_const.is_valid());
+	KM_TEST_REQUIRED(type_int_volatile.is_valid());
+	KM_TEST_REQUIRED(type_int_const_volatile.is_valid());
 
-	KM_TEST_REQUIRED(intLReferenceType.IsValid());
-	KM_TEST_REQUIRED(intConstLReferenceType.IsValid());
-	KM_TEST_REQUIRED(intVolatileLReferenceType.IsValid());
-	KM_TEST_REQUIRED(intConstVolatileLReferenceType.IsValid());
+	KM_TEST_REQUIRED(type_int_lvalue_reference.is_valid());
+	KM_TEST_REQUIRED(type_int_const_lvalue_reference.is_valid());
+	KM_TEST_REQUIRED(type_int_volatile_lvalue_reference.is_valid());
+	KM_TEST_REQUIRED(type_int_const_volatile_lvalue_reference.is_valid());
 
-	KM_TEST_REQUIRED(intRReferenceType.IsValid());
-	KM_TEST_REQUIRED(intConstRReferenceType.IsValid());
-	KM_TEST_REQUIRED(intVolatileRReferenceType.IsValid());
-	KM_TEST_REQUIRED(intConstVolatileRReferenceType.IsValid());
+	KM_TEST_REQUIRED(type_int_rvalue_reference.is_valid());
+	KM_TEST_REQUIRED(type_int_const_rvalue_reference.is_valid());
+	KM_TEST_REQUIRED(type_int_volatile_rvalue_reference.is_valid());
+	KM_TEST_REQUIRED(type_int_const_volatile_rvalue_reference.is_valid());
 
-	KM_TEST_REQUIRED(intPointerType.IsValid());
-	KM_TEST_REQUIRED(intArrayUnboundType.IsValid());
-	KM_TEST_REQUIRED(intArray4Type.IsValid());
+	KM_TEST_REQUIRED(type_int_pointer.is_valid());
+	KM_TEST_REQUIRED(type_int_array_unbound.is_valid());
+	KM_TEST_REQUIRED(type_int_array_4.is_valid());
 
-	KM_TEST_REQUIRED(intConstPointerType.IsValid());
-	KM_TEST_REQUIRED(intConstArrayUnboundType.IsValid());
-	KM_TEST_REQUIRED(intConstArray7Type.IsValid());
+	KM_TEST_REQUIRED(type_int_const_pointer.is_valid());
+	KM_TEST_REQUIRED(type_int_const_array_unbound.is_valid());
+	KM_TEST_REQUIRED(type_int_const_array_7.is_valid());
 
-	KM_TEST_REQUIRED(intVolatilePointerType.IsValid());
-	KM_TEST_REQUIRED(intVolatileArrayUnboundType.IsValid());
-	KM_TEST_REQUIRED(intVolatileArray3Type.IsValid());
+	KM_TEST_REQUIRED(type_int_volatile_pointer.is_valid());
+	KM_TEST_REQUIRED(type_int_volatile_array_unbound.is_valid());
+	KM_TEST_REQUIRED(type_int_volatile_array_3.is_valid());
 
-	KM_TEST_REQUIRED(intConstVolatilePointerType.IsValid());
-	KM_TEST_REQUIRED(intConstVolatileArrayUnboundType.IsValid());
-	KM_TEST_REQUIRED(intConstVolatileArray2Type.IsValid());
+	KM_TEST_REQUIRED(type_int_const_volatile_pointer.is_valid());
+	KM_TEST_REQUIRED(type_int_const_volatile_array_unbound.is_valid());
+	KM_TEST_REQUIRED(type_int_const_volatile_array_2.is_valid());
 
-	KM_TEST_REQUIRED(intType == intConstType);
-	KM_TEST_REQUIRED(intType == intVolatileType);
-	KM_TEST_REQUIRED(intType == intConstVolatileType);
-	KM_TEST_REQUIRED(intType == intLReferenceType);
-	KM_TEST_REQUIRED(intType == intConstLReferenceType);
-	KM_TEST_REQUIRED(intType == intVolatileLReferenceType);
-	KM_TEST_REQUIRED(intType == intConstVolatileLReferenceType);
-	KM_TEST_REQUIRED(intType == intRReferenceType);
-	KM_TEST_REQUIRED(intType == intConstRReferenceType);
-	KM_TEST_REQUIRED(intType == intVolatileRReferenceType);
-	KM_TEST_REQUIRED(intType == intConstVolatileRReferenceType);
-	KM_TEST_REQUIRED(intType != intPointerType);
-	KM_TEST_REQUIRED(intType != intConstPointerType);
-	KM_TEST_REQUIRED(intType != intVolatilePointerType);
-	KM_TEST_REQUIRED(intType != intConstVolatilePointerType);
+	KM_TEST_REQUIRED(type_int == type_int_const);
+	KM_TEST_REQUIRED(type_int == type_int_volatile);
+	KM_TEST_REQUIRED(type_int == type_int_const_volatile);
+	KM_TEST_REQUIRED(type_int == type_int_lvalue_reference);
+	KM_TEST_REQUIRED(type_int == type_int_const_lvalue_reference);
+	KM_TEST_REQUIRED(type_int == type_int_volatile_lvalue_reference);
+	KM_TEST_REQUIRED(type_int == type_int_const_volatile_lvalue_reference);
+	KM_TEST_REQUIRED(type_int == type_int_rvalue_reference);
+	KM_TEST_REQUIRED(type_int == type_int_const_rvalue_reference);
+	KM_TEST_REQUIRED(type_int == type_int_volatile_rvalue_reference);
+	KM_TEST_REQUIRED(type_int == type_int_const_volatile_rvalue_reference);
+	KM_TEST_REQUIRED(type_int != type_int_pointer);
+	KM_TEST_REQUIRED(type_int != type_int_const_pointer);
+	KM_TEST_REQUIRED(type_int != type_int_volatile_pointer);
+	KM_TEST_REQUIRED(type_int != type_int_const_volatile_pointer);
 
-	KM_TEST_REQUIRED(intPointerType == intArrayUnboundType);
-	KM_TEST_REQUIRED(intPointerType == intArray4Type);
-	KM_TEST_REQUIRED(intPointerType != intConstPointerType);
-	KM_TEST_REQUIRED(intPointerType != intVolatilePointerType);
-	KM_TEST_REQUIRED(intPointerType != intConstVolatilePointerType);
+	KM_TEST_REQUIRED(type_int_pointer == type_int_array_unbound);
+	KM_TEST_REQUIRED(type_int_pointer == type_int_array_4);
+	KM_TEST_REQUIRED(type_int_pointer != type_int_const_pointer);
+	KM_TEST_REQUIRED(type_int_pointer != type_int_volatile_pointer);
+	KM_TEST_REQUIRED(type_int_pointer != type_int_const_volatile_pointer);
 
-	KM_TEST_REQUIRED(intConstPointerType == intConstArrayUnboundType);
-	KM_TEST_REQUIRED(intConstPointerType == intConstArray7Type);
-	KM_TEST_REQUIRED(intConstPointerType != intVolatilePointerType);
-	KM_TEST_REQUIRED(intConstPointerType != intConstVolatilePointerType);
+	KM_TEST_REQUIRED(type_int_const_pointer == type_int_const_array_unbound);
+	KM_TEST_REQUIRED(type_int_const_pointer == type_int_const_array_7);
+	KM_TEST_REQUIRED(type_int_const_pointer != type_int_volatile_pointer);
+	KM_TEST_REQUIRED(type_int_const_pointer != type_int_const_volatile_pointer);
 
-	KM_TEST_REQUIRED(intVolatilePointerType == intVolatileArrayUnboundType);
-	KM_TEST_REQUIRED(intVolatilePointerType == intVolatileArray3Type);
-	KM_TEST_REQUIRED(intVolatilePointerType != intConstVolatilePointerType);
+	KM_TEST_REQUIRED(type_int_volatile_pointer == type_int_volatile_array_unbound);
+	KM_TEST_REQUIRED(type_int_volatile_pointer == type_int_volatile_array_3);
+	KM_TEST_REQUIRED(type_int_volatile_pointer != type_int_const_volatile_pointer);
 
-	KM_TEST_REQUIRED(intConstVolatilePointerType == intConstVolatileArrayUnboundType);
-	KM_TEST_REQUIRED(intConstVolatilePointerType == intConstVolatileArray2Type);
+	KM_TEST_REQUIRED(type_int_const_volatile_pointer == type_int_const_volatile_array_unbound);
+	KM_TEST_REQUIRED(type_int_const_volatile_pointer == type_int_const_volatile_array_2);
 }
 
 //! @brief Union type for RTTI unit tests.
-union TestUnion
+union simple_union
 {
-	int   intField;
-	float floatField;
+	int int_field;
+	float float_field;
 };
 
-// Test that the info provided by queryType<T>() is correct for various native C++ types.
-KM_TYPED_TEST(NativeTypesProperties, "KM/RTTI/Type/NativeTypesProperties")
+// Test that the info provided by query_type<T>() is correct for various native C++ types.
+KM_TYPED_TEST(km_rtti_type_native_types_properties, "km/rtti/type/native_types_properties")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const type = queryType<KM_TEST_TYPE>();
+	type const test_type = query_type<KM_TEST_TYPE>();
 
 	using T = std::remove_cv_t<std::remove_reference_t<KM_TEST_TYPE>>;
 
-	KM_TEST_REQUIRED(type.IsValid());
-	KM_TEST_REQUIRED(type.IsVoid() == std::is_void_v<T>);
-	KM_TEST_REQUIRED(type.IsArithmetic() == std::is_arithmetic_v<T>);
-	KM_TEST_REQUIRED(type.IsPointer() == std::is_pointer_v<T>);
-	KM_TEST_REQUIRED(type.IsEnum() == std::is_enum_v<T>);
-	KM_TEST_REQUIRED(type.IsClass() == std::is_class_v<T>);
-	KM_TEST_REQUIRED(type.IsUnion() == std::is_union_v<T>);
-	KM_TEST_REQUIRED(type.IsFunction() == std::is_function_v<T>);
-	KM_TEST_REQUIRED(type.IsMemberPointer() == std::is_member_pointer_v<T>);
-	KM_TEST_REQUIRED(type.IsMemberObjectPointer() == std::is_member_object_pointer_v<T>);
-	KM_TEST_REQUIRED(type.IsMemberFunctionPointer() == std::is_member_function_pointer_v<T>);
-	KM_TEST_REQUIRED(type.IsDefaultConstructible() == std::is_default_constructible_v<T>);
-	KM_TEST_REQUIRED(type.IsCopyConstructible() == std::is_copy_constructible_v<T>);
-	KM_TEST_REQUIRED(type.IsMoveConstructible() == std::is_move_constructible_v<T>);
-	KM_TEST_REQUIRED(type.IsDestructible() == (std::is_destructible_v<T> && !std::is_abstract_v<T>)); // Native abstract types are non-destructible in RTTI, which also prevents them from being created.
-	KM_TEST_REQUIRED(type.IsCopyAssignable() == std::is_copy_assignable_v<T>);
-	KM_TEST_REQUIRED(type.IsMoveAssignable() == std::is_move_assignable_v<T>);
+	KM_TEST_REQUIRED(test_type.is_valid());
+	KM_TEST_REQUIRED(test_type.is_void() == std::is_void_v<T>);
+	KM_TEST_REQUIRED(test_type.is_arithmetic() == std::is_arithmetic_v<T>);
+	KM_TEST_REQUIRED(test_type.is_pointer() == std::is_pointer_v<T>);
+	KM_TEST_REQUIRED(test_type.is_enum() == std::is_enum_v<T>);
+	KM_TEST_REQUIRED(test_type.is_class() == std::is_class_v<T>);
+	KM_TEST_REQUIRED(test_type.is_union() == std::is_union_v<T>);
+	KM_TEST_REQUIRED(test_type.is_function() == std::is_function_v<T>);
+	KM_TEST_REQUIRED(test_type.is_member_pointer() == std::is_member_pointer_v<T>);
+	KM_TEST_REQUIRED(test_type.is_member_object_pointer() == std::is_member_object_pointer_v<T>);
+	KM_TEST_REQUIRED(test_type.is_member_function_pointer() == std::is_member_function_pointer_v<T>);
+	KM_TEST_REQUIRED(test_type.is_default_constructible() == std::is_default_constructible_v<T>);
+	KM_TEST_REQUIRED(test_type.is_copy_constructible() == std::is_copy_constructible_v<T>);
+	KM_TEST_REQUIRED(test_type.is_move_constructible() == std::is_move_constructible_v<T>);
+	KM_TEST_REQUIRED(test_type.is_destructible() == (std::is_destructible_v<T> && !std::is_abstract_v<T>)); // Native abstract types are non-destructible in RTTI, which also prevents them from being created.
+	KM_TEST_REQUIRED(test_type.is_copy_assignable() == std::is_copy_assignable_v<T>);
+	KM_TEST_REQUIRED(test_type.is_move_assignable() == std::is_move_assignable_v<T>);
 
-	size_t expectedSize = 0;
-	size_t expectedAlignment = 0;
+	size_t expected_size = 0;
+	size_t expected_alignment = 0;
 	if constexpr (!std::is_void_v<T> && !std::is_function_v<T>)
 	{
-		expectedSize = sizeof(T);
-		expectedAlignment = alignof(T);
+		expected_size = sizeof(T);
+		expected_alignment = alignof(T);
 	}
-	KM_TEST_REQUIRED(type.GetSize() == expectedSize);
-	KM_TEST_REQUIRED(type.GetAlignment() == expectedAlignment);
+	KM_TEST_REQUIRED(test_type.get_size() == expected_size);
+	KM_TEST_REQUIRED(test_type.get_alignment() == expected_alignment);
 
-	CvrType expectedPointeeType;
+	cvr_type expected_pointee_type;
 	if constexpr (std::is_pointer_v<T>)
 	{
-		expectedPointeeType = queryCvrType<std::remove_pointer_t<T>>();
+		expected_pointee_type = query_cvr_type<std::remove_pointer_t<T>>();
 	}
-	KM_TEST_REQUIRED(type.GetPointeeType() == expectedPointeeType);
+	KM_TEST_REQUIRED(test_type.get_pointee_type() == expected_pointee_type);
 
-	Type expectedUnderlyingType;
+	type expected_underlying_type;
 	if constexpr (std::is_enum_v<T>)
 	{
-		expectedUnderlyingType = queryType<std::underlying_type_t<T>>();
+		expected_underlying_type = query_type<std::underlying_type_t<T>>();
 	}
-	KM_TEST_REQUIRED(type.GetUnderlyingType() == expectedUnderlyingType);
+	KM_TEST_REQUIRED(test_type.get_underlying_type() == expected_underlying_type);
 
-	CvrType expectedReturnType;
-	std::vector<CvrType> expectedArgumentTypes;
+	cvr_type expected_return_type;
+	std::vector<cvr_type> expected_argument_types;
 	if constexpr (std::is_function_v<T>)
 	{
-		using FunctionTraits = traits::FunctionTraits<std::decay_t<T>>;
-		expectedReturnType = queryCvrType<typename FunctionTraits::ReturnType>();
-		expectedArgumentTypes = typeListToCvrTypeVector(typename FunctionTraits::ArgumentTypes{});
+		using function_traits = traits::function_traits<std::decay_t<T>>;
+		expected_return_type = query_cvr_type<typename function_traits::return_type>();
+		expected_argument_types = type_list_to_cvr_type_vector(typename function_traits::argument_types{});
 	}
-	KM_TEST_REQUIRED(type.GetReturnType() == expectedReturnType);
-	KM_TEST_REQUIRED(areSpansEqual<CvrType const>(type.GetArgumentTypes(), toSpan(expectedArgumentTypes)));
+	KM_TEST_REQUIRED(test_type.get_return_type() == expected_return_type);
+	KM_TEST_REQUIRED(are_spans_equal(test_type.get_argument_types(), to_const_span(expected_argument_types)));
 }
 // Test with all the fundamental types.
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, void)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, char)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, signed int)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, signed short int)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, signed long int)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, signed long long int)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, signed char)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, unsigned int)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, unsigned short int)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, unsigned long int)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, unsigned long long int)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, unsigned char)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, float)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, double)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, long double)
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, void*) // Pointer.
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, bool(int)) // Function.
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, TestEnum) // Enum.
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, TestStruct) // Class / struct.
-KM_TYPED_TEST_INSTANCE(NativeTypesProperties, TestUnion) // Union.
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, void)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, char)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, signed int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, signed short int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, signed long int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, signed long long int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, signed char)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, unsigned int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, unsigned short int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, unsigned long int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, unsigned long long int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, unsigned char)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, float)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, double)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, long double)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, void*)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, bool(int))
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, simple_enum)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, simple_struct_type)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, simple_union)
 
 //! @brief Struct used as base class for RTTI unit tests.
-struct TestBaseStructA
+class base_class_a
 {
-	double a;
+	friend void _rtti_base_class_a(extenders::native_type_info_extender<base_class_a>&);
 
-	void A(char = 'c') {}
+public:
+	void a(char = 'c') {}
+
+private:
+	double m_a;
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(TestBaseStructA, type)
+KM_RTTI_EXTEND_NATIVE_TYPE(base_class_a, t_extender) { _rtti_base_class_a(t_extender); }
+void _rtti_base_class_a(extenders::native_type_info_extender<base_class_a>& t_extender)
 {
 	using namespace std::string_view_literals;
 
-	type.AddData<default_data::Label>("Test Base Struct A");
-	type.AddData<default_data::Description>("Base struct for RTTI unit tests.");
+	t_extender.add_data<default_data::label>("Base struct A");
+	t_extender.add_data<default_data::description>("Base struct for RTTI unit tests.");
 
-	type.AddVariable<&TestBaseStructA::a>("a"sv);
+	t_extender.add_variable<&base_class_a::m_a>("a"sv);
 
-	if (auto function = type.AddFunction<&TestBaseStructA::A>("A"sv))
+	if (auto function_extender = t_extender.add_function<&base_class_a::a>("a"sv))
 	{
-		function.GetNextFormalArgument().SetDefaultValue(std::in_place_type<char>, 'c');
+		function_extender.get_next_formal_argument().set_default_value(std::in_place_type<char>, 'c');
 	}
 }
 
 //! @brief Struct used as base class for RTTI unit tests.
-struct TestBaseStructB
+class base_class_b
 {
-	float b;
+	friend void _rtti_base_class_b(extenders::native_type_info_extender<base_class_b>&);
 
-	void B(int, int const& = 2) {}
+public:
+	void b(int, int const& = 2) {}
+
+private:
+	float m_b;
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(TestBaseStructB, type)
+KM_RTTI_EXTEND_NATIVE_TYPE(base_class_b, t_extender) { _rtti_base_class_b(t_extender); }
+void _rtti_base_class_b(extenders::native_type_info_extender<base_class_b>& t_extender)
 {
 	using namespace std::string_view_literals;
 
-	type.AddData<default_data::Label>("Test Base Struct B");
-	type.AddData<default_data::Description>("Base struct for RTTI unit tests.");
+	t_extender.add_data<default_data::label>("Base struct B");
+	t_extender.add_data<default_data::description>("Base struct for RTTI unit tests.");
 
-	type.AddVariable<&TestBaseStructB::b>("b"sv);
+	t_extender.add_variable<&base_class_b::m_b>("b"sv);
 
-	if (auto function = type.AddFunction<&TestBaseStructB::B>("B"sv))
+	if (auto function_extender = t_extender.add_function<&base_class_b::b>("b"sv))
 	{
-		function.GetNextFormalArgument();
-		function.GetNextFormalArgument().SetDefaultValue(std::in_place_type<int>, 2);
+		function_extender.get_next_formal_argument();
+		function_extender.get_next_formal_argument().set_default_value(std::in_place_type<int>, 2);
 	}
 }
 
 //! @brief Derived struct for RTTI unit tests.
-struct TestDerivedStruct : TestBaseStructA, TestBaseStructB
+class derived_class : public base_class_a, public base_class_b
 {
-	int b;
-	bool c;
+	friend void _rtti_derived_class(extenders::native_type_info_extender<derived_class>&);
 
-	void B(int) {}
-	void B(bool const&) {}
-	void C() {}
-	void D(TestBaseStructA) {}
-	void E(TestBaseStructA&) {}
-	void F(TestBaseStructA const&) {}
+public:
+	void b(int) {}
+	void b(bool const&) {}
+	void c() {}
+	void d(base_class_a) {}
+	void e(base_class_a&) {}
+	void f(base_class_a const&) {}
+
+private:
+	int m_b;
+	bool m_c;
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(TestDerivedStruct, type)
+KM_RTTI_EXTEND_NATIVE_TYPE(derived_class, t_extender) { _rtti_derived_class(t_extender); }
+void _rtti_derived_class(extenders::native_type_info_extender<derived_class>& t_extender)
 {
 	using namespace std::string_view_literals;
 
-	type.AddData<default_data::Label>("Test Derived Struct");
-	type.AddData<default_data::Description>("Derived struct for RTTI unit tests.");
-	type.AddData<default_data::PersistentId>("d4d04c2b-7fb7-4254-9a6d-c592eadecaae"_uuid);
-	type.SetBaseClasses<TestBaseStructA, TestBaseStructB>();
+	t_extender.add_data<default_data::label>("Test Derived Struct");
+	t_extender.add_data<default_data::description>("Derived struct for RTTI unit tests.");
+	t_extender.add_data<default_data::persistent_id>("d4d04c2b-7fb7-4254-9a6d-c592eadecaae"_uuid);
+	t_extender.set_base_classes<base_class_a, base_class_b>();
 
-	type.AddVariable<&TestDerivedStruct::b>("b"sv);
-	type.AddVariable<&TestDerivedStruct::c>("c"sv);
+	t_extender.add_variable<&derived_class::m_b>("b"sv);
+	t_extender.add_variable<&derived_class::m_c>("c"sv);
 
-	type.AddFunction<traits::getOverloadedFunction<int>(&TestDerivedStruct::B)>("B"sv);
-	type.AddFunction<traits::getOverloadedFunction<bool const&>(&TestDerivedStruct::B)>("B"sv);
-	type.AddFunction<&TestDerivedStruct::C>("C"sv);
-	type.AddFunction<&TestDerivedStruct::D>("D"sv);
-	type.AddFunction<&TestDerivedStruct::E>("E"sv);
-	type.AddFunction<&TestDerivedStruct::F>("F"sv);
+	t_extender.add_function<traits::get_overloaded_function<int>(&derived_class::b)>("b"sv);
+	t_extender.add_function<traits::get_overloaded_function<bool const&>(&derived_class::b)>("b"sv);
+	t_extender.add_function<&derived_class::c>("c"sv);
+	t_extender.add_function<&derived_class::d>("d"sv);
+	t_extender.add_function<&derived_class::e>("e"sv);
+	t_extender.add_function<&derived_class::f>("f"sv);
 }
 
-// Test that it's possible to add base types info for T via NativeTypeInfoExtender<T> and that
-// the info can be retrieved correctly.
-KM_TEST("KM/RTTI/Type/BaseTypes")
+// Test that it's possible to add base types info for T and that the info can be retrieved correctly.
+KM_TEST("km/rtti/type/base_classes")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const type = queryType<TestDerivedStruct>();
-	KM_TEST_REQUIRED(type.GetBaseClassesCount() == 2);
-	KM_TEST_REQUIRED(type.GetBaseClass(0) == queryType<TestBaseStructA>());
-	KM_TEST_REQUIRED(type.GetBaseClass(1) == queryType<TestBaseStructB>());
+	type const type_derived_class = query_type<derived_class>();
+	KM_TEST_REQUIRED(type_derived_class.get_base_classes_count() == 2);
+	KM_TEST_REQUIRED(type_derived_class.get_base_class(0) == query_type<base_class_a>());
+	KM_TEST_REQUIRED(type_derived_class.get_base_class(1) == query_type<base_class_b>());
 }
 
-// Test that cast to base/derived works properly for types with base types info.
-KM_TEST("KM/RTTI/Type/BaseDerivedCast")
+// Test that upcasting/downcasting works properly for types with base classes info.
+KM_TEST("km/rtti/type/upcast_downcast")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	TestDerivedStruct derived;
-	KM_TEST_REQUIRED(queryType<TestDerivedStruct>().CastToBase(queryType<TestBaseStructA>(), &derived) == &static_cast<TestBaseStructA&>(derived));
-	KM_TEST_REQUIRED(queryType<TestBaseStructA>().CastToDerived(queryType<TestDerivedStruct>(), &static_cast<TestBaseStructA&>(derived)) == &derived);
-	KM_TEST_REQUIRED(queryType<TestDerivedStruct>().CastToBase(queryType<TestBaseStructB>(), &derived) == &static_cast<TestBaseStructB&>(derived));
-	KM_TEST_REQUIRED(queryType<TestBaseStructB>().CastToDerived(queryType<TestDerivedStruct>(), &static_cast<TestBaseStructB&>(derived)) == &derived);
+	derived_class derived;
+	KM_TEST_REQUIRED(query_type<derived_class>().upcast(query_type<base_class_a>(), &derived) == &static_cast<base_class_a&>(derived));
+	KM_TEST_REQUIRED(query_type<base_class_a>().downcast(query_type<derived_class>(), &static_cast<base_class_a&>(derived)) == &derived);
+	KM_TEST_REQUIRED(query_type<derived_class>().upcast(query_type<base_class_b>(), &derived) == &static_cast<base_class_b&>(derived));
+	KM_TEST_REQUIRED(query_type<base_class_b>().downcast(query_type<derived_class>(), &static_cast<base_class_b&>(derived)) == &derived);
 
 	// Const-ness should not make a difference.
-	TestDerivedStruct const derivedConst{};
-	KM_TEST_REQUIRED(queryType<TestDerivedStruct>().CastToBase(queryType<TestBaseStructA>(), &derivedConst) == &static_cast<TestBaseStructA const&>(derivedConst));
-	KM_TEST_REQUIRED(queryType<TestBaseStructA>().CastToDerived(queryType<TestDerivedStruct>(), &static_cast<TestBaseStructA const&>(derivedConst)) == &derivedConst);
-	KM_TEST_REQUIRED(queryType<TestDerivedStruct>().CastToBase(queryType<TestBaseStructB>(), &derivedConst) == &static_cast<TestBaseStructB const&>(derivedConst));
-	KM_TEST_REQUIRED(queryType<TestBaseStructB>().CastToDerived(queryType<TestDerivedStruct>(), &static_cast<TestBaseStructB const&>(derivedConst)) == &derivedConst);
+	derived_class const derived_const{};
+	KM_TEST_REQUIRED(query_type<derived_class>().upcast(query_type<base_class_a>(), &derived_const) == &static_cast<base_class_a const&>(derived_const));
+	KM_TEST_REQUIRED(query_type<base_class_a>().downcast(query_type<derived_class>(), &static_cast<base_class_a const&>(derived_const)) == &derived_const);
+	KM_TEST_REQUIRED(query_type<derived_class>().upcast(query_type<base_class_b>(), &derived_const) == &static_cast<base_class_b const&>(derived_const));
+	KM_TEST_REQUIRED(query_type<base_class_b>().downcast(query_type<derived_class>(), &static_cast<base_class_b const&>(derived_const)) == &derived_const);
 }
 
-// Test that reflected variables can be retrieved by name using the FindVariable() method.
+// Test that reflected variables can be retrieved by name using the find_variable() method.
 // By default, base classes are ignored.
-KM_TEST("KM/RTTI/Type/FindVariable")
+KM_TEST("km/rtti/type/find_variable")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	// 'double TestBaseStructA::a' is the first reflected variable.
-	Variable result = queryType<TestBaseStructA>().FindVariable("a"sv);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestBaseStructA>().GetVariable(0));
+	// 'double base_class_a::m_a' is the first reflected variable.
+	variable result = query_type<base_class_a>().find_variable("a"sv);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_variable(0));
 
-	// 'float TestBaseStructB::b' is the first reflected variable.
-	result = queryType<TestBaseStructB>().FindVariable("b"sv);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestBaseStructB>().GetVariable(0));
+	// 'float base_class_b::m_b' is the first reflected variable.
+	result = query_type<base_class_b>().find_variable("b"sv);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<base_class_b>().get_variable(0));
 
-	// 'int TestDerivedStruct::b' is the first reflected function.
-	result = queryType<TestDerivedStruct>().FindVariable("b"sv);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetVariable(0));
+	// 'int derived_class::m_b' is the first reflected variable.
+	result = query_type<derived_class>().find_variable("b"sv);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_variable(0));
 
-	// 'bool TestDerivedStruct::c' is the second reflected function.
-	result = queryType<TestDerivedStruct>().FindVariable("c"sv);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetVariable(1));
+	// 'bool derived_class::m_c' is the second reflected variable.
+	result = query_type<derived_class>().find_variable("c"sv);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_variable(1));
 
-	// TestDerivedStruct has no variable named 'd'.
-	result = queryType<TestDerivedStruct>().FindVariable("d"sv);
-	KM_TEST_REQUIRED(!result.IsValid());
+	// derived_class has no variable named 'd'.
+	result = query_type<derived_class>().find_variable("d"sv);
+	KM_TEST_REQUIRED(!result.is_valid());
 
-	// TestDerivedStruct has no variable named 'a' (one exists in a base class but it's ignored).
-	result = queryType<TestDerivedStruct>().FindVariable("a"sv);
-	KM_TEST_REQUIRED(!result.IsValid());
+	// derived_class has no variable named 'a' (one exists in a base class but it's ignored).
+	result = query_type<derived_class>().find_variable("a"sv);
+	KM_TEST_REQUIRED(!result.is_valid());
 }
 
-// Test that reflected variables can be retrieved by name using the FindVariable() method.
-// With BaseClasses, variables in the base classes will be considered.
-KM_TEST("KM/RTTI/Type/FindVariableBaseClasses")
+// Test that reflected variables can be retrieved by name using the find_variable() method.
+// With base_classes, variables in the base classes will be considered.
+KM_TEST("km/rtti/type/find_variable_base_classes")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	// The returned variable should be 'double TestBaseStructA::a'.
-	Variable const result = queryType<TestDerivedStruct>().FindVariable("a"sv, ELookupOption::BaseClasses);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestBaseStructA>().GetVariable(0));
+	// The returned variable should be 'double base_class_a::m_a'.
+	variable const result = query_type<derived_class>().find_variable("a"sv, lookup_option::base_classes);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_variable(0));
 }
 
-// Test that reflected variables can be retrieved by name using the FindVariables() method.
-KM_TEST("KM/RTTI/Type/FindVariables")
+// Test that reflected variables can be retrieved by name using the find_variables() method.
+KM_TEST("km/rtti/type/find_variables")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	// 'double TestBaseStructA::a' is the first reflected variable.
-	std::vector<Variable> result = queryType<TestBaseStructA>().FindVariables("a"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Variable const>(toSpan(result), toSpan(std::array<Variable, 1>{
-		queryType<TestBaseStructA>().GetVariable(0)
+	// 'double base_class_a::m_a' is the first reflected variable.
+	std::vector<variable> result = query_type<base_class_a>().find_variables("a"sv);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<variable, 1>{
+		query_type<base_class_a>().get_variable(0)
 	})));
 
-	// 'float TestBaseStructB::b' is the first reflected variable.
-	result = queryType<TestBaseStructB>().FindVariables("b"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Variable const>(toSpan(result), toSpan(std::array<Variable, 1>{
-		queryType<TestBaseStructB>().GetVariable(0)
+	// 'float base_class_b::m_b' is the first reflected variable.
+	result = query_type<base_class_b>().find_variables("b"sv);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<variable, 1>{
+		query_type<base_class_b>().get_variable(0)
 	})));
 
-	// 'int TestDerivedStruct::b' is the first reflected function.
-	result = queryType<TestDerivedStruct>().FindVariables("b"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Variable const>(toSpan(result), toSpan(std::array<Variable, 1>{
-		queryType<TestDerivedStruct>().GetVariable(0)
+	// 'int derived_class::m_b' is the first reflected function.
+	result = query_type<derived_class>().find_variables("b"sv);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<variable, 1>{
+		query_type<derived_class>().get_variable(0)
 	})));
-	// 'float TestBaseStructB::b' is not returned unless BaseClasses is used.
-	result = queryType<TestDerivedStruct>().FindVariables("b"sv, ELookupOption::BaseClasses);
-	KM_TEST_REQUIRED(areSpansEqual<Variable const>(toSpan(result), toSpan(std::array<Variable, 2>{
-		queryType<TestDerivedStruct>().GetVariable(0),
-		queryType<TestBaseStructB>().GetVariable(0)
-	})));
-
-	// 'bool TestDerivedStruct::c' is the second reflected function.
-	result = queryType<TestDerivedStruct>().FindVariables("c"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Variable const>(toSpan(result), toSpan(std::array<Variable, 1>{
-		queryType<TestDerivedStruct>().GetVariable(1)
+	// 'float base_class_b::m_b' is not returned unless base_classes is used.
+	result = query_type<derived_class>().find_variables("b"sv, lookup_option::base_classes);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<variable, 2>{
+		query_type<derived_class>().get_variable(0),
+		query_type<base_class_b>().get_variable(0)
 	})));
 
-	// TestDerivedStruct has no variable named 'd'.
-	result = queryType<TestDerivedStruct>().FindVariables("d"sv);
+	// 'bool derived_class::m_c' is the second reflected function.
+	result = query_type<derived_class>().find_variables("c"sv);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<variable, 1>{
+		query_type<derived_class>().get_variable(1)
+	})));
+
+	// derived_class has no variable named 'd'.
+	result = query_type<derived_class>().find_variables("d"sv);
 	KM_TEST_REQUIRED(result.empty());
 
-	// TestDerivedStruct has no variable named 'a' (one exists in a base class but it's ignored).
-	result = queryType<TestDerivedStruct>().FindVariables("a"sv);
+	// derived_class has no variable named 'a' (one exists in a base class but it's ignored).
+	result = query_type<derived_class>().find_variables("a"sv);
 	KM_TEST_REQUIRED(result.empty());
-	// With BaseClasses we should get the variable named 'a' from the base class.
-	result = queryType<TestDerivedStruct>().FindVariables("a"sv, ELookupOption::BaseClasses);
-	KM_TEST_REQUIRED(areSpansEqual<Variable const>(toSpan(result), toSpan(std::array<Variable, 1>{
-		queryType<TestBaseStructA>().GetVariable(0)
+	// With base_classes we should get the variable named 'a' from the base class.
+	result = query_type<derived_class>().find_variables("a"sv, lookup_option::base_classes);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<variable, 1>{
+		query_type<base_class_a>().get_variable(0)
 	})));
 }
 
-// Test that reflected functions can be retrieved by name using the FindFunction() method.
+// Test that reflected functions can be retrieved by name using the find_function() method.
 // By default, base classes are ignored.
-KM_TEST("KM/RTTI/Type/FindFunction")
+KM_TEST("km/rtti/type/find_function")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	// 'void TestBaseStructA::A(char)' is the first reflected function.
-	Function result = queryType<TestBaseStructA>().FindFunction("A"sv);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestBaseStructA>().GetFunction(0));
+	// 'void base_class_a::a(char)' is the first reflected function.
+	function result = query_type<base_class_a>().find_function("a"sv);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_function(0));
 
-	// 'void TestBaseStructB::B(int, int const&)' is the first reflected function.
-	result = queryType<TestBaseStructB>().FindFunction("B"sv);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestBaseStructB>().GetFunction(0));
+	// 'void base_class_b::b(int, int const&)' is the first reflected function.
+	result = query_type<base_class_b>().find_function("b"sv);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<base_class_b>().get_function(0));
 
-	// 'void TestDerivedStruct::B(int)' is the first reflected function.
-	// 'void TestDerivedStruct::B(bool const&)' is the second reflected function,
+	// 'void derived_class::b(int)' is the first reflected function.
+	// 'void derived_class::b(bool const&)' is the second reflected function,
 	// which is 'hidden' by the first one due to having the same name.
-	result = queryType<TestDerivedStruct>().FindFunction("B"sv);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(0));
+	result = query_type<derived_class>().find_function("b"sv);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(0));
 
-	// 'void TestDerivedStruct::C()' is the third reflected function.
-	result = queryType<TestDerivedStruct>().FindFunction("C"sv);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(2));
+	// 'void derived_class::c()' is the third reflected function.
+	result = query_type<derived_class>().find_function("c"sv);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(2));
 
-	// 'void TestDerivedStruct::D(TestDerivedStruct)' is the fourth reflected function.
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
+	// 'void derived_class::d(derived_class)' is the fourth reflected function.
+	result = query_type<derived_class>().find_function("d"sv);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
 
-	// 'void TestDerivedStruct::E(TestDerivedStruct&)' is the fifth reflected function.
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(4));
+	// 'void derived_class::f(derived_class&)' is the fifth reflected function.
+	result = query_type<derived_class>().find_function("e"sv);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
 
-	// 'void TestDerivedStruct::F(TestDerivedStruct const&)' is the sixth reflected function.
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
+	// 'void derived_class::f(derived_class const&)' is the sixth reflected function.
+	result = query_type<derived_class>().find_function("f"sv);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
 
-	// TestDerivedStruct has no function named 'G'.
-	result = queryType<TestDerivedStruct>().FindFunction("G"sv);
-	KM_TEST_REQUIRED(!result.IsValid());
+	// derived_class has no function named 'g'.
+	result = query_type<derived_class>().find_function("g"sv);
+	KM_TEST_REQUIRED(!result.is_valid());
 
-	// TestDerivedStruct has no function named 'A' (one exists in a base class but it's ignored).
-	result = queryType<TestDerivedStruct>().FindFunction("A"sv);
-	KM_TEST_REQUIRED(!result.IsValid());
+	// derived_class has no function named 'a' (one exists in a base class but it's ignored).
+	result = query_type<derived_class>().find_function("a"sv);
+	KM_TEST_REQUIRED(!result.is_valid());
 }
 
-// Test that reflected functions can be retrieved by name using the FindFunction() method.
-// With BaseClasses, functions/methods in the base classes will be considered.
-KM_TEST("KM/RTTI/Type/FindFunctionBaseClasses")
+// Test that reflected functions can be retrieved by name using the find_function() method.
+// With base_classes, functions/methods in the base classes will be considered.
+KM_TEST("km/rtti/type/find_function_base_classes")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	// The returned function should be 'void TestBaseStructA::A(char)'.
-	Function result = queryType<TestDerivedStruct>().FindFunction("A"sv, ELookupOption::BaseClasses);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestBaseStructA>().GetFunction(0));
+	// The returned function should be 'void base_class_a::a(char)'.
+	function result = query_type<derived_class>().find_function("a"sv, lookup_option::base_classes);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_function(0));
 
-	// TestBaseStructB has a function named B, but it's hidden by the homonymous functions in TestDerivedStruct.
-	result = queryType<TestDerivedStruct>().FindFunction("B"sv, ELookupOption::BaseClasses);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(0));
+	// base_class_b has a function named 'b', but it's hidden by the homonymous functions in derived_class.
+	result = query_type<derived_class>().find_function("b"sv, lookup_option::base_classes);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(0));
 }
 
-// Test that reflected functions can be retrieved by name and argument types using the FindFunction() method.
+// Test that reflected functions can be retrieved by name and argument types using the find_function() method.
 // When formal arguments types are provided, only functions whose signature matches exactly will be returned.
-KM_TEST("KM/RTTI/Type/FindFunctionFormalArguments")
+KM_TEST("km/rtti/type/find_function_formal_arguments")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	// 'void TestBaseStructA::A(char)'
-	Function result = queryType<TestBaseStructA>().FindFunction("A"sv, toSpan(makeCvrTypeArray<char>()));
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestBaseStructA>().GetFunction(0));
-	// BaseClasses is required in order to find the function from a derived class.
-	result = queryType<TestDerivedStruct>().FindFunction("A"sv, toSpan(makeCvrTypeArray<char>()));
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("A"sv, toSpan(makeCvrTypeArray<char>()), ELookupOption::BaseClasses);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestBaseStructA>().GetFunction(0));
+	// 'void base_class_a::a(char)'
+	function result = query_type<base_class_a>().find_function("a"sv, to_span(make_cvr_type_array<char>()));
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_function(0));
+	// base_classes is required in order to find the function from a derived class.
+	result = query_type<derived_class>().find_function("a"sv, to_span(make_cvr_type_array<char>()));
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("a"sv, to_span(make_cvr_type_array<char>()), lookup_option::base_classes);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_function(0));
 
-	// 'void TestBaseStructA::B(int, int const&)'.
-	result = queryType<TestBaseStructB>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int, int const&>()));
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestBaseStructB>().GetFunction(0));
-	// BaseClasses is required in order to find the function from a derived class.
-	// Note that there's no B(int, int const&) in TestDerivedStruct.
-	result = queryType<TestDerivedStruct>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int, int const&>()));
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int, int const&>()), ELookupOption::BaseClasses);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestBaseStructB>().GetFunction(0));
+	// 'void base_class_a::b(int, int const&)'.
+	result = query_type<base_class_b>().find_function("b"sv, to_span(make_cvr_type_array<int, int const&>()));
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<base_class_b>().get_function(0));
+	// base_classes is required in order to find the function from a derived class.
+	// Note that there's no b(int, int const&) in derived_class.
+	result = query_type<derived_class>().find_function("b"sv, to_span(make_cvr_type_array<int, int const&>()));
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("b"sv, to_span(make_cvr_type_array<int, int const&>()), lookup_option::base_classes);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<base_class_b>().get_function(0));
 
-	// 'void TestDerivedStruct::B(int)'.
-	result = queryType<TestDerivedStruct>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int>()));
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(0));
-	// 'void TestDerivedStruct::B(bool const&)' can be selected by supplying the correct parameter types.
-	result = queryType<TestDerivedStruct>().FindFunction("B"sv, toSpan(makeCvrTypeArray<bool const&>()));
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(1));
+	// 'void derived_class::b(int)'.
+	result = query_type<derived_class>().find_function("b"sv, to_span(make_cvr_type_array<int>()));
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(0));
+	// 'void derived_class::b(bool const&)' can be selected by supplying the correct parameter types.
+	result = query_type<derived_class>().find_function("b"sv, to_span(make_cvr_type_array<bool const&>()));
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(1));
 
-	// 'void TestDerivedStruct::C()'.
-	result = queryType<TestDerivedStruct>().FindFunction("C"sv, toSpan(makeCvrTypeArray<>()));
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(2));
+	// 'void derived_class::c()'.
+	result = query_type<derived_class>().find_function("c"sv, to_span(make_cvr_type_array<>()));
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(2));
 
 	// Supplying more parameters makes the search fail.
-	result = queryType<TestDerivedStruct>().FindFunction("C"sv, toSpan(makeCvrTypeArray<bool>()));
-	KM_TEST_REQUIRED(!result.IsValid());
+	result = query_type<derived_class>().find_function("c"sv, to_span(make_cvr_type_array<bool>()));
+	KM_TEST_REQUIRED(!result.is_valid());
 
-	// Also supplying less parameters makes the search fail, even in case of default arguments (they are ignored without the DefaultArguments option).
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<>()));
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestBaseStructA>().FindFunction("A"sv, toSpan(makeCvrTypeArray<>()));
-	KM_TEST_REQUIRED(!result.IsValid());
+	// Also supplying less parameters makes the search fail, even in case of default arguments (they are ignored without the default_arguments option).
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<>()));
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<base_class_a>().find_function("a"sv, to_span(make_cvr_type_array<>()));
+	KM_TEST_REQUIRED(!result.is_valid());
 
 	// Mismatching cvr-qualifiers make the search fail.
-	result = queryType<TestBaseStructB>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int, int&>()));
-	KM_TEST_REQUIRED(!result.IsValid());
+	result = query_type<base_class_b>().find_function("b"sv, to_span(make_cvr_type_array<int, int&>()));
+	KM_TEST_REQUIRED(!result.is_valid());
 
 	// Mismatching types make the search fail.
-	result = queryType<TestBaseStructB>().FindFunction("B"sv, toSpan(makeCvrTypeArray<long int, int const&>()));
-	KM_TEST_REQUIRED(!result.IsValid());
+	result = query_type<base_class_b>().find_function("b"sv, to_span(make_cvr_type_array<long int, int const&>()));
+	KM_TEST_REQUIRED(!result.is_valid());
 }
 
-// Test that reflected functions can be retrieved by name and argument types using the FindFunction() method.
+// Test that reflected functions can be retrieved by name and argument types using the find_function() method.
 // When actual arguments types are provided, certain type conversions will be applied when matching function signatures.
-KM_TEST("KM/RTTI/Type/FindFunctionActualArguments")
+KM_TEST("km/rtti/type/find_function_actual_arguments")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	// Formal parameters by value will accept anything of the same type as the argument, ignoring cvr-qualifiers.
-	Function result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA const>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA const&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA &&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA const&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(3));
+	function result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a const>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a volatile>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a const volatile>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a const&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a volatile&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a const volatile&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a &&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a const&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a volatile&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a const volatile&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
 
 	// Upcasting is not allowed in case of formal parameters passed by value.
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class const>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class volatile>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class const volatile>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class const&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class volatile&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class const volatile&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class const&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class volatile&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class const volatile&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
 
 	// Formal parameters passed by reference will accept actual types that are cv-convertible to the formal type.
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(4));
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA const>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(4));
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA const&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(4));
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA const&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a const>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a volatile>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a const volatile>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a const&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a volatile&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a const volatile&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a const&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a volatile&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a const volatile&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
 
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA const>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA const&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA const&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA volatile&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestBaseStructA const volatile&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a const>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a volatile>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a const volatile>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a const&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a volatile&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a const volatile&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a const&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a volatile&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a const volatile&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
 
 	// Upcasting is allowed in case of formal parameters passed by reference. The actual type must be also also cv-convertible to the formal type.
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(4));
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(4));
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(4));
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class const>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class volatile>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class const volatile>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class const&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class volatile&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class const volatile&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class const&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class volatile&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class const volatile&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
 
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(5));
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct volatile&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<TestDerivedStruct const volatile&&>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class const>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class volatile>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class const volatile>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class const&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class volatile&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class const volatile&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class const&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class volatile&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class const volatile&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
 
 	// Unrelated types make the search fail regardless.
-	result = queryType<TestDerivedStruct>().FindFunction("D"sv, toSpan(makeCvrTypeArray<int>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("E"sv, toSpan(makeCvrTypeArray<int>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
-	result = queryType<TestDerivedStruct>().FindFunction("F"sv, toSpan(makeCvrTypeArray<int>()), ELookupOption::ActualArguments);
-	KM_TEST_REQUIRED(!result.IsValid());
+	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<int>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<int>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<int>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
 }
 
-// Test that reflected functions can be retrieved by name and argument types using the FindFunction() method.
-// With DefaultArguments it's possible to find a function by signature while omitting the type of arguments with a default value.
-KM_TEST("KM/RTTI/Type/FindFunctionDefaultArguments")
+// Test that reflected functions can be retrieved by name and argument types using the find_function() method.
+// With default_arguments it's possible to find a function by signature while omitting the type of arguments with a default value.
+KM_TEST("km/rtti/type/find_function_default_arguments")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	// The char argument has a default value, so it can be omitted.
-	Function result = queryType<TestBaseStructA>().FindFunction("A"sv, toSpan(makeCvrTypeArray<>()), ELookupOption::DefaultArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestBaseStructA>().GetFunction(0));
-	// Omitting AllowDefaultArguments makes the previous call fail.
-	result = queryType<TestBaseStructA>().FindFunction("A"sv, toSpan(makeCvrTypeArray<>()));
-	KM_TEST_REQUIRED(!result.IsValid());
+	function result = query_type<base_class_a>().find_function("a"sv, to_span(make_cvr_type_array<>()), lookup_option::default_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_function(0));
+	// Omitting default_arguments makes the previous call fail.
+	result = query_type<base_class_a>().find_function("a"sv, to_span(make_cvr_type_array<>()));
+	KM_TEST_REQUIRED(!result.is_valid());
 
 	// The int const& argument has a default value, so it can be omitted.
-	result = queryType<TestBaseStructB>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int>()), ELookupOption::DefaultArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestBaseStructB>().GetFunction(0));
-	// Omitting AllowDefaultArguments makes the previous call fail.
-	result = queryType<TestBaseStructB>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int>()));
-	KM_TEST_REQUIRED(!result.IsValid());
+	result = query_type<base_class_b>().find_function("b"sv, to_span(make_cvr_type_array<int>()), lookup_option::default_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<base_class_b>().get_function(0));
+	// Omitting default_arguments makes the previous call fail.
+	result = query_type<base_class_b>().find_function("b"sv, to_span(make_cvr_type_array<int>()));
+	KM_TEST_REQUIRED(!result.is_valid());
 
-	// There are two functions named B that accept int (the overload in the base class has a default argument).
-	// Even when using BaseClasses, the function in the derived class will be selected.
-	result = queryType<TestDerivedStruct>().FindFunction("B"sv, toSpan(makeCvrTypeArray<int>()), ELookupOption::BaseClasses | ELookupOption::DefaultArguments);
-	KM_TEST_REQUIRED(result.IsValid());
-	KM_TEST_REQUIRED(result == queryType<TestDerivedStruct>().GetFunction(0));
+	// There are two functions named 'b' that accept int (the overload in the base class has a default argument).
+	// Even when using base_classes, the function in the derived class will be selected.
+	result = query_type<derived_class>().find_function("b"sv, to_span(make_cvr_type_array<int>()), lookup_option::base_classes | lookup_option::default_arguments);
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(0));
 }
 
-// Test that reflected functions can be retrieved by name using the FindFunctions() method.
-KM_TEST("KM/RTTI/Type/FindFunctions")
+// Test that reflected functions can be retrieved by name using the find_functions() method.
+KM_TEST("km/rtti/type/find_functions")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	// 'void TestBaseStructA::A(char)' is the first reflected function.
-	std::vector<Function> result = queryType<TestBaseStructA>().FindFunctions("A"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
-		queryType<TestBaseStructA>().GetFunction(0)
+	// 'void base_class_a::a(char)' is the first reflected function.
+	std::vector<function> result = query_type<base_class_a>().find_functions("a"sv);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
+		query_type<base_class_a>().get_function(0)
 	})));
 
-	// 'void TestBaseStructB::B(int, int const&)' is the first reflected function.
-	result = queryType<TestBaseStructB>().FindFunctions("B"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
-		queryType<TestBaseStructB>().GetFunction(0)
+	// 'void base_class_b::b(int, int const&)' is the first reflected function.
+	result = query_type<base_class_b>().find_functions("b"sv);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
+		query_type<base_class_b>().get_function(0)
 	})));
 
-	// 'void TestDerivedStruct::B(int)' is the first reflected function.
-	// 'void TestDerivedStruct::B(bool const&)' is the second reflected function.
-	result = queryType<TestDerivedStruct>().FindFunctions("B"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 2>{
-		queryType<TestDerivedStruct>().GetFunction(0),
-		queryType<TestDerivedStruct>().GetFunction(1)
+	// 'void derived_class::b(int)' is the first reflected function.
+	// 'void derived_class::b(bool const&)' is the second reflected function.
+	result = query_type<derived_class>().find_functions("b"sv);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 2>{
+		query_type<derived_class>().get_function(0),
+		query_type<derived_class>().get_function(1)
 	})));
 
-	// With BaseClasses we also get 'void TestBaseStructB::B(int, int const&)' from the base class.
-	result = queryType<TestDerivedStruct>().FindFunctions("B"sv, ELookupOption::BaseClasses);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 3>{
-		queryType<TestDerivedStruct>().GetFunction(0),
-		queryType<TestDerivedStruct>().GetFunction(1),
-		queryType<TestBaseStructB>().GetFunction(0)
+	// With base_classes we also get 'void base_class_b::b(int, int const&)' from the base class.
+	result = query_type<derived_class>().find_functions("b"sv, lookup_option::base_classes);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 3>{
+		query_type<derived_class>().get_function(0),
+		query_type<derived_class>().get_function(1),
+		query_type<base_class_b>().get_function(0)
 	})));
 
-	// 'void TestDerivedStruct::C()' is the third reflected function.
-	result = queryType<TestDerivedStruct>().FindFunctions("C"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
-		queryType<TestDerivedStruct>().GetFunction(2)
+	// 'void derived_class::c()' is the third reflected function.
+	result = query_type<derived_class>().find_functions("c"sv);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
+		query_type<derived_class>().get_function(2)
 	})));
 
-	// 'void TestDerivedStruct::D(TestDerivedStruct)' is the fourth reflected function.
-	result = queryType<TestDerivedStruct>().FindFunctions("D"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
-		queryType<TestDerivedStruct>().GetFunction(3)
+	// 'void derived_class::d(derived_class)' is the fourth reflected function.
+	result = query_type<derived_class>().find_functions("d"sv);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
+		query_type<derived_class>().get_function(3)
 	})));
 
-	// 'void TestDerivedStruct::E(TestDerivedStruct&)' is the fifth reflected function.
-	result = queryType<TestDerivedStruct>().FindFunctions("E"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
-		queryType<TestDerivedStruct>().GetFunction(4)
+	// 'void derived_class::e(derived_class&)' is the fifth reflected function.
+	result = query_type<derived_class>().find_functions("e"sv);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
+		query_type<derived_class>().get_function(4)
 	})));
 
-	// 'void TestDerivedStruct::F(TestDerivedStruct const&)' is the sixth reflected function.
-	result = queryType<TestDerivedStruct>().FindFunctions("F"sv);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
-		queryType<TestDerivedStruct>().GetFunction(5)
+	// 'void derived_class::f(derived_class const&)' is the sixth reflected function.
+	result = query_type<derived_class>().find_functions("f"sv);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
+		query_type<derived_class>().get_function(5)
 	})));
 
-	// TestDerivedStruct has no function named G.
-	result = queryType<TestDerivedStruct>().FindFunctions("G"sv);
+	// derived_class has no function named 'g'.
+	result = query_type<derived_class>().find_functions("g"sv);
 	KM_TEST_REQUIRED(result.empty());
 
-	// TestDerivedStruct has no function named A (one exists in a base class but it's ignored without BaseClasses).
-	result = queryType<TestDerivedStruct>().FindFunctions("A"sv);
+	// derived_class has no function named 'a' (one exists in a base class but it's ignored without base_classes).
+	result = query_type<derived_class>().find_functions("a"sv);
 	KM_TEST_REQUIRED(result.empty());
-	// With BaseClasses we should get the function named A from the base class.
-	result = queryType<TestDerivedStruct>().FindFunctions("A"sv, ELookupOption::BaseClasses);
-	KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
-		queryType<TestBaseStructA>().GetFunction(0)
+	// With base_classes we should get the function named 'a' from the base class.
+	result = query_type<derived_class>().find_functions("a"sv, lookup_option::base_classes);
+	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
+		query_type<base_class_a>().get_function(0)
 	})));
 }
 
 //! @brief Class with custom non-default constructors and converters for RTTI unit tests.
-class TestConstructorsAndConverters
+class constructors_converters
 {
 public:
 	//! @brief Custom constructor.
-	explicit TestConstructorsAndConverters(int t_a, float t_b) :
-		m_a(t_a),
-		m_b(t_b)
+	explicit constructors_converters(int t_a, float t_b) :
+		m_a{ t_a },
+		m_b{ t_b }
 	{
 	}
 
 	//! @brief Non-converting constructor.
-	explicit TestConstructorsAndConverters(int t_a) :
-		m_a(t_a),
-		m_b(0.f)
+	explicit constructors_converters(int t_a) :
+		m_a{ t_a },
+		m_b{}
 	{
 	}
 
 	//! @brief Converting constructor.
-	TestConstructorsAndConverters(float t_b) :
-		m_a(0),
-		m_b(t_b)
+	constructors_converters(float t_b) :
+		m_a{},
+		m_b{ t_b }
 	{
 	}
 
 	//! @brief Static member function acting as non-converting constructor.
-	static TestConstructorsAndConverters StaticConstructor(float t_b)
+	static constructors_converters static_constructor(float t_b)
 	{
-		return TestConstructorsAndConverters(t_b * .5f);
+		return constructors_converters{ t_b * .5f };
 	}
 
 	//! @brief Static member function acting as converting constructor.
-	static TestConstructorsAndConverters StaticConvertingConstructor(float t_b)
+	static constructors_converters static_converting_constructor(float t_b)
 	{
-		return TestConstructorsAndConverters(t_b * 2.f);
+		return constructors_converters{ t_b * 2.f };
 	}
 
-	int   GetA() const { return m_a; }
-	float GetB() const { return m_b; }
+	int get_a() const { return m_a; }
+	float get_b() const { return m_b; }
 
 	//! @brief Conversion operator.
 	explicit operator bool() const { return (m_a != 0) || (m_b != 0.f); }
 
 	//! @brief Conversion operator as external member function.
-	static bool ExternalBoolConverter(TestConstructorsAndConverters const& t_this)
+	static bool external_bool_converter(constructors_converters const& t_this)
 	{
 		return (t_this.m_a == 1) && (t_this.m_b == 1.f);
 	}
 
 private:
-	int   m_a;
+	int m_a;
 	float m_b;
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(TestConstructorsAndConverters, type)
+KM_RTTI_EXTEND_NATIVE_TYPE(constructors_converters, t_extender)
 {
 	using namespace std::string_view_literals;
 
-	if (auto constructor = type.AddConstructor<int, float>("Constructor.Int.Float"sv))
+	if (auto constructor_extender = t_extender.add_constructor<int, float>("constructor.int.float"sv))
 	{
-		constructor.GetNextFormalArgument("t_a"sv);
-		constructor.GetNextFormalArgument("t_b"sv);
+		constructor_extender.get_next_formal_argument("a"sv);
+		constructor_extender.get_next_formal_argument("b"sv);
 	}
 
-	if (auto constructor = type.AddConstructor<int>("Constructor.Int"sv))
+	if (auto constructor_extender = t_extender.add_constructor<int>("constructor.int"sv))
 	{
-		constructor.GetNextFormalArgument("t_a"sv);
+		constructor_extender.get_next_formal_argument("a"sv);
 	}
 
-	if (auto constructor = type.AddConstructor<float>("Constructor.Float"sv))
+	if (auto constructor_extender = t_extender.add_constructor<float>("constructor.float"sv))
 	{
-		constructor.MarkAsConverter();
-		constructor.GetNextFormalArgument("t_b"sv);
+		constructor_extender.mark_as_converter();
+		constructor_extender.get_next_formal_argument("b"sv);
 	}
 
-	if (auto constructor = type.AddStaticFunction<&TestConstructorsAndConverters::StaticConstructor>("StaticConstructor"sv))
+	if (auto constructor_extender = t_extender.add_static_function<&constructors_converters::static_constructor>("static_constructor"sv))
 	{
-		constructor.GetNextFormalArgument("t_b"sv);
+		constructor_extender.get_next_formal_argument("b"sv);
 	}
 
-	if (auto constructor = type.AddStaticFunction<&TestConstructorsAndConverters::StaticConvertingConstructor>("StaticConvertingConstructor"sv))
+	if (auto constructor_extender = t_extender.add_static_function<&constructors_converters::static_converting_constructor>("static_converting_constructor"sv))
 	{
-		constructor.MarkAsConverter();
-		constructor.GetNextFormalArgument("t_b"sv);
+		constructor_extender.mark_as_converter();
+		constructor_extender.get_next_formal_argument("b"sv);
 	}
 
-	type.AddFunction<&TestConstructorsAndConverters::GetA>("GetA"sv);
-	type.AddFunction<&TestConstructorsAndConverters::GetB>("GetB"sv);
+	t_extender.add_function<&constructors_converters::get_a>("get_a"sv);
+	t_extender.add_function<&constructors_converters::get_b>("get_b"sv);
 
-	if (auto function = type.AddFunction<&TestConstructorsAndConverters::operator bool>("operator bool"sv))
+	if (auto function_extender = t_extender.add_function<&constructors_converters::operator bool>("operator bool"sv))
 	{
-		function.MarkAsConverter();
+		function_extender.mark_as_converter();
 	}
 
-	if (auto function = type.AddFunction<&TestConstructorsAndConverters::ExternalBoolConverter>("ExternalBoolConverter"sv))
+	if (auto function_extender = t_extender.add_function<&constructors_converters::external_bool_converter>("external_bool_converter"sv))
 	{
-		function.MarkAsConverter();
+		function_extender.mark_as_converter();
 	}
 }
 
-// Test that constructor functions are reflected correctly and can be retrieved with GetConstructors().
-KM_TEST("KM/RTTI/Type/Constructors")
+// Test that constructor functions are reflected correctly and can be retrieved with get_constructors().
+KM_TEST("km/rtti/type/constructors")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const type = queryType<TestConstructorsAndConverters>();
-	CvrType const cvrType = queryCvrType<TestConstructorsAndConverters>();
-	std::vector<Function> const constructors = type.GetConstructors();
+	type const type_constructors_converters = query_type<constructors_converters>();
+	cvr_type const cvr_type_constructors_converters = query_cvr_type<constructors_converters>();
+	std::vector<function> const constructors = type_constructors_converters.get_constructors();
 	KM_TEST_REQUIRED(constructors.size() == 5);
 
 	{
-		// TestConstructorsAndConverters(int, float)
-		Function const constructor = constructors[0];
-		KM_TEST_REQUIRED(constructor.IsValid());
-		KM_TEST_REQUIRED(constructor.GetName() == "Constructor.Int.Float"sv);
-		KM_TEST_REQUIRED(constructor.IsInvokable());
-		KM_TEST_REQUIRED(!constructor.IsGlobal());
-		KM_TEST_REQUIRED(constructor.IsMember());
-		KM_TEST_REQUIRED(constructor.IsStaticMember());
-		KM_TEST_REQUIRED(!constructor.IsConst());
-		KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 2);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_a"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<int>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName() == "t_b"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetType() == queryCvrType<float>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(2).GetName().empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgument(2).GetType().IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(2).GetDefaultValue().IsEmpty());
+		// constructors_converters(int, float)
+		function const constructor = constructors[0];
+		KM_TEST_REQUIRED(constructor.is_valid());
+		KM_TEST_REQUIRED(constructor.get_name() == "constructor.int.float"sv);
+		KM_TEST_REQUIRED(constructor.is_invocable());
+		KM_TEST_REQUIRED(!constructor.is_global());
+		KM_TEST_REQUIRED(constructor.is_member());
+		KM_TEST_REQUIRED(constructor.is_static_member());
+		KM_TEST_REQUIRED(!constructor.is_const());
+		KM_TEST_REQUIRED(constructor.get_object_type() == type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 2);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "a"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<int>());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name() == "b"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_type() == query_cvr_type<float>());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_default_value().is_empty());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(2).get_name().empty());
+		KM_TEST_REQUIRED(!constructor.get_formal_argument(2).get_type().is_valid());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(2).get_default_value().is_empty());
 
 		// Try invoking the constructor.
-		auto const arguments = makeObjectArray(67, 8.15f);
-		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
-		KM_TEST_REQUIRED(object.has_value());
+		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(67, 8.15f)));
+		KM_TEST_REQUIRED(result.has_value());
 
-		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
-		KM_TEST_REQUIRED(pObject != nullptr);
-		KM_TEST_REQUIRED(pObject->GetA() == 67);
-		KM_TEST_REQUIRED(pObject->GetB() == 8.15f);
+		constructors_converters const* const result_value = result->cast<constructors_converters>();
+		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result_value->get_a() == 67);
+		KM_TEST_REQUIRED(result_value->get_b() == 8.15f);
 	}
 
 	{
-		// TestConstructorsAndConverters(int)
-		Function const constructor = constructors[1];
-		KM_TEST_REQUIRED(constructor.IsValid());
-		KM_TEST_REQUIRED(constructor.GetName() == "Constructor.Int"sv);
-		KM_TEST_REQUIRED(constructor.IsInvokable());
-		KM_TEST_REQUIRED(!constructor.IsGlobal());
-		KM_TEST_REQUIRED(constructor.IsMember());
-		KM_TEST_REQUIRED(constructor.IsStaticMember());
-		KM_TEST_REQUIRED(!constructor.IsConst());
-		KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_a"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<int>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName().empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgument(1).GetType().IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
+		// constructors_converters(int)
+		function const constructor = constructors[1];
+		KM_TEST_REQUIRED(constructor.is_valid());
+		KM_TEST_REQUIRED(constructor.get_name() == "constructor.int"sv);
+		KM_TEST_REQUIRED(constructor.is_invocable());
+		KM_TEST_REQUIRED(!constructor.is_global());
+		KM_TEST_REQUIRED(constructor.is_member());
+		KM_TEST_REQUIRED(constructor.is_static_member());
+		KM_TEST_REQUIRED(!constructor.is_const());
+		KM_TEST_REQUIRED(constructor.get_object_type() == type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 1);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "a"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<int>());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name().empty());
+		KM_TEST_REQUIRED(!constructor.get_formal_argument(1).get_type().is_valid());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_default_value().is_empty());
 
 		// Try invoking the constructor.
-		auto const arguments = makeObjectArray(20);
-		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
-		KM_TEST_REQUIRED(object.has_value());
+		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(20)));
+		KM_TEST_REQUIRED(result.has_value());
 
-		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
-		KM_TEST_REQUIRED(pObject != nullptr);
-		KM_TEST_REQUIRED(pObject->GetA() == 20);
-		KM_TEST_REQUIRED(pObject->GetB() == 0.f);
+		constructors_converters const* const result_value = result->cast<constructors_converters>();
+		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result_value->get_a() == 20);
+		KM_TEST_REQUIRED(result_value->get_b() == 0.f);
 	}
 
 	{
-		// TestConstructorsAndConverters(float)
-		Function const constructor = constructors[2];
-		KM_TEST_REQUIRED(constructor.IsValid());
-		KM_TEST_REQUIRED(constructor.GetName() == "Constructor.Float"sv);
-		KM_TEST_REQUIRED(constructor.IsInvokable());
-		KM_TEST_REQUIRED(!constructor.IsGlobal());
-		KM_TEST_REQUIRED(constructor.IsMember());
-		KM_TEST_REQUIRED(constructor.IsStaticMember());
-		KM_TEST_REQUIRED(!constructor.IsConst());
-		KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_b"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<float>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName().empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgument(1).GetType().IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
+		// constructors_converters(float)
+		function const constructor = constructors[2];
+		KM_TEST_REQUIRED(constructor.is_valid());
+		KM_TEST_REQUIRED(constructor.get_name() == "constructor.float"sv);
+		KM_TEST_REQUIRED(constructor.is_invocable());
+		KM_TEST_REQUIRED(!constructor.is_global());
+		KM_TEST_REQUIRED(constructor.is_member());
+		KM_TEST_REQUIRED(constructor.is_static_member());
+		KM_TEST_REQUIRED(!constructor.is_const());
+		KM_TEST_REQUIRED(constructor.get_object_type() == type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 1);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<float>());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name().empty());
+		KM_TEST_REQUIRED(!constructor.get_formal_argument(1).get_type().is_valid());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_default_value().is_empty());
 
 		// Try invoking the constructor.
-		auto const arguments = makeObjectArray(3.f);
-		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
-		KM_TEST_REQUIRED(object.has_value());
+		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(3.f)));
+		KM_TEST_REQUIRED(result.has_value());
 
-		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
-		KM_TEST_REQUIRED(pObject != nullptr);
-		KM_TEST_REQUIRED(pObject->GetA() == 0);
-		KM_TEST_REQUIRED(pObject->GetB() == 3.f);
+		constructors_converters const* const result_value = result->cast<constructors_converters>();
+		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result_value->get_a() == 0);
+		KM_TEST_REQUIRED(result_value->get_b() == 3.f);
 	}
 
 	{
-		// static TestConstructorsAndConverters StaticConstructor(float)
-		Function const constructor = constructors[3];
-		KM_TEST_REQUIRED(constructor.IsValid());
-		KM_TEST_REQUIRED(constructor.GetName() == "StaticConstructor"sv);
-		KM_TEST_REQUIRED(constructor.IsInvokable());
-		KM_TEST_REQUIRED(!constructor.IsGlobal());
-		KM_TEST_REQUIRED(constructor.IsMember());
-		KM_TEST_REQUIRED(constructor.IsStaticMember());
-		KM_TEST_REQUIRED(!constructor.IsConst());
-		KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_b"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<float>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName().empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgument(1).GetType().IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
+		// static constructors_converters static_constructor(float)
+		function const constructor = constructors[3];
+		KM_TEST_REQUIRED(constructor.is_valid());
+		KM_TEST_REQUIRED(constructor.get_name() == "static_constructor"sv);
+		KM_TEST_REQUIRED(constructor.is_invocable());
+		KM_TEST_REQUIRED(!constructor.is_global());
+		KM_TEST_REQUIRED(constructor.is_member());
+		KM_TEST_REQUIRED(constructor.is_static_member());
+		KM_TEST_REQUIRED(!constructor.is_const());
+		KM_TEST_REQUIRED(constructor.get_object_type() == type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 1);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<float>());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name().empty());
+		KM_TEST_REQUIRED(!constructor.get_formal_argument(1).get_type().is_valid());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_default_value().is_empty());
 
 		// Try invoking the constructor.
-		auto const arguments = makeObjectArray(88.f);
-		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
-		KM_TEST_REQUIRED(object.has_value());
+		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(88.f)));
+		KM_TEST_REQUIRED(result.has_value());
 
-		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
-		KM_TEST_REQUIRED(pObject != nullptr);
-		KM_TEST_REQUIRED(pObject->GetA() == 0);
-		KM_TEST_REQUIRED(pObject->GetB() == 44.f);
+		constructors_converters const* const result_value = result->cast<constructors_converters>();
+		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result_value->get_a() == 0);
+		KM_TEST_REQUIRED(result_value->get_b() == 44.f);
 	}
 
 	{
-		// static TestConstructorsAndConverters StaticConvertingConstructor(float)
-		Function const constructor = constructors[4];
-		KM_TEST_REQUIRED(constructor.IsValid());
-		KM_TEST_REQUIRED(constructor.GetName() == "StaticConvertingConstructor"sv);
-		KM_TEST_REQUIRED(constructor.IsInvokable());
-		KM_TEST_REQUIRED(!constructor.IsGlobal());
-		KM_TEST_REQUIRED(constructor.IsMember());
-		KM_TEST_REQUIRED(constructor.IsStaticMember());
-		KM_TEST_REQUIRED(!constructor.IsConst());
-		KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_b"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<float>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName().empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgument(1).GetType().IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
+		// static constructors_converters static_converting_constructor(float)
+		function const constructor = constructors[4];
+		KM_TEST_REQUIRED(constructor.is_valid());
+		KM_TEST_REQUIRED(constructor.get_name() == "static_converting_constructor"sv);
+		KM_TEST_REQUIRED(constructor.is_invocable());
+		KM_TEST_REQUIRED(!constructor.is_global());
+		KM_TEST_REQUIRED(constructor.is_member());
+		KM_TEST_REQUIRED(constructor.is_static_member());
+		KM_TEST_REQUIRED(!constructor.is_const());
+		KM_TEST_REQUIRED(constructor.get_object_type() == type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 1);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<float>());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name().empty());
+		KM_TEST_REQUIRED(!constructor.get_formal_argument(1).get_type().is_valid());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_default_value().is_empty());
 
 		// Try invoking the constructor.
-		auto const arguments = makeObjectArray(15.f);
-		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
-		KM_TEST_REQUIRED(object.has_value());
+		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(15.f)));
+		KM_TEST_REQUIRED(result.has_value());
 
-		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
-		KM_TEST_REQUIRED(pObject != nullptr);
-		KM_TEST_REQUIRED(pObject->GetA() == 0);
-		KM_TEST_REQUIRED(pObject->GetB() == 30.f);
+		constructors_converters const* const result_value = result->cast<constructors_converters>();
+		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result_value->get_a() == 0);
+		KM_TEST_REQUIRED(result_value->get_b() == 30.f);
 	}
 }
 
-// Test that reflected constructor functions can be retrieved by signature using the FindConstructor() method.
-KM_TEST("KM/RTTI/Type/FindConstructor")
+// Test that reflected constructor functions can be retrieved by signature using the find_constructor() method.
+KM_TEST("km/rtti/type/find_constructor")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const type = queryType<TestConstructorsAndConverters>();
-	std::vector<Function> const constructors = type.GetConstructors();
+	type const type_constructors_converters = query_type<constructors_converters>();
+	std::vector<function> const constructors = type_constructors_converters.get_constructors();
 	KM_TEST_REQUIRED(constructors.size() == 5);
 
 	{
-		// TestConstructorsAndConverters(int, float) is the first constructor function.
-		auto const signature = makeCvrTypeArray<int, float>();
-		Function const constructor = type.FindConstructor(toSpan(signature));
+		// constructors_converters(int, float) is the first constructor function.
+		function const constructor = type_constructors_converters.find_constructor(to_span(make_cvr_type_array<int, float>()));
 		KM_TEST_REQUIRED(constructor == constructors[0]);
 	}
 
 	{
-		// TestConstructorsAndConverters(int) is the second constructor function.
-		auto const signature = makeCvrTypeArray<int>();
-		Function const constructor = type.FindConstructor(toSpan(signature));
+		// constructors_converters(int) is the second constructor function.
+		function const constructor = type_constructors_converters.find_constructor(to_span(make_cvr_type_array<int>()));
 		KM_TEST_REQUIRED(constructor == constructors[1]);
 	}
 
 	{
-		// TestConstructorsAndConverters(float) is the third constructor function.
-		// static TestConstructors StaticConstructor(float) is the fourth constructor function;
+		// constructors_converters(float) is the third constructor function.
+		// static TestConstructors static_constructor(float) is the fourth constructor function;
 		// however, it's hidden by the previous one because it has the same signature.
-		// static TestConstructors StaticConvertingConstructor(float) is the fifth constructor function;
+		// static TestConstructors static_converting_constructor(float) is the fifth constructor function;
 		// however, it's hidden for the same reason.
-		auto const signature = makeCvrTypeArray<float>();
-		Function const constructor = type.FindConstructor(toSpan(signature));
+		function const constructor = type_constructors_converters.find_constructor(to_span(make_cvr_type_array<float>()));
 		KM_TEST_REQUIRED(constructor == constructors[2]);
 	}
 
 	{
 		// There's no constructor accepting float then int.
-		auto const signature = makeCvrTypeArray<float, int>();
-		Function const constructor = type.FindConstructor(toSpan(signature));
-		KM_TEST_REQUIRED(!constructor.IsValid());
+		function const constructor = type_constructors_converters.find_constructor(to_span(make_cvr_type_array<float, int>()));
+		KM_TEST_REQUIRED(!constructor.is_valid());
 	}
 }
 
-// Test that reflected constructor functions can be retrieved by signature using the FindConstructors() method.
-KM_TEST("KM/RTTI/Type/FindConstructors")
+// Test that reflected constructor functions can be retrieved by signature using the find_constructors() method.
+KM_TEST("km/rtti/type/find_constructors")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const type = queryType<TestConstructorsAndConverters>();
-	std::vector<Function> const constructors = type.GetConstructors();
+	type const type_constructors_converters = query_type<constructors_converters>();
+	std::vector<function> const constructors = type_constructors_converters.get_constructors();
 	KM_TEST_REQUIRED(constructors.size() == 5);
 
 	{
-		// TestConstructorsAndConverters(int, float) is the first constructor function.
-		auto const signature = makeCvrTypeArray<int, float>();
-		std::vector<Function> const result = type.FindConstructors(toSpan(signature));
-		KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
+		// constructors_converters(int, float) is the first constructor function.
+		std::vector<function> const result = type_constructors_converters.find_constructors(to_span(make_cvr_type_array<int, float>()));
+		KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
 			constructors[0]
 		})));
 	}
 
 	{
-		// TestConstructorsAndConverters(int) is the second constructor function.
-		auto const signature = makeCvrTypeArray<int>();
-		std::vector<Function> const result = type.FindConstructors(toSpan(signature));
-		KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 1>{
+		// constructors_converters(int) is the second constructor function.
+		std::vector<function> const result = type_constructors_converters.find_constructors(to_span(make_cvr_type_array<int>()));
+		KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
 			constructors[1]
 		})));
 	}
 
 	{
-		// TestConstructorsAndConverters(float) is the third constructor function.
-		// static TestConstructorsAndConverters StaticConstructor(float) is the fourth constructor function.
-		// static TestConstructors StaticConvertingConstructor(float) is the fifth constructor function.
-		auto const signature = makeCvrTypeArray<float>();
-		std::vector<Function> const result = type.FindConstructors(toSpan(signature));
-		KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 3>{
+		// constructors_converters(float) is the third constructor function.
+		// static constructors_converters static_constructor(float) is the fourth constructor function.
+		// static TestConstructors static_converting_constructor(float) is the fifth constructor function.
+		std::vector<function> const result = type_constructors_converters.find_constructors(to_span(make_cvr_type_array<float>()));
+		KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 3>{
 			constructors[2],
 			constructors[3],
 			constructors[4]
@@ -1343,136 +1344,133 @@ KM_TEST("KM/RTTI/Type/FindConstructors")
 	}
 
 	{
-		// There's no constructor accepting float then int.
-		auto const signature = makeCvrTypeArray<float, int>();
-		std::vector<Function> const result = type.FindConstructors(toSpan(signature));
+		// There's no constructor accepting float and int in this order.
+		std::vector<function> const result = type_constructors_converters.find_constructors(to_span(make_cvr_type_array<float, int>()));
 		KM_TEST_REQUIRED(result.empty());
 	}
 }
 
-// Test that converting constructor functions are reflected correctly and can be retrieved with GetConvertingConstructors().
-KM_TEST("KM/RTTI/Type/ConvertingConstructors")
+// Test that converting constructor functions are reflected correctly and can be retrieved with get_converting_constructors().
+KM_TEST("km/rtti/type/converting_constructors")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const type = queryType<TestConstructorsAndConverters>();
-	CvrType const cvrType = queryCvrType<TestConstructorsAndConverters>();
-	std::vector<Function> const constructors = type.GetConvertingConstructors();
+	type const type_constructors_converters = query_type<constructors_converters>();
+	cvr_type const cvr_type_constructors_converters = query_cvr_type<constructors_converters>();
+	std::vector<function> const constructors = type_constructors_converters.get_converting_constructors();
 	KM_TEST_REQUIRED(constructors.size() == 2);
 
 	{
-		// TestConstructorsAndConverters(float)
-		Function const constructor = constructors[0];
-		KM_TEST_REQUIRED(constructor.IsValid());
-		KM_TEST_REQUIRED(constructor.GetName() == "Constructor.Float"sv);
-		KM_TEST_REQUIRED(constructor.IsInvokable());
-		KM_TEST_REQUIRED(!constructor.IsGlobal());
-		KM_TEST_REQUIRED(constructor.IsMember());
-		KM_TEST_REQUIRED(constructor.IsStaticMember());
-		KM_TEST_REQUIRED(!constructor.IsConst());
-		KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_b"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<float>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName().empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgument(1).GetType().IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
+		// constructors_converters(float)
+		function const constructor = constructors[0];
+		KM_TEST_REQUIRED(constructor.is_valid());
+		KM_TEST_REQUIRED(constructor.get_name() == "constructor.float"sv);
+		KM_TEST_REQUIRED(constructor.is_invocable());
+		KM_TEST_REQUIRED(!constructor.is_global());
+		KM_TEST_REQUIRED(constructor.is_member());
+		KM_TEST_REQUIRED(constructor.is_static_member());
+		KM_TEST_REQUIRED(!constructor.is_const());
+		KM_TEST_REQUIRED(constructor.get_object_type() == type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 1);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<float>());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name().empty());
+		KM_TEST_REQUIRED(!constructor.get_formal_argument(1).get_type().is_valid());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_default_value().is_empty());
 
 		// Try invoking the constructor.
-		auto const arguments = makeObjectArray(9.f);
-		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
-		KM_TEST_REQUIRED(object.has_value());
+		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(9.f)));
+		KM_TEST_REQUIRED(result.has_value());
 
-		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
-		KM_TEST_REQUIRED(pObject != nullptr);
-		KM_TEST_REQUIRED(pObject->GetA() == 0);
-		KM_TEST_REQUIRED(pObject->GetB() == 9.f);
+		constructors_converters const* const result_value = result->cast<constructors_converters>();
+		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result_value->get_a() == 0);
+		KM_TEST_REQUIRED(result_value->get_b() == 9.f);
 	}
 
 	{
-		// static TestConstructorsAndConverters StaticConvertingConstructor(float)
-		Function const constructor = constructors[1];
-		KM_TEST_REQUIRED(constructor.IsValid());
-		KM_TEST_REQUIRED(constructor.GetName() == "StaticConvertingConstructor"sv);
-		KM_TEST_REQUIRED(constructor.IsInvokable());
-		KM_TEST_REQUIRED(!constructor.IsGlobal());
-		KM_TEST_REQUIRED(constructor.IsMember());
-		KM_TEST_REQUIRED(constructor.IsStaticMember());
-		KM_TEST_REQUIRED(!constructor.IsConst());
-		KM_TEST_REQUIRED(constructor.GetObjectType() == type);
-		KM_TEST_REQUIRED(constructor.GetObjectCvType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetReturnType() == cvrType);
-		KM_TEST_REQUIRED(constructor.GetFormalArgumentsCount() == 1);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetName() == "t_b"sv);
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetType() == queryCvrType<float>());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(0).GetDefaultValue().IsEmpty());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetName().empty());
-		KM_TEST_REQUIRED(!constructor.GetFormalArgument(1).GetType().IsValid());
-		KM_TEST_REQUIRED(constructor.GetFormalArgument(1).GetDefaultValue().IsEmpty());
+		// static constructors_converters static_converting_constructor(float)
+		function const constructor = constructors[1];
+		KM_TEST_REQUIRED(constructor.is_valid());
+		KM_TEST_REQUIRED(constructor.get_name() == "static_converting_constructor"sv);
+		KM_TEST_REQUIRED(constructor.is_invocable());
+		KM_TEST_REQUIRED(!constructor.is_global());
+		KM_TEST_REQUIRED(constructor.is_member());
+		KM_TEST_REQUIRED(constructor.is_static_member());
+		KM_TEST_REQUIRED(!constructor.is_const());
+		KM_TEST_REQUIRED(constructor.get_object_type() == type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 1);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<float>());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name().empty());
+		KM_TEST_REQUIRED(!constructor.get_formal_argument(1).get_type().is_valid());
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_default_value().is_empty());
 
 		// Try invoking the constructor.
-		auto const arguments = makeObjectArray(2.f);
-		std::optional<Object> const object = constructor.Invoke(toSpan(arguments));
-		KM_TEST_REQUIRED(object.has_value());
+		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(2.f)));
+		KM_TEST_REQUIRED(result.has_value());
 
-		TestConstructorsAndConverters const* const pObject = object->Cast<TestConstructorsAndConverters>();
-		KM_TEST_REQUIRED(pObject != nullptr);
-		KM_TEST_REQUIRED(pObject->GetA() == 0);
-		KM_TEST_REQUIRED(pObject->GetB() == 4.f);
+		constructors_converters const* const result_value = result->cast<constructors_converters>();
+		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result_value->get_a() == 0);
+		KM_TEST_REQUIRED(result_value->get_b() == 4.f);
 	}
 }
 
-// Test that reflected converting constructor functions can be retrieved by signature using the FindConvertingConstructor() method.
-KM_TEST("KM/RTTI/Type/FindConvertingConstructor")
+// Test that reflected converting constructor functions can be retrieved by signature using the find_converting_constructor() method.
+KM_TEST("km/rtti/type/find_converting_constructor")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const type = queryType<TestConstructorsAndConverters>();
-	std::vector<Function> const constructors = type.GetConvertingConstructors();
+	type const type_constructors_converters = query_type<constructors_converters>();
+	std::vector<function> const constructors = type_constructors_converters.get_converting_constructors();
 	KM_TEST_REQUIRED(constructors.size() == 2);
 
 	{
-		// TestConstructorsAndConverters(float) is the first converting constructor function.
-		// static TestConstructors StaticConvertingConstructor(float) is the second converting constructor function;
+		// constructors_converters(float) is the first converting constructor function.
+		// static TestConstructors static_converting_constructor(float) is the second converting constructor function;
 		// however, it's hidden by the first one.
-		Function const constructor = type.FindConvertingConstructor(queryType<float>());
+		function const constructor = type_constructors_converters.find_converting_constructor(query_type<float>());
 		KM_TEST_REQUIRED(constructor == constructors[0]);
 	}
 
 	{
 		// There's no converting constructor accepting int, although there's a (non-converting) constructor that does.
-		Function const constructor = type.FindConvertingConstructor(queryType<int>());
-		KM_TEST_REQUIRED(!constructor.IsValid());
+		function const constructor = type_constructors_converters.find_converting_constructor(query_type<int>());
+		KM_TEST_REQUIRED(!constructor.is_valid());
 	}
 }
 
-// Test that reflected converting constructor functions can be retrieved by signature using the FindConvertingConstructors() method.
-KM_TEST("KM/RTTI/Type/FindConvertingConstructors")
+// Test that reflected converting constructor functions can be retrieved by signature using the find_converting_constructors() method.
+KM_TEST("km/rtti/type/find_converting_constructors")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const type = queryType<TestConstructorsAndConverters>();
-	std::vector<Function> const constructors = type.GetConvertingConstructors();
+	type const type_constructors_converters = query_type<constructors_converters>();
+	std::vector<function> const constructors = type_constructors_converters.get_converting_constructors();
 	KM_TEST_REQUIRED(constructors.size() == 2);
 
 	{
-		// TestConstructorsAndConverters(float) is the first converting constructor function.
-		// static TestConstructors StaticConvertingConstructor(float) is the second converting constructor function.
-		auto const signature = makeCvrTypeArray<float>();
-		std::vector<Function> const result = type.FindConvertingConstructors(queryType<float>());
-		KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 2>{
+		// constructors_converters(float) is the first converting constructor function.
+		// static TestConstructors static_converting_constructor(float) is the second converting constructor function.
+		auto const signature = make_cvr_type_array<float>();
+		std::vector<function> const result = type_constructors_converters.find_converting_constructors(query_type<float>());
+		KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 2>{
 			constructors[0],
 			constructors[1]
 		})));
@@ -1480,124 +1478,123 @@ KM_TEST("KM/RTTI/Type/FindConvertingConstructors")
 
 	{
 		// There's no converting constructor accepting int, although there's a (non-converting) constructor that does.
-		std::vector<Function> const result = type.FindConvertingConstructors(queryType<int>());
+		std::vector<function> const result = type_constructors_converters.find_converting_constructors(query_type<int>());
 		KM_TEST_REQUIRED(result.empty());
 	}
 }
 
-// Test that conversion operator functions are reflected correctly and can be retrieved with GetConversionOperators().
-KM_TEST("KM/RTTI/Type/ConversionOperators")
+// Test that conversion operator functions are reflected correctly and can be retrieved with get_conversion_operators().
+KM_TEST("km/rtti/type/conversion_operators")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const type = queryType<TestConstructorsAndConverters>();
-	CvrType const cvrType = queryCvrType<TestConstructorsAndConverters const>();
-	std::vector<Function> const converters = type.GetConversionOperators();
+	type const type_constructors_converters = query_type<constructors_converters>();
+	cvr_type const cvr_type_constructors_converters = query_cvr_type<constructors_converters const>();
+	std::vector<function> const converters = type_constructors_converters.get_conversion_operators();
 	KM_TEST_REQUIRED(converters.size() == 2);
 
-	Object const thisObject = Object::MakeCopy(TestConstructorsAndConverters{ 1, 3.f });
+	object const this_object = object::make_copy(constructors_converters{ 1, 3.f });
 
 	{
 		// operator bool() const
-		Function const converter = converters[0];
-		KM_TEST_REQUIRED(converter.IsValid());
-		KM_TEST_REQUIRED(converter.GetName() == "operator bool"sv);
-		KM_TEST_REQUIRED(converter.IsInvokable());
-		KM_TEST_REQUIRED(!converter.IsGlobal());
-		KM_TEST_REQUIRED(converter.IsMember());
-		KM_TEST_REQUIRED(!converter.IsStaticMember());
-		KM_TEST_REQUIRED(converter.IsConst());
-		KM_TEST_REQUIRED(converter.GetObjectType() == type);
-		KM_TEST_REQUIRED(converter.GetObjectCvType() == cvrType);
-		KM_TEST_REQUIRED(converter.GetReturnType() == queryCvrType<bool>());
-		KM_TEST_REQUIRED(converter.GetFormalArgumentsCount() == 0);
-		KM_TEST_REQUIRED(converter.GetFormalArgument(0).GetName().empty());
-		KM_TEST_REQUIRED(!converter.GetFormalArgument(0).GetType().IsValid());
-		KM_TEST_REQUIRED(converter.GetFormalArgument(0).GetDefaultValue().IsEmpty());
+		function const converter = converters[0];
+		KM_TEST_REQUIRED(converter.is_valid());
+		KM_TEST_REQUIRED(converter.get_name() == "operator bool"sv);
+		KM_TEST_REQUIRED(converter.is_invocable());
+		KM_TEST_REQUIRED(!converter.is_global());
+		KM_TEST_REQUIRED(converter.is_member());
+		KM_TEST_REQUIRED(!converter.is_static_member());
+		KM_TEST_REQUIRED(converter.is_const());
+		KM_TEST_REQUIRED(converter.get_object_type() == type_constructors_converters);
+		KM_TEST_REQUIRED(converter.get_object_cv_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(converter.get_return_type() == query_cvr_type<bool>());
+		KM_TEST_REQUIRED(converter.get_formal_arguments_count() == 0);
+		KM_TEST_REQUIRED(converter.get_formal_argument(0).get_name().empty());
+		KM_TEST_REQUIRED(!converter.get_formal_argument(0).get_type().is_valid());
+		KM_TEST_REQUIRED(converter.get_formal_argument(0).get_default_value().is_empty());
 
 		// Try invoking the conversion operator.
-		std::optional<Object> const object = converter.Invoke(thisObject, {});
-		KM_TEST_REQUIRED(object.has_value());
-		KM_TEST_REQUIRED(object->GetCvrType() == queryCvrType<bool>());
-		KM_TEST_REQUIRED(object->Cast<bool const>() != nullptr);
-		KM_TEST_REQUIRED(*object->Cast<bool const>() == true);
+		std::optional<object> const result = converter.invoke(this_object, {});
+		KM_TEST_REQUIRED(result.has_value());
+		KM_TEST_REQUIRED(result->get_cvr_type() == query_cvr_type<bool>());
+		KM_TEST_REQUIRED(result->cast<bool const>() != nullptr);
+		KM_TEST_REQUIRED(*result->cast<bool const>() == true);
 	}
 
 	{
-		// static bool ExternalBoolConverter(TestConstructorsAndConverters const&)
-		Function const converter = converters[1];
-		KM_TEST_REQUIRED(converter.IsValid());
-		KM_TEST_REQUIRED(converter.GetName() == "ExternalBoolConverter"sv);
-		KM_TEST_REQUIRED(converter.IsInvokable());
-		KM_TEST_REQUIRED(!converter.IsGlobal());
-		KM_TEST_REQUIRED(converter.IsMember());
-		KM_TEST_REQUIRED(!converter.IsStaticMember());
-		KM_TEST_REQUIRED(converter.IsConst());
-		KM_TEST_REQUIRED(converter.GetObjectType() == type);
-		KM_TEST_REQUIRED(converter.GetObjectCvType() == cvrType);
-		KM_TEST_REQUIRED(converter.GetReturnType() == queryCvrType<bool>());
-		KM_TEST_REQUIRED(converter.GetFormalArgumentsCount() == 0);
-		KM_TEST_REQUIRED(converter.GetFormalArgument(0).GetName().empty());
-		KM_TEST_REQUIRED(!converter.GetFormalArgument(0).GetType().IsValid());
-		KM_TEST_REQUIRED(converter.GetFormalArgument(0).GetDefaultValue().IsEmpty());
+		// static bool external_bool_converter(constructors_converters const&)
+		function const converter = converters[1];
+		KM_TEST_REQUIRED(converter.is_valid());
+		KM_TEST_REQUIRED(converter.get_name() == "external_bool_converter"sv);
+		KM_TEST_REQUIRED(converter.is_invocable());
+		KM_TEST_REQUIRED(!converter.is_global());
+		KM_TEST_REQUIRED(converter.is_member());
+		KM_TEST_REQUIRED(!converter.is_static_member());
+		KM_TEST_REQUIRED(converter.is_const());
+		KM_TEST_REQUIRED(converter.get_object_type() == type_constructors_converters);
+		KM_TEST_REQUIRED(converter.get_object_cv_type() == cvr_type_constructors_converters);
+		KM_TEST_REQUIRED(converter.get_return_type() == query_cvr_type<bool>());
+		KM_TEST_REQUIRED(converter.get_formal_arguments_count() == 0);
+		KM_TEST_REQUIRED(converter.get_formal_argument(0).get_name().empty());
+		KM_TEST_REQUIRED(!converter.get_formal_argument(0).get_type().is_valid());
+		KM_TEST_REQUIRED(converter.get_formal_argument(0).get_default_value().is_empty());
 
 		// Try invoking the conversion operator.
-		std::optional<Object> const object = converter.Invoke(thisObject, {});
-		KM_TEST_REQUIRED(object.has_value());
-		KM_TEST_REQUIRED(object->GetCvrType() == queryCvrType<bool>());
-		KM_TEST_REQUIRED(object->Cast<bool const>() != nullptr);
-		KM_TEST_REQUIRED(*object->Cast<bool const>() == false);
+		std::optional<object> const result = converter.invoke(this_object, {});
+		KM_TEST_REQUIRED(result.has_value());
+		KM_TEST_REQUIRED(result->get_cvr_type() == query_cvr_type<bool>());
+		KM_TEST_REQUIRED(result->cast<bool const>() != nullptr);
+		KM_TEST_REQUIRED(*result->cast<bool const>() == false);
 	}
 }
 
-// Test that reflected conversion operator functions can be retrieved by signature using the FindConversionOperator() method.
-KM_TEST("KM/RTTI/Type/FindConversionOperator")
+// Test that reflected conversion operator functions can be retrieved by signature using the find_conversion_operator() method.
+KM_TEST("km/rtti/type/find_conversion_operator")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const type = queryType<TestConstructorsAndConverters>();
-	std::vector<Function> const converters = type.GetConversionOperators();
+	type const type_constructors_converters = query_type<constructors_converters>();
+	std::vector<function> const converters = type_constructors_converters.get_conversion_operators();
 	KM_TEST_REQUIRED(converters.size() == 2);
 
 	{
 		// operator bool() const is the first conversion operator function.
-		// static bool ExternalBoolConverter(TestConstructorsAndConverters const&) is the second conversion operator function;
+		// static bool external_bool_converter(constructors_converters const&) is the second conversion operator function;
 		// however, it's hidden by the first one.
-		Function const converter = type.FindConversionOperator(queryType<bool>());
+		function const converter = type_constructors_converters.find_conversion_operator(query_type<bool>());
 		KM_TEST_REQUIRED(converter == converters[0]);
 	}
 
 	{
 		// There's no conversion operator to float.
-		Function const constructor = type.FindConversionOperator(queryType<float>());
-		KM_TEST_REQUIRED(!constructor.IsValid());
+		function const constructor = type_constructors_converters.find_conversion_operator(query_type<float>());
+		KM_TEST_REQUIRED(!constructor.is_valid());
 	}
 }
 
-// Test that reflected conversion operator functions can be retrieved by signature using the FindConversionOperators() method.
-KM_TEST("KM/RTTI/Type/FindConversionOperators")
+// Test that reflected conversion operator functions can be retrieved by signature using the find_conversion_operators() method.
+KM_TEST("km/rtti/type/find_conversion_operators")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const type = queryType<TestConstructorsAndConverters>();
-	std::vector<Function> const converters = type.GetConversionOperators();
+	type const type_constructors_converters = query_type<constructors_converters>();
+	std::vector<function> const converters = type_constructors_converters.get_conversion_operators();
 	KM_TEST_REQUIRED(converters.size() == 2);
 
 	{
 		// operator bool() const is the first conversion operator function.
-		// static bool ExternalBoolConverter(TestConstructorsAndConverters const&) is the second conversion operator function.
-		auto const signature = makeCvrTypeArray<float>();
-		std::vector<Function> const result = type.FindConversionOperators(queryType<bool>());
-		KM_TEST_REQUIRED(areSpansEqual<Function const>(toSpan(result), toSpan(std::array<Function, 2>{
+		// static bool external_bool_converter(constructors_converters const&) is the second conversion operator function.
+		std::vector<function> const result = type_constructors_converters.find_conversion_operators(query_type<bool>());
+		KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 2>{
 			converters[0],
 			converters[1]
 		})));
@@ -1605,201 +1602,201 @@ KM_TEST("KM/RTTI/Type/FindConversionOperators")
 
 	{
 		// There's no conversion operator to float.
-		std::vector<Function> const result = type.FindConversionOperators(queryType<float>());
+		std::vector<function> const result = type_constructors_converters.find_conversion_operators(query_type<float>());
 		KM_TEST_REQUIRED(result.empty());
 	}
 }
 
 //! @brief Enum type with enumerators used in RTTI unit tests.
-enum class TestEnumWithEnumerators : int16_t
+enum class enum_with_enumerators : int16_t
 {
-	TestValueA = 0,
-	TestValueB,
-	TestValueC = 42,
-	AnotherValue,
-	UnregisteredValue = 127
+	test_value_a = 0,
+	test_value_b,
+	test_value_c = 42,
+	another_value,
+	unregistered_value = 127
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(TestEnumWithEnumerators, type)
+KM_RTTI_EXTEND_NATIVE_TYPE(enum_with_enumerators, t_extender)
 {
 	using namespace std::string_view_literals;
 
-	type.AddData<default_data::Label>("Test Enum With Enumerators");
-	type.AddData<default_data::Description>("Enum type with enumerators used in RTTI unit tests.");
-	type.AddEnumerators({ {
-		{ TestEnumWithEnumerators::TestValueA,   "TestValueA"sv   },
-		{ TestEnumWithEnumerators::TestValueB,   "TestValueB"sv   },
-		{ TestEnumWithEnumerators::TestValueC,   "TestValueC"sv   },
-		{ TestEnumWithEnumerators::AnotherValue, "AnotherValue"sv }
+	t_extender.add_data<default_data::label>("Enum with Enumerators");
+	t_extender.add_data<default_data::description>("Enum type with enumerators used in RTTI unit tests.");
+	t_extender.add_enumerators({ {
+		{ enum_with_enumerators::test_value_a, "test_value_a"sv },
+		{ enum_with_enumerators::test_value_b, "test_value_b"sv },
+		{ enum_with_enumerators::test_value_c, "test_value_c"sv },
+		{ enum_with_enumerators::another_value, "another_value"sv }
 	} });
 }
 
-template<typename TEnum>
-bool CheckEnumeratorValue(Type t_type, size_t t_enumeratorIndex, TEnum t_expectedValue)
+template<typename T>
+bool check_enumerator_value(type t_type, size_t t_enumerator_index, T t_expected_value)
 {
-	Object const value = t_type.GetEnumeratorValue(t_enumeratorIndex);
-	if (value.GetType() != queryType<TEnum>())
+	object const enumerator = t_type.get_enumerator_value(t_enumerator_index);
+	if (enumerator.get_type() != query_type<T>())
 	{
 		return false;
 	}
 
-	auto const pValue = value.Cast<TEnum const>();
-	return (pValue && (*pValue == t_expectedValue));
+	auto const enumerator_value = enumerator.cast<T const>();
+	return (enumerator_value && (*enumerator_value == t_expected_value));
 }
 
-// Test that it's possible to add enumerators to an enum type T via NativeTypeInfoExtender<T> and that
-// the info about them (values and names) can be retrieved correctly.
-KM_TEST("KM/RTTI/Type/Enumerators")
+// Test that it's possible to add enumerators to an enum type T and that the info about them (values and names) can be retrieved correctly.
+KM_TEST("km/rtti/type/enumerators")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Type const type = queryType<TestEnumWithEnumerators>();
-	KM_TEST_REQUIRED(type.IsEnum());
-	KM_TEST_REQUIRED(type.GetEnumeratorsCount() == 4);
-	KM_TEST_REQUIRED(CheckEnumeratorValue(type, 0, TestEnumWithEnumerators::TestValueA));
-	KM_TEST_REQUIRED(CheckEnumeratorValue(type, 1, TestEnumWithEnumerators::TestValueB));
-	KM_TEST_REQUIRED(CheckEnumeratorValue(type, 2, TestEnumWithEnumerators::TestValueC));
-	KM_TEST_REQUIRED(CheckEnumeratorValue(type, 3, TestEnumWithEnumerators::AnotherValue));
-	KM_TEST_REQUIRED(type.GetEnumeratorName(0) == "TestValueA"sv);
-	KM_TEST_REQUIRED(type.GetEnumeratorName(1) == "TestValueB"sv);
-	KM_TEST_REQUIRED(type.GetEnumeratorName(2) == "TestValueC"sv);
-	KM_TEST_REQUIRED(type.GetEnumeratorName(3) == "AnotherValue"sv);
+	type const type_enum_with_enumerators = query_type<enum_with_enumerators>();
+	KM_TEST_REQUIRED(type_enum_with_enumerators.is_enum());
+	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerators_count() == 4);
+	KM_TEST_REQUIRED(check_enumerator_value(type_enum_with_enumerators, 0, enum_with_enumerators::test_value_a));
+	KM_TEST_REQUIRED(check_enumerator_value(type_enum_with_enumerators, 1, enum_with_enumerators::test_value_b));
+	KM_TEST_REQUIRED(check_enumerator_value(type_enum_with_enumerators, 2, enum_with_enumerators::test_value_c));
+	KM_TEST_REQUIRED(check_enumerator_value(type_enum_with_enumerators, 3, enum_with_enumerators::another_value));
+	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerator_name(0) == "test_value_a"sv);
+	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerator_name(1) == "test_value_b"sv);
+	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerator_name(2) == "test_value_c"sv);
+	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerator_name(3) == "another_value"sv);
 }
 
 //! @brief Test function used in RTTI unit tests for pointer types.
-static bool functionPointerTest(int)
+static bool function_pointer_test(int)
 {
 	return false;
 }
 
-// Test that dereferenceable pointer types can be dereferenced using the Type::Dereference() API family.
-KM_TEST("KM/RTTI/Type/Dereference")
+// Test that dereferenceable pointer types can be dereferenced using the type::dereference() API family.
+KM_TEST("km/rtti/type/dereference")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	{
 		// Pointer to non-const.
-		Type const type = queryType<int*>();
-		KM_TEST_REQUIRED(type.IsPointer());
-		KM_TEST_REQUIRED(type.CanBeDereferenced());
-		KM_TEST_REQUIRED(!type.GetPointeeType().IsConst());
-		KM_TEST_REQUIRED(!type.GetPointeeType().IsVolatile());
+		type const type_int_pointer = query_type<int*>();
+		KM_TEST_REQUIRED(type_int_pointer.is_pointer());
+		KM_TEST_REQUIRED(type_int_pointer.can_be_dereferenced());
+		KM_TEST_REQUIRED(!type_int_pointer.get_pointee_type().is_const());
+		KM_TEST_REQUIRED(!type_int_pointer.get_pointee_type().is_volatile());
 
 		int value{};
-		int* const pValue = &value;
+		int* const value_pointer = &value;
 
-		void* const pResult = type.Dereference(&pValue);
-		KM_TEST_REQUIRED(pResult == &value);
+		void* const result = type_int_pointer.dereference(&value_pointer);
+		KM_TEST_REQUIRED(result == &value);
 
-		void const* const pConstResult = type.ConstDereference(&pValue);
-		KM_TEST_REQUIRED(pConstResult == &value);
+		void const* const result_const = type_int_pointer.dereference_const(&value_pointer);
+		KM_TEST_REQUIRED(result_const == &value);
 	}
 
 	{
 		// Pointer to const.
-		Type const type = queryType<float const*>();
-		KM_TEST_REQUIRED(type.IsPointer());
-		KM_TEST_REQUIRED(type.CanBeDereferenced());
-		KM_TEST_REQUIRED(type.GetPointeeType().IsConst());
-		KM_TEST_REQUIRED(!type.GetPointeeType().IsVolatile());
+		type const type_float_const_pointer = query_type<float const*>();
+		KM_TEST_REQUIRED(type_float_const_pointer.is_pointer());
+		KM_TEST_REQUIRED(type_float_const_pointer.can_be_dereferenced());
+		KM_TEST_REQUIRED(type_float_const_pointer.get_pointee_type().is_const());
+		KM_TEST_REQUIRED(!type_float_const_pointer.get_pointee_type().is_volatile());
 
 		float const value{};
-		float const* const pValue = &value;
+		float const* const value_pointer = &value;
 
-		// Pointer to const cannot be dereferenced with Dereference().
-		void* const pResult = type.Dereference(&pValue);
-		KM_TEST_REQUIRED(pResult == nullptr);
+		// Pointer to const cannot be dereferenced with dereference().
+		void* const result = type_float_const_pointer.dereference(&value_pointer);
+		KM_TEST_REQUIRED(result == nullptr);
 
-		void const* const pConstResult = type.ConstDereference(&pValue);
-		KM_TEST_REQUIRED(pConstResult == &value);
+		void const* const result_const = type_float_const_pointer.dereference_const(&value_pointer);
+		KM_TEST_REQUIRED(result_const == &value);
 	}
 
 	{
 		// Pointers to function cannot be dereferenced.
-		Type const type = queryType<bool(*)(int)>();
-		KM_TEST_REQUIRED(type.IsPointer());
-		KM_TEST_REQUIRED(!type.CanBeDereferenced());
+		type const type_function_pointer_bool_int = query_type<bool(*)(int)>();
+		KM_TEST_REQUIRED(type_function_pointer_bool_int.is_pointer());
+		KM_TEST_REQUIRED(!type_function_pointer_bool_int.can_be_dereferenced());
 
-		bool(* const pValue)(int) = std::addressof(functionPointerTest);
+		bool(* const value_pointer)(int) = std::addressof(function_pointer_test);
 
-		void* const pResult = type.Dereference(&pValue);
-		KM_TEST_REQUIRED(pResult == nullptr);
+		void* const result = type_function_pointer_bool_int.dereference(&value_pointer);
+		KM_TEST_REQUIRED(result == nullptr);
 
-		void const* const pConstResult = type.ConstDereference(&pValue);
-		KM_TEST_REQUIRED(pConstResult == nullptr);
+		void const* const result_const = type_function_pointer_bool_int.dereference_const(&value_pointer);
+		KM_TEST_REQUIRED(result_const == nullptr);
 	}
 
 	{
 		// void* cannot be dereferenced.
-		Type const type = queryType<void*>();
-		KM_TEST_REQUIRED(type.IsPointer());
-		KM_TEST_REQUIRED(!type.CanBeDereferenced());
+		type const type_void_pointer = query_type<void*>();
+		KM_TEST_REQUIRED(type_void_pointer.is_pointer());
+		KM_TEST_REQUIRED(!type_void_pointer.can_be_dereferenced());
 
-		// We need a non-nullptr pValue so that we can verify that it cannot be dereferenced.
+		// We need a non-nullptr value_pointer so that we can verify that it cannot be dereferenced.
 		int value{};
-		void* const pValue = &value;
+		void* const value_pointer = &value;
 
-		void* const pResult = type.Dereference(&pValue);
-		KM_TEST_REQUIRED(pResult == nullptr);
+		void* const result = type_void_pointer.dereference(&value_pointer);
+		KM_TEST_REQUIRED(result == nullptr);
 
-		void const* const pConstResult = type.ConstDereference(&pValue);
-		KM_TEST_REQUIRED(pConstResult == nullptr);
+		void const* const result_const = type_void_pointer.dereference_const(&value_pointer);
+		KM_TEST_REQUIRED(result_const == nullptr);
 	}
 
 	{
 		// Dereferencing a nullptr will give nullptr.
-		Type const type = queryType<int*>();
-		KM_TEST_REQUIRED(type.IsPointer());
-		KM_TEST_REQUIRED(type.CanBeDereferenced());
-		KM_TEST_REQUIRED(!type.GetPointeeType().IsConst());
-		KM_TEST_REQUIRED(!type.GetPointeeType().IsVolatile());
+		type const type_int_pointer = query_type<int*>();
+		KM_TEST_REQUIRED(type_int_pointer.is_pointer());
+		KM_TEST_REQUIRED(type_int_pointer.can_be_dereferenced());
+		KM_TEST_REQUIRED(!type_int_pointer.get_pointee_type().is_const());
+		KM_TEST_REQUIRED(!type_int_pointer.get_pointee_type().is_volatile());
 
-		int* const pValue = nullptr;
+		int* const value_pointer = nullptr;
 
-		void* const pResult = type.Dereference(&pValue);
-		KM_TEST_REQUIRED(pResult == nullptr);
+		void* const result = type_int_pointer.dereference(&value_pointer);
+		KM_TEST_REQUIRED(result == nullptr);
 
-		void const* const pConstResult = type.ConstDereference(&pValue);
-		KM_TEST_REQUIRED(pConstResult == nullptr);
+		void const* const result_const = type_int_pointer.dereference_const(&value_pointer);
+		KM_TEST_REQUIRED(result_const == nullptr);
 	}
 
 }
 
-// @todo More CvrType tests.
+// @todo More cvr_type tests.
 
-KM_TYPED_TEST(CvrTypeNativeTypesProperties, "KM/RTTI/CvrType/NativeTypesProperties")
+KM_TYPED_TEST(km_rtti_cvr_type_native_types_properties, "km/rtti/cvr_type/native_types_properties")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	CvrType const type = queryCvrType<KM_TEST_TYPE>();
+	cvr_type const test_type = query_cvr_type<KM_TEST_TYPE>();
 
 	using T = KM_TEST_TYPE;
 
-	KM_TEST_REQUIRED(type.IsValid());
-	KM_TEST_REQUIRED(type.GetUnqualifiedType() == queryType<std::remove_cv_t<std::remove_reference_t<T>>>());
-	KM_TEST_REQUIRED(type.IsConst() == std::is_const_v<std::remove_reference_t<T>>);
-	KM_TEST_REQUIRED(type.IsVolatile() == std::is_volatile_v<std::remove_reference_t<T>>);
-	KM_TEST_REQUIRED(type.IsReference() == std::is_reference_v<T>);
-	KM_TEST_REQUIRED(type.IsLValueReference() == std::is_lvalue_reference_v<T>);
-	KM_TEST_REQUIRED(type.IsRValueReference() == std::is_rvalue_reference_v<T>);
+	KM_TEST_REQUIRED(test_type.is_valid());
+	KM_TEST_REQUIRED(test_type.get_unqualified_type() == query_type<std::remove_cv_t<std::remove_reference_t<T>>>());
+	KM_TEST_REQUIRED(test_type.is_const() == std::is_const_v<std::remove_reference_t<T>>);
+	KM_TEST_REQUIRED(test_type.is_volatile() == std::is_volatile_v<std::remove_reference_t<T>>);
+	KM_TEST_REQUIRED(test_type.is_reference() == std::is_reference_v<T>);
+	KM_TEST_REQUIRED(test_type.is_lvalue_reference() == std::is_lvalue_reference_v<T>);
+	KM_TEST_REQUIRED(test_type.is_rvalue_reference() == std::is_rvalue_reference_v<T>);
 }
-KM_TYPED_TEST_INSTANCE(CvrTypeNativeTypesProperties, void)
+KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, void)
 // Test every possible combination of cvr qualifiers.
-KM_TYPED_TEST_INSTANCE(CvrTypeNativeTypesProperties, float)
-KM_TYPED_TEST_INSTANCE(CvrTypeNativeTypesProperties, const float)
-KM_TYPED_TEST_INSTANCE(CvrTypeNativeTypesProperties, volatile float)
-KM_TYPED_TEST_INSTANCE(CvrTypeNativeTypesProperties, const volatile float)
-KM_TYPED_TEST_INSTANCE(CvrTypeNativeTypesProperties, float&)
-KM_TYPED_TEST_INSTANCE(CvrTypeNativeTypesProperties, const float&)
-KM_TYPED_TEST_INSTANCE(CvrTypeNativeTypesProperties, volatile float&)
-KM_TYPED_TEST_INSTANCE(CvrTypeNativeTypesProperties, const volatile float&)
-KM_TYPED_TEST_INSTANCE(CvrTypeNativeTypesProperties, float&&)
-KM_TYPED_TEST_INSTANCE(CvrTypeNativeTypesProperties, const float&&)
-KM_TYPED_TEST_INSTANCE(CvrTypeNativeTypesProperties, volatile float&&)
-KM_TYPED_TEST_INSTANCE(CvrTypeNativeTypesProperties, const volatile float&&)
+KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, float)
+KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, const float)
+KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, volatile float)
+KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, const volatile float)
+KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, float&)
+KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, const float&)
+KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, volatile float&)
+KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, const volatile float&)
+KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, float&&)
+KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, const float&&)
+KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, volatile float&&)
+KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, const volatile float&&)
+
 }

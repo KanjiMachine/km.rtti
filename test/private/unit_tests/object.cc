@@ -1,1029 +1,1055 @@
 //!
 //! @file   unit_tests/object.cc
 //! @author KanjiMachine
-//! @brief  Unit tests for km::rtti::Object.
+//! @brief  Unit tests for km::rtti::object.
 //!
-
-#include "utils.h"
-
-// KM.RTTI
-#include <km/rtti/extension_framework.h>
-#include <km/rtti/object.h>
-#include <km/rtti/system.h>
-#include <km/rtti/type.h>
-
-// KM.Test
-#include <KM/Test/TestFramework.h>
 
 // C++
 #include <memory>
 #include <new>
 #include <type_traits>
 
+// km.test
+#include <km/test/framework.h>
+
+// km.rtti
+#include <km/rtti/extension_framework.h>
+#include <km/rtti/object.h>
+#include <km/rtti/system.h>
+#include <km/rtti/type.h>
+
+#include "utils.h"
+
 namespace km::rtti::test
 {
-using namespace km::test;
 
-// Test that a default constructed Object is invalid.
+// Test that a default constructed object is invalid.
 // Its type must be also invalid and it must be neither const nor a reference.
-KM_TEST("KM/RTTI/Object/Empty")
+KM_TEST("km/rtti/object/empty")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Object const object;
-	KM_TEST_REQUIRED(object.IsEmpty());
-	KM_TEST_REQUIRED(!object.GetType().IsValid());
-	KM_TEST_REQUIRED(!object.IsConst());
-	KM_TEST_REQUIRED(!object.IsReference());
+	object const object;
+	KM_TEST_REQUIRED(object.is_empty());
+	KM_TEST_REQUIRED(!object.get_type().is_valid());
+	KM_TEST_REQUIRED(!object.is_const());
+	KM_TEST_REQUIRED(!object.is_reference());
 }
 
 //! @brief Non-default-constructible test type.
-struct TestNoDefaultConstructor
+class non_default_constructible
 {
-	TestNoDefaultConstructor() = delete;
-	TestNoDefaultConstructor(TestNoDefaultConstructor const&) = default;
-	TestNoDefaultConstructor(TestNoDefaultConstructor&&) = default;
-	~TestNoDefaultConstructor() = default;
-	TestNoDefaultConstructor& operator=(TestNoDefaultConstructor const&) = default;
-	TestNoDefaultConstructor& operator=(TestNoDefaultConstructor&&) = default;
+public:
+	non_default_constructible() = delete;
+	non_default_constructible(non_default_constructible const&) = default;
+	non_default_constructible(non_default_constructible&&) = default;
+	~non_default_constructible() = default;
+	non_default_constructible& operator=(non_default_constructible const&) = default;
+	non_default_constructible& operator=(non_default_constructible&&) = default;
 };
-static_assert(!std::is_default_constructible_v<TestNoDefaultConstructor>, "TestNoDefaultConstructor must be non-default-constructible.");
+static_assert(!std::is_default_constructible_v<non_default_constructible>, "km::rtti::test::non_default_constructible must be non-default-constructible.");
 
 //! @brief Non-copy-constructible test type.
-struct TestNoCopyConstructor
+class non_copy_constructible
 {
-	TestNoCopyConstructor() = default;
-	TestNoCopyConstructor(TestNoCopyConstructor const&) = delete;
-	TestNoCopyConstructor(TestNoCopyConstructor&&) = default;
-	~TestNoCopyConstructor() = default;
-	TestNoCopyConstructor& operator=(TestNoCopyConstructor const&) = default;
-	TestNoCopyConstructor& operator=(TestNoCopyConstructor&&) = default;
+public:
+	non_copy_constructible() = default;
+	non_copy_constructible(non_copy_constructible const&) = delete;
+	non_copy_constructible(non_copy_constructible&&) = default;
+	~non_copy_constructible() = default;
+	non_copy_constructible& operator=(non_copy_constructible const&) = default;
+	non_copy_constructible& operator=(non_copy_constructible&&) = default;
 };
-static_assert(!std::is_copy_constructible_v<TestNoCopyConstructor>, "TestNoCopyConstructor must be non-copy-constructible.");
+static_assert(!std::is_copy_constructible_v<non_copy_constructible>, "km::rtti::test::non_copy_constructible must be non-copy-constructible.");
 
 //! @brief Non-move-constructible test type.
-struct TestNoMoveConstructor
+class non_move_constructible
 {
-	TestNoMoveConstructor() = default;
-	TestNoMoveConstructor(TestNoMoveConstructor const&) = default;
-	TestNoMoveConstructor(TestNoMoveConstructor&&) = delete;
-	~TestNoMoveConstructor() = default;
-	TestNoMoveConstructor& operator=(TestNoMoveConstructor const&) = default;
-	TestNoMoveConstructor& operator=(TestNoMoveConstructor&&) = default;
+public:
+	non_move_constructible() = default;
+	non_move_constructible(non_move_constructible const&) = default;
+	non_move_constructible(non_move_constructible&&) = delete;
+	~non_move_constructible() = default;
+	non_move_constructible& operator=(non_move_constructible const&) = default;
+	non_move_constructible& operator=(non_move_constructible&&) = default;
 };
-static_assert(!std::is_move_constructible_v<TestNoMoveConstructor>, "TestNoMoveConstructor must be non-move-constructible.");
+static_assert(!std::is_move_constructible_v<non_move_constructible>, "km::rtti::test::non_move_constructible must be non-move-constructible.");
 
 //! @brief Non-destructible test type.
 //! The type has a destructor, but since it's private it cannot be destroyed from outside the class, so it will appear as non-destructible.
-struct TestNoDestructor
+class non_destructible
 {
-	struct Deleter
+public:
+	class deleter
 	{
-		void operator()(TestNoDestructor* t_pObject) const
-		{
-			delete t_pObject;
-		}
+	public:
+		void operator()(non_destructible* t_object) const { delete t_object; }
 	};
 
-	TestNoDestructor() = default;
-	TestNoDestructor(TestNoDestructor const&) = default;
-	TestNoDestructor(TestNoDestructor&&) = default;
-	TestNoDestructor& operator=(TestNoDestructor const&) = default;
-	TestNoDestructor& operator=(TestNoDestructor&&) = default;
+	non_destructible() = default;
+	non_destructible(non_destructible const&) = default;
+	non_destructible(non_destructible&&) = default;
+	non_destructible& operator=(non_destructible const&) = default;
+	non_destructible& operator=(non_destructible&&) = default;
 
-	static std::unique_ptr<TestNoDestructor, Deleter> Make() { return std::unique_ptr<TestNoDestructor, Deleter>(new TestNoDestructor); }
+	static auto create() { return std::unique_ptr<non_destructible, deleter>{ new non_destructible }; }
 
 private:
-	~TestNoDestructor() = default;
+	~non_destructible() = default;
 };
-static_assert(!std::is_destructible_v<TestNoDestructor>, "TestNoDestructor must be non-destructible.");
+static_assert(!std::is_destructible_v<non_destructible>, "km::rtti::test::non_destructible must be non-destructible.");
 
 //! @brief Abstract types are not destructible in RTTI.
-struct TestAbstract
+class abstract
 {
-	virtual ~TestAbstract() = 0;
+public:
+	virtual ~abstract() = 0;
 
-	static std::unique_ptr<TestAbstract> Make()
+	static std::unique_ptr<abstract> create()
 	{
 		// We need a concrete implementation of the abstract type.
-		struct Concrete : TestAbstract {};
-		return std::make_unique<Concrete>();
+		class concrete : public abstract {};
+		return std::make_unique<concrete>();
 	}
 
 };
-static_assert(std::is_abstract_v<TestAbstract>, "TestAbstract must be abstract.");
+static_assert(std::is_abstract_v<abstract>, "km::rtti::test::abstract must be an abstract class.");
+static_assert(std::is_destructible_v<abstract>, "km::rtti::test::abstract must be destructible.");
 
-TestAbstract::~TestAbstract()
+abstract::~abstract()
 {
 }
 
-struct TestNoCopyAssign
+class non_copy_assignable
 {
-	TestNoCopyAssign() = default;
-	TestNoCopyAssign(TestNoCopyAssign const&) = default;
-	TestNoCopyAssign(TestNoCopyAssign&&) = default;
-	~TestNoCopyAssign() = default;
-
-	TestNoCopyAssign& operator=(TestNoCopyAssign const&) = delete;
-	TestNoCopyAssign& operator=(TestNoCopyAssign&&) = default;
+public:
+	non_copy_assignable() = default;
+	non_copy_assignable(non_copy_assignable const&) = default;
+	non_copy_assignable(non_copy_assignable&&) = default;
+	~non_copy_assignable() = default;
+	non_copy_assignable& operator=(non_copy_assignable const&) = delete;
+	non_copy_assignable& operator=(non_copy_assignable&&) = default;
 };
-static_assert(!std::is_copy_assignable_v<TestNoCopyAssign>, "TestNoCopyAssign must be non-copy-assignable.");
+static_assert(!std::is_copy_assignable_v<non_copy_assignable>, "km::rtti::test::non_copy_assignable must be non-copy-assignable.");
 
-struct TestNoMoveAssign
+class non_move_assignable
 {
-	TestNoMoveAssign() = default;
-	TestNoMoveAssign(TestNoMoveAssign const&) = default;
-	TestNoMoveAssign(TestNoMoveAssign&&) = default;
-	~TestNoMoveAssign() = default;
-
-	TestNoMoveAssign& operator=(TestNoMoveAssign const&) = default;
-	TestNoMoveAssign& operator=(TestNoMoveAssign&&) = delete;
+public:
+	non_move_assignable() = default;
+	non_move_assignable(non_move_assignable const&) = default;
+	non_move_assignable(non_move_assignable&&) = default;
+	~non_move_assignable() = default;
+	non_move_assignable& operator=(non_move_assignable const&) = default;
+	non_move_assignable& operator=(non_move_assignable&&) = delete;
 };
-static_assert(!std::is_move_assignable_v<TestNoMoveAssign>, "TestNoMoveAssign must be non-move-assignable.");
+static_assert(!std::is_move_assignable_v<non_move_assignable>, "km::rtti::test::non_move_assignable must be non-move-assignable.");
 
 // Test that an object created with default initialization of type T holds
 // a value of such type, and that the object is neither const nor a reference.
-KM_TEST("KM/RTTI/Object/DefaultConstruct")
+KM_TEST("km/rtti/object/default_initialization")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	{
-		Object object = Object::MakeDefault<int>();
-		KM_TEST_REQUIRED(!object.IsEmpty());
-		KM_TEST_REQUIRED(object.GetType() == queryType<int>());
-		KM_TEST_REQUIRED(!object.IsConst());
-		KM_TEST_REQUIRED(!object.IsReference());
-		KM_TEST_REQUIRED(object.Cast<int>() != nullptr);
-		KM_TEST_REQUIRED(object.Cast<int const>() != nullptr);
+		object const object = object::make_default<int>();
+		KM_TEST_REQUIRED(!object.is_empty());
+		KM_TEST_REQUIRED(object.get_type() == query_type<int>());
+		KM_TEST_REQUIRED(!object.is_const());
+		KM_TEST_REQUIRED(!object.is_reference());
+		KM_TEST_REQUIRED(object.cast<int>() != nullptr);
+		KM_TEST_REQUIRED(object.cast<int const>() != nullptr);
 	}
 
-	// These cases should fail.
+	// The following should fail:
 	// - Invalid type.
-	KM_TEST_REQUIRED(!Object().Create(kDefaultConstruct, Type()));
+	KM_TEST_REQUIRED(!object{}.create(default_initialization, type{}));
 	// - Non default-constructible type.
-	KM_TEST_REQUIRED(!Object().Create(kDefaultConstruct, queryType<TestNoDefaultConstructor>()));
+	KM_TEST_REQUIRED(!object{}.create(default_initialization, query_type<non_default_constructible>()));
 	// - Non destructible type.
-	KM_TEST_REQUIRED(!Object().Create(kDefaultConstruct, queryType<TestNoDestructor>()));
+	KM_TEST_REQUIRED(!object{}.create(default_initialization, query_type<non_destructible>()));
 	// - Abstract type (which is non-destructible in RTTI).
-	KM_TEST_REQUIRED(!Object().Create(kDefaultConstruct, queryType<TestAbstract>()));
+	KM_TEST_REQUIRED(!object{}.create(default_initialization, query_type<abstract>()));
 	// - Already created.
-	KM_TEST_REQUIRED(!Object::MakeDefault<float>().Create(kDefaultConstruct, queryType<int>()));
+	KM_TEST_REQUIRED(!object::make_default<float>().create(default_initialization, query_type<int>()));
 }
 
 // Test that an object created with value initialization of type T holds
 // a value of such type, and that the object is neither const nor a reference.
 // The object's value must also be equal to a value-initialized object of that type.
-KM_TEST("KM/RTTI/Object/ValueConstruct")
+KM_TEST("km/rtti/object/value_initialization")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	{
-		Object object = Object::MakeValue<int>();
-		KM_TEST_REQUIRED(!object.IsEmpty());
-		KM_TEST_REQUIRED(object.GetType() == queryType<int>());
-		KM_TEST_REQUIRED(!object.IsConst());
-		KM_TEST_REQUIRED(!object.IsReference());
-		KM_TEST_REQUIRED(object.Cast<int>() != nullptr);
-		KM_TEST_REQUIRED(object.Cast<int const>() != nullptr);
+		object const object = object::make_value<int>();
+		KM_TEST_REQUIRED(!object.is_empty());
+		KM_TEST_REQUIRED(object.get_type() == query_type<int>());
+		KM_TEST_REQUIRED(!object.is_const());
+		KM_TEST_REQUIRED(!object.is_reference());
+		KM_TEST_REQUIRED(object.cast<int>() != nullptr);
+		KM_TEST_REQUIRED(object.cast<int const>() != nullptr);
 		// Value initialization check.
-		KM_TEST_REQUIRED(*object.Cast<int const>() == int{});
+		KM_TEST_REQUIRED(*object.cast<int const>() == int{});
 	}
 
-	// These cases should fail.
+	// The following should fail:
 	// - Invalid type.
-	KM_TEST_REQUIRED(!Object().Create(kValueConstruct, Type()));
+	KM_TEST_REQUIRED(!object{}.create(value_initialization, type{}));
 	// - Non default-constructible type.
-	KM_TEST_REQUIRED(!Object().Create(kValueConstruct, queryType<TestNoDefaultConstructor>()));
+	KM_TEST_REQUIRED(!object{}.create(value_initialization, query_type<non_default_constructible>()));
 	// - Non destructible type.
-	KM_TEST_REQUIRED(!Object().Create(kValueConstruct, queryType<TestNoDestructor>()));
+	KM_TEST_REQUIRED(!object{}.create(value_initialization, query_type<non_destructible>()));
 	// - Abstract type (which is non-destructible in RTTI).
-	KM_TEST_REQUIRED(!Object().Create(kValueConstruct, queryType<TestAbstract>()));
+	KM_TEST_REQUIRED(!object{}.create(value_initialization, query_type<abstract>()));
 	// - Already created.
-	KM_TEST_REQUIRED(!Object::MakeDefault<float>().Create(kValueConstruct, queryType<int>()));
+	KM_TEST_REQUIRED(!object::make_default<float>().create(value_initialization, query_type<int>()));
 }
 
 // Test that an object created with copy initialization of type T holds
 // a value of such type, and that the object is neither const nor a reference.
 // The object's value must also be equal to the reference object's value.
-KM_TEST("KM/RTTI/Object/CopyConstruct")
+KM_TEST("km/rtti/object/copy_initialization")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	float source = 42.f;
 	{
-		Object object = Object::MakeCopy(source);
-		KM_TEST_REQUIRED(!object.IsEmpty());
-		KM_TEST_REQUIRED(object.GetType() == queryType<decltype(source)>());
-		KM_TEST_REQUIRED(!object.IsConst());
-		KM_TEST_REQUIRED(!object.IsReference());
-		KM_TEST_REQUIRED(object.Cast<decltype(source)>() != nullptr);
-		KM_TEST_REQUIRED(object.Cast<decltype(source) const>() != nullptr);
+		object const object = object::make_copy(source);
+		KM_TEST_REQUIRED(!object.is_empty());
+		KM_TEST_REQUIRED(object.get_type() == query_type<decltype(source)>());
+		KM_TEST_REQUIRED(!object.is_const());
+		KM_TEST_REQUIRED(!object.is_reference());
+		KM_TEST_REQUIRED(object.cast<decltype(source)>() != nullptr);
+		KM_TEST_REQUIRED(object.cast<decltype(source) const>() != nullptr);
 		// Copy initialization check.
-		KM_TEST_REQUIRED(*object.Cast<decltype(source) const>() == source);
+		KM_TEST_REQUIRED(*object.cast<decltype(source) const>() == source);
 	}
 
-	// These cases should fail.
-	// - Invalid type.
-	KM_TEST_REQUIRED(!Object().Create(kCopyConstruct, Type(), &source));
-	// - Invalid pointer.
-	KM_TEST_REQUIRED(!Object().Create(kCopyConstruct, queryType<int>(), nullptr));
+	// The following should fail:
+	// - invalid type.
+	KM_TEST_REQUIRED(!object{}.create(copy_initialization, type{}, &source));
+	// - invalid pointer.
+	KM_TEST_REQUIRED(!object{}.create(copy_initialization, query_type<int>(), nullptr));
 	// - Non copy-constructible type.
-	KM_TEST_REQUIRED(!Object().Create(kCopyConstruct, queryType<TestNoCopyConstructor>(), &source));
+	KM_TEST_REQUIRED(!object{}.create(copy_initialization, query_type<non_copy_constructible>(), &source));
 	// - Non destructible type.
 	{
-		auto const pNonDestructible = TestNoDestructor::Make();
-		KM_TEST_REQUIRED(!Object().Create(kCopyConstruct, queryType<TestNoDestructor>(), pNonDestructible.get()));
+		auto const non_destructible_value = non_destructible::create();
+		KM_TEST_REQUIRED(!object{}.create(copy_initialization, query_type<non_destructible>(), non_destructible_value.get()));
 	}
 	// - Abstract type (which is non-destructible in RTTI).
 	{
-		auto const pAbstract = TestAbstract::Make();
-		KM_TEST_REQUIRED(!Object().Create(kCopyConstruct, queryType<TestAbstract>(), pAbstract.get()));
+		auto const abstract_value = abstract::create();
+		KM_TEST_REQUIRED(!object{}.create(copy_initialization, query_type<abstract>(), abstract_value.get()));
 	}
 	// - Already created.
-	KM_TEST_REQUIRED(!Object::MakeDefault<float>().Create(kCopyConstruct, source));
+	KM_TEST_REQUIRED(!object::make_default<float>().create(copy_initialization, source));
 }
 
 // Test that an object created with move initialization of type T holds
 // a value of such type, and that the object is neither const nor a reference.
 // The object's value must also be equal to the reference object's value before the move.
-KM_TEST("KM/RTTI/Object/MoveConstruct")
+KM_TEST("km/rtti/object/move_initialization")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	char source = 'Z';
 	{
-		decltype(source) const checkValue = source;
-		Object object = Object::MakeMove(std::move(source));
-		KM_TEST_REQUIRED(!object.IsEmpty());
-		KM_TEST_REQUIRED(object.GetType() == queryType<decltype(source)>());
-		KM_TEST_REQUIRED(!object.IsConst());
-		KM_TEST_REQUIRED(!object.IsReference());
-		KM_TEST_REQUIRED(object.Cast<decltype(source)>() != nullptr);
-		KM_TEST_REQUIRED(object.Cast<decltype(source) const>() != nullptr);
+		decltype(source) const check_value = source;
+		object const object = object::make_move(std::move(source));
+		KM_TEST_REQUIRED(!object.is_empty());
+		KM_TEST_REQUIRED(object.get_type() == query_type<decltype(source)>());
+		KM_TEST_REQUIRED(!object.is_const());
+		KM_TEST_REQUIRED(!object.is_reference());
+		KM_TEST_REQUIRED(object.cast<decltype(source)>() != nullptr);
+		KM_TEST_REQUIRED(object.cast<decltype(source) const>() != nullptr);
 		// Move initialization check.
-		KM_TEST_REQUIRED(*object.Cast<decltype(source) const>() == checkValue);
+		KM_TEST_REQUIRED(*object.cast<decltype(source) const>() == check_value);
 	}
 
-	// These cases should fail.
-	char anotherSource = 'N';
+	// The following should fail:
+	char another_source = 'N';
 	// - Invalid type.
-	KM_TEST_REQUIRED(!Object().Create(kMoveConstruct, Type(), &anotherSource));
+	KM_TEST_REQUIRED(!object{}.create(move_initialization, type{}, &another_source));
 	// - Invalid pointer.
-	KM_TEST_REQUIRED(!Object().Create(kMoveConstruct, queryType<int>(), nullptr));
+	KM_TEST_REQUIRED(!object{}.create(move_initialization, query_type<int>(), nullptr));
 	// - Non move-constructible type.
-	KM_TEST_REQUIRED(!Object().Create(kMoveConstruct, queryType<TestNoMoveConstructor>(), &anotherSource));
+	KM_TEST_REQUIRED(!object{}.create(move_initialization, query_type<non_move_constructible>(), &another_source));
 	// - Non destructible type.
 	{
-		auto const pNonDestructible = TestNoDestructor::Make();
-		KM_TEST_REQUIRED(!Object().Create(kMoveConstruct, queryType<TestNoDestructor>(), pNonDestructible.get()));
+		auto const non_destructible_value = non_destructible::create();
+		KM_TEST_REQUIRED(!object{}.create(move_initialization, query_type<non_destructible>(), non_destructible_value.get()));
 	}
 	// - Abstract type (which is non-destructible in RTTI).
 	{
-		auto const pAbstract = TestAbstract::Make();
-		KM_TEST_REQUIRED(!Object().Create(kMoveConstruct, queryType<TestAbstract>(), pAbstract.get()));
+		auto const abstract_value = abstract::create();
+		KM_TEST_REQUIRED(!object{}.create(move_initialization, query_type<abstract>(), abstract_value.get()));
 	}
 	// - Already created.
-	KM_TEST_REQUIRED(!Object::MakeDefault<float>().Create(kMoveConstruct, std::move(anotherSource)));
+	KM_TEST_REQUIRED(!object::make_default<float>().create(move_initialization, std::move(another_source)));
 }
 
-// @todo Tests for CustomConstruct.
+// @todo Tests for custom_construct.
 
 // Test that an object created as a reference to an existing value of
 // type T holds a reference of type T to that value, with the same constness
 // as the passed reference.
-KM_TEST("KM/RTTI/Object/Reference")
+KM_TEST("km/rtti/object/reference")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	bool source = true;
 	{
 		// Reference to non-const object is non-const.
-		Object object = Object::MakeReference(source);
-		KM_TEST_REQUIRED(!object.IsEmpty());
-		KM_TEST_REQUIRED(object.GetType() == queryType<decltype(source)>());
-		KM_TEST_REQUIRED(!object.IsConst());
-		KM_TEST_REQUIRED(object.IsReference());
-		KM_TEST_REQUIRED(object.Cast<decltype(source)>() == &source);
-		KM_TEST_REQUIRED(object.Cast<decltype(source) const>() == &source);
+		object const object = object::make_reference(source);
+		KM_TEST_REQUIRED(!object.is_empty());
+		KM_TEST_REQUIRED(object.get_type() == query_type<decltype(source)>());
+		KM_TEST_REQUIRED(!object.is_const());
+		KM_TEST_REQUIRED(object.is_reference());
+		KM_TEST_REQUIRED(object.cast<decltype(source)>() == &source);
+		KM_TEST_REQUIRED(object.cast<decltype(source) const>() == &source);
 	}
 
-	double const constSource = 3.14;
+	double const const_source = 3.14;
 	{
 		// Reference to const object is const.
-		Object constObject = Object::MakeReference(constSource);
-		KM_TEST_REQUIRED(!constObject.IsEmpty());
-		KM_TEST_REQUIRED(constObject.GetType() == queryType<decltype(constSource)>());
-		KM_TEST_REQUIRED(constObject.IsConst());
-		KM_TEST_REQUIRED(constObject.IsReference());
-		KM_TEST_REQUIRED(constObject.Cast<std::remove_const_t<decltype(constSource)>>() == nullptr);
-		KM_TEST_REQUIRED(constObject.Cast<decltype(constSource)>() == &constSource);
+		object const const_object = object::make_reference(const_source);
+		KM_TEST_REQUIRED(!const_object.is_empty());
+		KM_TEST_REQUIRED(const_object.get_type() == query_type<decltype(const_source)>());
+		KM_TEST_REQUIRED(const_object.is_const());
+		KM_TEST_REQUIRED(const_object.is_reference());
+		KM_TEST_REQUIRED(const_object.cast<std::remove_const_t<decltype(const_source)>>() == nullptr);
+		KM_TEST_REQUIRED(const_object.cast<decltype(const_source)>() == &const_source);
 	}
 
 	// Reference to non-destructible type is allowed.
 	{
-		auto const pNonDestructible = TestNoDestructor::Make();
-		Object nonDestructibleObject;
-		KM_TEST_REQUIRED(nonDestructibleObject.Create(kReferenceConstruct, queryType<TestNoDestructor>(), pNonDestructible.get()));
-		KM_TEST_REQUIRED(!nonDestructibleObject.IsEmpty());
-		KM_TEST_REQUIRED(nonDestructibleObject.GetType() == queryType<TestNoDestructor>());
-		KM_TEST_REQUIRED(!nonDestructibleObject.IsConst());
-		KM_TEST_REQUIRED(nonDestructibleObject.IsReference());
-		KM_TEST_REQUIRED(nonDestructibleObject.Cast<TestNoDestructor>() == pNonDestructible.get());
+		auto const non_destructible_value = non_destructible::create();
+		object non_destructible_object;
+		KM_TEST_REQUIRED(non_destructible_object.create(reference_initialization, query_type<non_destructible>(), non_destructible_value.get()));
+		KM_TEST_REQUIRED(!non_destructible_object.is_empty());
+		KM_TEST_REQUIRED(non_destructible_object.get_type() == query_type<non_destructible>());
+		KM_TEST_REQUIRED(!non_destructible_object.is_const());
+		KM_TEST_REQUIRED(non_destructible_object.is_reference());
+		KM_TEST_REQUIRED(non_destructible_object.cast<non_destructible>() == non_destructible_value.get());
 	}
 
 	// Reference to abstract type (which is non-destructible in RTTI) is allowed.
 	{
-		auto const pAbstract = TestAbstract::Make();
-		Object abstractObject;
-		KM_TEST_REQUIRED(abstractObject.Create(kReferenceConstruct, queryType<TestAbstract>(), pAbstract.get()));
-		KM_TEST_REQUIRED(!abstractObject.IsEmpty());
-		KM_TEST_REQUIRED(abstractObject.GetType() == queryType<TestAbstract>());
-		KM_TEST_REQUIRED(!abstractObject.IsConst());
-		KM_TEST_REQUIRED(abstractObject.IsReference());
-		KM_TEST_REQUIRED(abstractObject.Cast<TestAbstract>() == pAbstract.get());
+		auto const abstract_value = abstract::create();
+		object abstract_object;
+		KM_TEST_REQUIRED(abstract_object.create(reference_initialization, query_type<abstract>(), abstract_value.get()));
+		KM_TEST_REQUIRED(!abstract_object.is_empty());
+		KM_TEST_REQUIRED(abstract_object.get_type() == query_type<abstract>());
+		KM_TEST_REQUIRED(!abstract_object.is_const());
+		KM_TEST_REQUIRED(abstract_object.is_reference());
+		KM_TEST_REQUIRED(abstract_object.cast<abstract>() == abstract_value.get());
 	}
 
-	// These cases should fail.
+	// The following should fail:
 	// - Invalid type.
-	KM_TEST_REQUIRED(!Object().Create(kReferenceConstruct, Type(), &source));
+	KM_TEST_REQUIRED(!object{}.create(reference_initialization, type{}, &source));
 	// - Invalid pointer.
-	KM_TEST_REQUIRED(!Object().Create(kReferenceConstruct, queryType<int>(), nullptr));
+	KM_TEST_REQUIRED(!object{}.create(reference_initialization, query_type<int>(), nullptr));
 	// - Already created.
-	KM_TEST_REQUIRED(!Object::MakeDefault<float>().Create(kReferenceConstruct, source));
+	KM_TEST_REQUIRED(!object::make_default<float>().create(reference_initialization, source));
 }
 
 // Test that an object created as a const reference to an existing value of
 // type T holds a const reference of type T to that value.
-KM_TEST("KM/RTTI/Object/ConstReference")
+KM_TEST("km/rtti/object/const_reference")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	float source{};
 	{
 		// Const reference to object is const.
-		Object object = Object::MakeConstReference(source);
-		KM_TEST_REQUIRED(!object.IsEmpty());
-		KM_TEST_REQUIRED(object.GetType() == queryType<decltype(source)>());
-		KM_TEST_REQUIRED(object.IsConst());
-		KM_TEST_REQUIRED(object.IsReference());
-		KM_TEST_REQUIRED(object.Cast<decltype(source)>() == nullptr);
-		KM_TEST_REQUIRED(object.Cast<decltype(source) const>() == &source);
+		object const object = object::make_const_reference(source);
+		KM_TEST_REQUIRED(!object.is_empty());
+		KM_TEST_REQUIRED(object.get_type() == query_type<decltype(source)>());
+		KM_TEST_REQUIRED(object.is_const());
+		KM_TEST_REQUIRED(object.is_reference());
+		KM_TEST_REQUIRED(object.cast<decltype(source)>() == nullptr);
+		KM_TEST_REQUIRED(object.cast<decltype(source) const>() == &source);
 	}
 
 	// Const reference to non-destructible type is allowed.
 	{
-		auto const pNonDestructible = TestNoDestructor::Make();
-		Object nonDestructibleObject;
-		KM_TEST_REQUIRED(nonDestructibleObject.Create(kConstReferenceConstruct, queryType<TestNoDestructor>(), pNonDestructible.get()));
-		KM_TEST_REQUIRED(!nonDestructibleObject.IsEmpty());
-		KM_TEST_REQUIRED(nonDestructibleObject.GetType() == queryType<TestNoDestructor>());
-		KM_TEST_REQUIRED(nonDestructibleObject.IsConst());
-		KM_TEST_REQUIRED(nonDestructibleObject.IsReference());
-		KM_TEST_REQUIRED(nonDestructibleObject.Cast<TestNoDestructor>() == nullptr);
-		KM_TEST_REQUIRED(nonDestructibleObject.Cast<TestNoDestructor const>() == pNonDestructible.get());
+		auto const non_destructible_value = non_destructible::create();
+		object non_destructible_object;
+		KM_TEST_REQUIRED(non_destructible_object.create(const_reference_initialization, query_type<non_destructible>(), non_destructible_value.get()));
+		KM_TEST_REQUIRED(!non_destructible_object.is_empty());
+		KM_TEST_REQUIRED(non_destructible_object.get_type() == query_type<non_destructible>());
+		KM_TEST_REQUIRED(non_destructible_object.is_const());
+		KM_TEST_REQUIRED(non_destructible_object.is_reference());
+		KM_TEST_REQUIRED(non_destructible_object.cast<non_destructible>() == nullptr);
+		KM_TEST_REQUIRED(non_destructible_object.cast<non_destructible const>() == non_destructible_value.get());
 	}
 
 	// Const reference to abstract type (which is non-destructible in RTTI) is allowed.
 	{
-		auto const pAbstract = TestAbstract::Make();
-		Object abstractObject;
-		KM_TEST_REQUIRED(abstractObject.Create(kConstReferenceConstruct, queryType<TestAbstract>(), pAbstract.get()));
-		KM_TEST_REQUIRED(!abstractObject.IsEmpty());
-		KM_TEST_REQUIRED(abstractObject.GetType() == queryType<TestAbstract>());
-		KM_TEST_REQUIRED(abstractObject.IsConst());
-		KM_TEST_REQUIRED(abstractObject.IsReference());
-		KM_TEST_REQUIRED(abstractObject.Cast<TestAbstract>() == nullptr);
-		KM_TEST_REQUIRED(abstractObject.Cast<TestAbstract const>() == pAbstract.get());
+		auto const abstract_value = abstract::create();
+		object abstract_object;
+		KM_TEST_REQUIRED(abstract_object.create(const_reference_initialization, query_type<abstract>(), abstract_value.get()));
+		KM_TEST_REQUIRED(!abstract_object.is_empty());
+		KM_TEST_REQUIRED(abstract_object.get_type() == query_type<abstract>());
+		KM_TEST_REQUIRED(abstract_object.is_const());
+		KM_TEST_REQUIRED(abstract_object.is_reference());
+		KM_TEST_REQUIRED(abstract_object.cast<abstract>() == nullptr);
+		KM_TEST_REQUIRED(abstract_object.cast<abstract const>() == abstract_value.get());
 	}
 
-	// These cases should fail.
+	// The following should fail:
 	// - Invalid type.
-	KM_TEST_REQUIRED(!Object().Create(kConstReferenceConstruct, Type(), &source));
+	KM_TEST_REQUIRED(!object{}.create(const_reference_initialization, type{}, &source));
 	// - Invalid pointer.
-	KM_TEST_REQUIRED(!Object().Create(kConstReferenceConstruct, queryType<int>(), nullptr));
+	KM_TEST_REQUIRED(!object{}.create(const_reference_initialization, query_type<int>(), nullptr));
 	// - Already created.
-	KM_TEST_REQUIRED(!Object::MakeDefault<float>().Create(kConstReferenceConstruct, source));
+	KM_TEST_REQUIRED(!object::make_default<float>().create(const_reference_initialization, source));
 }
 
 // Test that an object created with no initialization of type T holds
 // a value of such type, and that the object is neither const nor a reference.
-KM_TEST("KM/RTTI/Object/UninitializedConstruct")
+KM_TEST("km/rtti/object/UninitializedConstruct")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	{
-		Object object;
-		KM_TEST_REQUIRED(object.Create(kUninitializedConstruct, queryType<double>()));
-		KM_TEST_REQUIRED(!object.IsEmpty());
-		KM_TEST_REQUIRED(object.GetType() == queryType<double>());
-		KM_TEST_REQUIRED(!object.IsConst());
-		KM_TEST_REQUIRED(!object.IsReference());
-		KM_TEST_REQUIRED(object.Cast<double>() != nullptr);
-		KM_TEST_REQUIRED(object.Cast<double const>() != nullptr);
+		object object;
+		KM_TEST_REQUIRED(object.create(no_initialization, query_type<double>()));
+		KM_TEST_REQUIRED(!object.is_empty());
+		KM_TEST_REQUIRED(object.get_type() == query_type<double>());
+		KM_TEST_REQUIRED(!object.is_const());
+		KM_TEST_REQUIRED(!object.is_reference());
+		KM_TEST_REQUIRED(object.cast<double>() != nullptr);
+		KM_TEST_REQUIRED(object.cast<double const>() != nullptr);
 	}
 
-	// These cases should fail.
+	// The following should fail:
 	// - Invalid type.
-	KM_TEST_REQUIRED(!Object().Create(kUninitializedConstruct, Type()));
-	// - Non destructible type.
-	KM_TEST_REQUIRED(!Object().Create(kUninitializedConstruct, queryType<TestNoDestructor>()));
+	KM_TEST_REQUIRED(!object{}.create(no_initialization, type{}));
+	// - Non-destructible type.
+	KM_TEST_REQUIRED(!object{}.create(no_initialization, query_type<non_destructible>()));
 	// - Abstract type (which is non-destructible in RTTI).
-	KM_TEST_REQUIRED(!Object().Create(kUninitializedConstruct, queryType<TestAbstract>()));
+	KM_TEST_REQUIRED(!object{}.create(no_initialization, query_type<abstract>()));
 	// - Already created.
-	KM_TEST_REQUIRED(!Object::MakeDefault<float>().Create(kUninitializedConstruct, queryType<int>()));
+	KM_TEST_REQUIRED(!object::make_default<float>().create(no_initialization, query_type<int>()));
 }
 
+static bool custom_operations_default_constructor_invoked = false;
+static bool custom_operations_copy_constructor_invoked = false;
+static bool custom_operations_move_constructor_invoked = false;
+static bool custom_operations_destructor_invoked = false;
+static bool custom_operations_copy_assignment_operator_invoked = false;
+static bool custom_operations_move_assignment_operator_invoked = false;
+
 //! @brief Test type with custom default/copy/move constructor, destructor and copy/move assignment operator.
-struct TestCustomOperations
+class custom_operations
 {
-	inline static bool s_defaultConstructorInvoked     = false;
-	inline static bool s_copyConstructorInvoked        = false;
-	inline static bool s_moveConstructorInvoked        = false;
-	inline static bool s_destructorInvoked             = false;
-	inline static bool s_copyAssignmentOperatorInvoked = false;
-	inline static bool s_moveAssignmentOperatorInvoked = false;
-
-	TestCustomOperations()
+public:
+	custom_operations()
 	{
-		s_defaultConstructorInvoked = true;
+		custom_operations_default_constructor_invoked = true;
 	}
 
-	TestCustomOperations(const TestCustomOperations&)
+	custom_operations(const custom_operations&)
 	{
-		s_copyConstructorInvoked = true;
+		custom_operations_copy_constructor_invoked = true;
 	}
 
-	TestCustomOperations(TestCustomOperations&&) noexcept
+	custom_operations(custom_operations&&) noexcept
 	{
-		s_moveConstructorInvoked = true;
+		custom_operations_move_constructor_invoked = true;
 	}
 
-	~TestCustomOperations()
+	~custom_operations()
 	{
-		s_destructorInvoked = true;
+		custom_operations_destructor_invoked = true;
 	}
 
-	TestCustomOperations& operator=(const TestCustomOperations&)
+	custom_operations& operator=(const custom_operations&)
 	{
-		s_copyAssignmentOperatorInvoked = true;
+		custom_operations_copy_assignment_operator_invoked = true;
 		return *this;
 	}
 
-	TestCustomOperations& operator=(TestCustomOperations&&) noexcept
+	custom_operations& operator=(custom_operations&&) noexcept
 	{
-		s_moveAssignmentOperatorInvoked = true;
+		custom_operations_move_assignment_operator_invoked = true;
 		return *this;
 	}
 };
 
 // Test that if a type defines custom constructors, then constructing an object
 // of that type invokes the corresponding custom constructor.
-KM_TEST("KM/RTTI/Object/CustomConstructors")
+KM_TEST("km/rtti/object/custom_constructors")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	{
-		Object object;
+		object object;
 		// Default initialization must invoke the custom default constructor.
-		TestCustomOperations::s_defaultConstructorInvoked = false;
-		KM_TEST_REQUIRED(object.Create<TestCustomOperations>(kDefaultConstruct));
-		KM_TEST_REQUIRED(TestCustomOperations::s_defaultConstructorInvoked);
+		custom_operations_default_constructor_invoked = false;
+		KM_TEST_REQUIRED(object.create<custom_operations>(default_initialization));
+		KM_TEST_REQUIRED(custom_operations_default_constructor_invoked);
 	}
 
 	{
-		Object object;
+		object object;
 		// Value initialization must invoke the custom default constructor.
-		TestCustomOperations::s_defaultConstructorInvoked = false;
-		KM_TEST_REQUIRED(object.Create<TestCustomOperations>(kValueConstruct));
-		KM_TEST_REQUIRED(TestCustomOperations::s_defaultConstructorInvoked);
+		custom_operations_default_constructor_invoked = false;
+		KM_TEST_REQUIRED(object.create<custom_operations>(value_initialization));
+		KM_TEST_REQUIRED(custom_operations_default_constructor_invoked);
 	}
 
 	{
-		Object object;
+		object object;
 		// Copy initialization must invoke the custom copy constructor.
-		TestCustomOperations::s_copyConstructorInvoked = false;
-		KM_TEST_REQUIRED(object.Create(kCopyConstruct, TestCustomOperations{}));
-		KM_TEST_REQUIRED(TestCustomOperations::s_copyConstructorInvoked);
+		custom_operations_copy_constructor_invoked = false;
+		KM_TEST_REQUIRED(object.create(copy_initialization, custom_operations{}));
+		KM_TEST_REQUIRED(custom_operations_copy_constructor_invoked);
 	}
 
 	{
-		Object object;
+		object object;
 		// Move initialization must invoke the custom move constructor.
-		TestCustomOperations::s_moveConstructorInvoked = false;
-		KM_TEST_REQUIRED(object.Create(kMoveConstruct, TestCustomOperations{}));
-		KM_TEST_REQUIRED(TestCustomOperations::s_moveConstructorInvoked);
+		custom_operations_move_constructor_invoked = false;
+		KM_TEST_REQUIRED(object.create(move_initialization, custom_operations{}));
+		KM_TEST_REQUIRED(custom_operations_move_constructor_invoked);
 	}
 }
 
 // Test that if a fully initialized object of type T that has a custom destructor
 // is destroyed, then its custom destructor is invoked.
-KM_TEST("KM/RTTI/Object/CustomDestroyInitialized")
+KM_TEST("km/rtti/object/custom_destructor_initialized")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	// Fully initialized with kDefaultConstruct.
-	TestCustomOperations::s_destructorInvoked = false;
+	// Fully initialized with default_initialization.
+	custom_operations_destructor_invoked = false;
 	{
-		Object object;
-		object.Create<TestCustomOperations>(kDefaultConstruct);
+		object object;
+		object.create<custom_operations>(default_initialization);
 	}
-	KM_TEST_REQUIRED(TestCustomOperations::s_destructorInvoked);
+	KM_TEST_REQUIRED(custom_operations_destructor_invoked);
 
-	// Fully initialized with kValueConstruct.
-	TestCustomOperations::s_destructorInvoked = false;
+	// Fully initialized with value_initialization.
+	custom_operations_destructor_invoked = false;
 	{
-		Object object;
-		object.Create<TestCustomOperations>(kValueConstruct);
+		object object;
+		object.create<custom_operations>(value_initialization);
 	}
-	KM_TEST_REQUIRED(TestCustomOperations::s_destructorInvoked);
+	KM_TEST_REQUIRED(custom_operations_destructor_invoked);
 
-	// Fully initialized with kCopyConstruct.
-	TestCustomOperations::s_destructorInvoked = false;
+	// Fully initialized with copy_initialization.
+	custom_operations_destructor_invoked = false;
 	{
-		Object object;
-		TestCustomOperations value;
-		object.Create(kCopyConstruct, value);
+		object object;
+		custom_operations value;
+		object.create(copy_initialization, value);
 	}
-	KM_TEST_REQUIRED(TestCustomOperations::s_destructorInvoked);
+	KM_TEST_REQUIRED(custom_operations_destructor_invoked);
 
-	// Fully initialized with kMoveConstruct.
-	TestCustomOperations::s_destructorInvoked = false;
+	// Fully initialized with move_initialization.
+	custom_operations_destructor_invoked = false;
 	{
-		Object object;
-		TestCustomOperations value;
-		object.Create(kMoveConstruct, std::move(value));
+		object object;
+		custom_operations value;
+		object.create(move_initialization, std::move(value));
 	}
-	KM_TEST_REQUIRED(TestCustomOperations::s_destructorInvoked);
+	KM_TEST_REQUIRED(custom_operations_destructor_invoked);
 
-	// Fully initialize with kUninitializedConstruct + SetInitialized().
-	TestCustomOperations::s_destructorInvoked = false;
+	// Fully initialize with no_initialization + set_initialized().
+	custom_operations_destructor_invoked = false;
 	{
-		Object object;
-		object.Create(kUninitializedConstruct, queryType<TestCustomOperations>());
+		object object;
+		object.create(no_initialization, query_type<custom_operations>());
 
 		// Initialize the object by manually invoking its default constructor.
-		void* const pObject = object.Cast<TestCustomOperations>();
-		KM_TEST_REQUIRED(pObject);
-		::new (pObject) TestCustomOperations{};
+		void* const object_value = object.cast<custom_operations>();
+		KM_TEST_REQUIRED(object_value);
+		::new (object_value) custom_operations{};
 
-		object.SetInitialized();
+		object.set_initialized();
 	}
-	KM_TEST_REQUIRED(TestCustomOperations::s_destructorInvoked);
+	KM_TEST_REQUIRED(custom_operations_destructor_invoked);
 }
 
 // Test that if a non-fully initialized object of type T that has a custom destructor
 // is destroyed, then its custom destructor is not invoked.
-KM_TEST("KM/RTTI/Object/CustomDestroyUninitialized")
+KM_TEST("km/rtti/object/custom_destructor_uninitialized")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	TestCustomOperations::s_destructorInvoked = false;
+	custom_operations_destructor_invoked = false;
 	{
-		Object object;
-		object.Create(kUninitializedConstruct, queryType<TestCustomOperations>());
+		object object;
+		object.create(no_initialization, query_type<custom_operations>());
 	}
-	KM_TEST_REQUIRED(!TestCustomOperations::s_destructorInvoked);
+	KM_TEST_REQUIRED(!custom_operations_destructor_invoked);
 }
 
-// @todo Tests for Convert and Dereference.
+// @todo Tests for Convert and dereference.
 
-// Test that Object::SetConst() marks the object as const.
-KM_TEST("KM/RTTI/Object/SetConst")
+// Test that object::set_const() marks the object as const.
+KM_TEST("km/rtti/object/set_const")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Object object = Object::MakeDefault<int>();
-	KM_TEST_REQUIRED(!object.IsConst());
-	KM_TEST_REQUIRED(!object.IsReference());
-	KM_TEST_REQUIRED(object.Cast<int>() != nullptr);
-	KM_TEST_REQUIRED(object.Cast<int const>() != nullptr);
+	object object = object::make_default<int>();
+	KM_TEST_REQUIRED(!object.is_const());
+	KM_TEST_REQUIRED(!object.is_reference());
+	KM_TEST_REQUIRED(object.cast<int>() != nullptr);
+	KM_TEST_REQUIRED(object.cast<int const>() != nullptr);
 
-	object.SetConst();
-	KM_TEST_REQUIRED(object.IsConst());
-	KM_TEST_REQUIRED(!object.IsReference());
-	KM_TEST_REQUIRED(object.Cast<int>() == nullptr);
-	KM_TEST_REQUIRED(object.Cast<int const>() != nullptr);
+	object.set_const();
+	KM_TEST_REQUIRED(object.is_const());
+	KM_TEST_REQUIRED(!object.is_reference());
+	KM_TEST_REQUIRED(object.cast<int>() == nullptr);
+	KM_TEST_REQUIRED(object.cast<int const>() != nullptr);
 
-	// Calling SetConst() twice should have no effect.
-	object.SetConst();
-	KM_TEST_REQUIRED(object.IsConst());
-	KM_TEST_REQUIRED(!object.IsReference());
-	KM_TEST_REQUIRED(object.Cast<int>() == nullptr);
-	KM_TEST_REQUIRED(object.Cast<int const>() != nullptr);
+	// Calling set_const() twice should have no effect.
+	object.set_const();
+	KM_TEST_REQUIRED(object.is_const());
+	KM_TEST_REQUIRED(!object.is_reference());
+	KM_TEST_REQUIRED(object.cast<int>() == nullptr);
+	KM_TEST_REQUIRED(object.cast<int const>() != nullptr);
 }
 
 template<typename T>
-static bool CheckObjectValue(Object const& t_object, T const& t_value)
+static bool check_object_value(object const& t_object, T const& t_value)
 {
 	// Type must match exactly.
-	if (t_object.GetType() != queryType<T>())
+	if (t_object.get_type() != query_type<T>())
 	{
 		return false;
 	}
 
-	auto const pValue = t_object.Cast<T const>();
-	if (pValue == nullptr)
+	auto const object_value = t_object.cast<T const>();
+	if (object_value == nullptr)
 	{
 		return false;
 	}
 
 	// Value must be equal.
-	return (*pValue == t_value);
+	return (*object_value == t_value);
 }
 
 //! @brief Copy-assignable struct type for RTTI unit tests.
-struct TestCopyAssign
+class copy_assignable
 {
-	int value;
-
-	TestCopyAssign(int t_value = 3) :
-		value(t_value)
+public:
+	copy_assignable(int t_value = 3) :
+		m_value{ t_value }
 	{
 	}
 
-	TestCopyAssign(TestCopyAssign const&) = default;
-	TestCopyAssign(TestCopyAssign&&) = delete;
-	~TestCopyAssign() = default;
+	copy_assignable(copy_assignable const&) = default;
+	copy_assignable(copy_assignable&&) = delete;
+	~copy_assignable() = default;
+	copy_assignable& operator=(copy_assignable const&) = default;
+	copy_assignable& operator=(copy_assignable&&) = delete;
 
-	TestCopyAssign& operator=(TestCopyAssign const&) = default;
-	TestCopyAssign& operator=(TestCopyAssign&&) = delete;
-
-	bool operator==(TestCopyAssign const& t_other) const
+	bool operator==(copy_assignable const& t_other) const
 	{
-		return (value == t_other.value);
+		return (m_value == t_other.m_value);
 	}
+
+private:
+	int m_value;
 };
-static_assert(std::is_copy_assignable_v<TestCopyAssign>, "TestCopyAssign must be copy-assignable.");
+static_assert(std::is_copy_assignable_v<copy_assignable>, "km::rtti::test::copy_assignable must be copy-assignable.");
 
 //! @brief Move-assignable struct type for RTTI unit tests.
-struct TestMoveAssign
+class move_assignable
 {
-	float value;
+public:
+	static constexpr float value_after_move = 0.f;
 
-	static constexpr float kValueAfterMove = 0.f;
-
-	TestMoveAssign(float t_value = 1) :
-		value(t_value)
+public:
+	move_assignable(float t_value = 1) :
+		m_value{ t_value }
 	{
 	}
 
-	TestMoveAssign(TestMoveAssign const&) = delete;
-	TestMoveAssign(TestMoveAssign&& t_other) noexcept
+	move_assignable(move_assignable const&) = delete;
+
+	move_assignable(move_assignable&& t_other) noexcept
 	{
-		value = std::exchange(t_other.value, kValueAfterMove);
+		m_value = std::exchange(t_other.m_value, value_after_move);
 	}
 
-	~TestMoveAssign() = default;
-
-	TestMoveAssign& operator=(TestMoveAssign const&) = delete;
-	TestMoveAssign& operator=(TestMoveAssign&& t_other) noexcept
+	~move_assignable() = default;
+	move_assignable& operator=(move_assignable const&) = delete;
+	move_assignable& operator=(move_assignable&& t_other) noexcept
 	{
 		if (this != &t_other)
 		{
-			value = std::exchange(t_other.value, kValueAfterMove);
+			m_value = std::exchange(t_other.m_value, value_after_move);
 		}
 
 		return *this;
 	}
 
-	bool operator==(TestMoveAssign const& t_other) const
+	bool operator==(move_assignable const& t_other) const
 	{
-		return (value == t_other.value);
+		return (m_value == t_other.m_value);
 	}
+
+private:
+	float m_value;
 };
-static_assert(std::is_move_assignable_v<TestMoveAssign>, "TestMoveAssign must be copy-assignable.");
+static_assert(std::is_move_assignable_v<move_assignable>, "km::rtti::test::move_assignable must be copy-assignable.");
 
 // Test that a object holding a non-const value of copy-assignable type can be copy-assigned from another (maybe const) object holding a value of the same type.
 // In all the other cases the assignment should fail and hold no effect.
-KM_TEST("KM/RTTI/Object/CopyAssign")
+KM_TEST("km/rtti/object/copy_assign")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	KM_TEST_REQUIRED(queryType<TestCopyAssign>().IsCopyAssignable());
+	KM_TEST_REQUIRED(query_type<copy_assignable>().is_copy_assignable());
 
-	Object const object = Object::MakeDefault<TestCopyAssign>();
-	KM_TEST_REQUIRED(CheckObjectValue(object, TestCopyAssign()));
+	object const test_object = object::make_default<copy_assignable>();
+	KM_TEST_REQUIRED(check_object_value(test_object, copy_assignable()));
 
-	Object const anotherObject = Object::MakeCopy(TestCopyAssign(42));
-	KM_TEST_REQUIRED(CheckObjectValue(anotherObject, TestCopyAssign(42)));
+	object const another_object = object::make_copy(copy_assignable{ 42 });
+	KM_TEST_REQUIRED(check_object_value(another_object, copy_assignable{ 42 }));
 
-	KM_TEST_REQUIRED(object.Assign(kCopyConstruct, anotherObject));
-	KM_TEST_REQUIRED(CheckObjectValue(object, TestCopyAssign(42)));
-	KM_TEST_REQUIRED(CheckObjectValue(anotherObject, TestCopyAssign(42)));
+	KM_TEST_REQUIRED(test_object.assign(copy_initialization, another_object));
+	KM_TEST_REQUIRED(check_object_value(test_object, copy_assignable{ 42 }));
+	KM_TEST_REQUIRED(check_object_value(another_object, copy_assignable{ 42 }));
 
-	Object anotherConstObject = Object::MakeCopy(TestCopyAssign(7));
-	anotherConstObject.SetConst();
-	KM_TEST_REQUIRED(CheckObjectValue(anotherConstObject, TestCopyAssign(7)));
+	object another_const_object = object::make_copy(copy_assignable{ 7 });
+	another_const_object.set_const();
+	KM_TEST_REQUIRED(check_object_value(another_const_object, copy_assignable{ 7 }));
 
-	KM_TEST_REQUIRED(object.Assign(kCopyConstruct, anotherConstObject));
-	KM_TEST_REQUIRED(CheckObjectValue(object, TestCopyAssign(7)));
-	KM_TEST_REQUIRED(CheckObjectValue(anotherConstObject, TestCopyAssign(7)));
+	KM_TEST_REQUIRED(test_object.assign(copy_initialization, another_const_object));
+	KM_TEST_REQUIRED(check_object_value(test_object, copy_assignable{ 7 }));
+	KM_TEST_REQUIRED(check_object_value(another_const_object, copy_assignable{ 7 }));
 
 	// Assignment to object with const value should not be possible.
-	Object constObject = Object::MakeCopy(TestCopyAssign(2));
-	constObject.SetConst();
-	KM_TEST_REQUIRED(CheckObjectValue(constObject, TestCopyAssign(2)));
+	object const_object = object::make_copy(copy_assignable{ 2 });
+	const_object.set_const();
+	KM_TEST_REQUIRED(check_object_value(const_object, copy_assignable{ 2 }));
 
-	KM_TEST_REQUIRED(!constObject.Assign(kCopyConstruct, anotherObject));
-	KM_TEST_REQUIRED(CheckObjectValue(constObject, TestCopyAssign(2)));
-	KM_TEST_REQUIRED(CheckObjectValue(anotherObject, TestCopyAssign(42)));
+	KM_TEST_REQUIRED(!const_object.assign(copy_initialization, another_object));
+	KM_TEST_REQUIRED(check_object_value(const_object, copy_assignable{ 2 }));
+	KM_TEST_REQUIRED(check_object_value(another_object, copy_assignable{ 42 }));
 
-	KM_TEST_REQUIRED(!constObject.Assign(kCopyConstruct, anotherConstObject));
-	KM_TEST_REQUIRED(CheckObjectValue(constObject, TestCopyAssign(2)));
-	KM_TEST_REQUIRED(CheckObjectValue(anotherConstObject, TestCopyAssign(7)));
+	KM_TEST_REQUIRED(!const_object.assign(copy_initialization, another_const_object));
+	KM_TEST_REQUIRED(check_object_value(const_object, copy_assignable{ 2 }));
+	KM_TEST_REQUIRED(check_object_value(another_const_object, copy_assignable{ 7 }));
 
 	// Assignment from object with value of different type should not be possible.
-	Object const objectWithDifferentType = Object::MakeCopy(int(3));
-	KM_TEST_REQUIRED(CheckObjectValue(objectWithDifferentType, int(3)));
+	object const object_with_different_type = object::make_copy(int(3));
+	KM_TEST_REQUIRED(check_object_value(object_with_different_type, int(3)));
 
-	KM_TEST_REQUIRED(!object.Assign(kCopyConstruct, objectWithDifferentType));
-	KM_TEST_REQUIRED(CheckObjectValue(object, TestCopyAssign(7)));
-	KM_TEST_REQUIRED(CheckObjectValue(objectWithDifferentType, int(3)));
+	KM_TEST_REQUIRED(!test_object.assign(copy_initialization, object_with_different_type));
+	KM_TEST_REQUIRED(check_object_value(test_object, copy_assignable{ 7 }));
+	KM_TEST_REQUIRED(check_object_value(object_with_different_type, int(3)));
 
 	// Assignment for objects with non-copy-assignable types should fail.
-	KM_TEST_REQUIRED(!queryType<TestNoCopyAssign>().IsCopyAssignable());
-	Object const nonCopyAssignableObject = Object::MakeDefault<TestNoCopyAssign>();
-	Object const otherNonCopyAssignableObject = Object::MakeDefault<TestNoCopyAssign>();
-	KM_TEST_REQUIRED(nonCopyAssignableObject.GetType() == queryType<TestNoCopyAssign>());
-	KM_TEST_REQUIRED(otherNonCopyAssignableObject.GetType() == queryType<TestNoCopyAssign>());
-	KM_TEST_REQUIRED(!nonCopyAssignableObject.Assign(kCopyConstruct, otherNonCopyAssignableObject));
+	KM_TEST_REQUIRED(!query_type<non_copy_assignable>().is_copy_assignable());
+	object const non_copy_assignable_object = object::make_default<non_copy_assignable>();
+	object const other_non_copy_assignable_object = object::make_default<non_copy_assignable>();
+	KM_TEST_REQUIRED(non_copy_assignable_object.get_type() == query_type<non_copy_assignable>());
+	KM_TEST_REQUIRED(other_non_copy_assignable_object.get_type() == query_type<non_copy_assignable>());
+	KM_TEST_REQUIRED(!non_copy_assignable_object.assign(copy_initialization, other_non_copy_assignable_object));
 }
 
 // Test that a object holding a non-const value of move-assignable type can be move-assigned from another non-const object holding a value of the same type.
 // In all the other cases the assignment should fail and hold no effect.
-KM_TEST("KM/RTTI/Object/MoveAssign")
+KM_TEST("km/rtti/object/move_assign")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	KM_TEST_REQUIRED(queryType<TestMoveAssign>().IsMoveAssignable());
+	KM_TEST_REQUIRED(query_type<move_assignable>().is_move_assignable());
 
-	Object const object = Object::MakeDefault<TestMoveAssign>();
-	KM_TEST_REQUIRED(CheckObjectValue(object, TestMoveAssign()));
+	object const test_object = object::make_default<move_assignable>();
+	KM_TEST_REQUIRED(check_object_value(test_object, move_assignable()));
 
-	Object const anotherObject = Object::MakeMove(TestMoveAssign(42.f));
-	KM_TEST_REQUIRED(CheckObjectValue(anotherObject, TestMoveAssign(42.f)));
+	object const another_object = object::make_move(move_assignable{ 42.f });
+	KM_TEST_REQUIRED(check_object_value(another_object, move_assignable{ 42.f }));
 
-	KM_TEST_REQUIRED(object.Assign(kMoveConstruct, anotherObject));
-	KM_TEST_REQUIRED(CheckObjectValue(object, TestMoveAssign(42.f)));
-	KM_TEST_REQUIRED(CheckObjectValue(anotherObject, TestMoveAssign(TestMoveAssign::kValueAfterMove)));
+	KM_TEST_REQUIRED(test_object.assign(move_initialization, another_object));
+	KM_TEST_REQUIRED(check_object_value(test_object, move_assignable{ 42.f }));
+	KM_TEST_REQUIRED(check_object_value(another_object, move_assignable(move_assignable::value_after_move)));
 
 	// Assignment from object with const value should not be possible.
-	Object anotherConstObject = Object::MakeMove(TestMoveAssign(7.f));
-	anotherConstObject.SetConst();
-	KM_TEST_REQUIRED(CheckObjectValue(anotherConstObject, TestMoveAssign(7.f)));
+	object another_const_object = object::make_move(move_assignable{ 7.f });
+	another_const_object.set_const();
+	KM_TEST_REQUIRED(check_object_value(another_const_object, move_assignable{ 7.f }));
 
-	KM_TEST_REQUIRED(!object.Assign(kMoveConstruct, anotherConstObject));
-	KM_TEST_REQUIRED(CheckObjectValue(object, TestMoveAssign(42.f)));
-	KM_TEST_REQUIRED(CheckObjectValue(anotherConstObject, TestMoveAssign(7.f)));
+	KM_TEST_REQUIRED(!test_object.assign(move_initialization, another_const_object));
+	KM_TEST_REQUIRED(check_object_value(test_object, move_assignable{ 42.f }));
+	KM_TEST_REQUIRED(check_object_value(another_const_object, move_assignable{ 7.f }));
 
 	// Assignment to object with const value should not be possible.
-	Object constObject = Object::MakeMove(TestMoveAssign(5.f));
-	constObject.SetConst();
-	KM_TEST_REQUIRED(CheckObjectValue(constObject, TestMoveAssign(5.f)));
+	object const_object = object::make_move(move_assignable{ 5.f });
+	const_object.set_const();
+	KM_TEST_REQUIRED(check_object_value(const_object, move_assignable{ 5.f }));
 
-	Object const anotherObject2 = Object::MakeMove(TestMoveAssign(77.f));
-	KM_TEST_REQUIRED(CheckObjectValue(anotherObject2, TestMoveAssign(77.f)));
+	object const another_object_2 = object::make_move(move_assignable{ 77.f });
+	KM_TEST_REQUIRED(check_object_value(another_object_2, move_assignable{ 77.f }));
 
-	KM_TEST_REQUIRED(!constObject.Assign(kMoveConstruct, anotherObject2));
-	KM_TEST_REQUIRED(CheckObjectValue(constObject, TestMoveAssign(5.f)));
-	KM_TEST_REQUIRED(CheckObjectValue(anotherObject2, TestMoveAssign(77.f)));
+	KM_TEST_REQUIRED(!const_object.assign(move_initialization, another_object_2));
+	KM_TEST_REQUIRED(check_object_value(const_object, move_assignable{ 5.f }));
+	KM_TEST_REQUIRED(check_object_value(another_object_2, move_assignable{ 77.f }));
 
-	KM_TEST_REQUIRED(!constObject.Assign(kMoveConstruct, anotherConstObject));
-	KM_TEST_REQUIRED(CheckObjectValue(constObject, TestMoveAssign(5.f)));
-	KM_TEST_REQUIRED(CheckObjectValue(anotherConstObject, TestMoveAssign(7.f)));
+	KM_TEST_REQUIRED(!const_object.assign(move_initialization, another_const_object));
+	KM_TEST_REQUIRED(check_object_value(const_object, move_assignable{ 5.f }));
+	KM_TEST_REQUIRED(check_object_value(another_const_object, move_assignable{ 7.f }));
 
 	// Assignment from object with value of different type should not be possible.
-	Object const objectWithDifferentType = Object::MakeMove(char('c'));
-	KM_TEST_REQUIRED(CheckObjectValue(objectWithDifferentType, char('c')));
+	object const object_with_different_type = object::make_move(char('c'));
+	KM_TEST_REQUIRED(check_object_value(object_with_different_type, char('c')));
 
-	KM_TEST_REQUIRED(!object.Assign(kMoveConstruct, objectWithDifferentType));
-	KM_TEST_REQUIRED(CheckObjectValue(object, TestMoveAssign(42.f)));
-	KM_TEST_REQUIRED(CheckObjectValue(objectWithDifferentType, char('c')));
+	KM_TEST_REQUIRED(!test_object.assign(move_initialization, object_with_different_type));
+	KM_TEST_REQUIRED(check_object_value(test_object, move_assignable{ 42.f }));
+	KM_TEST_REQUIRED(check_object_value(object_with_different_type, char('c')));
 
 	// Assignment for objects with non-move-assignable types should fail.
-	KM_TEST_REQUIRED(!queryType<TestNoMoveAssign>().IsMoveAssignable());
-	Object const nonMoveAssignableObject = Object::MakeDefault<TestNoMoveAssign>();
-	Object const otherNonMoveAssignableObject = Object::MakeDefault<TestNoMoveAssign>();
-	KM_TEST_REQUIRED(nonMoveAssignableObject.GetType() == queryType<TestNoMoveAssign>());
-	KM_TEST_REQUIRED(otherNonMoveAssignableObject.GetType() == queryType<TestNoMoveAssign>());
-	KM_TEST_REQUIRED(!nonMoveAssignableObject.Assign(kMoveConstruct, otherNonMoveAssignableObject));
+	KM_TEST_REQUIRED(!query_type<non_move_assignable>().is_move_assignable());
+	object const non_move_assignable_object = object::make_default<non_move_assignable>();
+	object const other_non_move_assignable_object = object::make_default<non_move_assignable>();
+	KM_TEST_REQUIRED(non_move_assignable_object.get_type() == query_type<non_move_assignable>());
+	KM_TEST_REQUIRED(other_non_move_assignable_object.get_type() == query_type<non_move_assignable>());
+	KM_TEST_REQUIRED(!non_move_assignable_object.assign(move_initialization, other_non_move_assignable_object));
 }
 
-struct TestAccessInvokeBase
+class access_invoke_base
 {
-	int i = 123;
+	friend void _rtti_access_invoke_base(extenders::native_type_info_extender<access_invoke_base>&);
 
-	int Function(int t_a, int t_b = 42) const
+public:
+	int function(int t_a, int t_b = 42) const
 	{
-		return t_a + t_b + i;
+		return t_a + t_b + m_i;
 	}
 
-	void Set(int t_value)
+	void set(int t_value)
 	{
-		i = t_value;
+		m_i = t_value;
 	}
+
+	int& i() { return m_i; }
+	int const& i() const { return m_i; }
+
+private:
+	int m_i = 123;
 };
 
-struct TestAccessInvoke : TestAccessInvokeBase
+class access_invoke_derived final : public access_invoke_base
 {
-	bool b = true;
-	char const c = 'x';
+	friend void _rtti_access_invoke_derived(extenders::native_type_info_extender<access_invoke_derived>&);
 
-	int Function(int t_a, int t_b) const
+public:
+	int function(int t_a, int t_b) const
 	{
-		return t_a + t_b + (i * 2);
+		return t_a + t_b + (i() * 2);
 	}
 
-	void Reset()
+	void reset()
 	{
-		b = false;
+		m_b = false;
 	}
+
+	bool& b() { return m_b; }
+	bool const& b() const { return m_b; }
+	char const& c() const { return m_c; }
+
+private:
+	bool m_b = true;
+	char const m_c = 'x';
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(TestAccessInvokeBase, type)
+KM_RTTI_EXTEND_NATIVE_TYPE(access_invoke_base, t_extender) { _rtti_access_invoke_base(t_extender); }
+void _rtti_access_invoke_base(extenders::native_type_info_extender<access_invoke_base>& t_extender)
 {
 	using namespace std::string_view_literals;
 
-	type.AddVariable<&TestAccessInvokeBase::i>("i"sv);
+	t_extender.add_variable<&access_invoke_base::m_i>("i"sv);
 
-	if (auto function = type.AddFunction<&TestAccessInvokeBase::Function>("Function"sv))
+	if (auto function_extender = t_extender.add_function<&access_invoke_base::function>("function"sv))
 	{
-		function.GetNextFormalArgument();
-		function.GetNextFormalArgument().SetDefaultValue(std::in_place_type<int>, 42);
+		function_extender.get_next_formal_argument();
+		function_extender.get_next_formal_argument().set_default_value(std::in_place_type<int>, 42);
 	}
 
-	type.AddFunction<&TestAccessInvokeBase::Set>("Set"sv);
+	t_extender.add_function<&access_invoke_base::set>("set"sv);
 }
 
-KM_RTTI_EXTEND_NATIVE_TYPE(TestAccessInvoke, type)
+KM_RTTI_EXTEND_NATIVE_TYPE(access_invoke_derived, t_extender) { _rtti_access_invoke_derived(t_extender); }
+void _rtti_access_invoke_derived(extenders::native_type_info_extender<access_invoke_derived>& t_extender)
 {
 	using namespace std::string_view_literals;
 
-	type.SetBaseClasses<TestAccessInvokeBase>();
+	t_extender.set_base_classes<access_invoke_base>();
 
-	type.AddVariable<&TestAccessInvoke::b>("b"sv);
-	type.AddVariable<&TestAccessInvoke::c>("c"sv);
+	t_extender.add_variable<&access_invoke_derived::m_b>("b"sv);
+	t_extender.add_variable<&access_invoke_derived::m_c>("c"sv);
 
-	type.AddFunction<&TestAccessInvoke::Function>("Function"sv);
-	type.AddFunction<&TestAccessInvoke::Reset>("Reset"sv);
+	t_extender.add_function<&access_invoke_derived::function>("function"sv);
+	t_extender.add_function<&access_invoke_derived::reset>("reset"sv);
 }
 
-// Test that reflected member variables of an object's value type can be accessed with Object::Access().
-KM_TEST("KM/RTTI/Object/Access")
+// Test that reflected member variables of an object's value type can be accessed with object::access().
+KM_TEST("km/rtti/object/access")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Object object = Object::MakeDefault<TestAccessInvoke>();
-	TestAccessInvoke* const pObject = object.Cast<TestAccessInvoke>();
-	KM_TEST_REQUIRED(pObject != nullptr);
+	object test_object = object::make_default<access_invoke_derived>();
+	access_invoke_derived const* const object_value = test_object.cast<access_invoke_derived>();
+	KM_TEST_REQUIRED(object_value != nullptr);
 
 	// Access member variable 'b'.
-	Object member = object.Access("b"sv);
-	KM_TEST_REQUIRED(!member.IsEmpty());
-	KM_TEST_REQUIRED(member.IsReference());
-	KM_TEST_REQUIRED(!member.IsConst());
-	KM_TEST_REQUIRED(member.Cast<bool>() == &pObject->b);
+	object member = test_object.access("b"sv);
+	KM_TEST_REQUIRED(!member.is_empty());
+	KM_TEST_REQUIRED(member.is_reference());
+	KM_TEST_REQUIRED(!member.is_const());
+	KM_TEST_REQUIRED(member.cast<bool>() == &object_value->b());
 
 	// Access const member variable 'c'.
-	member = object.Access("c"sv);
-	KM_TEST_REQUIRED(!member.IsEmpty());
-	KM_TEST_REQUIRED(member.IsReference());
-	KM_TEST_REQUIRED(member.IsConst());
-	KM_TEST_REQUIRED(member.Cast<char const>() == &pObject->c);
+	member = test_object.access("c"sv);
+	KM_TEST_REQUIRED(!member.is_empty());
+	KM_TEST_REQUIRED(member.is_reference());
+	KM_TEST_REQUIRED(member.is_const());
+	KM_TEST_REQUIRED(member.cast<char const>() == &object_value->c());
 
 	// Access base member variable 'i'.
-	member = object.Access("i"sv);
-	KM_TEST_REQUIRED(!member.IsEmpty());
-	KM_TEST_REQUIRED(member.IsReference());
-	KM_TEST_REQUIRED(!member.IsConst());
-	KM_TEST_REQUIRED(member.Cast<int>() == &pObject->i);
+	member = test_object.access("i"sv);
+	KM_TEST_REQUIRED(!member.is_empty());
+	KM_TEST_REQUIRED(member.is_reference());
+	KM_TEST_REQUIRED(!member.is_const());
+	KM_TEST_REQUIRED(member.cast<int>() == &object_value->i());
 
 	// No member variable named 'm'.
-	member = object.Access("m"sv);
-	KM_TEST_REQUIRED(member.IsEmpty());
+	member = test_object.access("m"sv);
+	KM_TEST_REQUIRED(member.is_empty());
 
-	object.SetConst();
+	test_object.set_const();
 
 	// Access member variable 'b' on const object should give a const reference.
-	member = object.Access("b"sv);
-	KM_TEST_REQUIRED(!member.IsEmpty());
-	KM_TEST_REQUIRED(member.IsReference());
-	KM_TEST_REQUIRED(member.IsConst());
-	KM_TEST_REQUIRED(member.Cast<bool const>() == &pObject->b);
+	member = test_object.access("b"sv);
+	KM_TEST_REQUIRED(!member.is_empty());
+	KM_TEST_REQUIRED(member.is_reference());
+	KM_TEST_REQUIRED(member.is_const());
+	KM_TEST_REQUIRED(member.cast<bool const>() == &object_value->b());
 
 	// Access const member variable 'c' on const object should still give a const reference.
-	member = object.Access("c"sv);
-	KM_TEST_REQUIRED(!member.IsEmpty());
-	KM_TEST_REQUIRED(member.IsReference());
-	KM_TEST_REQUIRED(member.IsConst());
-	KM_TEST_REQUIRED(member.Cast<char const>() == &pObject->c);
+	member = test_object.access("c"sv);
+	KM_TEST_REQUIRED(!member.is_empty());
+	KM_TEST_REQUIRED(member.is_reference());
+	KM_TEST_REQUIRED(member.is_const());
+	KM_TEST_REQUIRED(member.cast<char const>() == &object_value->c());
 
 	// Access base member variable 'i' on const object should give a const reference.
-	member = object.Access("i"sv);
-	KM_TEST_REQUIRED(!member.IsEmpty());
-	KM_TEST_REQUIRED(member.IsReference());
-	KM_TEST_REQUIRED(member.IsConst());
-	KM_TEST_REQUIRED(member.Cast<int const>() == &pObject->i);
+	member = test_object.access("i"sv);
+	KM_TEST_REQUIRED(!member.is_empty());
+	KM_TEST_REQUIRED(member.is_reference());
+	KM_TEST_REQUIRED(member.is_const());
+	KM_TEST_REQUIRED(member.cast<int const>() == &object_value->i());
 }
 
-// Test that reflected member functions of an object's value type can be invoked with Object::Invoke().
-KM_TEST("KM/RTTI/Object/Invoke")
+// Test that reflected member functions of an object's value type can be invoked with object::invoke().
+KM_TEST("km/rtti/object/invoke")
 {
 	using namespace std::string_view_literals;
 
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Object object = Object::MakeDefault<TestAccessInvoke>();
-	TestAccessInvoke* const pObject = object.Cast<TestAccessInvoke>();
-	KM_TEST_REQUIRED(pObject != nullptr);
+	object test_object = object::make_default<access_invoke_derived>();
+	access_invoke_derived* const object_value = test_object.cast<access_invoke_derived>();
+	KM_TEST_REQUIRED(object_value != nullptr);
 
 	{
-		// Invoke member method 'void TestAccessInvoke::Reset()'.
-		pObject->b = true;
-		std::optional<Object> const result = object.Invoke("Reset"sv, {});
+		// Invoke member method 'void access_invoke_derived::Reset()'.
+		object_value->b() = true;
+		std::optional<object> const result = test_object.invoke("reset"sv, {});
 		KM_TEST_REQUIRED(result.has_value());
-		KM_TEST_REQUIRED(result.value().IsEmpty());
-		KM_TEST_REQUIRED(!pObject->b);
+		KM_TEST_REQUIRED(result.value().is_empty());
+		KM_TEST_REQUIRED(!object_value->b());
 	}
 
 	{
-		// Invoke member function 'int TestAccessInvoke::Function(int, int)'.
+		// Invoke member function 'int access_invoke_derived::function(int, int)'.
 		int const args[] = { 55, 321 };
-		std::optional<Object> const result = object.Invoke("Function"sv, toSpan(copyIntoObjectArray(args)));
+		std::optional<object> const result = test_object.invoke("function"sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
-		KM_TEST_REQUIRED(result.value().Cast<int const>() != nullptr);
-		KM_TEST_REQUIRED(*result.value().Cast<int const>() == pObject->Function(args[0], args[1]));
+		KM_TEST_REQUIRED(result.value().cast<int const>() != nullptr);
+		KM_TEST_REQUIRED(*result.value().cast<int const>() == object_value->function(args[0], args[1]));
 	}
 
 	{
-		// Invoke member function 'void TestAccessInvokeBase::Set(int)' in the base class.
+		// Invoke member function 'void access_invoke_base::Set(int)' in the base class.
 		int const args[] = { 3 };
-		pObject->i = 0;
-		std::optional<Object> const result = object.Invoke("Set"sv, toSpan(copyIntoObjectArray(args)));
+		object_value->i() = 0;
+		std::optional<object> const result = test_object.invoke("set"sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
-		KM_TEST_REQUIRED(result.value().IsEmpty());
-		KM_TEST_REQUIRED(pObject->i == args[0]);
+		KM_TEST_REQUIRED(result.value().is_empty());
+		KM_TEST_REQUIRED(object_value->i() == args[0]);
 	}
 
 	{
-		// Invoke member function 'int TestAccessInvokeBase::Function(int, int)' in the base class by exploiting the default argument of the function.
+		// Invoke member function 'int access_invoke_base::function(int, int)' in the base class by exploiting the default argument of the function.
 		int const args[] = { 25 };
-		std::optional<Object> const result = object.Invoke("Function"sv, toSpan(copyIntoObjectArray(args)));
+		std::optional<object> const result = test_object.invoke("function"sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
-		KM_TEST_REQUIRED(result.value().Cast<int const>() != nullptr);
-		KM_TEST_REQUIRED(*result.value().Cast<int const>() == pObject->TestAccessInvokeBase::Function(args[0]));
+		KM_TEST_REQUIRED(result.value().cast<int const>() != nullptr);
+		KM_TEST_REQUIRED(*result.value().cast<int const>() == object_value->access_invoke_base::function(args[0]));
 	}
 
 	// Try to invoke functions/methods on a const object.
-	object.SetConst();
+	test_object.set_const();
 
 	{
-		// Member method 'void TestAccessInvoke::Reset()' is not const and cannot be invoked.
-		std::optional<Object> const result = object.Invoke("Reset"sv, {});
+		// Member method 'void access_invoke_derived::Reset()' is not const and cannot be invoked.
+		std::optional<object> const result = test_object.invoke("reset"sv, {});
 		KM_TEST_REQUIRED(!result.has_value());
 	}
 
 	{
-		// Member function 'int TestAccessInvoke::Function(int, int)' is const and can be invoked.
+		// Member function 'int access_invoke_derived::function(int, int)' is const and can be invoked.
 		int const args[] = { 88, 77 };
-		std::optional<Object> const result = object.Invoke("Function"sv, toSpan(copyIntoObjectArray(args)));
+		std::optional<object> const result = test_object.invoke("function"sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
-		KM_TEST_REQUIRED(result.value().Cast<int const>() != nullptr);
-		KM_TEST_REQUIRED(*result.value().Cast<int const>() == pObject->Function(args[0], args[1]));
+		KM_TEST_REQUIRED(result.value().cast<int const>() != nullptr);
+		KM_TEST_REQUIRED(*result.value().cast<int const>() == object_value->function(args[0], args[1]));
 	}
 
 	{
-		// Member function 'void TestAccessInvokeBase::Set(int)' in the base class is not const and cannot be invoked.
+		// Member function 'void access_invoke_base::Set(int)' in the base class is not const and cannot be invoked.
 		int const args[] = { 7 };
-		std::optional<Object> const result = object.Invoke("Set"sv, toSpan(copyIntoObjectArray(args)));
+		std::optional<object> const result = test_object.invoke("set"sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(!result.has_value());
 	}
 
 	{
-		// Member function 'int TestAccessInvokeBase::Function(int, int)' in the base class is const and can be invoked by exploiting the default argument.
+		// Member function 'int access_invoke_base::function(int, int)' in the base class is const and can be invoked by exploiting the default argument.
 		int const args[] = { 99 };
-		std::optional<Object> const result = object.Invoke("Function"sv, toSpan(copyIntoObjectArray(args)));
+		std::optional<object> const result = test_object.invoke("function"sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
-		KM_TEST_REQUIRED(result.value().Cast<int const>() != nullptr);
-		KM_TEST_REQUIRED(*result.value().Cast<int const>() == pObject->TestAccessInvokeBase::Function(args[0]));
+		KM_TEST_REQUIRED(result.value().cast<int const>() != nullptr);
+		KM_TEST_REQUIRED(*result.value().cast<int const>() == object_value->access_invoke_base::function(args[0]));
 	}
 }
+
 }

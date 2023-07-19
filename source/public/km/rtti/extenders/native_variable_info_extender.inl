@@ -12,26 +12,28 @@
 
 namespace km::rtti::extenders
 {
-template<auto PVariable>
-NativeVariableInfoExtender<PVariable>::NativeVariableInfoExtender() :
-	VariableInfoExtender(GetNativeInfo())
+
+template<auto Variable>
+native_variable_info_extender<Variable>::native_variable_info_extender() :
+	variable_info_extender{ get_native_info() }
 {
 }
 
-template<auto PVariable>
-NativeVariableInfoExtender<PVariable>::~NativeVariableInfoExtender()
+template<auto Variable>
+native_variable_info_extender<Variable>::~native_variable_info_extender()
 {
 }
 
-template<auto PVariable>
-void NativeVariableInfoExtender<PVariable>::Refresh()
+template<auto Variable>
+void native_variable_info_extender<Variable>::refresh()
 {
-	RefreshInfo(GetNativeInfo());
+	refresh_info(get_native_info());
 }
 
-template<auto PVariable>
-info::VariableInfo* NativeVariableInfoExtender<PVariable>::GetNativeInfo()
+template<auto Variable>
+info::variable_info* native_variable_info_extender<Variable>::get_native_info()
 {
-	return detail_rtti::SystemPrivate::GetVariableInfo<PVariable>();
+	return detail_rtti::_impl::get_variable_info<Variable>();
 }
+
 }

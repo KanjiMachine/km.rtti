@@ -6,73 +6,75 @@
 
 #include "formal_argument.h"
 
+// C++
+#include <utility>
+
 #include "object.h"
 #include "type.h"
 #include "info/formal_argument_info.h"
 
-// C++
-#include <utility>
-
 namespace km::rtti
 {
-FormalArgument::FormalArgument(info::FormalArgumentInfo* t_pInfo) noexcept :
-	m_pInfo(t_pInfo)
+
+formal_argument::formal_argument(info::formal_argument_info* t_info) noexcept :
+	m_info{ t_info }
 {
 }
 
-FormalArgument::FormalArgument(FormalArgument&& t_other) noexcept :
-	m_pInfo(std::exchange(t_other.m_pInfo, nullptr))
+formal_argument::formal_argument(formal_argument&& t_other) noexcept :
+	m_info{ std::exchange(t_other.m_info, nullptr) }
 {
 }
 
-FormalArgument& FormalArgument::operator=(FormalArgument&& t_other) noexcept
+formal_argument& formal_argument::operator=(formal_argument&& t_other) noexcept
 {
 	if (this != &t_other)
 	{
-		m_pInfo = std::exchange(t_other.m_pInfo, nullptr);
+		m_info = std::exchange(t_other.m_info, nullptr);
 	}
 
 	return *this;
 }
 
-std::string_view FormalArgument::GetName() const
+std::string_view formal_argument::get_name() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetName();
+		return m_info->get_name();
 	}
 
 	return {};
 }
 
-CvrType FormalArgument::GetType() const
+cvr_type formal_argument::get_type() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetType();
+		return m_info->get_type();
 	}
 
 	return {};
 }
 
-Object FormalArgument::GetDefaultValue() const
+object formal_argument::get_default_value() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
 		// Do not allow default argument values to be modified.
-		return m_pInfo->GetDefaultValue().ConstReference();
+		return m_info->get_default_value().const_reference();
 	}
 
 	return {};
 }
 
-Object FormalArgument::GetData(km::Uuid t_dataUuid) const
+object formal_argument::get_data(km::uuid t_uuid) const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetData(t_dataUuid);
+		return m_info->get_data(t_uuid);
 	}
 
 	return {};
 }
+
 }

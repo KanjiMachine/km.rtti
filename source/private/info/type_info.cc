@@ -1,10 +1,18 @@
 //!
 //! @file   info/type_info.cc
 //! @author KanjiMachine
-//! @brief  Type info object.
+//! @brief  Description of a type.
 //!
 
 #include "info/type_info.h"
+
+// C++
+#include <algorithm>
+#include <new>
+#include <utility>
+
+// km.common
+#include <km/math_utils.h>
 
 #include "assert_helper.h"
 #include "object.h"
@@ -13,18 +21,12 @@
 #include "system_private.h"
 #include "type.h"
 
-// KM.Common
-#include <KM/MathUtils.h>
-
-// C++
-#include <algorithm>
-#include <new>
-#include <utility>
-
 namespace km::rtti::info
 {
-namespace detail_TypeInfo
+
+namespace detail_type_info
 {
+
 //! @brief Perform in-place value initialization of t_object.
 template<typename T>
 static void initialize(T& t_object)
@@ -38,44 +40,45 @@ static void destroy(T& t_object)
 {
 	t_object.~T();
 }
+
 }
 
-TypeInfo::TypeInfo(ETypeCategory t_category) :
-	BaseInfo(),
-	m_traits(ETypeTrait::None),
-	m_name(),
-	m_size(0),
-	m_alignment(0),
-	m_fnAllocator(nullptr),
-	m_fnDeallocator(nullptr),
-	m_fnDefaultConstructor(nullptr),
-	m_fnCopyConstructor(nullptr),
-	m_fnMoveConstructor(nullptr),
-	m_fnDestructor(nullptr),
-	m_fnCopyAssignmentOperator(nullptr),
-	m_fnMoveAssignmentOperator(nullptr),
-	m_functions(),
-	m_categorySpecificInfo(t_category)
+type_info::type_info(type_category t_category) :
+	basic_info{},
+	m_traits{ type_trait::none },
+	m_name{},
+	m_size{},
+	m_alignment{},
+	m_allocator{},
+	m_deallocator{},
+	m_default_constructor{},
+	m_copy_constructor{},
+	m_move_constructor{},
+	m_destructor{},
+	m_copy_assignment_operator{},
+	m_move_assignment_operator{},
+	m_functions{},
+	m_category_specific_info{ t_category }
 {
 	// Register this type with the global registry.
-	KM_RTTI_ASSERT(detail_rtti::s_pGlobalRegistry != nullptr, "Type info object cannot be constructed if the RTTI system is not available.");
-	detail_rtti::s_pGlobalRegistry->AddType({ this });
+	KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "type info object cannot be constructed if the RTTI system is not available.");
+	detail_rtti::global_registry->add_type({ this });
 }
 
-TypeInfo::~TypeInfo()
+type_info::~type_info()
 {
 	// Remove all the attached data and execute the cleanup handlers while this info is still valid.
-	Cleanup();
+	cleanup();
 
 	// Unregister this type from the global registry.
-	KM_RTTI_ASSERT(detail_rtti::s_pGlobalRegistry != nullptr, "Type info object cannot be destroyed if the RTTI system is not available.");
-	detail_rtti::s_pGlobalRegistry->RemoveType({ this });
+	KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "type info object cannot be destroyed if the RTTI system is not available.");
+	detail_rtti::global_registry->remove_type({ this });
 }
 
-bool TypeInfo::SetTraits(TypeTraits t_traits)
+bool type_info::set_traits(type_traits t_traits)
 {
 	// Void types have no custom traits.
-	if (m_categorySpecificInfo.category == ETypeCategory::Void)
+	if (m_category_specific_info.category == type_category::void_type)
 	{
 		return false;
 	}
@@ -84,16 +87,16 @@ bool TypeInfo::SetTraits(TypeTraits t_traits)
 	return true;
 }
 
-bool TypeInfo::SetName(std::string_view t_name)
+bool type_info::set_name(std::string_view t_name)
 {
 	m_name = t_name;
 	return true;
 }
 
-bool TypeInfo::SetSize(std::size_t t_size)
+bool type_info::set_size(std::size_t t_size)
 {
 	// Void types have no size.
-	if (m_categorySpecificInfo.category == ETypeCategory::Void)
+	if (m_category_specific_info.category == type_category::void_type)
 	{
 		return false;
 	}
@@ -102,10 +105,10 @@ bool TypeInfo::SetSize(std::size_t t_size)
 	return true;
 }
 
-bool TypeInfo::SetAlignment(std::size_t t_alignment)
+bool type_info::set_alignment(std::size_t t_alignment)
 {
 	// Void types have no alignment.
-	if (m_categorySpecificInfo.category == ETypeCategory::Void)
+	if (m_category_specific_info.category == type_category::void_type)
 	{
 		return false;
 	}
@@ -114,270 +117,270 @@ bool TypeInfo::SetAlignment(std::size_t t_alignment)
 	return true;
 }
 
-bool TypeInfo::SetCustomAllocator(operations::Allocator t_fnAllocator)
+bool type_info::set_allocator(operations::allocator t_allocator)
 {
 	// Void types cannot be allocated or deallocated.
-	if (m_categorySpecificInfo.category == ETypeCategory::Void)
+	if (m_category_specific_info.category == type_category::void_type)
 	{
 		return false;
 	}
 
-	m_fnAllocator = t_fnAllocator;
+	m_allocator = t_allocator;
 	return true;
 }
 
-bool TypeInfo::SetCustomDeallocator(operations::Deallocator t_fnDeallocator)
+bool type_info::set_deallocator(operations::deallocator t_deallocator)
 {
 	// Void types cannot be allocated or deallocated.
-	if (m_categorySpecificInfo.category == ETypeCategory::Void)
+	if (m_category_specific_info.category == type_category::void_type)
 	{
 		return false;
 	}
 
-	m_fnDeallocator = t_fnDeallocator;
+	m_deallocator = t_deallocator;
 	return true;
 }
 
-bool TypeInfo::SetCustomDefaultConstructor(operations::DefaultConstructor t_fnDefaultConstructor)
+bool type_info::set_default_constructor(operations::default_constructor t_default_constructor)
 {
-	// Void types cannot have a costructor.
-	if (m_categorySpecificInfo.category == ETypeCategory::Void)
+	// Void types cannot have a constructor.
+	if (m_category_specific_info.category == type_category::void_type)
 	{
 		return false;
 	}
 
-	m_fnDefaultConstructor = t_fnDefaultConstructor;
+	m_default_constructor = t_default_constructor;
 	return true;
 }
 
-bool TypeInfo::SetCustomCopyConstructor(operations::CopyConstructor t_fnCopyConstructor)
+bool type_info::set_copy_constructor(operations::copy_constructor t_copy_constructor)
 {
-	// Void types cannot have a costructor.
-	if (m_categorySpecificInfo.category == ETypeCategory::Void)
+	// Void types cannot have a constructor.
+	if (m_category_specific_info.category == type_category::void_type)
 	{
 		return false;
 	}
 
-	m_fnCopyConstructor = t_fnCopyConstructor;
+	m_copy_constructor = t_copy_constructor;
 	return true;
 }
 
-bool TypeInfo::SetCustomMoveConstructor(operations::MoveConstructor t_fnMoveConstructor)
+bool type_info::set_move_constructor(operations::move_constructor t_move_constructor)
 {
-	// Void types cannot have a costructor.
-	if (m_categorySpecificInfo.category == ETypeCategory::Void)
+	// Void types cannot have a constructor.
+	if (m_category_specific_info.category == type_category::void_type)
 	{
 		return false;
 	}
 
-	m_fnMoveConstructor = t_fnMoveConstructor;
+	m_move_constructor = t_move_constructor;
 	return true;
 }
 
-bool TypeInfo::SetCustomDestructor(operations::Destructor t_fnDestructor)
+bool type_info::set_destructor(operations::destructor t_destructor)
 {
 	// Void types cannot have a destructor.
-	if (m_categorySpecificInfo.category == ETypeCategory::Void)
+	if (m_category_specific_info.category == type_category::void_type)
 	{
 		return false;
 	}
 
-	m_fnDestructor = t_fnDestructor;
+	m_destructor = t_destructor;
 	return true;
 }
 
-bool TypeInfo::SetCustomCopyAssignmentOperator(operations::CopyAssignmentOperator t_fnCopyAssignmentOperator)
+bool type_info::set_copy_assignment_operator(operations::copy_assignment_operator t_copy_assignment_operator)
 {
 	// Void types cannot have operators.
-	if (m_categorySpecificInfo.category == ETypeCategory::Void)
+	if (m_category_specific_info.category == type_category::void_type)
 	{
 		return false;
 	}
 
-	m_fnCopyAssignmentOperator = t_fnCopyAssignmentOperator;
+	m_copy_assignment_operator = t_copy_assignment_operator;
 	return true;
 }
 
-bool TypeInfo::SetCustomMoveAssignmentOperator(operations::MoveAssignmentOperator t_fnMoveAssignmentOperator)
+bool type_info::set_move_assignment_operator(operations::move_assignment_operator t_move_assignment_operator)
 {
 	// Void types cannot have operators.
-	if (m_categorySpecificInfo.category == ETypeCategory::Void)
+	if (m_category_specific_info.category == type_category::void_type)
 	{
 		return false;
 	}
 
-	m_fnMoveAssignmentOperator = t_fnMoveAssignmentOperator;
+	m_move_assignment_operator = t_move_assignment_operator;
 	return true;
 }
 
-bool TypeInfo::AddFunctions(Span<std::unique_ptr<FunctionInfo>> t_functions, extenders::InfoExtender const* t_pOwner, std::size_t t_beginIndex)
+bool type_info::add_functions(span<std::unique_ptr<function_info>> t_functions, extenders::info_extender const* t_owner, std::size_t t_begin_index)
 {
 	// Void types cannot have member functions.
-	if (m_categorySpecificInfo.category == ETypeCategory::Void)
+	if (m_category_specific_info.category == type_category::void_type)
 	{
 		return false;
 	}
 
 	// Check that all the functions to add are valid member functions for this type.
-	for (auto const& pFunction : t_functions)
+	for (auto const& function_info : t_functions)
 	{
-		if (!pFunction || (this != pFunction->GetObjectType()))
+		if (!function_info || (this != function_info->get_object_type()))
 		{
 			return false;
 		}
 	}
 
-	auto fnInsert =
-		[t_pOwner](std::unique_ptr<FunctionInfo> t_pInfo) -> FunctionData
+	auto const insert =
+		[t_owner](std::unique_ptr<function_info> t_info) -> function_data
 		{
-			return { std::move(t_pInfo), t_pOwner };
+			return { std::move(t_info), t_owner };
 		};
 
-	m_functions.reserve(m_functions.size() + t_functions.size());
-	if (t_beginIndex >= m_functions.size())
+	m_functions.reserve(m_functions.size() + t_functions.get_size());
+	if (t_begin_index >= m_functions.size())
 	{
 		// Append.
 		std::transform(
 			std::make_move_iterator(t_functions.begin()),
 			std::make_move_iterator(t_functions.end()),
 			std::back_inserter(m_functions),
-			fnInsert);
+			insert);
 	}
 	else
 	{
-		// Insert at t_beginIndex.
+		// Insert at t_begin_index.
 		std::transform(
 			std::make_move_iterator(t_functions.begin()),
 			std::make_move_iterator(t_functions.end()),
-			std::inserter(m_functions, m_functions.begin() + t_beginIndex),
-			fnInsert);
+			std::inserter(m_functions, m_functions.begin() + t_begin_index),
+			insert);
 	}
 	return true;
 }
 
-bool TypeInfo::RemoveFunctions(std::size_t t_beginIndex, std::size_t t_count)
+bool type_info::remove_functions(std::size_t t_begin_index, std::size_t t_count)
 {
 	// Void types cannot have member functions.
-	if (m_categorySpecificInfo.category == ETypeCategory::Void)
+	if (m_category_specific_info.category == type_category::void_type)
 	{
 		return false;
 	}
 
-	std::size_t const beginIndex = std::min(t_beginIndex, m_functions.size());
-	std::size_t const endIndex = std::min(sumNoOverflow(beginIndex, t_count), m_functions.size());
-	if (beginIndex == endIndex)
+	std::size_t const begin_index = std::min(t_begin_index, m_functions.size());
+	std::size_t const end_index = std::min(sum_no_overflow(begin_index, t_count), m_functions.size());
+	if (begin_index == end_index)
 	{
 		// Nothing to erase.
 		return false;
 	}
 
-	m_functions.erase(m_functions.cbegin() + beginIndex, m_functions.cbegin() + endIndex);
+	m_functions.erase(m_functions.cbegin() + begin_index, m_functions.cbegin() + end_index);
 	return true;
 }
 
-bool TypeInfo::SetPointeeType(CvrType t_pointeeType)
+bool type_info::set_pointee_type(cvr_type t_pointee_type)
 {
 	// Pointers only.
-	if (m_categorySpecificInfo.category != ETypeCategory::Pointer)
+	if (m_category_specific_info.category != type_category::pointer_type)
 	{
 		return false;
 	}
 
-	m_categorySpecificInfo.pointerSpecific.pointeeType = t_pointeeType;
+	m_category_specific_info.pointer_specific.pointee_type = t_pointee_type;
 	return true;
 }
 
-bool TypeInfo::SetDereferenceOperator(operations::DereferenceOperator t_fnDereferenceOperator)
+bool type_info::set_dereference_operator(operations::dereference_operator t_dereference_operator)
 {
 	// Pointers only.
-	if (m_categorySpecificInfo.category != ETypeCategory::Pointer)
+	if (m_category_specific_info.category != type_category::pointer_type)
 	{
 		return false;
 	}
 
-	m_categorySpecificInfo.pointerSpecific.fnDereferenceOperator = t_fnDereferenceOperator;
+	m_category_specific_info.pointer_specific.dereference_operator = t_dereference_operator;
 	return true;
 }
 
-bool TypeInfo::SetUnderlyingType(Type t_underlyingType)
-{
-	// Enumerations  only.
-	if (m_categorySpecificInfo.category != ETypeCategory::Enumeration)
-	{
-		return false;
-	}
-
-	m_categorySpecificInfo.enumerationSpecific.underlyingType = t_underlyingType;
-	return true;
-}
-
-bool TypeInfo::SetEnumeratorsPropertiesFunction(operations::EnumeratorsProperties t_fnEnumeratorsProperties)
+bool type_info::set_underlying_type(type t_underlying_type)
 {
 	// Enumerations only.
-	if (m_categorySpecificInfo.category != ETypeCategory::Enumeration)
+	if (m_category_specific_info.category != type_category::enumeration_type)
 	{
 		return false;
 	}
 
-	m_categorySpecificInfo.enumerationSpecific.fnEnumeratorsProperties = t_fnEnumeratorsProperties;
+	m_category_specific_info.enumeration_specific.underlying_type = t_underlying_type;
 	return true;
 }
 
-bool TypeInfo::SetBaseClasses(Span<BaseClassInfo const> t_baseClasses)
+bool type_info::set_enumerator_properties_function(operations::enumerator_properties t_enumerator_properties)
+{
+	// Enumerations only.
+	if (m_category_specific_info.category != type_category::enumeration_type)
+	{
+		return false;
+	}
+
+	m_category_specific_info.enumeration_specific.enumerator_properties = t_enumerator_properties;
+	return true;
+}
+
+bool type_info::set_base_classes(span<base_class_info const> t_base_classes)
 {
 	// Classes only.
-	if (m_categorySpecificInfo.category != ETypeCategory::Class)
+	if (m_category_specific_info.category != type_category::class_type)
 	{
 		return false;
 	}
 
 	// Check that all the base class infos are valid before replacing the current ones.
-	for (BaseClassInfo const& baseClass : t_baseClasses)
+	for (base_class_info const& base_class : t_base_classes)
 	{
-		if (!baseClass.type.IsClass() || (baseClass.fnTypeCast == nullptr))
+		if (!base_class.type.is_class() || (base_class.type_cast == nullptr))
 		{
 			return false;
 		}
 	}
 
-	m_categorySpecificInfo.classSpecific.baseClasses.clear();
-	m_categorySpecificInfo.classSpecific.baseClasses.reserve(t_baseClasses.size());
-	std::copy(t_baseClasses.cbegin(), t_baseClasses.cend(), std::back_inserter(m_categorySpecificInfo.classSpecific.baseClasses));
+	m_category_specific_info.class_specific.base_classes.clear();
+	m_category_specific_info.class_specific.base_classes.reserve(t_base_classes.get_size());
+	std::copy(t_base_classes.cbegin(), t_base_classes.cend(), std::back_inserter(m_category_specific_info.class_specific.base_classes));
 	return true;
 }
 
-bool TypeInfo::AddVariables(Span<std::unique_ptr<VariableInfo>> t_variables, extenders::InfoExtender const* t_pOwner, std::size_t t_beginIndex)
+bool type_info::add_variables(span<std::unique_ptr<variable_info>> t_variables, extenders::info_extender const* t_owner, std::size_t t_begin_index)
 {
 	// Classes only.
-	if (m_categorySpecificInfo.category != ETypeCategory::Class)
+	if (m_category_specific_info.category != type_category::class_type)
 	{
 		return false;
 	}
 
 	// Check that all the variables to add are valid member variables for this type.
-	for (auto const& pVariable : t_variables)
+	for (auto const& variable_info : t_variables)
 	{
-		if (!pVariable || (this != pVariable->GetObjectType()))
+		if (!variable_info || (this != variable_info->get_object_type()))
 		{
 			return false;
 		}
 	}
 
-	auto fnInsert =
-		[t_pOwner](std::unique_ptr<VariableInfo> t_pInfo) -> VariableData
+	auto const insert =
+		[t_owner](std::unique_ptr<variable_info> t_info) -> variable_data
 		{
-			return { std::move(t_pInfo), t_pOwner };
+			return { std::move(t_info), t_owner };
 		};
 
-	m_categorySpecificInfo.classSpecific.variables.reserve(m_categorySpecificInfo.classSpecific.variables.size() + t_variables.size());
-	if (t_beginIndex >= m_categorySpecificInfo.classSpecific.variables.size())
+	m_category_specific_info.class_specific.variables.reserve(m_category_specific_info.class_specific.variables.size() + t_variables.get_size());
+	if (t_begin_index >= m_category_specific_info.class_specific.variables.size())
 	{
 		// Append.
 		std::transform(
 			std::make_move_iterator(t_variables.begin()),
 			std::make_move_iterator(t_variables.end()),
-			std::back_inserter(m_categorySpecificInfo.classSpecific.variables),
-			fnInsert);
+			std::back_inserter(m_category_specific_info.class_specific.variables),
+			insert);
 	}
 	else
 	{
@@ -385,81 +388,81 @@ bool TypeInfo::AddVariables(Span<std::unique_ptr<VariableInfo>> t_variables, ext
 		std::transform(
 			std::make_move_iterator(t_variables.begin()),
 			std::make_move_iterator(t_variables.end()),
-			std::inserter(m_categorySpecificInfo.classSpecific.variables, m_categorySpecificInfo.classSpecific.variables.begin() + t_beginIndex),
-			fnInsert);
+			std::inserter(m_category_specific_info.class_specific.variables, m_category_specific_info.class_specific.variables.begin() + t_begin_index),
+			insert);
 	}
 	return true;
 }
 
-bool TypeInfo::RemoveVariables(std::size_t t_beginIndex, std::size_t t_count)
+bool type_info::remove_variables(std::size_t t_begin_index, std::size_t t_count)
 {
 	// Classes only.
-	if (m_categorySpecificInfo.category != ETypeCategory::Class)
+	if (m_category_specific_info.category != type_category::class_type)
 	{
 		return false;
 	}
 
-	std::size_t const beginIndex = std::min(t_beginIndex, m_categorySpecificInfo.classSpecific.variables.size());
-	std::size_t const endIndex = std::min(sumNoOverflow(beginIndex, t_count), m_categorySpecificInfo.classSpecific.variables.size());
-	if (beginIndex == endIndex)
+	std::size_t const begin_index = std::min(t_begin_index, m_category_specific_info.class_specific.variables.size());
+	std::size_t const end_index = std::min(sum_no_overflow(begin_index, t_count), m_category_specific_info.class_specific.variables.size());
+	if (begin_index == end_index)
 	{
 		// Nothing to erase.
 		return false;
 	}
 
-	m_categorySpecificInfo.classSpecific.variables.erase(m_categorySpecificInfo.classSpecific.variables.cbegin() + beginIndex, m_categorySpecificInfo.classSpecific.variables.cbegin() + endIndex);
+	m_category_specific_info.class_specific.variables.erase(m_category_specific_info.class_specific.variables.cbegin() + begin_index, m_category_specific_info.class_specific.variables.cbegin() + end_index);
 	return true;
 }
 
-bool TypeInfo::SetReturnType(CvrType t_returnType)
+bool type_info::set_return_type(cvr_type t_return_type)
 {
 	// Functions only.
-	if (m_categorySpecificInfo.category != ETypeCategory::Function)
+	if (m_category_specific_info.category != type_category::function_type)
 	{
 		return false;
 	}
 
-	m_categorySpecificInfo.functionSpecific.returnType = t_returnType;
+	m_category_specific_info.function_specific.return_type = t_return_type;
 	return true;
 }
 
-bool TypeInfo::SetArgumentTypes(Span<CvrType const> t_argumentTypes)
+bool type_info::set_argument_types(span<cvr_type const> t_argument_types)
 {
 	// Functions only.
-	if (m_categorySpecificInfo.category != ETypeCategory::Function)
+	if (m_category_specific_info.category != type_category::function_type)
 	{
 		return false;
 	}
 
 	// Check that all the argument types are valid before replacing the current ones.
-	for (CvrType const& argumentType : t_argumentTypes)
+	for (cvr_type const& argument_type : t_argument_types)
 	{
-		if (!argumentType.IsValid())
+		if (!argument_type.is_valid())
 		{
 			return false;
 		}
 	}
 
-	m_categorySpecificInfo.functionSpecific.argumentsTypes.clear();
-	m_categorySpecificInfo.functionSpecific.argumentsTypes.reserve(t_argumentTypes.size());
-	std::copy(t_argumentTypes.cbegin(), t_argumentTypes.cend(), std::back_inserter(m_categorySpecificInfo.functionSpecific.argumentsTypes));
+	m_category_specific_info.function_specific.argument_types.clear();
+	m_category_specific_info.function_specific.argument_types.reserve(t_argument_types.get_size());
+	std::copy(t_argument_types.cbegin(), t_argument_types.cend(), std::back_inserter(m_category_specific_info.function_specific.argument_types));
 	return true;
 }
 
-void TypeInfo::RemoveExtensions(extenders::InfoExtender const& t_owner)
+void type_info::remove_extensions(extenders::info_extender const& t_owner)
 {
-	BaseInfo::RemoveExtensions(t_owner);
+	basic_info::remove_extensions(t_owner);
 
-	auto const fnFilter =
+	auto const filter =
 		[&t_owner](auto const& t_data) -> bool
 		{
-			if (&t_owner == t_data.pOwner)
+			if (&t_owner == t_data.owner)
 			{
 				return true;
 			}
 
 			// The data is not removed, but it might have extensions owned by t_owner.
-			t_data.data->RemoveExtensions(t_owner);
+			t_data.data->remove_extensions(t_owner);
 			return false;
 		};
 
@@ -467,44 +470,44 @@ void TypeInfo::RemoveExtensions(extenders::InfoExtender const& t_owner)
 		std::remove_if(
 			m_functions.begin(),
 			m_functions.end(),
-			fnFilter),
+			filter),
 		m_functions.end());
 
-	if (m_categorySpecificInfo.category == ETypeCategory::Class)
+	if (m_category_specific_info.category == type_category::class_type)
 	{
-		m_categorySpecificInfo.classSpecific.variables.erase(
+		m_category_specific_info.class_specific.variables.erase(
 			std::remove_if(
-				m_categorySpecificInfo.classSpecific.variables.begin(),
-				m_categorySpecificInfo.classSpecific.variables.end(),
-				fnFilter),
-			m_categorySpecificInfo.classSpecific.variables.end());
+				m_category_specific_info.class_specific.variables.begin(),
+				m_category_specific_info.class_specific.variables.end(),
+				filter),
+			m_category_specific_info.class_specific.variables.end());
 	}
 }
 
-TypeInfo::CategorySpecificInfo::CategorySpecificInfo(ETypeCategory t_category) :
-	category(t_category)
+type_info::_category_specific_info::_category_specific_info(type_category t_category) :
+	category{ t_category }
 {
 	// Initialize the union members according to the category.
 	switch (category)
 	{
-	case ETypeCategory::Pointer:
-		detail_TypeInfo::initialize(pointerSpecific.pointeeType);
-		detail_TypeInfo::initialize(pointerSpecific.fnDereferenceOperator);
+	case type_category::pointer_type:
+		detail_type_info::initialize(pointer_specific.pointee_type);
+		detail_type_info::initialize(pointer_specific.dereference_operator);
 		break;
 
-	case ETypeCategory::Enumeration:
-		detail_TypeInfo::initialize(enumerationSpecific.underlyingType);
-		detail_TypeInfo::initialize(enumerationSpecific.fnEnumeratorsProperties);
+	case type_category::enumeration_type:
+		detail_type_info::initialize(enumeration_specific.underlying_type);
+		detail_type_info::initialize(enumeration_specific.enumerator_properties);
 		break;
 
-	case ETypeCategory::Class:
-		detail_TypeInfo::initialize(classSpecific.baseClasses);
-		detail_TypeInfo::initialize(classSpecific.variables);
+	case type_category::class_type:
+		detail_type_info::initialize(class_specific.base_classes);
+		detail_type_info::initialize(class_specific.variables);
 		break;
 
-	case ETypeCategory::Function:
-		detail_TypeInfo::initialize(functionSpecific.returnType);
-		detail_TypeInfo::initialize(functionSpecific.argumentsTypes);
+	case type_category::function_type:
+		detail_type_info::initialize(function_specific.return_type);
+		detail_type_info::initialize(function_specific.argument_types);
 		break;
 
 	default:
@@ -512,33 +515,34 @@ TypeInfo::CategorySpecificInfo::CategorySpecificInfo(ETypeCategory t_category) :
 	}
 }
 
-TypeInfo::CategorySpecificInfo::~CategorySpecificInfo()
+type_info::_category_specific_info::~_category_specific_info()
 {
 	// Destroy the union members according to the category.
 	switch (category)
 	{
-	case ETypeCategory::Pointer:
-		detail_TypeInfo::destroy(pointerSpecific.fnDereferenceOperator);
-		detail_TypeInfo::destroy(pointerSpecific.pointeeType);
+	case type_category::pointer_type:
+		detail_type_info::destroy(pointer_specific.dereference_operator);
+		detail_type_info::destroy(pointer_specific.pointee_type);
 		break;
 
-	case ETypeCategory::Enumeration:
-		detail_TypeInfo::destroy(enumerationSpecific.fnEnumeratorsProperties);
-		detail_TypeInfo::destroy(enumerationSpecific.underlyingType);
+	case type_category::enumeration_type:
+		detail_type_info::destroy(enumeration_specific.enumerator_properties);
+		detail_type_info::destroy(enumeration_specific.underlying_type);
 		break;
 
-	case ETypeCategory::Class:
-		detail_TypeInfo::destroy(classSpecific.variables);
-		detail_TypeInfo::destroy(classSpecific.baseClasses);
+	case type_category::class_type:
+		detail_type_info::destroy(class_specific.variables);
+		detail_type_info::destroy(class_specific.base_classes);
 		break;
 
-	case ETypeCategory::Function:
-		detail_TypeInfo::destroy(functionSpecific.returnType);
-		detail_TypeInfo::destroy(functionSpecific.argumentsTypes);
+	case type_category::function_type:
+		detail_type_info::destroy(function_specific.return_type);
+		detail_type_info::destroy(function_specific.argument_types);
 		break;
 
 	default:
 		break;
 	}
 }
+
 }

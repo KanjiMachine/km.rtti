@@ -12,195 +12,196 @@
 
 namespace km::rtti
 {
+
 template<typename T>
-T* Object::Cast() const
+T* object::cast() const
 {
-	Type const type = queryType<T>();
+	type const object_type = query_type<T>();
 	if constexpr (std::is_volatile_v<T>)
 	{
 		if constexpr (std::is_const_v<T>)
 		{
-			return static_cast<T*>(ConstVolatileCast(type));
+			return static_cast<T*>(cast_const_volatile(object_type));
 		}
 		else
 		{
-			return static_cast<T*>(VolatileCast(type));
+			return static_cast<T*>(cast_volatile(object_type));
 		}
 	}
 	else
 	{
 		if constexpr (std::is_const_v<T>)
 		{
-			return static_cast<T*>(ConstCast(type));
+			return static_cast<T*>(cast_const(object_type));
 		}
 		else
 		{
-			return static_cast<T*>(Cast(type));
+			return static_cast<T*>(cast(object_type));
 		}
 	}
 }
 
 template<typename T, typename>
-bool Object::Create(DefaultConstructTag)
+bool object::create(default_initialization_tag)
 {
-	return Create(kDefaultConstruct, queryType<T>());
+	return create(default_initialization, query_type<T>());
 }
 
 template<typename T, typename>
-bool Object::Create(ValueConstructTag)
+bool object::create(value_initialization_tag)
 {
-	return Create(kValueConstruct, queryType<T>());
+	return create(value_initialization, query_type<T>());
 }
 
 template<typename T, typename>
-bool Object::Create(CopyConstructTag, T const& t_other)
+bool object::create(copy_initialization_tag, T const& t_other)
 {
-	return Create(kCopyConstruct, queryType<T>(), &t_other);
+	return create(copy_initialization, query_type<T>(), &t_other);
 }
 
 template<typename T, typename>
-bool Object::Create(MoveConstructTag, T&& t_other)
+bool object::create(move_initialization_tag, T&& t_other)
 {
-	return Create(kMoveConstruct, queryType<T>(), &t_other);
+	return create(move_initialization, query_type<T>(), &t_other);
 }
 
 template<typename T>
-bool Object::Create(ReferenceConstructTag, T& t_object)
+bool object::create(reference_initialization_tag, T& t_object)
 {
-	Type const type = queryType<T>();
+	type const object_type = query_type<T>();
 	if constexpr (std::is_volatile_v<T>)
 	{
 		if constexpr (std::is_const_v<T>)
 		{
-			return Create(kConstVolatileReferenceConstruct, type, &t_object);
+			return create(const_volatile_reference_initialization, object_type, &t_object);
 		}
 		else
 		{
-			return Create(kVolatileReferenceConstruct, type, &t_object);
+			return create(volatile_reference_initialization, object_type, &t_object);
 		}
 	}
 	else
 	{
 		if constexpr (std::is_const_v<T>)
 		{
-			return Create(kConstReferenceConstruct, type, &t_object);
+			return create(const_reference_initialization, object_type, &t_object);
 		}
 		else
 		{
-			return Create(kReferenceConstruct, type, &t_object);
+			return create(reference_initialization, object_type, &t_object);
 		}
 	}
 }
 
 template<typename T>
-bool Object::Create(ConstReferenceConstructTag, T const& t_object)
+bool object::create(const_reference_initialization_tag, T const& t_object)
 {
-	Type const type = queryType<T>();
+	type const object_type = query_type<T>();
 	if constexpr (std::is_volatile_v<T>)
 	{
-		return Create(kConstVolatileReferenceConstruct, type, &t_object);
+		return create(const_volatile_reference_initialization, object_type, &t_object);
 	}
 	else
 	{
-		return Create(kConstReferenceConstruct, type, &t_object);
+		return create(const_reference_initialization, object_type, &t_object);
 	}
 }
 
 template<typename T>
-bool Object::Create(VolatileReferenceConstructTag, T volatile& t_object)
+bool object::create(volatile_reference_initialization_tag, T volatile& t_object)
 {
-	Type const type = queryType<T>();
+	type const object_type = query_type<T>();
 	if constexpr (std::is_const_v<T>)
 	{
-		return Create(kConstVolatileReferenceConstruct, type, &t_object);
+		return create(const_volatile_reference_initialization, object_type, &t_object);
 	}
 	else
 	{
-		return Create(kVolatileReferenceConstruct, type, &t_object);
+		return create(volatile_reference_initialization, object_type, &t_object);
 	}
 }
 
 template<typename T>
-bool Object::Create(ConstVolatileReferenceConstructTag, T const volatile& t_object)
+bool object::create(const_volatile_reference_initialization_tag, T const volatile& t_object)
 {
-	return Create(kConstVolatileReferenceConstruct, queryType<T>(), &t_object);
+	return create(const_volatile_reference_initialization, query_type<T>(), &t_object);
 }
 
 template<typename T>
-Object Object::Convert() const
+object object::convert() const
 {
-	return Convert(queryType<T>());
+	return convert(query_type<T>());
 }
 
 template<typename T, typename>
-Object Object::MakeDefault()
+object object::make_default()
 {
-	Object object;
-	object.Create<T>(kDefaultConstruct);
-	return object;
+	object new_object;
+	new_object.create<T>(default_initialization);
+	return new_object;
 }
 
 template<typename T, typename>
-Object Object::MakeValue()
+object object::make_value()
 {
-	Object object;
-	object.Create<T>(kValueConstruct);
-	return object;
+	object new_object;
+	new_object.create<T>(value_initialization);
+	return new_object;
 }
 
 template<typename T, typename>
-Object Object::MakeCopy(T const& t_other)
+object object::make_copy(T const& t_other)
 {
-	Object object;
-	object.Create<T>(kCopyConstruct, t_other);
-	return object;
+	object new_object;
+	new_object.create<T>(copy_initialization, t_other);
+	return new_object;
 }
 
 template<typename T, typename>
-Object Object::MakeMove(T&& t_other)
+object object::make_move(T&& t_other)
 {
-	Object object;
-	object.Create<T>(kMoveConstruct, std::move(t_other));
-	return object;
+	object new_object;
+	new_object.create<T>(move_initialization, std::move(t_other));
+	return new_object;
 }
 
 template<typename T>
-Object Object::MakeReference(T& t_object)
+object object::make_reference(T& t_object)
 {
-	Object object;
-	object.Create<T>(kReferenceConstruct, t_object);
-	return object;
+	object new_object;
+	new_object.create<T>(reference_initialization, t_object);
+	return new_object;
 }
 
 template<typename T>
-Object Object::MakeConstReference(T const& t_object)
+object object::make_const_reference(T const& t_object)
 {
-	Object object;
-	object.Create<T>(kConstReferenceConstruct, t_object);
-	return object;
+	object new_object;
+	new_object.create<T>(const_reference_initialization, t_object);
+	return new_object;
 }
 
 template<typename T>
-Object Object::MakeVolatileReference(T volatile& t_object)
+object object::make_volatile_reference(T volatile& t_object)
 {
-	Object object;
-	object.Create<T>(kVolatileReferenceConstruct, t_object);
-	return object;
+	object new_object;
+	new_object.create<T>(volatile_reference_initialization, t_object);
+	return new_object;
 }
 
 template<typename T>
-Object Object::MakeConstVolatileReference(T const volatile& t_object)
+object object::make_const_volatile_reference(T const volatile& t_object)
 {
-	Object object;
-	object.Create<T>(kConstVolatileReferenceConstruct, t_object);
-	return object;
+	object new_object;
+	new_object.create<T>(const_volatile_reference_initialization, t_object);
+	return new_object;
 }
 
-inline bool Object::IsLocal() const
+inline bool object::is_local() const
 {
-	if constexpr (HasLocalStorage())
+	if constexpr (has_local_storage())
 	{
-		return m_traits & ETrait::Local;
+		return m_traits & trait::local;
 	}
 	else
 	{
@@ -209,4 +210,5 @@ inline bool Object::IsLocal() const
 		return false;
 	}
 }
+
 }

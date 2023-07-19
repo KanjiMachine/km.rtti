@@ -6,7 +6,18 @@
 
 #include "utils.h"
 
-// KM.RTTI
+// C++
+#include <cstring>
+#include <exception>
+#include <iomanip>
+#include <memory>
+#include <stdexcept>
+#include <type_traits>
+
+// km.test
+#include <km/test/framework.h>
+
+// km.rtti
 #include <km/rtti/assert.h>
 #include <km/rtti/default_data.h>
 #include <km/rtti/extenders/native_type_info_extender.h>
@@ -19,63 +30,54 @@
 #include <km/rtti/info/type_info.h>
 #include <km/rtti/variable.h>
 
-// KM.Test
-#include <KM/Test/Test.h>
-
-// C++
-#include <cstring>
-#include <exception>
-#include <iomanip>
-#include <memory>
-#include <stdexcept>
-#include <type_traits>
-
 namespace km::rtti::test
 {
+
 namespace
 {
+
 //! @brief Custom exception class thrown by the assert handler.
-class AssertHandlerException : public std::runtime_error
+class assert_handler_exception : public std::runtime_error
 {
 public:
-	AssertHandlerException() :
-		std::runtime_error("KM_RTTI_ASSERT")
+	assert_handler_exception() :
+		std::runtime_error{ "KM_RTTI_ASSERT" }
 	{
 	}
 };
 
-class AssertHandler : public IAssertHandler
+class _assert_handler : public assert_handler
 {
 public:
-	// IAssertHandler
-	virtual void AssertCallback(AssertInfo const& t_info) override
+	// assert_handler
+	virtual void assert_callback(assert_info const& t_info) override
 	{
 		// Print the assert's details.
-		log() << "An assert has been triggered inside KM.RTTI! Here are the details:";
-		log() << "  File:      " << t_info.fileName;
-		log() << "  Line:      " << t_info.lineNumber;
+		log() << "An assert has been triggered inside km.rtti! Here are the details:";
+		log() << "  File:      " << t_info.file_name;
+		log() << "  Line:      " << t_info.line_number;
 		log() << "  Condition: " << t_info.condition;
 		if (!t_info.message.empty())
 		{
 			log() << "  Message:   " << t_info.message;
 		}
 
-		// KM.RTTI is transparent for exceptions, which means it doesn't use them, but the code is exception-safe (so they can pass through the library).
+		// km.rtti is transparent for exceptions, which means it doesn't use them, but the code is exception-safe (so they can pass through the library).
 		// An uncaught exception in a test will cause the test to fail.
-		throw AssertHandlerException{};
+		throw assert_handler_exception{};
 	}
-	// ~IAssertHandler
+	// ~assert_handler
 };
 
 //! Extract the type's name.
 //! @param t_type The type from which to extract the name.
 //! @param t_inline If true then surrounding quotes are omitted.
 //! @return The type's name.
-std::string getTypeName(Type t_type, bool t_inline = false)
+std::string get_type_name(type t_type, bool t_inline = false)
 {
-	if (!t_type.IsValid())
+	if (!t_type.is_valid())
 	{
-		return "<Invalid>";
+		return "<invalid>";
 	}
 
 	std::string name;
@@ -83,7 +85,7 @@ std::string getTypeName(Type t_type, bool t_inline = false)
 	{
 		name.append("'");
 	}
-	name.append(t_type.GetName());
+	name.append(t_type.get_name());
 	if (!t_inline)
 	{
 		name.append("'");
@@ -95,11 +97,11 @@ std::string getTypeName(Type t_type, bool t_inline = false)
 //! @param t_type The type from which to extract the name.
 //! @param t_inline If true then surrounding quotes are omitted.
 //! @return The cvr-qualified type's name.
-std::string getTypeName(CvrType t_type, bool t_inline = false)
+std::string get_type_name(cvr_type t_type, bool t_inline = false)
 {
-	if (!t_type.IsValid())
+	if (!t_type.is_valid())
 	{
-		return "<Invalid>";
+		return "<invalid>";
 	}
 
 	std::string name;
@@ -107,20 +109,20 @@ std::string getTypeName(CvrType t_type, bool t_inline = false)
 	{
 		name.append("'");
 	}
-	name.append(t_type.GetUnqualifiedType().GetName());
-	if (t_type.IsConst())
+	name.append(t_type.get_unqualified_type().get_name());
+	if (t_type.is_const())
 	{
 		name.append(" const");
 	}
-	if (t_type.IsVolatile())
+	if (t_type.is_volatile())
 	{
 		name.append(" volatile");
 	}
-	if (t_type.IsRValueReference())
+	if (t_type.is_rvalue_reference())
 	{
 		name.append("&&");
 	}
-	else if (t_type.IsReference())
+	else if (t_type.is_reference())
 	{
 		name.append("&");
 	}
@@ -134,18 +136,18 @@ std::string getTypeName(CvrType t_type, bool t_inline = false)
 //! @brief Display a boolean value as YES/NO.
 //! @param t_value The boolean value to display.
 //! @return Either the string "YES" or "NO", depending on t_value.
-char const* yesOrNo(bool t_value)
+char const* yes_or_no(bool t_value)
 {
 	return t_value ? "YES" : "NO";
 }
 
 //! @return A string with the list of enumerators for t_type.
-std::string getEnumerators(Type t_type)
+std::string get_enumerators(type t_type)
 {
-	std::size_t const count = t_type.GetEnumeratorsCount();
+	std::size_t const count = t_type.get_enumerators_count();
 	if (count == 0)
 	{
-		return "<Empty>";
+		return "<empty>";
 	}
 
 	std::string list;
@@ -155,18 +157,18 @@ std::string getEnumerators(Type t_type)
 		{
 			list.append(", ");
 		}
-		list.append(t_type.GetEnumeratorName(i));
+		list.append(t_type.get_enumerator_name(i));
 	}
 	return list;
 }
 
 //! @return A string with the list of base types for t_type.
-std::string getBaseClasses(Type t_type)
+std::string get_base_classes(type t_type)
 {
-	std::size_t const count = t_type.GetBaseClassesCount();
+	std::size_t const count = t_type.get_base_classes_count();
 	if (count == 0)
 	{
-		return "<None>";
+		return "<none>";
 	}
 
 	std::string list;
@@ -176,7 +178,7 @@ std::string getBaseClasses(Type t_type)
 		{
 			list.append(", ");
 		}
-		list.append(getTypeName(t_type.GetBaseClass(i)));
+		list.append(get_type_name(t_type.get_base_class(i)));
 	}
 	return list;
 }
@@ -185,48 +187,49 @@ std::string getBaseClasses(Type t_type)
 //! @param t_type The type from which to extract the argument types as string.
 //! @param t_inline If true then surrounding quotes are omitted and an empty string is returned if the argument types list is empty.
 //! @return A string with the list of argument types for t_type.
-std::string getArgumentTypes(Type t_type, bool t_inline = false)
+std::string get_argument_types(type t_type, bool t_inline = false)
 {
-	Span<CvrType const> const argumentTypes = t_type.GetArgumentTypes();
-	if (argumentTypes.empty())
+	span<cvr_type const> const argumentTypes = t_type.get_argument_types();
+	if (argumentTypes.is_empty())
 	{
-		return t_inline ? "" : "<None>";
+		return t_inline ? "" : "<none>";
 	}
 
 	std::string list;
-	for (CvrType argumentType : argumentTypes)
+	for (cvr_type argumentType : argumentTypes)
 	{
 		if (!list.empty())
 		{
 			list.append(", ");
 		}
-		list.append(getTypeName(argumentType, t_inline));
+		list.append(get_type_name(argumentType, t_inline));
 	}
 	return list;
 }
+
 }
 
-ScopedAssertHandler::ScopedAssertHandler() :
-	m_pPreviousHandler(installAssertHandler(new AssertHandler))
+scoped_assert_handler::scoped_assert_handler() :
+	m_previous_handler{ install_assert_handler(new _assert_handler) }
 {
 }
 
-ScopedAssertHandler::~ScopedAssertHandler()
+scoped_assert_handler::~scoped_assert_handler()
 {
-	delete installAssertHandler(m_pPreviousHandler);
+	delete install_assert_handler(m_previous_handler);
 }
 
-bool isAssertException()
+bool is_assert_exception()
 {
-	std::exception_ptr const pCurrentException = std::current_exception();
+	std::exception_ptr const current_exception = std::current_exception();
 	try
 	{
-		if (pCurrentException)
+		if (current_exception)
 		{
-			std::rethrow_exception(pCurrentException);
+			std::rethrow_exception(current_exception);
 		}
 	}
-	catch (AssertHandlerException const& e_error)
+	catch (assert_handler_exception const& e_error)
 	{
 		return true;
 	}
@@ -235,229 +238,230 @@ bool isAssertException()
 	return false;
 }
 
-void dumpRegistry(Registry const& t_registry)
+void dump_registry(registry const& t_registry)
 {
 	// Types.
-	Span<Type const> const types = t_registry.GetTypes();
-	log() << "Types: " << types.size();
+	span<type const> const types = t_registry.get_types();
+	log() << "Types: " << types.get_size();
 	{
-		LogIndent const typesScope;
-		for (Type const type : types)
+		log_indent const types_scope;
+		for (type const type : types)
 		{
-			dumpType(type);
+			dump_type(type);
 		}
 	}
 
 	// Variables.
-	Span<Variable const> const variables = t_registry.GetVariables();
-	log() << "Variables: " << variables.size();
+	span<variable const> const variables = t_registry.get_variables();
+	log() << "Variables: " << variables.get_size();
 	{
-		LogIndent const variablesScope;
-		for (Variable const variable : variables)
+		log_indent const variables_scope;
+		for (variable const variable : variables)
 		{
-			dumpVariable(variable);
+			dump_variable(variable);
 		}
 	}
 
 	// Functions.
-	Span<Function const> const functions = t_registry.GetFunctions();
-	log() << "Functions: " << functions.size();
+	span<function const> const functions = t_registry.get_functions();
+	log() << "Functions: " << functions.get_size();
 	{
-		LogIndent const functionsScope;
-		for (Function const function : functions)
+		log_indent const functions_scope;
+		for (function const function : functions)
 		{
-			dumpFunction(function);
+			dump_function(function);
 		}
 	}
 }
 
-void dumpType(Type t_type)
+void dump_type(type t_type)
 {
-	log() << getTypeName(t_type, true);
+	log() << get_type_name(t_type, true);
 
-	LogIndent const typeScope;
+	log_indent const type_scope;
 
-	log() << "Name: '" << t_type.GetName() << "'";
-	log() << "Is void? " << yesOrNo(t_type.IsVoid());
-	log() << "Is arithmetic? " << yesOrNo(t_type.IsArithmetic());
-	log() << "Is pointer? " << yesOrNo(t_type.IsPointer());
-	log() << "Is enum? " << yesOrNo(t_type.IsEnum());
-	log() << "Is class? " << yesOrNo(t_type.IsClass());
-	log() << "Is union? " << yesOrNo(t_type.IsUnion());
-	log() << "Is function? " << yesOrNo(t_type.IsFunction());
-	log() << "Is member pointer? " << yesOrNo(t_type.IsMemberPointer());
-	log() << "Is member object pointer? " << yesOrNo(t_type.IsMemberObjectPointer());
-	log() << "Is member function pointer? " << yesOrNo(t_type.IsMemberFunctionPointer());
-	log() << "Is default constructible? " << yesOrNo(t_type.IsDefaultConstructible());
-	log() << "Is copy constructible? " << yesOrNo(t_type.IsCopyConstructible());
-	log() << "Is move constructible? " << yesOrNo(t_type.IsMoveConstructible());
-	log() << "Is destructible? " << yesOrNo(t_type.IsDestructible());
-	log() << "Is copy assignable? " << yesOrNo(t_type.IsCopyAssignable());
-	log() << "Is move assignable? " << yesOrNo(t_type.IsMoveAssignable());
-	log() << "Size: " << t_type.GetSize();
-	log() << "Alignment: " << t_type.GetAlignment();
+	log() << "Name: '" << t_type.get_name() << "'";
+	log() << "Is void? " << yes_or_no(t_type.is_void());
+	log() << "Is arithmetic? " << yes_or_no(t_type.is_arithmetic());
+	log() << "Is pointer? " << yes_or_no(t_type.is_pointer());
+	log() << "Is enum? " << yes_or_no(t_type.is_enum());
+	log() << "Is class? " << yes_or_no(t_type.is_class());
+	log() << "Is union? " << yes_or_no(t_type.is_union());
+	log() << "Is function? " << yes_or_no(t_type.is_function());
+	log() << "Is member pointer? " << yes_or_no(t_type.is_member_pointer());
+	log() << "Is member object pointer? " << yes_or_no(t_type.is_member_object_pointer());
+	log() << "Is member function pointer? " << yes_or_no(t_type.is_member_function_pointer());
+	log() << "Is default constructible? " << yes_or_no(t_type.is_default_constructible());
+	log() << "Is copy constructible? " << yes_or_no(t_type.is_copy_constructible());
+	log() << "Is move constructible? " << yes_or_no(t_type.is_move_constructible());
+	log() << "Is destructible? " << yes_or_no(t_type.is_destructible());
+	log() << "Is copy assignable? " << yes_or_no(t_type.is_copy_assignable());
+	log() << "Is move assignable? " << yes_or_no(t_type.is_move_assignable());
+	log() << "Size: " << t_type.get_size();
+	log() << "Alignment: " << t_type.get_alignment();
 
-	if (t_type.IsPointer())
+	if (t_type.is_pointer())
 	{
-		log() << "Pointee type: " << getTypeName(t_type.GetPointeeType());
-		log() << "Can be dereferenced? " << yesOrNo(t_type.CanBeDereferenced());
+		log() << "Pointee type: " << get_type_name(t_type.get_pointee_type());
+		log() << "Can be dereferenced? " << yes_or_no(t_type.can_be_dereferenced());
 	}
-	if (t_type.IsEnum())
+	if (t_type.is_enum())
 	{
-		log() << "Underlying type: " << getTypeName(t_type.GetUnderlyingType());
-		log() << "Enumerators: " << getEnumerators(t_type);
+		log() << "Underlying type: " << get_type_name(t_type.get_underlying_type());
+		log() << "Enumerators: " << get_enumerators(t_type);
 	}
-	if (t_type.IsClass())
+	if (t_type.is_class())
 	{
-		log() << "Base classes: " << getBaseClasses(t_type);
+		log() << "Base classes: " << get_base_classes(t_type);
 
-		std::size_t const variablesCount = t_type.GetVariablesCount();
-		if (variablesCount == 0)
+		std::size_t const variables_count = t_type.get_variables_count();
+		if (variables_count == 0)
 		{
-			log("Member variables: <None>");
+			log("Member variables: <none>");
 		}
 		else
 		{
-			log() << "Member variables: " << variablesCount;
+			log() << "Member variables: " << variables_count;
 
-			LogIndent const variablesScope;
-			for (std::size_t i = 0; i < variablesCount; ++i)
+			log_indent const variables_scope;
+			for (std::size_t i = 0; i < variables_count; ++i)
 			{
-				dumpVariable(t_type.GetVariable(i));
+				dump_variable(t_type.get_variable(i));
 			}
 		}
 	}
-	if (t_type.IsFunction() || t_type.IsMemberFunctionPointer())
+	if (t_type.is_function() || t_type.is_member_function_pointer())
 	{
-		log() << "Return type: " << getTypeName(t_type.GetReturnType());
-		log() << "Argument types: " << getArgumentTypes(t_type);
+		log() << "Return type: " << get_type_name(t_type.get_return_type());
+		log() << "Argument types: " << get_argument_types(t_type);
 	}
 
-	size_t const functionsCount = t_type.GetFunctionsCount();
-	if (functionsCount == 0)
+	size_t const functions_count = t_type.get_functions_count();
+	if (functions_count == 0)
 	{
-		log("Member functions: <None>");
+		log("Member functions: <none>");
 	}
 	else
 	{
-		log() << "Member functions: " << functionsCount;
+		log() << "Member functions: " << functions_count;
 
-		LogIndent const functionsScope;
-		for (std::size_t i = 0; i < functionsCount; ++i)
+		log_indent const functions_scope;
+		for (std::size_t i = 0; i < functions_count; ++i)
 		{
-			dumpFunction(t_type.GetFunction(i));
+			dump_function(t_type.get_function(i));
 		}
 	}
 
-	dumpData(t_type);
+	dump_data(t_type);
 }
 
-void dumpVariable(Variable t_variable)
+void dump_variable(variable t_variable)
 {
-	if (t_variable.IsGlobal())
+	if (t_variable.is_global())
 	{
 		// Print global variables names differently.
 		log() <<
-			(t_variable.IsStaticMember() ? "static " : "") <<
-			t_variable.GetName();
+			(t_variable.is_static_member() ? "static " : "") <<
+			t_variable.get_name();
 	}
 	else
 	{
 		log() <<
-			(t_variable.IsStaticMember() ? "static " : "") <<
-			getTypeName(t_variable.GetType(), true) << " " <<
-			t_variable.GetName();
+			(t_variable.is_static_member() ? "static " : "") <<
+			get_type_name(t_variable.get_type(), true) << " " <<
+			t_variable.get_name();
 	}
 
-	LogIndent const dataScope;
-	log() << "Name: '" << t_variable.GetName() << "'";
-	log() << "Type: " << getTypeName(t_variable.GetType());
-	log() << "Object type: " << getTypeName(t_variable.GetObjectType());
-	log() << "Is global? " << yesOrNo(t_variable.IsGlobal());
-	log() << "Is member? " << yesOrNo(t_variable.IsMember());
-	log() << "Is static member? " << yesOrNo(t_variable.IsStaticMember());
-	log() << "Is non-static member? " << yesOrNo(t_variable.IsNonStaticMember());
-	dumpData(t_variable);
+	log_indent const variable_scope;
+	log() << "Name: '" << t_variable.get_name() << "'";
+	log() << "Type: " << get_type_name(t_variable.get_type());
+	log() << "Object type: " << get_type_name(t_variable.get_object_type());
+	log() << "Is global? " << yes_or_no(t_variable.is_global());
+	log() << "Is member? " << yes_or_no(t_variable.is_member());
+	log() << "Is static member? " << yes_or_no(t_variable.is_static_member());
+	log() << "Is non-static member? " << yes_or_no(t_variable.is_non_static_member());
+	dump_data(t_variable);
 }
 
-void dumpFunction(Function t_function)
+void dump_function(function t_function)
 {
-	if (t_function.IsGlobal())
+	if (t_function.is_global())
 	{
 		// Print global functions names differently.
 		log() <<
-			(t_function.IsStaticMember() ? "static " : "") <<
-			t_function.GetName();
+			(t_function.is_static_member() ? "static " : "") <<
+			t_function.get_name();
 	}
 	else
 	{
-		std::string argumentsTypesWithNames;
-		for (std::size_t i = 0; i < t_function.GetFormalArgumentsCount(); ++i)
+		std::string argument_types_with_names;
+		for (std::size_t i = 0; i < t_function.get_formal_arguments_count(); ++i)
 		{
-			if (!argumentsTypesWithNames.empty())
+			if (!argument_types_with_names.empty())
 			{
-				argumentsTypesWithNames.append(", ");
+				argument_types_with_names.append(", ");
 			}
 
-			FormalArgument const formalArgument = t_function.GetFormalArgument(i);
-			argumentsTypesWithNames.append(getTypeName(formalArgument.GetType(), true));
-			std::string_view const formalArgumentName = formalArgument.GetName();
-			if (!formalArgumentName.empty())
+			formal_argument const argument = t_function.get_formal_argument(i);
+			argument_types_with_names.append(get_type_name(argument.get_type(), true));
+			std::string_view const argument_name = argument.get_name();
+			if (!argument_name.empty())
 			{
-				argumentsTypesWithNames.append(" ");
-				argumentsTypesWithNames.append(formalArgumentName);
+				argument_types_with_names.append(" ");
+				argument_types_with_names.append(argument_name);
 			}
 		}
 
-		if (t_function.IsConstructor())
+		if (t_function.is_constructor())
 		{
 			// Display constructors differently.
 			log() <<
-				getTypeName(t_function.GetObjectType(), true) <<
-				"(" << argumentsTypesWithNames << ")";
+				get_type_name(t_function.get_object_type(), true) <<
+				"(" << argument_types_with_names << ")";
 		}
 		else
 		{
 			log() <<
-				(t_function.IsStaticMember() ? "static " : "") <<
-				getTypeName(t_function.GetReturnType(), true) << " " <<
-				t_function.GetName() << "(" << argumentsTypesWithNames << ")" <<
-				(t_function.IsConst() ? " const" : "") <<
-				(t_function.IsVolatile() ? " volatile" : "");
+				(t_function.is_static_member() ? "static " : "") <<
+				get_type_name(t_function.get_return_type(), true) << " " <<
+				t_function.get_name() << "(" << argument_types_with_names << ")" <<
+				(t_function.is_const() ? " const" : "") <<
+				(t_function.is_volatile() ? " volatile" : "");
 		}
 	}
 
-	std::string argumentsTypes;
-	for (std::size_t i = 0; i < t_function.GetFormalArgumentsCount(); ++i)
+	std::string argument_types;
+	for (std::size_t i = 0; i < t_function.get_formal_arguments_count(); ++i)
 	{
-		if (!argumentsTypes.empty())
+		if (!argument_types.empty())
 		{
-			argumentsTypes.append(", ");
+			argument_types.append(", ");
 		}
 
-		argumentsTypes.append(getTypeName(t_function.GetFormalArgument(i).GetType()));
+		argument_types.append(get_type_name(t_function.get_formal_argument(i).get_type()));
 	}
-	if (argumentsTypes.empty())
+	if (argument_types.empty())
 	{
-		argumentsTypes = ("<None>");
+		argument_types = "<none>";
 	}
 
-	LogIndent const dataScope;
-	log() << "Name: '" << t_function.GetName() << "'";
-	log() << "Return type: " << getTypeName(t_function.GetReturnType());
-	log() << "Argument types: " << argumentsTypes;
-	log() << "Object type: " << getTypeName(t_function.GetObjectType());
-	log() << "Object cv-type: " << getTypeName(t_function.GetObjectCvType());
-	log() << "Is global? " << yesOrNo(t_function.IsGlobal());
-	log() << "Is member? " << yesOrNo(t_function.IsMember());
-	log() << "Is static member? " << yesOrNo(t_function.IsStaticMember());
-	log() << "Is non-static member? " << yesOrNo(t_function.IsNonStaticMember());
-	log() << "Is const? " << yesOrNo(t_function.IsConst());
-	log() << "Is volatile? " << yesOrNo(t_function.IsVolatile());
-	log() << "Is invokable? " << yesOrNo(t_function.IsInvokable());
-	log() << "Is constructor? " << yesOrNo(t_function.IsConstructor());
-	log() << "Is converting constructor? " << yesOrNo(t_function.IsConvertingConstructor());
-	log() << "Is conversion operator? " << yesOrNo(t_function.IsConversionOperator());
-	dumpData(t_function);
+	log_indent const function_scope;
+	log() << "Name: '" << t_function.get_name() << "'";
+	log() << "Return type: " << get_type_name(t_function.get_return_type());
+	log() << "Argument types: " << argument_types;
+	log() << "Object type: " << get_type_name(t_function.get_object_type());
+	log() << "Object cv-type: " << get_type_name(t_function.get_object_cv_type());
+	log() << "Is global? " << yes_or_no(t_function.is_global());
+	log() << "Is member? " << yes_or_no(t_function.is_member());
+	log() << "Is static member? " << yes_or_no(t_function.is_static_member());
+	log() << "Is non-static member? " << yes_or_no(t_function.is_non_static_member());
+	log() << "Is const? " << yes_or_no(t_function.is_const());
+	log() << "Is volatile? " << yes_or_no(t_function.is_volatile());
+	log() << "Is invokable? " << yes_or_no(t_function.is_invocable());
+	log() << "Is constructor? " << yes_or_no(t_function.is_constructor());
+	log() << "Is converting constructor? " << yes_or_no(t_function.is_converting_constructor());
+	log() << "Is conversion operator? " << yes_or_no(t_function.is_conversion_operator());
+	dump_data(t_function);
 }
+
 }

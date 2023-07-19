@@ -18,68 +18,81 @@
 
 namespace km::rtti::default_data
 {
-namespace detail_Template
+
+namespace detail_data_template
 {
-template<typename TDataClass, typename TIdentifier, typename = void>
-struct HasDataHandler : std::false_type {};
 
-template<typename TDataClass, typename TIdentifier>
-struct HasDataHandler<TDataClass, TIdentifier, std::enable_if_t<std::is_same_v<bool, decltype(TDataClass::DataHandler(std::declval<TIdentifier>(), std::declval<typename TDataClass::DataType const&>(), std::declval<bool>()))>>> : std::true_type {};
+template<typename Data, typename Identifier, typename = void>
+struct has_data_handler : std::false_type {};
 
-template<typename TDataClass, typename TIdentifier>
-constexpr bool kHasDataHandler = HasDataHandler<TDataClass, TIdentifier>::value;
+template<typename Data, typename Identifier>
+struct has_data_handler<
+	Data,
+	Identifier,
+	std::enable_if_t<
+		std::is_same_v<
+			bool,
+			decltype(Data::handler(std::declval<Identifier>(), std::declval<typename Data::data_type const&>(), std::declval<bool>()))
+		>
+	>
+> : std::true_type {};
 
-template<typename TDataClass, typename TIdentifier>
-bool DataHandler(TIdentifier t_identifier, Object const& t_data, bool t_isAdded)
+template<typename Data, typename Identifier>
+constexpr bool has_data_handler_v = has_data_handler<Data, Identifier>::value;
+
+template<typename Data, typename Identifier>
+bool _data_handler(Identifier t_identifier, object const& t_data, bool t_added)
 {
-	using DataType = typename TDataClass::DataType;
+	using data_type = typename Data::data_type;
 
-	// DataHandler() might be executed in the context of an info cleanup handler, so we can't use queryType<>() and, by extension, Object::Cast<>().
+	// Data::handler() might be executed in the context of an info cleanup handler, so we can't use query_type<>() and, by extension, object::cast<>().
 	// We must make the assumption that the data has the correct type.
-	DataType const* const pData = static_cast<DataType*>(t_data.Cast(t_data.GetType()));
-	if (pData)
+	auto* const data = static_cast<data_type const*>(t_data.cast_const(t_data.get_type()));
+	if (data)
 	{
-		return TDataClass::DataHandler(t_identifier, *pData, t_isAdded);
+		return Data::handler(t_identifier, *data, t_added);
 	}
 
 	return true;
 }
 
-template<typename TDataClass, typename TIdentifier>
-constexpr info::DataHandler::Callback<TIdentifier> GetDataHandler()
+template<typename Data, typename Identifier>
+constexpr info::data_handler_callback_t<Identifier> get_data_handler()
 {
-	if constexpr (kHasDataHandler<TDataClass, TIdentifier>)
+	if constexpr (has_data_handler_v<Data, Identifier>)
 	{
-		return &DataHandler<TDataClass, TIdentifier>;
+		return &_data_handler<Data, Identifier>;
 	}
 	else
 	{
 		return nullptr;
 	}
 }
+
 }
 
-template<typename TDataClass>
-info::DataHandler const Template<TDataClass>::kHandler{
-	detail_Template::GetDataHandler<TDataClass, Type>(),
-	detail_Template::GetDataHandler<TDataClass, Variable>(),
-	detail_Template::GetDataHandler<TDataClass, Function>(),
-	detail_Template::GetDataHandler<TDataClass, FormalArgument>()
+template<typename Data>
+info::data_handler const data_template<Data>::handler{
+	detail_data_template::get_data_handler<Data, type>(),
+	detail_data_template::get_data_handler<Data, variable>(),
+	detail_data_template::get_data_handler<Data, function>(),
+	detail_data_template::get_data_handler<Data, formal_argument>()
 };
 
-template<typename TDataClass>
-template<typename TReference>
-auto Template<TDataClass>::Get(TReference t_reference)
+template<typename Data>
+template<typename Identifier>
+auto data_template<Data>::get(Identifier t_identifier)
 {
-	using ViewType = typename TDataClass::ViewType;
-	using DataType = typename TDataClass::DataType;
+	using view_type = typename Data::view_type;
+	using data_type = typename Data::data_type;
 
-	DataType const* const pData = t_reference.GetData(TDataClass::kDataUuid).template Cast<DataType const>();
-	if (pData)
+	auto* const data = t_identifier.get_data(Data::data_uuid).template cast<data_type const>();
+	if (data)
 	{
-		return ViewType{ *pData };
+		return view_type{ *data };
 	}
 
-	return ViewType{};
+	return view_type{};
 }
+
 }

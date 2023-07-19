@@ -1,92 +1,92 @@
 //!
 //! @file   unit_tests/type_info.cc
 //! @author KanjiMachine
-//! @brief  Unit tests for km::rtti::info::TypeInfo.
+//! @brief  Unit tests for km::rtti::info::type_info.
 //!
-
-#include "utils.h"
-
-// KM.Common
-#include <KM/Span.h>
-
-// KM.RTTI
-#include <km/rtti/info/type_info.h>
-#include <km/rtti/system.h>
-#include <km/rtti/type.h>
-
-// KM.Test
-#include <KM/Test/TestFramework.h>
 
 // C++
 #include <memory>
 
+// km.common
+#include <km/span.h>
+
+// km.test
+#include <km/test/framework.h>
+
+// km.rtti
+#include <km/rtti/info/type_info.h>
+#include <km/rtti/system.h>
+#include <km/rtti/type.h>
+
+#include "utils.h"
+
 namespace km::rtti::test
 {
-using namespace km::test;
 
-// Test if TypeInfo objects created on the stack after the System object are successfully registered in the global registry.
-// Also check that, when the TypeInfo object is destroyed, it is correctly removed from the global registry.
-KM_TEST("KM/RTTI/TypeInfo/Stack")
+// Test if type_info objects created on the stack after the system object are successfully registered in the global registry.
+// Also check that, when the type_info object is destroyed, it is correctly removed from the global registry.
+KM_TEST("km/rtti/type_info/stack")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	size_t const typesCount = global_registry::getTypes().size();
+	size_t const types_count = global_registry::get_types().get_size();
 
-	Type type;
+	type test_type;
 
 	{
-		info::TypeInfo typeInfo(info::ETypeCategory::Void);
-		type = Type(std::addressof(typeInfo));
+		info::type_info test_type_info(info::type_category::void_type);
+		test_type = std::addressof(test_type_info);
 
 		{
-			Span<Type const> const span = global_registry::getTypes();
+			span<type const> const type_span = global_registry::get_types();
 			// There should be one more type.
-			KM_TEST_REQUIRED(span.size() == (typesCount + 1));
+			KM_TEST_REQUIRED(type_span.get_size() == (types_count + 1));
 			// The type must be somewhere in the global registry.
-			KM_TEST_REQUIRED(isInContainer(span, type));
+			KM_TEST_REQUIRED(is_in_container(type_span, test_type));
 		}
 	}
 
 	// type's pointer is now stale, but we can still use it as long as it's never dereferenced.
-	// Comparing two Type objects for equality doesn't dereference the pointer.
+	// Comparing two type objects for equality doesn't dereference the pointer.
 
 	{
-		Span<Type const> const span = global_registry::getTypes();
+		span<type const> const type_span = global_registry::get_types();
 		// The type should be gone now.
-		KM_TEST_REQUIRED(span.size() == typesCount);
-		KM_TEST_REQUIRED(!isInContainer(span, type));
+		KM_TEST_REQUIRED(type_span.get_size() == types_count);
+		KM_TEST_REQUIRED(!is_in_container(type_span, test_type));
 	}
 }
 
-// Same as TypeInfo/Stack, but the TypeInfo object is created on the heap instead.
-KM_TEST("KM/RTTI/TypeInfo/Heap")
+// Same as type_info/stack, but the type_info object is created on the heap instead.
+KM_TEST("km/rtti/type_info/heap")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	size_t const typesCount = global_registry::getTypes().size();
+	size_t const types_count = global_registry::get_types().get_size();
 
-	auto pTypeInfo = std::make_unique<info::TypeInfo>(info::ETypeCategory::Void);
-	Type const type(pTypeInfo.get());
+	auto test_type_info = std::make_unique<info::type_info>(info::type_category::void_type);
+	type const test_type{ test_type_info.get() };
 
 	{
-		Span<Type const> const span = global_registry::getTypes();
+		span<type const> const type_span = global_registry::get_types();
 		// There should be one more type.
-		KM_TEST_REQUIRED(span.size() == (typesCount + 1));
+		KM_TEST_REQUIRED(type_span.get_size() == (types_count + 1));
 		// The type must be somewhere in the global registry.
-		KM_TEST_REQUIRED(isInContainer(span, type));
+		KM_TEST_REQUIRED(is_in_container(type_span, test_type));
 	}
 
-	pTypeInfo.reset();
+	test_type_info.reset();
 	// type's pointer is now stale, but we can still use it as long as it's never dereferenced.
-	// Comparing two Type objects for equality doesn't dereference the pointer.
+	// Comparing two type objects for equality doesn't dereference the pointer.
 
 	{
-		Span<Type const> const span = global_registry::getTypes();
+		span<type const> const type_span = global_registry::get_types();
 		// The type should be gone now.
-		KM_TEST_REQUIRED(span.size() == typesCount);
-		KM_TEST_REQUIRED(!isInContainer(span, type));
+		KM_TEST_REQUIRED(type_span.get_size() == types_count);
+		KM_TEST_REQUIRED(!is_in_container(type_span, test_type));
 	}
 }
+
 }

@@ -8,109 +8,110 @@
 
 #include "extenders/function_info_extender.h"
 #include "extenders/variable_info_extender.h"
-
 #include "info/function_info.h"
 #include "info/type_info.h"
 #include "info/variable_info.h"
 
 namespace km::rtti::extenders
 {
-TypeInfoExtender::TypeInfoExtender(info::TypeInfo* t_pInfo, InfoExtender const* t_pOwner) :
-	InfoExtender(t_pInfo, t_pOwner)
+
+type_info_extender::type_info_extender(info::type_info* t_info, info_extender const* t_owner) :
+	info_extender{ t_info, t_owner }
 {
 }
 
-TypeInfoExtender::~TypeInfoExtender()
+type_info_extender::~type_info_extender()
 {
 }
 
-bool TypeInfoExtender::SetEnumeratorsProperties(operations::EnumeratorsProperties t_fnEnumeratorsProperties)
+bool type_info_extender::set_enumerators_properties_function(operations::enumerator_properties t_enumerator_properties)
 {
-	info::TypeInfo* const pInfo = GetTypeInfo();
-	if (pInfo == nullptr)
+	info::type_info* const info = get_type_info();
+	if (info == nullptr)
 	{
 		return false;
 	}
 
-	return pInfo->SetEnumeratorsPropertiesFunction(t_fnEnumeratorsProperties);
+	return info->set_enumerator_properties_function(t_enumerator_properties);
 }
 
-bool TypeInfoExtender::SetBaseClasses(Span<info::BaseClassInfo const> t_baseClasses)
+bool type_info_extender::set_base_classes(span<info::base_class_info const> t_base_classes)
 {
-	info::TypeInfo* const pInfo = GetTypeInfo();
-	if (pInfo == nullptr)
+	info::type_info* const info = get_type_info();
+	if (info == nullptr)
 	{
 		return false;
 	}
 
-	return pInfo->SetBaseClasses(t_baseClasses);
+	return info->set_base_classes(t_base_classes);
 }
 
-VariableInfoExtender TypeInfoExtender::AddVariable(std::unique_ptr<info::VariableInfo> t_pMemberVariableInfo)
+variable_info_extender type_info_extender::add_variable(std::unique_ptr<info::variable_info> t_info)
 {
-	return VariableInfoExtender{ AddVariableInfo(std::move(t_pMemberVariableInfo)), GetOwner() };
+	return variable_info_extender{ add_variable_info(std::move(t_info)), get_owner() };
 }
 
-FunctionInfoExtender TypeInfoExtender::AddFunction(std::unique_ptr<info::FunctionInfo> t_pMemberFunctionInfo)
+function_info_extender type_info_extender::add_function(std::unique_ptr<info::function_info> t_info)
 {
-	return FunctionInfoExtender{ AddFunctionInfo(std::move(t_pMemberFunctionInfo)), GetOwner() };
+	return function_info_extender{ add_function_info(std::move(t_info)), get_owner() };
 }
 
-VariableInfoExtender TypeInfoExtender::GetVariable(std::size_t t_index)
+variable_info_extender type_info_extender::get_variable(std::size_t t_index)
 {
-	info::VariableInfo* pVariableInfo = nullptr;
+	info::variable_info* variable_info = nullptr;
 
-	info::TypeInfo* const pInfo = GetTypeInfo();
-	if (pInfo && (pInfo->GetVariables().size() < t_index))
+	info::type_info* const info = get_type_info();
+	if (info && (info->get_variables().size() < t_index))
 	{
-		pVariableInfo = pInfo->GetVariables()[t_index].data.get();
+		variable_info = info->get_variables()[t_index].data.get();
 	}
 
-	return VariableInfoExtender{ pVariableInfo, GetOwner() };
+	return variable_info_extender{ variable_info, get_owner() };
 }
 
-FunctionInfoExtender TypeInfoExtender::GetFunction(std::size_t t_index)
+function_info_extender type_info_extender::get_function(std::size_t t_index)
 {
-	info::FunctionInfo* pFunctionInfo = nullptr;
+	info::function_info* function_info = nullptr;
 
-	info::TypeInfo* const pInfo = GetTypeInfo();
-	if (pInfo && (pInfo->GetFunctions().size() < t_index))
+	info::type_info* const info = get_type_info();
+	if (info && (info->get_functions().size() < t_index))
 	{
-		pFunctionInfo = pInfo->GetFunctions()[t_index].data.get();
+		function_info = info->get_functions()[t_index].data.get();
 	}
 
-	return FunctionInfoExtender{ pFunctionInfo, GetOwner() };
+	return function_info_extender{ function_info, get_owner() };
 }
 
-info::VariableInfo* TypeInfoExtender::AddVariableInfo(std::unique_ptr<info::VariableInfo> t_pMemberVariableInfo)
+info::variable_info* type_info_extender::add_variable_info(std::unique_ptr<info::variable_info> t_info)
 {
-	info::TypeInfo* const pInfo = GetTypeInfo();
-	if (pInfo == nullptr)
-	{
-		return nullptr;
-	}
-
-	if (!pInfo->AddVariables({ &t_pMemberVariableInfo, 1 }, GetOwner() ))
+	info::type_info* const info = get_type_info();
+	if (info == nullptr)
 	{
 		return nullptr;
 	}
 
-	return pInfo->GetVariables().back().data.get();
+	if (!info->add_variables({ &t_info, 1 }, get_owner() ))
+	{
+		return nullptr;
+	}
+
+	return info->get_variables().back().data.get();
 }
 
-info::FunctionInfo* TypeInfoExtender::AddFunctionInfo(std::unique_ptr<info::FunctionInfo> t_pMemberFunctionInfo)
+info::function_info* type_info_extender::add_function_info(std::unique_ptr<info::function_info> t_info)
 {
-	info::TypeInfo* const pInfo = GetTypeInfo();
-	if (pInfo == nullptr)
+	info::type_info* const info = get_type_info();
+	if (info == nullptr)
 	{
 		return nullptr;
 	}
 
-	if (!pInfo->AddFunctions({ &t_pMemberFunctionInfo, 1 }, GetOwner()))
+	if (!info->add_functions({ &t_info, 1 }, get_owner()))
 	{
 		return nullptr;
 	}
 
-	return pInfo->GetFunctions().back().data.get();
+	return info->get_functions().back().data.get();
 }
+
 }

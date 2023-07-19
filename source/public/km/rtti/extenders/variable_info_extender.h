@@ -10,28 +10,30 @@
 
 namespace km::rtti::info
 {
-class VariableInfo;
+class variable_info;
 }
 
 namespace km::rtti::extenders
 {
-	//! @brief Extender for variables.
-	class KM_RTTI_API VariableInfoExtender : public InfoExtender
+
+//! @brief Extender for variables.
+class KM_RTTI_API variable_info_extender : public info_extender
 {
 public:
 	//! @brief Create a variable extender.
-	//! @param t_pInfo The variable info object to extend.
-	//! @param t_pOwner The extender that will own the changes introduced by this extender; if nullptr, then this extender will own the changes.
-	explicit VariableInfoExtender(info::VariableInfo* t_pInfo, InfoExtender const* t_pOwner = nullptr);
+	//! @param t_info The variable info object to extend.
+	//! @param t_owner The extender that will own the changes introduced by this extender; if nullptr, then this extender will own the changes.
+	explicit variable_info_extender(info::variable_info* t_info, info_extender const* t_owner = nullptr);
 
-	VariableInfoExtender(VariableInfoExtender const&) = delete;
-	VariableInfoExtender(VariableInfoExtender&&) = delete;
-	virtual ~VariableInfoExtender();
+	variable_info_extender(variable_info_extender const&) = delete;
+	variable_info_extender(variable_info_extender&&) = delete;
+	virtual ~variable_info_extender();
 
-	VariableInfoExtender& operator=(VariableInfoExtender const&) = delete;
-	VariableInfoExtender& operator=(VariableInfoExtender&&) = delete;
+	variable_info_extender& operator=(variable_info_extender const&) = delete;
+	variable_info_extender& operator=(variable_info_extender&&) = delete;
 
 protected:
-	info::VariableInfo* GetInfo() const { return static_cast<info::VariableInfo*>(InfoExtender::GetInfo()); }
+	info::variable_info* get_info() const { return static_cast<info::variable_info*>(info_extender::get_info()); }
 };
+
 }

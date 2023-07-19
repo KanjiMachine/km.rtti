@@ -6,129 +6,131 @@
 
 #include "object.h"
 
+// C++
+#include <algorithm>
+#include <cstring>
+#include <vector>
+
+// km.common
+#include <km/span_utils.h>
+
 #include "assert_helper.h"
 #include "variable.h"
 #include "details/allocation.h"
 #include "details/function_invocation.h"
 #include "info/type_info.h"
 
-// KM.Common
-#include <KM/SpanUtils.h>
-
-// C++
-#include <algorithm>
-#include <cstring>
-#include <vector>
-
 namespace km::rtti
 {
-Object::Object() :
-	m_type(),
-	m_traits(ETrait::None)
+
+object::object() :
+	m_type{},
+	m_traits{ trait::none }
 {
-	m_storage.pData = nullptr;
+	m_storage.pointer_data = nullptr;
 }
 
-Object::Object(Object const& t_other) :
-	Object()
+object::object(object const& t_other) :
+	object{}
 {
-	CopyFrom(t_other);
+	copy_from(t_other);
 }
 
-Object::Object(Object&& t_other) :
-	Object()
+object::object(object&& t_other) :
+	object{}
 {
-	MoveFrom(std::move(t_other));
+	move_from(std::move(t_other));
 }
 
-Object::~Object()
+object::~object()
 {
-	Destroy();
+	destroy();
 }
 
-Object& Object::operator=(Object const& t_other)
+object& object::operator=(object const& t_other)
 {
 	if (this != &t_other)
 	{
-		CopyFrom(t_other);
+		copy_from(t_other);
 	}
 
 	return *this;
 }
 
-Object& Object::operator=(Object&& t_other)
+object& object::operator=(object&& t_other)
 {
 	if (this != &t_other)
 	{
-		MoveFrom(std::move(t_other));
+		move_from(std::move(t_other));
 	}
 
 	return *this;
 }
 
-void* Object::Cast(Type t_type) const
+void* object::cast(type t_type) const
 {
 	// Prevent cv-qualifiers from being casted away.
-	if (IsConst() || IsVolatile())
+	if (is_const() || is_volatile())
 	{
 		return nullptr;
 	}
 
-	return const_cast<void*>(ConstVolatileCast(t_type));
+	return const_cast<void*>(cast_const_volatile(t_type));
 }
 
-void const* Object::ConstCast(Type t_type) const
+void const* object::cast_const(type t_type) const
 {
 	// Prevent volatile-ness from being casted away.
-	if (IsVolatile())
+	if (is_volatile())
 	{
 		return nullptr;
 	}
 
-	return const_cast<void const*>(ConstVolatileCast(t_type));
+	return const_cast<void const*>(cast_const_volatile(t_type));
 }
 
-void volatile* Object::VolatileCast(Type t_type) const
+void volatile* object::cast_volatile(type t_type) const
 {
 	// Prevent const-ness from being casted away.
-	if (IsConst())
+	if (is_const())
 	{
 		return nullptr;
 	}
 
-	return const_cast<void volatile*>(ConstVolatileCast(t_type));
+	return const_cast<void volatile*>(cast_const_volatile(t_type));
 }
 
-void const volatile* Object::ConstVolatileCast(Type t_type) const
+void const volatile* object::cast_const_volatile(type t_type) const
 {
-	void const volatile* const pData = GetData();
+	void const volatile* const data = get_data();
 	if (m_type == t_type)
 	{
 		// Same type.
-		return pData;
+		return data;
 	}
 
 	// Go through the type and cast to the base class.
-	return m_type.CastToBase(t_type, pData);
+	return m_type.upcast(t_type, data);
 }
 
-namespace detail_Object
+namespace detail_object
 {
-//! @brief Determine whether an object of the given type can be stored in an Object's local storage or not.
+
+//! @brief Determine whether an object of the given type can be stored in an object's local storage or not.
 //! @return true if it's ok to use the local storage, false otherwise.
-static bool canStoreLocally(info::TypeInfo const& t_info)
+static bool can_store_locally(info::type_info const& t_info)
 {
-	if constexpr (Object::HasLocalStorage())
+	if constexpr (object::has_local_storage())
 	{
 		// An object can be stored in local storage if the following conditions are met:
-		// - The type doesn't have the AlwaysAllocated trait (it disables the use of local storage for the type);
+		// - The type doesn't have the always_allocated trait (it disables the use of local storage for the type);
 		// - The storage satisfies the size and alignment requirements of the type;
-		// - The type is move-constructible (moving Object via std::move() requires local values to be move-constructed into the new Object).
+		// - The type is move-constructible (moving object via std::move() requires local values to be move-constructed into the new object).
 		return
-			!t_info.GetTraits().HasAny(info::ETypeTrait::AlwaysAllocated) &&
-			(t_info.GetSize() <= Object::kLocalStorageSize) &&
-			(t_info.GetAlignment() <= Object::kLocalStorageAlignment) &&
-			t_info.GetTraits().HasAny(info::ETypeTrait::MoveConstructible);
+			!t_info.get_traits().has_any(info::type_trait::always_allocated) &&
+			(t_info.get_size() <= object::local_storage_size) &&
+			(t_info.get_alignment() <= object::local_storage_alignment) &&
+			t_info.get_traits().has_any(info::type_trait::move_constructible);
 	}
 	else
 	{
@@ -136,24 +138,25 @@ static bool canStoreLocally(info::TypeInfo const& t_info)
 		return false;
 	}
 }
+
 }
 
-bool Object::Create(DefaultConstructTag, Type t_type)
+bool object::create(default_initialization_tag, type t_type)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.IsValid() || !t_type.IsValid())
+	if (m_type.is_valid() || !t_type.is_valid())
 	{
 		return false;
 	}
 
-	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (!info.GetTraits().HasAll(info::ETypeTrait::DefaultConstructible | info::ETypeTrait::Destructible))
+	info::type_info const& info = *(t_type.m_info);
+	if (!info.get_traits().has_all(info::type_trait::default_constructible | info::type_trait::destructible))
 	{
 		// The type is not default constructible or not destructible.
 		return false;
 	}
 
-	if (!Allocate(t_type))
+	if (!allocate(t_type))
 	{
 		// Memory allocation for value failed.
 		return false;
@@ -161,148 +164,148 @@ bool Object::Create(DefaultConstructTag, Type t_type)
 
 	// Invoke the custom default constructor if available.
 	// Nothing to do for trivially default constructible types.
-	if (info.GetCustomDefaultConstructor())
+	if (info.get_default_constructor())
 	{
-		info.GetCustomDefaultConstructor()(info, GetData(), false);
+		info.get_default_constructor()(info, get_data(), false);
 	}
 
 	return true;
 }
 
-bool Object::Create(ValueConstructTag, Type t_type)
+bool object::create(value_initialization_tag, type t_type)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.IsValid() || !t_type.IsValid())
+	if (m_type.is_valid() || !t_type.is_valid())
 	{
 		return false;
 	}
 
-	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (!info.GetTraits().HasAll(info::ETypeTrait::DefaultConstructible | info::ETypeTrait::Destructible))
+	info::type_info const& info = *(t_type.m_info);
+	if (!info.get_traits().has_all(info::type_trait::default_constructible | info::type_trait::destructible))
 	{
 		// The type is not default constructible or not destructible.
 		return false;
 	}
 
-	if (!Allocate(t_type))
+	if (!allocate(t_type))
 	{
 		// Memory allocation for value failed.
 		return false;
 	}
 
 	// Invoke the custom default constructor if available.
-	void* const pData = GetData();
-	if (info.GetCustomDefaultConstructor())
+	void* const data = get_data();
+	if (info.get_default_constructor())
 	{
-		info.GetCustomDefaultConstructor()(info, pData, true);
+		info.get_default_constructor()(info, data, true);
 	}
 	else
 	{
 		// Use std::memset() for trivially default constructible types.
-		std::memset(pData, 0, info.GetSize());
+		std::memset(data, 0, info.get_size());
 	}
 
 	return true;
 }
 
-bool Object::Create(CopyConstructTag, Type t_type, void const* t_pOther)
+bool object::create(copy_initialization_tag, type t_type, void const* t_other)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.IsValid() || !t_type.IsValid() || (t_pOther == nullptr))
+	if (m_type.is_valid() || !t_type.is_valid() || (t_other == nullptr))
 	{
 		return false;
 	}
 
-	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (!info.GetTraits().HasAll(info::ETypeTrait::CopyConstructible | info::ETypeTrait::Destructible))
+	info::type_info const& info = *(t_type.m_info);
+	if (!info.get_traits().has_all(info::type_trait::copy_constructible | info::type_trait::destructible))
 	{
 		// The type is not copy constructible or not destructible.
 		return false;
 	}
 
-	if (!Allocate(t_type))
+	if (!allocate(t_type))
 	{
 		// Memory allocation for value failed.
 		return false;
 	}
 
 	// Invoke the custom copy constructor if available.
-	void* const pData = GetData();
-	if (info.GetCustomCopyConstructor())
+	void* const data = get_data();
+	if (info.get_copy_constructor())
 	{
-		info.GetCustomCopyConstructor()(info, pData, t_pOther);
+		info.get_copy_constructor()(info, data, t_other);
 	}
 	else
 	{
 		// Use std::memcpy() for trivially copy constructible types.
-		std::memcpy(pData, t_pOther, info.GetSize());
+		std::memcpy(data, t_other, info.get_size());
 	}
 
 	return true;
 }
 
-bool Object::Create(MoveConstructTag, Type t_type, void* t_pOther)
+bool object::create(move_initialization_tag, type t_type, void* t_other)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.IsValid() || !t_type.IsValid() || (t_pOther == nullptr))
+	if (m_type.is_valid() || !t_type.is_valid() || (t_other == nullptr))
 	{
 		return false;
 	}
 
-	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (!info.GetTraits().HasAll(info::ETypeTrait::MoveConstructible | info::ETypeTrait::Destructible))
+	info::type_info const& info = *(t_type.m_info);
+	if (!info.get_traits().has_all(info::type_trait::move_constructible | info::type_trait::destructible))
 	{
 		// The type is not move constructible or not destructible.
 		return false;
 	}
 
-	if (!Allocate(t_type))
+	if (!allocate(t_type))
 	{
 		// Memory allocation for value failed.
 		return false;
 	}
 
 	// Invoke the custom move constructor if available.
-	void* const pData = GetData();
-	if (info.GetCustomMoveConstructor())
+	void* const data = get_data();
+	if (info.get_move_constructor())
 	{
-		info.GetCustomMoveConstructor()(info, pData, t_pOther);
+		info.get_move_constructor()(info, data, t_other);
 	}
 	else
 	{
 		// Use std::memcpy() for trivially move constructible types.
-		std::memcpy(pData, t_pOther, info.GetSize());
+		std::memcpy(data, t_other, info.get_size());
 	}
 
 	return true;
 }
 
-bool Object::Create(CustomConstructTag, Type t_type, km::Span<Object const> t_args)
+bool object::create(custom_initialization_tag, type t_type, span<object const> t_args)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.IsValid() || !t_type.IsValid())
+	if (m_type.is_valid() || !t_type.is_valid())
 	{
 		return false;
 	}
 
-	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (!info.GetTraits().HasAny(info::ETypeTrait::Destructible))
+	info::type_info const& info = *(t_type.m_info);
+	if (!info.get_traits().has_any(info::type_trait::destructible))
 	{
 		// The type is not destructible.
 		return false;
 	}
 
 	// Find a constructor function that accepts the given arguments.
-	std::vector<CvrType> argumentsTypes;
-	argumentsTypes.reserve(t_args.size());
+	std::vector<cvr_type> argument_types;
+	argument_types.reserve(t_args.get_size());
 	std::transform(
 		t_args.cbegin(),
 		t_args.cend(),
-		std::back_inserter(argumentsTypes),
-		[](Object const& t_object) { return t_object.GetCvrType(); });
+		std::back_inserter(argument_types),
+		[](object const& t_object) { return t_object.get_cvr_type(); });
 
-	Function const constructor = m_type.FindConstructor(toSpan(argumentsTypes), ELookupOption::ActualArguments | ELookupOption::DefaultArguments);
-	argumentsTypes.clear();
+	function const constructor = m_type.find_constructor(to_span(argument_types), lookup_option::actual_arguments | lookup_option::default_arguments);
+	argument_types.clear();
 	if (!constructor)
 	{
 		// Couldn't find a compatible constructor.
@@ -310,166 +313,166 @@ bool Object::Create(CustomConstructTag, Type t_type, km::Span<Object const> t_ar
 	}
 
 	// Invoke the constructor.
-	detail_rtti::ObjectReturnValue returnValue(*this, CvrType{ t_type });
-	return detail_rtti::invoke(*constructor.m_pInfo, returnValue, nullptr, t_args);
+	function_helpers::object_return_value return_value(*this, cvr_type{ t_type });
+	return function_helpers::invoke(*constructor.m_info, return_value, nullptr, t_args);
 }
 
-bool Object::Create(ReferenceConstructTag, Type t_type, void* t_pObject)
+bool object::create(reference_initialization_tag, type t_type, void* t_object)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.IsValid() || !t_type.IsValid() || (t_pObject == nullptr))
+	if (m_type.is_valid() || !t_type.is_valid() || (t_object == nullptr))
 	{
 		return false;
 	}
 
-	m_storage.pData = t_pObject;
-	m_traits = ETrait::Reference;
+	m_storage.pointer_data = t_object;
+	m_traits = trait::is_reference;
 	m_type = t_type;
 	return true;
 }
 
-bool Object::Create(ConstReferenceConstructTag, Type t_type, void const* t_pObject)
+bool object::create(const_reference_initialization_tag, type t_type, void const* t_object)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.IsValid() || !t_type.IsValid() || (t_pObject == nullptr))
+	if (m_type.is_valid() || !t_type.is_valid() || (t_object == nullptr))
 	{
 		return false;
 	}
 
-	m_storage.pData = const_cast<void*>(t_pObject);
-	m_traits = ETrait::Const | ETrait::Reference;
+	m_storage.pointer_data = const_cast<void*>(t_object);
+	m_traits = trait::is_const | trait::is_reference;
 	m_type = t_type;
 	return true;
 }
 
-bool Object::Create(VolatileReferenceConstructTag, Type t_type, void volatile* t_pObject)
+bool object::create(volatile_reference_initialization_tag, type t_type, void volatile* t_object)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.IsValid() || !t_type.IsValid() || (t_pObject == nullptr))
+	if (m_type.is_valid() || !t_type.is_valid() || (t_object == nullptr))
 	{
 		return false;
 	}
 
-	m_storage.pData = const_cast<void*>(t_pObject);
-	m_traits = ETrait::Volatile | ETrait::Reference;
+	m_storage.pointer_data = const_cast<void*>(t_object);
+	m_traits = trait::is_volatile | trait::is_reference;
 	m_type = t_type;
 	return true;
 }
 
-bool Object::Create(ConstVolatileReferenceConstructTag, Type t_type, void const volatile* t_pObject)
+bool object::create(const_volatile_reference_initialization_tag, type t_type, void const volatile* t_object)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.IsValid() || !t_type.IsValid() || (t_pObject == nullptr))
+	if (m_type.is_valid() || !t_type.is_valid() || (t_object == nullptr))
 	{
 		return false;
 	}
 
-	m_storage.pData = const_cast<void*>(t_pObject);
-	m_traits = ETrait::Const | ETrait::Volatile | ETrait::Reference;
+	m_storage.pointer_data = const_cast<void*>(t_object);
+	m_traits = trait::is_const | trait::is_volatile | trait::is_reference;
 	m_type = t_type;
 	return true;
 }
 
-bool Object::Create(UninitializedConstructTag, Type t_type)
+bool object::create(no_initialization_tag, type t_type)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.IsValid() || !t_type.IsValid())
+	if (m_type.is_valid() || !t_type.is_valid())
 	{
 		return false;
 	}
 
-	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (!info.GetTraits().HasAny(info::ETypeTrait::Destructible))
+	info::type_info const& info = *(t_type.m_info);
+	if (!info.get_traits().has_any(info::type_trait::destructible))
 	{
 		// The type is not destructible.
 		return false;
 	}
 
-	if (!Allocate(t_type))
+	if (!allocate(t_type))
 	{
 		// Memory allocation for value failed.
 		return false;
 	}
 
-	// The object is considered uninitialized until SetInitialized() is called.
-	m_traits.Add(ETrait::Uninitialized);
+	// The object is considered uninitialized until set_initialized() is called.
+	m_traits.add(trait::uninitialized);
 
 	return true;
 }
 
-bool Object::Destroy()
+bool object::destroy()
 {
-	if (!m_type.IsValid())
+	if (!m_type.is_valid())
 	{
 		// Nothing to destroy.
 		return false;
 	}
 
-	if (!IsReference())
+	if (!is_reference())
 	{
-		info::TypeInfo const& info = *(m_type.m_pInfo);
+		info::type_info const& info = *(m_type.m_info);
 
-		if (!IsUninitialized() && info.GetCustomDestructor())
+		if (!is_uninitialized() && info.get_destructor())
 		{
 			// Invoke the custom destructor if available.
 			// Nothing to do for trivially destructible types.
-			info.GetCustomDestructor()(info, GetData());
+			info.get_destructor()(info, get_data());
 		}
 
-		if (!IsLocal())
+		if (!is_local())
 		{
 			// Deallocate the object's memory.
-			detail_rtti::Deallocate(info, m_storage.pData);
+			type_helpers::deallocate(info, m_storage.pointer_data);
 		}
 	}
 
 	m_type = {};
-	m_storage.pData = nullptr;
-	m_traits = ETrait::None;
+	m_storage.pointer_data = nullptr;
+	m_traits = trait::none;
 
 	return true;
 }
 
-Object Object::Convert(Type t_destinationType) const
+object object::convert(type t_type) const
 {
 	// Empty objects cannot be converted.
-	if (IsEmpty() || !t_destinationType.IsValid())
+	if (is_empty() || !t_type.is_valid())
 	{
 		return {};
 	}
 
 	// This is not supported for volatile values; a converter function is required for those.
-	if (!IsVolatile() && (t_destinationType == m_type))
+	if (!is_volatile() && (t_type == m_type))
 	{
 		// Conversion to the same type is trivial. Return a copy.
-		return Copy();
+		return copy();
 	}
 
-	LookupOptions const options =
-		(ELookupOption::ConstThis * IsConst()) |
-		(ELookupOption::VolatileThis * IsVolatile());
+	lookup_options const options =
+		(lookup_option::const_this * is_const()) |
+		(lookup_option::volatile_this * is_volatile());
 
 	// Try with converting constructors first.
-	Function converter = t_destinationType.FindConvertingConstructor(m_type, options);
-	if (converter.IsValid())
+	function converter = t_type.find_converting_constructor(m_type, options);
+	if (converter.is_valid())
 	{
 		// Invoke the constructor.
 		// If the invocation fails then result object will remain empty.
-		Object result;
-		detail_rtti::ObjectReturnValue returnValue(result, CvrType{ t_destinationType });
-		detail_rtti::invoke(*converter.m_pInfo, returnValue, nullptr, { this, 1 });
+		object result;
+		function_helpers::object_return_value return_value(result, cvr_type{ t_type });
+		function_helpers::invoke(*converter.m_info, return_value, nullptr, { this, 1 });
 		return result;
 	}
 
 	// Try with conversion operators.
-	converter = m_type.FindConversionOperator(t_destinationType, options);
-	if (converter.IsValid())
+	converter = m_type.find_conversion_operator(t_type, options);
+	if (converter.is_valid())
 	{
 		// Invoke the conversion operator.
 		// If the invocation fails then result object will remain empty.
-		Object result;
-		detail_rtti::ObjectReturnValue returnValue(result, CvrType{ t_destinationType });
-		detail_rtti::invoke(*converter.m_pInfo, returnValue, GetData(), {});
+		object result;
+		function_helpers::object_return_value return_value(result, cvr_type{ t_type });
+		function_helpers::invoke(*converter.m_info, return_value, get_data(), {});
 		return result;
 	}
 
@@ -477,296 +480,296 @@ Object Object::Convert(Type t_destinationType) const
 	return {};
 }
 
-bool Object::Assign(CopyConstructTag, Object const& t_other) const
+bool object::assign(copy_initialization_tag, object const& t_other) const
 {
 	// The types must be the same, no slicing allowed.
-	if (IsEmpty() || IsConst() || IsVolatile() || t_other.IsVolatile() || (m_type != t_other.m_type))
+	if (is_empty() || is_const() || is_volatile() || t_other.is_volatile() || (m_type != t_other.m_type))
 	{
 		return false;
 	}
 
-	info::TypeInfo const& info = *(m_type.m_pInfo);
-	if (!info.GetTraits().HasAny(info::ETypeTrait::CopyAssignable))
+	info::type_info const& info = *(m_type.m_info);
+	if (!info.get_traits().has_any(info::type_trait::copy_assignable))
 	{
 		// Not copy assignable.
 		return false;
 	}
 
-	void* const pData = GetData();
-	void const* const pOther = t_other.GetData();
-	if (info.GetCustomCopyAssignmentOperator())
+	void* const data = get_data();
+	void const* const other_data = t_other.get_data();
+	if (info.get_copy_assignment_operator())
 	{
 		// Use copy assignment operator.
-		info.GetCustomCopyAssignmentOperator()(info, pData, pOther);
+		info.get_copy_assignment_operator()(info, data, other_data);
 	}
 	else
 	{
 		// The type is trivially copy assignable; use std::memcpy.
 		// Guard against self-assignment.
-		if (pData != pOther)
+		if (data != other_data)
 		{
-			std::memcpy(pData, pOther, info.GetSize());
+			std::memcpy(data, other_data, info.get_size());
 		}
 	}
 
 	return true;
 }
 
-bool Object::Assign(MoveConstructTag, Object const& t_other) const
+bool object::assign(move_initialization_tag, object const& t_other) const
 {
 	// The types must be the same, no slicing allowed.
-	if (IsEmpty() || IsConst() || t_other.IsConst() || IsVolatile() || t_other.IsVolatile() || (m_type != t_other.m_type))
+	if (is_empty() || is_const() || t_other.is_const() || is_volatile() || t_other.is_volatile() || (m_type != t_other.m_type))
 	{
 		return false;
 	}
 
-	info::TypeInfo const& info = *(m_type.m_pInfo);
-	if (!info.GetTraits().HasAny(info::ETypeTrait::MoveAssignable))
+	info::type_info const& info = *(m_type.m_info);
+	if (!info.get_traits().has_any(info::type_trait::move_assignable))
 	{
 		// Not move assignable.
 		return false;
 	}
 
-	void* const pData = GetData();
-	void* const pOther = t_other.GetData();
-	if (info.GetCustomMoveAssignmentOperator())
+	void* const data = get_data();
+	void* const other_data = t_other.get_data();
+	if (info.get_move_assignment_operator())
 	{
 		// Use move assignment operator.
-		info.GetCustomMoveAssignmentOperator()(info, pData, pOther);
+		info.get_move_assignment_operator()(info, data, other_data);
 	}
 	else
 	{
 		// The type is trivially move assignable; use std::memcpy.
 		// Guard against self-assignment.
-		if (pData != pOther)
+		if (data != other_data)
 		{
-			std::memcpy(pData, pOther, info.GetSize());
+			std::memcpy(data, other_data, info.get_size());
 		}
 	}
 
 	return true;
 }
 
-Object Object::Copy() const
+object object::copy() const
 {
-	if (IsVolatile())
+	if (is_volatile())
 	{
 		return {};
 	}
 
-	Object reference;
-	reference.Create(kCopyConstruct, m_type, GetData());
+	object reference;
+	reference.create(copy_initialization, m_type, get_data());
 	return reference;
 }
 
-Object Object::Move() const
+object object::move() const
 {
-	if (IsVolatile())
+	if (is_volatile())
 	{
 		return {};
 	}
 
-	Object reference;
-	reference.Create(kMoveConstruct, m_type, GetData());
+	object reference;
+	reference.create(move_initialization, m_type, get_data());
 	return reference;
 }
 
-Object Object::Reference() const
+object object::reference() const
 {
-	void* const pData = GetData();
-	Object reference;
-	if (IsVolatile())
+	void* const data = get_data();
+	object reference;
+	if (is_volatile())
 	{
-		if (IsConst())
+		if (is_const())
 		{
-			reference.Create(kConstVolatileReferenceConstruct, m_type, pData);
+			reference.create(const_volatile_reference_initialization, m_type, data);
 		}
 		else
 		{
-			reference.Create(kVolatileReferenceConstruct, m_type, pData);
+			reference.create(volatile_reference_initialization, m_type, data);
 		}
 	}
 	else
 	{
-		if (IsConst())
+		if (is_const())
 		{
-			reference.Create(kConstReferenceConstruct, m_type, pData);
+			reference.create(const_reference_initialization, m_type, data);
 		}
 		else
 		{
-			reference.Create(kReferenceConstruct, m_type, pData);
+			reference.create(reference_initialization, m_type, data);
 		}
 	}
 	return reference;
 }
 
-Object Object::ConstReference() const
+object object::const_reference() const
 {
-	void* const pData = GetData();
-	Object reference;
-	if (IsVolatile())
+	void* const data = get_data();
+	object reference;
+	if (is_volatile())
 	{
-		reference.Create(kConstVolatileReferenceConstruct, m_type, pData);
+		reference.create(const_volatile_reference_initialization, m_type, data);
 	}
 	else
 	{
-		reference.Create(kConstReferenceConstruct, m_type, pData);
+		reference.create(const_reference_initialization, m_type, data);
 	}
 	return reference;
 }
 
-Object Object::VolatileReference() const
+object object::volatile_reference() const
 {
-	void* const pData = GetData();
-	Object reference;
-	if (IsConst())
+	void* const data = get_data();
+	object reference;
+	if (is_const())
 	{
-		reference.Create(kConstVolatileReferenceConstruct, m_type, pData);
+		reference.create(const_volatile_reference_initialization, m_type, data);
 	}
 	else
 	{
-		reference.Create(kVolatileReferenceConstruct, m_type, pData);
+		reference.create(volatile_reference_initialization, m_type, data);
 	}
 	return reference;
 }
 
-Object Object::ConstVolatileReference() const
+object object::const_volatile_reference() const
 {
-	Object reference;
-	reference.Create(kConstVolatileReferenceConstruct, m_type, GetData());
+	object reference;
+	reference.create(const_volatile_reference_initialization, m_type, get_data());
 	return reference;
 }
 
-Object Object::Dereference() const
+object object::dereference() const
 {
-	if (!m_type.CanBeDereferenced())
+	if (!m_type.can_be_dereferenced())
 	{
 		// Not a dereferenceable pointer.
 		return {};
 	}
 
-	void* const pData = GetData();
-	void const volatile* pPointee;
-	if (IsVolatile())
+	void* const data = get_data();
+	void const volatile* pointee_data;
+	if (is_volatile())
 	{
 		// Pass the pointer in the "volatile slot".
-		pPointee = m_type.m_pInfo->GetDereferenceOperator()(*m_type.m_pInfo, nullptr, pData);
+		pointee_data = m_type.m_info->get_dereference_operator()(*m_type.m_info, nullptr, data);
 	}
 	else
 	{
 		// Pass the pointer in the "non-volatile slot".
-		pPointee = m_type.m_pInfo->GetDereferenceOperator()(*m_type.m_pInfo, pData, nullptr);
+		pointee_data = m_type.m_info->get_dereference_operator()(*m_type.m_info, data, nullptr);
 	}
-	if (pPointee == nullptr)
+	if (pointee_data == nullptr)
 	{
 		// A null pointer has been dereferenced.
 		// Contrary to native C++ code, this is a valid scenario that produces an empty object.
 		return {};
 	}
 
-	Object result;
-	CvrType const& pointeeType = m_type.m_pInfo->GetPointeeType();
-	Type const pointeeUnqualifiedType = pointeeType.GetUnqualifiedType();
-	if (pointeeType.IsVolatile())
+	object result;
+	cvr_type const& pointee_type = m_type.m_info->get_pointee_type();
+	type const pointee_unqualified_type = pointee_type.get_unqualified_type();
+	if (pointee_type.is_volatile())
 	{
-		if (pointeeType.IsConst())
+		if (pointee_type.is_const())
 		{
-			result.Create(kConstVolatileReferenceConstruct, pointeeUnqualifiedType, pPointee);
+			result.create(const_volatile_reference_initialization, pointee_unqualified_type, pointee_data);
 		}
 		else
 		{
-			result.Create(kVolatileReferenceConstruct, pointeeUnqualifiedType, const_cast<void volatile*>(pPointee));
+			result.create(volatile_reference_initialization, pointee_unqualified_type, const_cast<void volatile*>(pointee_data));
 		}
 	}
 	else
 	{
-		if (pointeeType.IsConst())
+		if (pointee_type.is_const())
 		{
-			result.Create(kConstReferenceConstruct, pointeeUnqualifiedType, const_cast<void const*>(pPointee));
+			result.create(const_reference_initialization, pointee_unqualified_type, const_cast<void const*>(pointee_data));
 		}
 		else
 		{
-			result.Create(kReferenceConstruct, pointeeUnqualifiedType, const_cast<void*>(pPointee));
+			result.create(reference_initialization, pointee_unqualified_type, const_cast<void*>(pointee_data));
 		}
 	}
 	return result;
 }
 
-Object Object::Access(std::string_view t_memberVariableName) const
+object object::access(std::string_view t_member_variable_name) const
 {
-	if (IsEmpty())
+	if (is_empty())
 	{
 		return {};
 	}
 
 	return m_type
-		.FindVariable(t_memberVariableName, ELookupOption::BaseClasses)
-		.Access(*this);
+		.find_variable(t_member_variable_name, lookup_option::base_classes)
+		.access(*this);
 }
 
-std::optional<Object> Object::Invoke(std::string_view t_memberFunctionName, km::Span<Object const> t_arguments) const
+std::optional<object> object::invoke(std::string_view t_member_function_name, span<object const> t_arguments) const
 {
-	if (IsEmpty())
+	if (is_empty())
 	{
 		return std::nullopt;
 	}
 
 	// Find a suitable function by checking against the arguments types.
-	std::vector<CvrType> argumentTypes;
-	argumentTypes.reserve(t_arguments.size());
+	std::vector<cvr_type> argument_types;
+	argument_types.reserve(t_arguments.get_size());
 	std::transform(
 		t_arguments.cbegin(),
 		t_arguments.cend(),
-		std::back_inserter(argumentTypes),
-		[](Object const& t_object) { return t_object.GetCvrType(); });
+		std::back_inserter(argument_types),
+		[](object const& t_object) { return t_object.get_cvr_type(); });
 
-	LookupOptions const options =
-		ELookupOption::BaseClasses |
-		ELookupOption::ActualArguments |
-		ELookupOption::DefaultArguments |
-		(ELookupOption::ConstThis * IsConst()) |
-		(ELookupOption::VolatileThis * IsVolatile());
+	lookup_options const options =
+		lookup_option::base_classes |
+		lookup_option::actual_arguments |
+		lookup_option::default_arguments |
+		(lookup_option::const_this * is_const()) |
+		(lookup_option::volatile_this * is_volatile());
 
 	return m_type
-		.FindFunction(t_memberFunctionName, toSpan(argumentTypes), options)
-		.Invoke(*this, t_arguments);
+		.find_function(t_member_function_name, to_span(argument_types), options)
+		.invoke(*this, t_arguments);
 }
 
-void Object::SetConst()
+void object::set_const()
 {
-	m_traits.Add(ETrait::Const);
+	m_traits.add(trait::is_const);
 }
 
-void Object::SetInitialized()
+void object::set_initialized()
 {
-	m_traits.Remove(ETrait::Uninitialized);
+	m_traits.remove(trait::uninitialized);
 }
 
-void* Object::GetData() const
+void* object::get_data() const
 {
-	if (IsLocal())
+	if (is_local())
 	{
-		return &m_storage.localData;
+		return &m_storage.local_data;
 	}
 	else
 	{
-		return m_storage.pData;
+		return m_storage.pointer_data;
 	}
 }
 
-bool Object::Allocate(Type t_type)
+bool object::allocate(type t_type)
 {
-	info::TypeInfo const& info = *(t_type.m_pInfo);
-	if (detail_Object::canStoreLocally(info))
+	info::type_info const& info = *(t_type.m_info);
+	if (detail_object::can_store_locally(info))
 	{
 		// Use local storage.
-		m_traits.Add(ETrait::Local);
+		m_traits.add(trait::local);
 	}
 	else
 	{
 		// Allocate memory for the object.
-		m_storage.pData = detail_rtti::Allocate(info);
-		if (m_storage.pData == nullptr)
+		m_storage.pointer_data = type_helpers::allocate(info);
+		if (m_storage.pointer_data == nullptr)
 		{
 			// Allocation failed.
 			return false;
@@ -777,73 +780,72 @@ bool Object::Allocate(Type t_type)
 	return true;
 }
 
-void Object::CopyFrom(Object const& t_other)
+void object::copy_from(object const& t_other)
 {
-	// Destroy this object first.
-	Destroy();
+	// destroy this object first.
+	destroy();
 
-	if (!t_other.IsEmpty())
+	if (!t_other.is_empty())
 	{
-		if (t_other.IsReference())
+		if (t_other.is_reference())
 		{
 			// Clone the reference itself.
-			m_storage.pData = t_other.m_storage.pData;
+			m_storage.pointer_data = t_other.m_storage.pointer_data;
 			m_type = t_other.m_type;
 			m_traits = t_other.m_traits;
 		}
-		else if (!t_other.IsVolatile()) // Only references can be volatile so this should not happen.
+		else if (!t_other.is_volatile()) // Only references can be volatile so this should not happen.
 		{
 			// Create a copy.
-			Create(kCopyConstruct, t_other.GetType(), t_other.GetData());
+			create(copy_initialization, t_other.get_type(), t_other.get_data());
 		}
 	}
 }
 
-void Object::MoveFrom(Object&& t_other)
+void object::move_from(object&& t_other)
 {
 	// Destroy this object first.
-	Destroy();
+	destroy();
 
-	// If the object is not stored in local storage then we "move" the pointer instead of invoking the move constructor,
-	// even if the object's value is not a reference.
+	// If the object is not stored in local storage, then we "steal" the pointer instead of invoking the move constructor, even if the object's value is not a reference.
 
-	if (t_other.IsLocal())
+	if (t_other.is_local())
 	{
 		// Only references can be volatile.
-		KM_RTTI_ASSERT(!t_other.IsVolatile(), "Found object with local volatile value. This is not supported and should not happen!");
+		KM_RTTI_ASSERT(!t_other.is_volatile(), "Found km::rtti::object with local volatile value. This is not supported and should not happen!");
 
 		// We must perform move construction.
-		// This requires the type to be both move-constructible and destructible, which should be guaranteed by detail_Object::canStoreLocally().
-		info::TypeInfo const& info = *(t_other.m_type.m_pInfo);
-		KM_RTTI_ASSERT(info.GetTraits().HasAll(info::ETypeTrait::MoveConstructible | info::ETypeTrait::Destructible), "Found object with local value that is not move-constructible or destructible. It's not possible to move this object!");
+		// This requires the type to be both move-constructible and destructible, which should be guaranteed by detail_object::can_store_locally().
+		info::type_info const& info = *(t_other.m_type.m_info);
+		KM_RTTI_ASSERT(info.get_traits().has_all(info::type_trait::move_constructible | info::type_trait::destructible), "Found km::rtti::object with local value that is neither move-constructible nor destructible. It's not possible to move this object!");
 
-		if (info.GetCustomMoveConstructor())
+		if (info.get_move_constructor())
 		{
 			// Use the move constructor.
-			info.GetCustomMoveConstructor()(info, &m_storage.localData, &t_other.m_storage.localData);
+			info.get_move_constructor()(info, &m_storage.local_data, &t_other.m_storage.local_data);
 		}
 		else
 		{
 			// Type is trivially move constructible; use std::memcpy.
-			std::memcpy(&m_storage.localData, &t_other.m_storage.localData, info.GetSize());
+			std::memcpy(&m_storage.local_data, &t_other.m_storage.local_data, info.get_size());
 		}
 
 		// Destroy the other object.
-		// The type is guaranteed to be destructible, otherwise it would not be possible to place it in an Object.
 		// Trivially destructible types do not have a destructor.
-		if (info.GetCustomDestructor())
+		if (info.get_destructor())
 		{
 			// Use the destructor.
-			info.GetCustomDestructor()(info, &t_other.m_storage.localData);
+			info.get_destructor()(info, &t_other.m_storage.local_data);
 		}
 	}
 	else
 	{
-		// Move the pointer.
-		m_storage.pData = std::exchange(t_other.m_storage.pData, nullptr);
+		// "Steal" the pointer.
+		m_storage.pointer_data = std::exchange(t_other.m_storage.pointer_data, nullptr);
 	}
 
 	m_type = std::move(t_other.m_type);
-	m_traits = std::exchange(t_other.m_traits, ETrait::None);
+	m_traits = std::exchange(t_other.m_traits, trait::none);
 }
+
 }

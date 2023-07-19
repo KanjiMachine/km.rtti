@@ -6,39 +6,41 @@
 
 #pragma once
 
-#include "variable_info_extender.h"
+// km.common
+#include <km/traits.h>
 
-// KM.Common
-#include <KM/Traits.h>
+#include "variable_info_extender.h"
 
 namespace km::rtti::extenders
 {
+
 //! @brief Extender for native non-member C++ variables.
-template<auto PVariable>
-class NativeVariableInfoExtender : protected VariableInfoExtender
+template<auto Variable>
+class native_variable_info_extender : protected variable_info_extender
 {
-	static_assert(traits::kIsVariablePointerType<std::remove_reference_t<decltype(PVariable)>>, "PVariable must be a pointer to non-member variable.");
+	static_assert(traits::is_object_pointer_v<std::remove_reference_t<decltype(Variable)>>, "Variable must be a pointer to non-member variable.");
 
 public:
 	//! @brief Create an owning native variable extender.
-	explicit NativeVariableInfoExtender();
-	NativeVariableInfoExtender(NativeVariableInfoExtender const&) = delete;
-	NativeVariableInfoExtender(NativeVariableInfoExtender&&) = delete;
-	~NativeVariableInfoExtender();
+	explicit native_variable_info_extender();
+	native_variable_info_extender(native_variable_info_extender const&) = delete;
+	native_variable_info_extender(native_variable_info_extender&&) = delete;
+	~native_variable_info_extender();
 
-	using VariableInfoExtender::AddData;
-	using VariableInfoExtender::AddCustomData;
+	using variable_info_extender::add_data;
+	using variable_info_extender::add_custom_data;
 
 	//! @brief Refresh the pointer to the variable info object.
 	//! This method is called automatically before the native extender function gets executed, to ensure that it points to the correct info object.
-	void Refresh();
+	void refresh();
 
-	NativeVariableInfoExtender& operator=(NativeVariableInfoExtender const&) = delete;
-	NativeVariableInfoExtender& operator=(NativeVariableInfoExtender&&) = delete;
+	native_variable_info_extender& operator=(native_variable_info_extender const&) = delete;
+	native_variable_info_extender& operator=(native_variable_info_extender&&) = delete;
 
 private:
-	static info::VariableInfo* GetNativeInfo();
+	static info::variable_info* get_native_info();
 };
+
 }
 
 #include "native_variable_info_extender.inl"

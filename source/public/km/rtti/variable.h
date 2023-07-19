@@ -6,99 +6,103 @@
 
 #pragma once
 
-// KM.Common
-#include <KM/Uuid.h>
-
 // C++
 #include <functional>
 #include <string_view>
 
+// km.common
+#include <km/uuid.h>
+
 namespace km::rtti
 {
-class CvrType;
-class Object;
-class Registry;
-class Type;
+class cvr_type;
+class object;
+class registry;
+class type;
 }
 
 namespace km::rtti::info
 {
-class VariableInfo;
+class variable_info;
 }
 
 namespace km::rtti
 {
-class KM_RTTI_API Variable
+
+class KM_RTTI_API variable
 {
-	friend class Object;
-	friend class Registry;
+	friend class object;
+	friend class registry;
 
 public:
-	Variable(info::VariableInfo* t_pInfo = nullptr) noexcept;
-	Variable(Variable const&) noexcept = default;
-	Variable(Variable&&) noexcept;
-	~Variable() noexcept = default;
+	variable(info::variable_info* t_info = nullptr) noexcept;
+	variable(variable const&) noexcept = default;
+	variable(variable&&) noexcept;
+	~variable() noexcept = default;
 
-	Variable& operator=(Variable const&) noexcept = default;
-	Variable& operator=(Variable&&) noexcept;
+	static variable invalid() noexcept { return variable(); }
 
-	static Variable Invalid() noexcept { return Variable(); }
+	bool is_valid() const noexcept { return (m_info != nullptr); }
 
-	bool IsValid() const noexcept { return (m_pInfo != nullptr); }
-	bool CanAccess() const;
+	bool can_access() const;
 
-	bool IsGlobal() const;
-	bool IsMember() const;
-	bool IsStaticMember() const;
-	bool IsNonStaticMember() const;
+	bool is_global() const;
+
+	bool is_member() const;
+
+	bool is_static_member() const;
+
+	bool is_non_static_member() const;
 
 	//! @brief Get the variable's name.
 	//! @return The variable's name.
-	std::string_view GetName() const;
+	std::string_view get_name() const;
 
 	//! @brief Get the variable's type.
 	//! @return The variable's type.
-	CvrType GetType() const;
+	cvr_type get_type() const;
 
 	//! @brief Get the type of the class owning this variable.
 	//! @return The owner class' type.
-	Type GetObjectType() const;
+	type get_object_type() const;
 
 	//! @brief Access the global or static member variable.
 	//! @return An object containing a (potentially const) reference to the variable's value on success; an empty object otherwise.
-	Object Access() const;
+	object access() const;
 
 	//! @brief Access the variable.
 	//! If the variable is a non-static member, then t_object must contain a value that can be casted to the variable's object type;
 	//! For non-static member variables, if the object's value is cv-qualified then those qualifiers will be added to the returned object too.
 	//! @param t_object The object on which to perform non-static member access.
 	//! @return A (potentially cv-qualified) reference to the variable on success; an invalid object otherwise.
-	Object Access(Object const& t_object) const;
+	object access(object const& t_this) const;
 
 	//! @brief Get custom data attached to this variable.
-	//! @param t_dataUuid The UUID of the data object to retrieve.
+	//! @param t_uuid The UUID of the data object to retrieve.
 	//! @return A const reference to the data, or an empty object if no data with the given UUID was found.
-	Object GetData(km::Uuid t_dataUuid) const;
+	object get_data(km::uuid t_uuid) const;
 
-	std::size_t GetHash() const noexcept { return std::hash<info::VariableInfo*>{}(m_pInfo); }
+	std::size_t get_hash() const noexcept { return std::hash<info::variable_info*>{}(m_info); }
 
-	bool operator==(Variable const& t_other) const { return m_pInfo == t_other.m_pInfo; }
-	bool operator!=(Variable const& t_other) const { return m_pInfo != t_other.m_pInfo; }
-	bool operator<(Variable const& t_other)  const { return m_pInfo < t_other.m_pInfo; }
-	bool operator<=(Variable const& t_other) const { return m_pInfo <= t_other.m_pInfo; }
-	bool operator>(Variable const& t_other)  const { return m_pInfo > t_other.m_pInfo; }
-	bool operator>=(Variable const& t_other) const { return m_pInfo >= t_other.m_pInfo; }
-
-	operator bool() const { return IsValid(); }
+	variable& operator=(variable const&) noexcept = default;
+	variable& operator=(variable&&) noexcept;
+	bool operator==(variable const& t_other) const { return m_info == t_other.m_info; }
+	bool operator!=(variable const& t_other) const { return m_info != t_other.m_info; }
+	bool operator<(variable const& t_other)  const { return m_info < t_other.m_info; }
+	bool operator<=(variable const& t_other) const { return m_info <= t_other.m_info; }
+	bool operator>(variable const& t_other)  const { return m_info > t_other.m_info; }
+	bool operator>=(variable const& t_other) const { return m_info >= t_other.m_info; }
+	operator bool() const { return is_valid(); }
 
 protected:
-	info::VariableInfo* m_pInfo;
+	info::variable_info* m_info;
 };
+
 }
 
-//! Specialization of std::hash for km::rtti::Variable.
+//! Specialization of std::hash for km::rtti::variable.
 template<>
-struct std::hash<km::rtti::Variable>
+struct std::hash<km::rtti::variable>
 {
-	std::size_t operator()(km::rtti::Variable const& t_variable) const noexcept { return t_variable.GetHash(); }
+	std::size_t operator()(km::rtti::variable const& t_variable) const noexcept { return t_variable.get_hash(); }
 };

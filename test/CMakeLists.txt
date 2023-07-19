@@ -1,14 +1,14 @@
-find_package(KM.Test REQUIRED)
+find_package(km.test REQUIRED)
 
 add_library(km_rtti_unit_tests MODULE)
 
 set_target_properties(
 	km_rtti_unit_tests PROPERTIES
-	PROJECT_LABEL "RTTI Unit Tests"
-	FOLDER "KM/UnitTests"
-	OUTPUT_NAME "KM.RTTI.UnitTests"
-	LIBRARY_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}/UnitTests"
-	PDB_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}/UnitTests"
+	PROJECT_LABEL "km.rtti unit tests"
+	FOLDER "km/Unit tests"
+	OUTPUT_NAME "km.rtti.unit_tests"
+	LIBRARY_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}/unit-tests"
+	PDB_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}/unit-tests"
 )
 
 # Make project headers accessible by specifying their path from the source directory.
@@ -23,7 +23,7 @@ target_link_libraries(
 	km_rtti_unit_tests
 	PRIVATE
 		km_rtti
-		KM::Test
+		km::test
 )
 
 # Private sources.
@@ -72,15 +72,15 @@ add_custom_target(
 )
 add_dependencies(
 	km_rtti_unit_tests_deps
-	KM::Test::ConsoleRunner
+	km::test::console_runner
 	km_rtti_unit_tests # Enforce re-building unit tests if necessary.
 )
 set_target_properties(
 	km_rtti_unit_tests_deps PROPERTIES
-	PROJECT_LABEL "RTTI Unit Tests [Console Runner dependency]"
-	FOLDER "KM/Tools/Console Runner dependencies"
+	PROJECT_LABEL "km.rtti unit tests [console runner dependency]"
+	FOLDER "km/Tools/Console runner dependencies"
 )
 add_test(
-	NAME "KM.RTTI.UnitTests"
-	COMMAND KM::Test::ConsoleRunner
+	NAME "km.rtti.unit_tests"
+	COMMAND km::test::console_runner
 )

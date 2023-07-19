@@ -13,27 +13,29 @@
 
 namespace km::rtti::default_data
 {
-bool PersistentId::DataHandler(Type t_type, Uuid const& t_data, bool t_isAdded)
+
+bool persistent_id::data_handler(type t_type, uuid const& t_data, bool t_added)
 {
-	// @todo Update the Persistent ID => Type map.
+	// @todo Update the Persistent ID => type map.
 	return true;
 }
 
-bool PersistentId::DataHandler(Variable t_variable, Uuid const& t_data, bool t_isAdded)
+bool persistent_id::data_handler(variable t_variable, uuid const& t_data, bool t_added)
 {
-	// @todo Update the Persistent ID => Variable map.
+	// @todo Update the Persistent ID => variable map.
 	return true;
 }
 
-bool PersistentId::DataHandler(Function t_function, Uuid const& t_data, bool t_isAdded)
+bool persistent_id::data_handler(function t_function, uuid const& t_data, bool t_added)
 {
-	// @todo Update the Persistent ID => Function map.
+	// @todo Update the Persistent ID => function map.
 	return true;
 }
 
-bool PersistentId::DataHandler(FormalArgument t_formalArgument, Uuid const& t_data, bool t_isAdded)
+bool persistent_id::data_handler(formal_argument t_formal_argument, uuid const& t_data, bool t_added)
 {
-	// PersistentId on formal arguments is not supported.
+	// persistent_id on formal arguments is not supported.
 	return false;
 }
+
 }

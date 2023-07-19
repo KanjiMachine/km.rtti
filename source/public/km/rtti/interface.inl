@@ -10,166 +10,168 @@
 
 namespace km::rtti
 {
+
 template<typename T>
-Interface<T>::Interface() :
-	m_object(),
-	m_pValue(nullptr)
+interface<T>::interface() :
+	m_object{},
+	m_value{}
 {
 }
 
 template<typename T>
-Interface<T>::Interface(Interface const& t_other) :
-	m_object(t_other.GetObject()),
-	m_pValue(nullptr)
+interface<T>::interface(interface const& t_other) :
+	m_object{ t_other.get_object() },
+	m_value{}
 {
-	Update();
+	update();
 }
 
 template<typename T>
-Interface<T>::Interface(Interface&& t_other) :
-	m_object(t_other.Reset()),
-	m_pValue(nullptr)
+interface<T>::interface(interface&& t_other) :
+	m_object{ t_other.reset() },
+	m_value{}
 {
-	Update();
+	update();
 }
 
 template<typename T>
-Interface<T>::Interface(Object const& t_object) :
-	m_object(t_object),
-	m_pValue(nullptr)
+interface<T>::interface(object const& t_object) :
+	m_object{ t_object },
+	m_value{}
 {
-	Update();
+	update();
 }
 
 template<typename T>
-Interface<T>::Interface(Object&& t_object) :
-	m_object(std::move(t_object)),
-	m_pValue(nullptr)
+interface<T>::interface(object&& t_object) :
+	m_object{ std::move(t_object) },
+	m_value{}
 {
-	Update();
-}
-
-template<typename T>
-template<typename U>
-Interface<T>::Interface(Interface<U> const& t_other) :
-	m_object(t_other.GetObject()),
-	m_pValue(nullptr)
-{
-	Update();
+	update();
 }
 
 template<typename T>
 template<typename U>
-Interface<T>::Interface(Interface<U>&& t_other) :
-	m_object(t_other.Reset()),
-	m_pValue(nullptr)
+interface<T>::interface(interface<U> const& t_other) :
+	m_object{ t_other.get_object() },
+	m_value{}
 {
-	Update();
+	update();
 }
 
 template<typename T>
-Interface<T>::~Interface()
+template<typename U>
+interface<T>::interface(interface<U>&& t_other) :
+	m_object{ t_other.reset() },
+	m_value{}
+{
+	update();
+}
+
+template<typename T>
+interface<T>::~interface()
 {
 }
 
 template<typename T>
-Type Interface<T>::GetType() const
+type interface<T>::get_type() const
 {
-	if (m_pValue)
+	if (m_value)
 	{
-		return m_object.GetType();
+		return m_object.get_type();
 	}
 
 	return {};
 }
 
 template<typename T>
-CvrType Interface<T>::GetCvrType() const
+cvr_type interface<T>::get_cvr_type() const
 {
-	if (m_pValue)
+	if (m_value)
 	{
-		return m_object.GetCvrType();
+		return m_object.get_cvr_type();
 	}
 
 	return {};
 }
 
 template<typename T>
-Object Interface<T>::Reset()
+object interface<T>::reset()
 {
-	m_pValue = nullptr;
+	m_value = nullptr;
 	return std::move(m_object);
 }
 
 template<typename T>
-Object Interface<T>::Reset(Object const& t_newObject)
+object interface<T>::reset(object const& t_object)
 {
-	Object oldObject = std::exchange(m_object, t_newObject);
-	Update();
-	return oldObject;
+	object previous_object = std::exchange(m_object, t_object);
+	update();
+	return previous_object;
 }
 
 template<typename T>
-Object Interface<T>::Reset(Object&& t_newObject)
+object interface<T>::reset(object&& t_object)
 {
-	Object oldObject = std::exchange(m_object, std::move(t_newObject));
-	Update();
-	return oldObject;
+	object previous_object = std::exchange(m_object, std::move(t_object));
+	update();
+	return previous_object;
 }
 
 template<typename T>
-Interface<T>& Interface<T>::operator=(Interface const& t_other)
+interface<T>& interface<T>::operator=(interface const& t_other)
 {
 	if (this != &t_other)
 	{
-		Reset(t_other.GetObject());
+		reset(t_other.get_object());
 	}
 
 	return *this;
 }
 
 template<typename T>
-Interface<T>& Interface<T>::operator=(Interface&& t_other)
+interface<T>& interface<T>::operator=(interface&& t_other)
 {
 	if (this != &t_other)
 	{
-		Reset(t_other.Reset());
+		reset(t_other.reset());
 	}
 
 	return *this;
 }
 
 template<typename T>
-Interface<T>& Interface<T>::operator=(Object const& t_object)
+interface<T>& interface<T>::operator=(object const& t_object)
 {
-	Reset(t_object);
+	reset(t_object);
 	return *this;
 }
 
 template<typename T>
-Interface<T>& Interface<T>::operator=(Object&& t_object)
+interface<T>& interface<T>::operator=(object&& t_object)
 {
-	Reset(std::move(t_object));
+	reset(std::move(t_object));
 	return *this;
 }
 
 template<typename T>
 template<typename U>
-Interface<T>& Interface<T>::operator=(Interface<U> const& t_other)
+interface<T>& interface<T>::operator=(interface<U> const& t_other)
 {
-	Reset(t_other.GetObject());
+	reset(t_other.get_object());
 }
 
 template<typename T>
 template<typename U>
-Interface<T>& Interface<T>::operator=(Interface<U>&& t_other)
+interface<T>& interface<T>::operator=(interface<U>&& t_other)
 {
-	Reset(t_other.Reset());
+	reset(t_other.reset());
 }
 
 template<typename T>
-void Interface<T>::Update()
+void interface<T>::update()
 {
-	m_pValue = m_object.Cast<T>();
+	m_value = m_object.cast<T>();
 }
+
 }

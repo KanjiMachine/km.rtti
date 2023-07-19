@@ -1,4 +1,4 @@
-find_package(KM.Common REQUIRED)
+find_package(km.common REQUIRED)
 
 option(
 	OPTION_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION
@@ -12,10 +12,10 @@ km_define_api_macro(km_rtti KM_RTTI_API)
 
 set_target_properties(
 	km_rtti PROPERTIES
-	PROJECT_LABEL "RTTI"
-	FOLDER "KM"
-	OUTPUT_NAME "KM.RTTI"
-	EXPORT_NAME "RTTI"
+	PROJECT_LABEL "rtti"
+	FOLDER "km"
+	OUTPUT_NAME "km.rtti"
+	EXPORT_NAME "rtti"
 )
 
 # Make public headers accessible internally without the public prefix.
@@ -34,7 +34,7 @@ target_include_directories(
 target_link_libraries(
 	km_rtti
 	PUBLIC
-		KM::Common
+		km::common
 )
 
 if(OPTION_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION)
@@ -129,14 +129,12 @@ set(
 
 target_sources(
 	km_rtti
-
 	PUBLIC FILE_SET HEADERS
-	BASE_DIRS "public"
-	FILES ${PUBLIC_SOURCES}
-
+		BASE_DIRS "public"
+		FILES ${PUBLIC_SOURCES}
 	PRIVATE
-	${PRIVATE_SOURCES}
-	${OTHER_SOURCES}
+		${PRIVATE_SOURCES}
+		${OTHER_SOURCES}
 )
 
 # Create IDE filters for source files, based on their path.

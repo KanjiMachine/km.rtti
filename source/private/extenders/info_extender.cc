@@ -10,56 +10,58 @@
 
 namespace km::rtti::extenders
 {
-InfoExtender::InfoExtender(info::BaseInfo* t_pInfo, InfoExtender const* t_pOwner) :
-	m_pInfo(nullptr),
-	m_pOwner(t_pOwner ? t_pOwner : this)
+
+info_extender::info_extender(info::basic_info* t_info, info_extender const* t_owner) :
+	m_info{},
+	m_owner{ t_owner ? t_owner : this }
 {
-	RefreshInfo(t_pInfo);
+	refresh_info(t_info);
 }
 
-InfoExtender::~InfoExtender()
+info_extender::~info_extender()
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		m_pInfo->RemoveCleanupHandler(*this);
+		m_info->remove_cleanup_handler(*this);
 		// If this extender owns the extensions, then remove all of them.
-		if (this == m_pOwner)
+		if (this == m_owner)
 		{
-			m_pInfo->RemoveExtensions(*this);
+			m_info->remove_extensions(*this);
 		}
 	}
 }
 
-bool InfoExtender::AddCustomData(Uuid t_dataUuid, Object&& t_dataObject)
+bool info_extender::add_custom_data(uuid t_uuid, object&& t_data)
 {
-	return AddDataInternal(t_dataUuid, std::move(t_dataObject), nullptr);
+	return _add_data(t_uuid, std::move(t_data), nullptr);
 }
 
-void InfoExtender::RefreshInfo(info::BaseInfo* t_pInfo)
+void info_extender::refresh_info(info::basic_info* t_info)
 {
-	if (m_pInfo == nullptr)
+	if (m_info == nullptr)
 	{
-		m_pInfo = t_pInfo;
+		m_info = t_info;
 		// Register a cleanup handler that will automatically reset the pointer if the info is deleted before this extender.
-		m_pInfo->AddCleanupHandler(*this);
+		m_info->add_cleanup_handler(*this);
 	}
 }
 
-bool InfoExtender::AddDataInternal(Uuid t_dataUuid, Object&& t_dataObject, info::DataHandler const* t_pDataHandler)
+bool info_extender::_add_data(uuid t_uuid, object&& t_data, info::data_handler const* t_data_handler)
 {
-	if (m_pInfo == nullptr)
+	if (m_info == nullptr)
 	{
 		return false;
 	}
 
-	return m_pInfo->AddData(t_dataUuid, { std::move(t_dataObject), t_pDataHandler, m_pOwner });
+	return m_info->add_data(t_uuid, { std::move(t_data), t_data_handler, m_owner });
 }
 
-void InfoExtender::InfoCleanupCallback(info::BaseInfo& t_info)
+void info_extender::info_cleanup_callback(info::basic_info& t_info)
 {
-	if (m_pInfo == &t_info)
+	if (m_info == &t_info)
 	{
-		m_pInfo = nullptr;
+		m_info = nullptr;
 	}
 }
+
 }

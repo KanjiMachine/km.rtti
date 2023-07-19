@@ -12,27 +12,29 @@
 
 namespace km::rtti::extenders
 {
-template<auto PFunction>
-NativeFunctionInfoExtender<PFunction>::NativeFunctionInfoExtender() :
-	FunctionInfoExtender(GetNativeInfo())
+
+template<auto Function>
+native_function_info_extender<Function>::native_function_info_extender() :
+	function_info_extender{ get_native_info() }
 {
 }
 
-template<auto PFunction>
-NativeFunctionInfoExtender<PFunction>::~NativeFunctionInfoExtender()
+template<auto Function>
+native_function_info_extender<Function>::~native_function_info_extender()
 {
 }
 
-template<auto PFunction>
-void NativeFunctionInfoExtender<PFunction>::Refresh()
+template<auto Function>
+void native_function_info_extender<Function>::refresh()
 {
-	RefreshInfo(GetNativeInfo());
-	ResetFormalArgumentCounter();
+	refresh_info(get_native_info());
+	reset_formal_argument_counter();
 }
 
-template<auto PFunction>
-info::FunctionInfo* NativeFunctionInfoExtender<PFunction>::GetNativeInfo()
+template<auto Function>
+info::function_info* native_function_info_extender<Function>::get_native_info()
 {
-	return detail_rtti::SystemPrivate::GetFunctionInfo<PFunction>();
+	return detail_rtti::_impl::get_function_info<Function>();
 }
+
 }

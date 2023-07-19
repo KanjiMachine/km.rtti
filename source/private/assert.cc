@@ -6,15 +6,17 @@
 
 #include "assert.h"
 
-#include "system_private.h"
-
 // C++
 #include <utility>
 
+#include "system_private.h"
+
 namespace km::rtti
 {
-IAssertHandler* installAssertHandler(IAssertHandler* t_pNewHandler) noexcept
+
+assert_handler* install_assert_handler(assert_handler* t_handler) noexcept
 {
-	return std::exchange(detail_rtti::s_pAssertHandler, t_pNewHandler);
+	return std::exchange(detail_rtti::assert_handler, t_handler);
 }
+
 }

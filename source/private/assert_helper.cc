@@ -6,54 +6,55 @@
 
 #include "assert_helper.h"
 
-#include "assert.h"
-#include "system_private.h"
-
 // C++
 #include <cstdarg>
 #include <cstdlib>
 #include <iostream>
 #include <string>
 
+#include "assert.h"
+#include "system_private.h"
+
 namespace km::rtti::detail_rtti
 {
-void assert(char const* t_szFileName, std::size_t t_lineNumber, char const* t_szCondition, char const* t_szMessage, ...)
+
+void assert(char const* t_file_name, std::size_t t_line_number, char const* t_condition, char const* t_message, ...)
 {
 	// Format the assert message.
 	// Avoid using dynamically allocated memory if possible; this might end up truncating the message, but it shouldn't be too long anyway.
-	char messageBuffer[1024];
+	char message_buffer[1024];
 	std::size_t length = 0;
-	if (t_szMessage && t_szMessage[0])
+	if (t_message && t_message[0])
 	{
 		std::va_list args;
-		va_start(args, t_szMessage);
-		length = std::vsnprintf(messageBuffer, sizeof(messageBuffer) - 1, t_szMessage, args);
+		va_start(args, t_message);
+		length = std::vsnprintf(message_buffer, sizeof(message_buffer) - 1, t_message, args);
 		va_end(args);
 	}
-	messageBuffer[std::min(length, sizeof(messageBuffer) - 1)] = '\0';
+	message_buffer[std::min(length, sizeof(message_buffer) - 1)] = '\0';
 
 	// Build the assert info object.
-	AssertInfo const info{
-		(t_szFileName && t_szFileName[0]) ? t_szFileName : "<unknown>",
-		t_lineNumber,
-		(t_szCondition && t_szCondition[0]) ? t_szCondition : "<unknown>",
-		messageBuffer
+	assert_info const info{
+		(t_file_name && t_file_name[0]) ? t_file_name : "<unknown>",
+		t_line_number,
+		(t_condition && t_condition[0]) ? t_condition : "<unknown>",
+		message_buffer
 	};
 
-	IAssertHandler* const pHandler = s_pAssertHandler;
-	if (pHandler)
+	rtti::assert_handler* const handler = assert_handler;
+	if (handler)
 	{
 		// Invoke the assert handler.
-		pHandler->AssertCallback(info);
+		handler->assert_callback(info);
 	}
 	else
 	{
 		// Output the assert message to the program console.
 		std::cerr <<
 			"\n[[ BEGIN KM_RTTI_ASSERT ]]\n"
-			"\tFile:      " << info.fileName   << "\n"
-			"\tLine:      " << info.lineNumber << "\n"
-			"\tCondition: " << info.condition  << "\n";
+			"\tFile:      " << info.file_name << "\n"
+			"\tLine:      " << info.line_number << "\n"
+			"\tCondition: " << info.condition << "\n";
 		if (!info.message.empty())
 		{
 			std::cerr <<
@@ -67,4 +68,5 @@ void assert(char const* t_szFileName, std::size_t t_lineNumber, char const* t_sz
 	// Abort the program.
 	std::abort();
 }
+
 }

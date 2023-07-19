@@ -1,101 +1,109 @@
 //!
 //! @file   details/function_invocation.h
 //! @author KanjiMachine
-//! @brief  Function invocation wrappers.
+//! @brief  Function invocation helpers.
 //!
 
 #pragma once
 
-#include "type.h"
-
-// KM.Common
-#include <KM/Span.h>
-
 // C++
 #include <memory>
 
+// km.common
+#include <km/span.h>
+
+#include "type.h"
+
 namespace km::rtti
 {
-class Object;
+class object;
 }
 
 namespace km::rtti::info
 {
-class FunctionInfo;
-class TypeInfo;
+class function_info;
+class type_info;
 }
 
-namespace km::rtti::detail_rtti
+namespace km::rtti::function_helpers
 {
+
 namespace
 {
-// The function Invoke() accepts a "Return Value Storage" argument (template parameter TReturnValueStorage).
+
+// The function invoke() accepts a "Return Value Storage" argument (template parameter ReturnValueStorage).
 // This type determines how the function's return value is stored.
-// Any class that implements the Return Value Storage "concept" must provide the following member functions:
-// - void* GetPointer() const;
+// Any class that implements the "Return Value Storage" concept must provide the following member functions:
+// - void* get_pointer() const;
 //     Return a pointer to the memory block that will be initialized with the function's return value.
-//     This method will be called after InitAsValue() has been called successfully.
-// - bool InitAsReference(void* t_pValue);
+//     This method will be called after init_as_value() has been called successfully.
+// - bool init_as_reference(void* t_value);
 //     Initialize the return value as a "reference", using the given pointer.
-// - bool InitAsValue();
+// - bool init_as_value();
 //     Initialize the return value as a "value"; the class is responsible to allocate appropriate storage.
-// - void FinalizeValue();
+// - void finalize_value();
 //     Called after the function has been invoked successfully; it tells the return value class that the value has been initialized.
 
-//! @brief Implementation of the "Return Value Storage" concept that uses an Object.
-class ObjectReturnValue
+//! @brief Implementation of the "Return Value Storage" concept that uses an object.
+class object_return_value
 {
 public:
-	ObjectReturnValue(Object& t_object, CvrType t_type);
-	~ObjectReturnValue();
+	object_return_value(object& t_object, cvr_type t_type);
+	~object_return_value();
 
-	void* GetPointer() const;
-	bool  InitAsReference(void* t_pValue);
-	bool  InitAsValue();
-	void  FinalizeValue();
+	void* get_pointer() const;
+	bool init_as_reference(void* t_value);
+	bool init_as_value();
+	void finalize_value();
 
 private:
 	//! @brief The object that will receive the function's return value.
-	Object& m_object;
+	object& m_object;
+
 	//! @brief The type that the object will have once initialized.
-	CvrType m_type;
+	cvr_type m_type;
+
 	//! @brief If true, then the object will be destroyed when the destructor of this class is called.
 	//! This happens in case of failed function invocation.
-	bool m_destroyOnDestructor;
+	bool m_destroy_on_destructor;
 };
 
 //! @brief Implementation of the "Return Value Storage" concept that uses an allocated memory block.
-class AllocatingReturnValue
+class allocating_return_value
 {
 public:
-	AllocatingReturnValue(info::TypeInfo const& t_typeInfo);
-	~AllocatingReturnValue();
+	allocating_return_value(info::type_info const& t_type_info);
+	~allocating_return_value();
 
-	void* GetPointer() const;
-	bool  InitAsReference(void* t_pValue);
-	bool  InitAsValue();
-	void  FinalizeValue();
+	void* get_pointer() const;
+	bool init_as_reference(void* t_value);
+	bool init_as_value();
+	void finalize_value();
 
 private:
 	//! @brief Pointer to the allocated memory block or to the referenced object.
-	void* m_pValue;
+	void* m_value;
+
 	//! @brief Type of the return value.
 	//! The type info is used to allocated an appropriate memory block that will store the return value.
-	info::TypeInfo const& m_typeInfo;
+	info::type_info const& m_type_info;
+
 	//! @brief If true, then the memory block previously allocated needs to be deallocated when the destructor of this class is called.
 	//! This happens in case of failed function invocation.
-	bool m_deallocateOnDestructor;
+	bool m_deallocate_on_destructor;
 };
+
 }
 
 //! @brief Invoke a function.
-//! @param t_functionInfo The function to invoke.
-//! @param t_returnValue Object that will store the return value of the function; different types store the return value differently.
-//! @param t_pThis The 'this' object.
-//! @param t_arguments Span of arguments to pass to the function.
+//! @param t_function_info The function to invoke.
+//! @param t_return_value object that will store the return value of the function; different types store the return value differently.
+//! @param t_this The 'this' object.
+//! @param t_arguments span of arguments to pass to the function.
 //! @return true if the function was invoked successfully; false otherwise.
-template<typename TReturnValueStorage>
-static bool invoke(info::FunctionInfo const& t_functionInfo, TReturnValueStorage& t_returnValue, void* t_pThis, Span<Object const> t_arguments);
+template<typename ReturnValueStorage>
+static bool invoke(info::function_info const& t_function_info, ReturnValueStorage& t_return_value, void* t_this, span<object const> t_arguments);
+
 }
 
 #include "function_invocation.inl"

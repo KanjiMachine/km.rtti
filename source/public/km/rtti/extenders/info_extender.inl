@@ -8,40 +8,42 @@
 
 #include "info_extender.h"
 
-#include "../object.h"
-
 // C++
 #include <new>
 
+#include "../object.h"
+
 namespace km::rtti::extenders
 {
-template<typename TDataClass, typename ...TArgs>
-bool InfoExtender::AddData(TArgs&& ...t_args)
+
+template<typename Data, typename ...Args>
+bool info_extender::add_data(Args&& ...t_args)
 {
-	if (m_pInfo == nullptr)
+	using data_type = typename Data::data_type;
+
+	if (m_info == nullptr)
 	{
 		return false;
 	}
-
-	using DataType = typename TDataClass::DataType;
 
 	// Construct the data object in place.
-	Type const dataType = queryType<DataType>();
-	Object object;
-	if (!object.Create(kUninitializedConstruct, dataType))
+	type const data_object_type = query_type<data_type>();
+	object object;
+	if (!object.create(no_initialization, data_object_type))
 	{
 		return false;
 	}
 
-	void* const pObject = object.Cast(dataType);
-	if (pObject == nullptr)
+	void* const data_object = object.cast(data_object_type);
+	if (data_object == nullptr)
 	{
 		return false;
 	}
 
-	::new (pObject) DataType(std::forward<TArgs>(t_args)...);
-	object.SetInitialized();
+	::new (data_object) data_type(std::forward<Args>(t_args)...);
+	object.set_initialized();
 
-	return AddDataInternal(TDataClass::kDataUuid, std::move(object), &TDataClass::kHandler);
+	return _add_data(Data::data_uuid, std::move(object), &Data::handler);
 }
+
 }

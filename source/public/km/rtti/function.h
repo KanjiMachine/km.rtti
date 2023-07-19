@@ -6,125 +6,132 @@
 
 #pragma once
 
-// KM.Common
-#include <KM/Span.h>
-#include <KM/Uuid.h>
-
 // C++
 #include <functional>
 #include <optional>
 #include <string_view>
 
+// km.common
+#include <km/span.h>
+#include <km/uuid.h>
+
 namespace km::rtti
 {
-class CvrType;
-class FormalArgument;
-class Object;
-class Registry;
-class Type;
+class cvr_type;
+class formal_argument;
+class object;
+class registry;
+class type;
 }
 
 namespace km::rtti::info
 {
-class FunctionInfo;
+class function_info;
 }
 
 namespace km::rtti
 {
+
 //! @brief Identifier for a function.
 //! It's a lightweight reference to the underlying function info object
 //! and provides a read-only API to access the information stored within.
-class KM_RTTI_API Function final
+class KM_RTTI_API function final
 {
-	friend class Object;
-	friend class Registry;
-	friend class Type;
+	friend class object;
+	friend class registry;
+	friend class type;
 
 public:
-	Function(info::FunctionInfo* t_pInfo = nullptr) noexcept;
-	Function(Function const&) noexcept = default;
-	Function(Function&&) noexcept;
-	~Function() noexcept = default;
+	function(info::function_info* t_info = nullptr) noexcept;
+	function(function const&) noexcept = default;
+	function(function&&) noexcept;
+	~function() noexcept = default;
 
-	Function& operator=(Function const&) noexcept = default;
-	Function& operator=(Function&&) noexcept;
+	static function invalid() noexcept { return function{}; }
 
-	static Function Invalid() noexcept { return Function(); }
+	bool is_valid() const noexcept { return (m_info != nullptr); }
 
-	bool IsValid() const noexcept { return (m_pInfo != nullptr); }
-	bool IsInvokable() const;
+	bool is_invocable() const;
 
-	bool IsGlobal() const;
-	bool IsMember() const;
-	bool IsStaticMember() const;
-	bool IsNonStaticMember() const;
+	bool is_global() const;
 
-	bool IsConst() const;
-	bool IsVolatile() const;
+	bool is_member() const;
 
-	bool IsConstructor() const;
-	bool IsConvertingConstructor() const;
-	bool IsConversionOperator() const;
+	bool is_static_member() const;
+
+	bool is_non_static_member() const;
+
+	bool is_const() const;
+
+	bool is_volatile() const;
+
+	bool is_constructor() const;
+
+	bool is_converting_constructor() const;
+
+	bool is_conversion_operator() const;
 
 	//! @brief Get the function's name.
 	//! @return The function's name.
-	std::string_view GetName() const;
+	std::string_view get_name() const;
 
 	//! @brief Get the type of the class owning this function.
 	//! @return The owner class' type.
-	Type GetObjectType() const;
+	type get_object_type() const;
 
 	//! @brief Get the type of the class owning this function.
 	//! The returned type includes the cv-qualifiers of the function.
 	//! @return The owner class' type with cvr qualifiers.
-	CvrType GetObjectCvType() const;
+	cvr_type get_object_cv_type() const;
 
 	//! @brief Get the function's return type.
 	//! @return The function's return type.
-	CvrType GetReturnType() const;
+	cvr_type get_return_type() const;
 
 	//! @brief Get the amount of formal arguments of this function.
 	//! @return The amount of formal arguments of this function.
-	std::size_t GetFormalArgumentsCount() const;
+	std::size_t get_formal_arguments_count() const;
 
 	//! @brief Get a formal argument.
 	//! @param t_index Index of the formal argument.
 	//! @return The identifier of the formal argument at t_index on success; an invalid identifier otherwise.
-	FormalArgument GetFormalArgument(std::size_t t_index) const;
+	formal_argument get_formal_argument(std::size_t t_index) const;
 
 	//! @brief Invoke this global or static member function with the given arguments.
-	//! @return An optional containing the function's return value as Object (if applicable) on success; an empty optional otherwise.
-	std::optional<Object> Invoke(Span<Object const> t_arguments) const;
+	//! @return An optional containing the function's return value as object (if applicable) on success; an empty optional otherwise.
+	std::optional<object> invoke(span<object const> t_arguments) const;
 
 	//! @brief Invoke this function with the given arguments.
-	//! If the function is a non-static member, then t_thisObject must contain a value that can be casted to this function's object type.
-	//! @return An optional containing the function's return value as Object (if applicable) on success, an empty optional otherwise.
-	std::optional<Object> Invoke(Object const& t_thisObject, Span<Object const> t_arguments) const;
+	//! If the function is a non-static member, then t_this must contain a value that can be casted to this function's object type.
+	//! @return An optional containing the function's return value as object (if applicable) on success, an empty optional otherwise.
+	std::optional<object> invoke(object const& t_this, span<object const> t_arguments) const;
 
 	//! @brief Get custom data attached to this function.
-	//! @param t_dataUuid The UUID of the data object to retrieve.
+	//! @param t_uuid The UUID of the data object to retrieve.
 	//! @return A const reference to the data; an empty object if no data with the given UUID was found.
-	Object GetData(km::Uuid t_dataUuid) const;
+	object get_data(km::uuid t_uuid) const;
 
-	std::size_t GetHash() const noexcept { return std::hash<info::FunctionInfo*>{}(m_pInfo); }
+	std::size_t get_hash() const noexcept { return std::hash<info::function_info*>{}(m_info); }
 
-	bool operator==(Function const& t_other) const { return m_pInfo == t_other.m_pInfo; }
-	bool operator!=(Function const& t_other) const { return m_pInfo != t_other.m_pInfo; }
-	bool operator<(Function const& t_other)  const { return m_pInfo < t_other.m_pInfo; }
-	bool operator<=(Function const& t_other) const { return m_pInfo <= t_other.m_pInfo; }
-	bool operator>(Function const& t_other)  const { return m_pInfo > t_other.m_pInfo; }
-	bool operator>=(Function const& t_other) const { return m_pInfo >= t_other.m_pInfo; }
-
-	operator bool() const { return IsValid(); }
+	function& operator=(function const&) noexcept = default;
+	function& operator=(function&&) noexcept;
+	bool operator==(function const& t_other) const { return m_info == t_other.m_info; }
+	bool operator!=(function const& t_other) const { return m_info != t_other.m_info; }
+	bool operator<(function const& t_other)  const { return m_info < t_other.m_info; }
+	bool operator<=(function const& t_other) const { return m_info <= t_other.m_info; }
+	bool operator>(function const& t_other)  const { return m_info > t_other.m_info; }
+	bool operator>=(function const& t_other) const { return m_info >= t_other.m_info; }
+	operator bool() const { return is_valid(); }
 
 private:
-	info::FunctionInfo* m_pInfo;
+	info::function_info* m_info;
 };
+
 }
 
-//! Specialization of std::hash for km::rtti::Function.
+//! Specialization of std::hash for km::rtti::function.
 template<>
-struct std::hash<km::rtti::Function>
+struct std::hash<km::rtti::function>
 {
-	std::size_t operator()(km::rtti::Function const& t_variable) const noexcept { return t_variable.GetHash(); }
+	std::size_t operator()(km::rtti::function const& t_variable) const noexcept { return t_variable.get_hash(); }
 };

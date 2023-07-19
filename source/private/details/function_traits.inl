@@ -13,84 +13,86 @@
 #include "info/formal_argument_info.h"
 #include "info/function_info.h"
 
-namespace km::rtti::detail_rtti
+namespace km::rtti::function_helpers
 {
-bool isGlobal(info::FunctionInfo const& t_info)
+
+bool is_global(info::function_info const& t_info)
 {
-	return !t_info.GetObjectType().IsValid();
+	return !t_info.get_object_type().is_valid();
 }
 
-bool isMember(info::FunctionInfo const& t_info)
+bool is_member(info::function_info const& t_info)
 {
-	return t_info.GetObjectType().IsValid();
+	return t_info.get_object_type().is_valid();
 }
 
-bool isStaticMember(info::FunctionInfo const& t_info)
+bool is_static_member(info::function_info const& t_info)
 {
-	return isMember(t_info)
-		&& (t_info.GetTraits() & info::EFunctionTrait::Static);
+	return is_member(t_info)
+		&& (t_info.get_traits() & info::function_trait::is_static);
 }
 
-bool isNonStaticMember(info::FunctionInfo const& t_info)
+bool is_non_static_member(info::function_info const& t_info)
 {
-	return isMember(t_info)
-		&& !(t_info.GetTraits() & info::EFunctionTrait::Static);
+	return is_member(t_info)
+		&& !(t_info.get_traits() & info::function_trait::is_static);
 }
 
-bool isConst(info::FunctionInfo const& t_info)
+bool is_const_member(info::function_info const& t_info)
 {
-	return isNonStaticMember(t_info)
-		&& (t_info.GetTraits() & info::EFunctionTrait::Const);
+	return is_non_static_member(t_info)
+		&& (t_info.get_traits() & info::function_trait::is_const);
 }
 
-bool isVolatile(info::FunctionInfo const& t_info)
+bool is_volatile_member(info::function_info const& t_info)
 {
-	return isNonStaticMember(t_info)
-		&& (t_info.GetTraits() & info::EFunctionTrait::Volatile);
+	return is_non_static_member(t_info)
+		&& (t_info.get_traits() & info::function_trait::is_volatile);
 }
 
-bool isConstructor(info::FunctionInfo const& t_info)
+bool is_constructor(info::function_info const& t_info)
 {
-	return isStaticMember(t_info)
-		&& (t_info.GetReturnType() == CvrType{ t_info.GetObjectType() });
+	return is_static_member(t_info)
+		&& (t_info.get_return_type() == cvr_type{ t_info.get_object_type() });
 }
 
-bool canBeConvertingConstructor(info::FunctionInfo const& t_info)
+bool may_be_converting_constructor(info::function_info const& t_info)
 {
-	if (!isConstructor(t_info) || (t_info.GetFormalArguments().size() != 1))
+	if (!is_constructor(t_info) || (t_info.get_formal_arguments().size() != 1))
 	{
 		return false;
 	}
 
-	info::FormalArgumentInfo const* const pFormalArgumentInfo = t_info.GetFormalArguments()[0].data.get();
-	KM_RTTI_ASSERT(pFormalArgumentInfo);
+	info::formal_argument_info const* const argument_info = t_info.get_formal_arguments()[0].data.get();
+	KM_RTTI_ASSERT(argument_info);
 
 	// The argument must be passed either by value or const lvalue reference.
-	CvrType const argumentType = pFormalArgumentInfo->GetType();
-	return argumentType.IsValid()
-		&& argumentType.GetUnqualifiedType() != t_info.GetObjectType()
-		&& ((argumentType == CvrType{ argumentType.GetUnqualifiedType() }) || (argumentType == CvrType{ argumentType.GetUnqualifiedType(), true, false, true, false }));
+	cvr_type const argument_type = argument_info->get_type();
+	return argument_type.is_valid()
+		&& argument_type.get_unqualified_type() != t_info.get_object_type()
+		&& ((argument_type == cvr_type{ argument_type.get_unqualified_type() }) || (argument_type == cvr_type{ argument_type.get_unqualified_type(), true, false, true, false }));
 }
 
-bool isConvertingConstructor(info::FunctionInfo const& t_info)
+bool is_converting_constructor(info::function_info const& t_info)
 {
 	// Checking the traits first is faster if it's not a converter.
-	return (t_info.GetTraits() & info::EFunctionTrait::Converter)
-		&& canBeConvertingConstructor(t_info);
+	return (t_info.get_traits() & info::function_trait::is_converter)
+		&& may_be_converting_constructor(t_info);
 }
 
-bool canBeConversionOperator(info::FunctionInfo const& t_info)
+bool may_be_conversion_operator(info::function_info const& t_info)
 {
-	return isNonStaticMember(t_info)
-		&& t_info.GetFormalArguments().empty()
-		&& (t_info.GetReturnType().GetUnqualifiedType() != t_info.GetObjectType())
-		&& (t_info.GetReturnType() == CvrType{ t_info.GetReturnType().GetUnqualifiedType() });
+	return is_non_static_member(t_info)
+		&& t_info.get_formal_arguments().empty()
+		&& (t_info.get_return_type().get_unqualified_type() != t_info.get_object_type())
+		&& (t_info.get_return_type() == cvr_type{ t_info.get_return_type().get_unqualified_type() });
 }
 
-bool isConversionOperator(info::FunctionInfo const& t_info)
+bool is_conversion_operator(info::function_info const& t_info)
 {
 	// Checking the traits first is faster if it's not a converter.
-	return (t_info.GetTraits() & info::EFunctionTrait::Converter)
-		&& canBeConversionOperator(t_info);
+	return (t_info.get_traits() & info::function_trait::is_converter)
+		&& may_be_conversion_operator(t_info);
 }
+
 }

@@ -6,175 +6,175 @@
 
 #include "function.h"
 
-#include "formal_argument.h"
-#include "object.h"
-#include "type.h"
-
-#include "details/function_invocation.h"
-#include "details/function_traits.h"
-#include "info/function_info.h"
-
-// KM.Common
-#include <KM/SpanUtils.h>
-
 // C++
 #include <algorithm>
 #include <array>
 #include <vector>
 
+// km.common
+#include <km/span_utils.h>
+
+#include "details/function_invocation.h"
+#include "details/function_traits.h"
+#include "formal_argument.h"
+#include "info/function_info.h"
+#include "object.h"
+#include "type.h"
+
 namespace km::rtti
 {
-Function::Function(info::FunctionInfo* t_pInfo) noexcept :
-	m_pInfo(t_pInfo)
+
+function::function(info::function_info* t_info) noexcept :
+	m_info{ t_info }
 {
 }
 
-Function::Function(Function&& t_other) noexcept :
-	m_pInfo(std::exchange(t_other.m_pInfo, nullptr))
+function::function(function&& t_other) noexcept :
+	m_info{ std::exchange(t_other.m_info, nullptr) }
 {
 }
 
-Function& Function::operator=(Function&& t_other) noexcept
+function& function::operator=(function&& t_other) noexcept
 {
 	if (this != &t_other)
 	{
-		m_pInfo = std::exchange(t_other.m_pInfo, nullptr);
+		m_info = std::exchange(t_other.m_info, nullptr);
 	}
 
 	return *this;
 }
 
-bool Function::IsInvokable() const
+bool function::is_invocable() const
 {
-	return IsValid() &&
-		m_pInfo->GetInvokeProxy() &&
-		m_pInfo->GetReturnType().IsValid() &&
+	return is_valid() &&
+		m_info->get_invoke_proxy() &&
+		m_info->get_return_type().is_valid() &&
 		// All the formal arguments must be valid.
 		std::all_of(
-			m_pInfo->GetFormalArguments().cbegin(),
-			m_pInfo->GetFormalArguments().cend(),
-			[](info::FunctionInfo::FormalArgumentData const& t_data) -> bool { return t_data.data->GetType().IsValid(); });
+			m_info->get_formal_arguments().cbegin(),
+			m_info->get_formal_arguments().cend(),
+			[](info::function_info::formal_argument_data const& t_data) -> bool { return t_data.data->get_type().is_valid(); });
 }
 
-bool Function::IsGlobal() const
+bool function::is_global() const
 {
-	return m_pInfo && detail_rtti::isGlobal(*m_pInfo);
+	return m_info && function_helpers::is_global(*m_info);
 }
 
-bool Function::IsMember() const
+bool function::is_member() const
 {
-	return m_pInfo && detail_rtti::isMember(*m_pInfo);
+	return m_info && function_helpers::is_member(*m_info);
 }
 
-bool Function::IsStaticMember() const
+bool function::is_static_member() const
 {
-	return m_pInfo && detail_rtti::isStaticMember(*m_pInfo);
+	return m_info && function_helpers::is_static_member(*m_info);
 }
 
-bool Function::IsNonStaticMember() const
+bool function::is_non_static_member() const
 {
-	return m_pInfo && detail_rtti::isNonStaticMember(*m_pInfo);
+	return m_info && function_helpers::is_non_static_member(*m_info);
 }
 
-bool Function::IsConst() const
+bool function::is_const() const
 {
-	return m_pInfo && detail_rtti::isConst(*m_pInfo);
+	return m_info && function_helpers::is_const_member(*m_info);
 }
 
-bool Function::IsVolatile() const
+bool function::is_volatile() const
 {
-	return m_pInfo && detail_rtti::isVolatile(*m_pInfo);
+	return m_info && function_helpers::is_volatile_member(*m_info);
 }
 
-bool Function::IsConstructor() const
+bool function::is_constructor() const
 {
-	return m_pInfo && detail_rtti::isConstructor(*m_pInfo);
+	return m_info && function_helpers::is_constructor(*m_info);
 }
 
-bool Function::IsConvertingConstructor() const
+bool function::is_converting_constructor() const
 {
-	return m_pInfo && detail_rtti::isConvertingConstructor(*m_pInfo);
+	return m_info && function_helpers::is_converting_constructor(*m_info);
 }
 
-bool Function::IsConversionOperator() const
+bool function::is_conversion_operator() const
 {
-	return m_pInfo && detail_rtti::isConversionOperator(*m_pInfo);
+	return m_info && function_helpers::is_conversion_operator(*m_info);
 }
 
-std::string_view Function::GetName() const
+std::string_view function::get_name() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetName();
+		return m_info->get_name();
 	}
 
 	return {};
 }
 
-Type Function::GetObjectType() const
+type function::get_object_type() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetObjectType();
+		return m_info->get_object_type();
 	}
 
 	return {};
 }
 
-CvrType Function::GetObjectCvType() const
+cvr_type function::get_object_cv_type() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		if (detail_rtti::isNonStaticMember(*m_pInfo))
+		if (function_helpers::is_non_static_member(*m_info))
 		{
-			return CvrType{ m_pInfo->GetObjectType(), m_pInfo->GetTraits() & info::EFunctionTrait::Const, m_pInfo->GetTraits() & info::EFunctionTrait::Volatile };
+			return cvr_type{ m_info->get_object_type(), m_info->get_traits() & info::function_trait::is_const, m_info->get_traits() & info::function_trait::is_volatile };
 		}
 		else
 		{
-			return CvrType{ m_pInfo->GetObjectType() };
+			return cvr_type{ m_info->get_object_type() };
 		}
 	}
 
 	return {};
 }
 
-CvrType Function::GetReturnType() const
+cvr_type function::get_return_type() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetReturnType();
+		return m_info->get_return_type();
 	}
 
 	return {};
 }
 
-std::size_t Function::GetFormalArgumentsCount() const
+std::size_t function::get_formal_arguments_count() const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetFormalArguments().size();
+		return m_info->get_formal_arguments().size();
 	}
 
 	return 0;
 }
 
-FormalArgument Function::GetFormalArgument(std::size_t t_index) const
+formal_argument function::get_formal_argument(std::size_t t_index) const
 {
-	if (m_pInfo && (t_index < m_pInfo->GetFormalArguments().size()))
+	if (m_info && (t_index < m_info->get_formal_arguments().size()))
 	{
-		return { m_pInfo->GetFormalArguments()[t_index].data.get() };
+		return { m_info->get_formal_arguments()[t_index].data.get() };
 	}
 
 	return {};
 }
 
-std::optional<Object> Function::Invoke(Span<Object const> t_arguments) const
+std::optional<object> function::invoke(span<object const> t_arguments) const
 {
-	if ((IsGlobal() || IsStaticMember()) && IsInvokable())
+	if ((is_global() || is_static_member()) && is_invocable())
 	{
-		auto result = std::make_optional<Object>();
-		detail_rtti::ObjectReturnValue returnValue(result.value(), m_pInfo->GetReturnType());
-		if (detail_rtti::invoke(*m_pInfo, returnValue, nullptr, t_arguments))
+		auto result = std::make_optional<object>();
+		function_helpers::object_return_value return_value(result.value(), m_info->get_return_type());
+		if (function_helpers::invoke(*m_info, return_value, nullptr, t_arguments))
 		{
 			// Function call succeeded.
 			return result;
@@ -185,47 +185,47 @@ std::optional<Object> Function::Invoke(Span<Object const> t_arguments) const
 	return std::nullopt;
 }
 
-std::optional<Object> Function::Invoke(Object const& t_thisObject, Span<Object const> t_arguments) const
+std::optional<object> function::invoke(object const& t_this, span<object const> t_arguments) const
 {
-	if (!IsNonStaticMember())
+	if (!is_non_static_member())
 	{
-		// t_thisObject doesn't matter.
-		return Invoke(t_arguments);
+		// t_this doesn't matter.
+		return invoke(t_arguments);
 	}
 
-	if (IsInvokable())
+	if (is_invocable())
 	{
-		// Extract 'this' from t_thisObject, matching also the cv-qualifiers.
-		void const volatile* pThis = nullptr;
-		if (m_pInfo->GetTraits().HasAny(info::EFunctionTrait::Volatile))
+		// Extract 'this' from t_this, matching also the cv-qualifiers.
+		void const volatile* this_value = nullptr;
+		if (m_info->get_traits() & info::function_trait::is_volatile)
 		{
-			if (m_pInfo->GetTraits().HasAny(info::EFunctionTrait::Const))
+			if (m_info->get_traits() & info::function_trait::is_const)
 			{
-				pThis = t_thisObject.ConstVolatileCast(m_pInfo->GetObjectType());
+				this_value = t_this.cast_const_volatile(m_info->get_object_type());
 			}
 			else
 			{
-				pThis = t_thisObject.VolatileCast(m_pInfo->GetObjectType());
+				this_value = t_this.cast_volatile(m_info->get_object_type());
 			}
 		}
 		else
 		{
-			if (m_pInfo->GetTraits().HasAny(info::EFunctionTrait::Const))
+			if (m_info->get_traits() & info::function_trait::is_const)
 			{
-				pThis = t_thisObject.ConstCast(m_pInfo->GetObjectType());
+				this_value = t_this.cast_const(m_info->get_object_type());
 			}
 			else
 			{
-				pThis = t_thisObject.Cast(m_pInfo->GetObjectType());
+				this_value = t_this.cast(m_info->get_object_type());
 			}
 		}
 
-		if (pThis)
+		if (this_value)
 		{
 			// 'this' is compatible.
-			auto result = std::make_optional<Object>();
-			detail_rtti::ObjectReturnValue returnValue(result.value(), m_pInfo->GetReturnType());
-			if (detail_rtti::invoke(*m_pInfo, returnValue, const_cast<void*>(pThis), t_arguments))
+			auto result = std::make_optional<object>();
+			function_helpers::object_return_value return_value(result.value(), m_info->get_return_type());
+			if (function_helpers::invoke(*m_info, return_value, const_cast<void*>(this_value), t_arguments))
 			{
 				// Function call succeeded.
 				return result;
@@ -237,13 +237,14 @@ std::optional<Object> Function::Invoke(Object const& t_thisObject, Span<Object c
 	return std::nullopt;
 }
 
-Object Function::GetData(km::Uuid t_dataUuid) const
+object function::get_data(km::uuid t_uuid) const
 {
-	if (m_pInfo)
+	if (m_info)
 	{
-		return m_pInfo->GetData(t_dataUuid);
+		return m_info->get_data(t_uuid);
 	}
 
 	return {};
 }
+
 }

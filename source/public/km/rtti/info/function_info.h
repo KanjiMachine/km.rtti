@@ -6,142 +6,144 @@
 
 #pragma once
 
-#include "basic_info.h"
-#include "operations.h"
-#include "../type.h"
-
-// KM.Common
-#include <KM/BitMask.h>
-#include <KM/Span.h>
-
 // C++
 #include <limits>
 #include <memory>
 #include <string_view>
 #include <vector>
 
+// km.common
+#include <km/bit_mask.h>
+#include <km/span.h>
+
+#include "basic_info.h"
+#include "operations.h"
+#include "../type.h"
+
 namespace km::rtti::extenders
 {
-class InfoExtender;
+class info_extender;
 }
 
 namespace km::rtti::info
 {
-class FormalArgumentInfo;
+class formal_argument_info;
 }
 
 namespace km::rtti::info
 {
+
 //! @brief Function traits.
-enum class EFunctionTrait : std::size_t
+enum class function_trait : std::size_t
 {
 	//! @brief No traits.
-	None = 0,
+	none = 0,
 	//! @brief The function is a static member function.
-	Static = bitsz(0),
+	is_static = bitsz(0),
 	//! @brief The function is a non-static const member function.
-	Const = bitsz(1),
+	is_const = bitsz(1),
 	//! @brief The function is a non-static volatile member function.
-	Volatile = bitsz(2),
+	is_volatile = bitsz(2),
 	//! @brief The function is a conversion function (either a converting constructor or a conversion operator).
-	Converter = bitsz(3)
+	is_converter = bitsz(3)
 };
-KM_DEFINE_BITMASK_TYPE(FunctionTraits, EFunctionTrait)
+KM_DEFINE_BIT_MASK_TYPE(function_traits, function_trait)
 
 //! @brief Low-level class describing a function in the RTTI system.
 //! Functions can be either global or (static and non-static) member of a class.
 //! The getters provide direct access to the class members, in order to be equivalent to a direct member access.
-class KM_RTTI_API FunctionInfo : public BaseInfo
+class KM_RTTI_API function_info : public basic_info
 {
 public:
-	using FormalArgumentData = OwnedData<std::unique_ptr<FormalArgumentInfo>>;
+	using formal_argument_data = owned_data<std::unique_ptr<formal_argument_info>>;
 
 public:
 	//! @brief Create a global function info.
-	FunctionInfo();
+	function_info();
 
 	//! @brief Create a member function info.
-	//! The member function must be added explicitly with TypeInfo::AddFunctions().
-	//! @param t_objectType The owning object's type.
-	explicit FunctionInfo(Type t_objectType);
+	//! The member function must be added explicitly with type_info::add_functions().
+	//! @param t_object_type The owning object's type.
+	explicit function_info(type t_object_type);
 
-	FunctionInfo(FunctionInfo const&) = delete;
-	FunctionInfo(FunctionInfo&&) = delete;
-	virtual ~FunctionInfo();
+	function_info(function_info const&) = delete;
+	function_info(function_info&&) = delete;
+	virtual ~function_info();
 
 	//! @brief Get the type owning this function.
 	//! @return The object's type for member functions; an invalid type for global functions.
-	Type const& GetObjectType() const { return m_objectType; }
+	type const& get_object_type() const { return m_object_type; }
 
 	//! @brief Get the function's traits.
 	//! @return The function's traits.
-	FunctionTraits const& GetTraits() const { return m_traits; }
+	function_traits const& get_traits() const { return m_traits; }
 
 	//! @brief Set the function's traits.
 	//! @param t_traits The function's new traits.
 	//! @return true on success; false otherwise.
-	bool SetTraits(FunctionTraits t_traits);
+	bool set_traits(function_traits t_traits);
 
 	//! @brief Get the function's name.
 	//! @return The function's name.
-	std::string_view const& GetName() const { return m_name; }
+	std::string_view const& get_name() const { return m_name; }
 
 	//! @brief Set the function's name.
 	//! Names are not required to be unique, not even for member functions.
 	//! @param t_name The function's new name.
 	//! @return true on success; false otherwise.
-	bool SetName(std::string_view t_name);
+	bool set_name(std::string_view t_name);
 
 	//! @brief Get the function's return value type.
 	//! @return The function's return value type.
-	CvrType const& GetReturnType() const { return m_returnType; }
+	cvr_type const& get_return_type() const { return m_return_type; }
 
 	//! @brief Set the function's return value type.
-	//! @param t_returnType The function's new return value type.
+	//! @param t_return_type The function's new return value type.
 	//! @return true on success; false otherwise.
-	bool SetReturnType(CvrType t_returnType);
+	bool set_return_type(cvr_type t_return_type);
 
 	//! @brief Get the function's formal arguments.
 	//! @return A vector containing this function's formal arguments.
-	std::vector<FormalArgumentData> const& GetFormalArguments() const { return m_formalArguments; }
+	std::vector<formal_argument_data> const& get_formal_arguments() const { return m_formal_arguments; }
 
 	//! @brief Add formal arguments to this type.
 	//! On success, the formal argument pointers will be moved into the formal arguments vector, so they won't be valid anymore; on failure, the pointers will be left untouched.
-	//! @param t_formalArguments A span containing the formal arguments to add.
-	//! @param t_pOwner The extender owning the new formal arguments; nullptr if there's no extender owning them.
-	//! @param t_beginIndex Where to insert the new formal arguments; if the value exceeds the current formal arguments count then the formal arguments will be added at the end.
+	//! @param t_formal_arguments A span containing the formal arguments to add.
+	//! @param t_owner The extender owning the new formal arguments; nullptr if there's no extender owning them.
+	//! @param t_begin_index Where to insert the new formal arguments; if the value exceeds the current formal arguments count then the formal arguments will be added at the end.
 	//! @return true on success; false otherwise.
-	bool AddFormalArguments(Span<std::unique_ptr<FormalArgumentInfo>> t_formalArguments, extenders::InfoExtender const* t_pOwner = nullptr, std::size_t t_beginIndex = std::numeric_limits<std::size_t>::max());
+	bool add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extenders::info_extender const* t_owner = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove formal arguments from this function.
-	//! @param t_beginIndex Low end of the range of formal arguments to remove.
+	//! @param t_begin_index Low end of the range of formal arguments to remove.
 	//! @param t_count How many formal arguments to remove.
 	//! @return true if at least one formal argument has been removed; false otherwise.
-	bool RemoveFormalArguments(std::size_t t_beginIndex = 0, std::size_t t_count = std::numeric_limits<std::size_t>::max());
+	bool remove_formal_arguments(std::size_t t_begin_index = 0, std::size_t t_count = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Get the proxy that invokes the function.
 	//! @return The invocation proxy.
-	operations::FunctionInvoke const& GetInvokeProxy() const { return m_fnInvoke; }
+	operations::function_invoke const& get_invoke_proxy() const { return m_invoke_proxy; }
 
 	//! @brief Set the proxy that invokes the function.
 	//! @return The new invocation proxy.
 	//! @return true on success; false otherwise.
-	bool SetInvokeProxy(operations::FunctionInvoke t_fnInvoke);
+	bool set_invoke_proxy(operations::function_invoke t_invoke_proxy);
 
-	// BaseInfo
-	virtual EInfoCategory GetInfoCategory() const override final { return EInfoCategory::Function; }
-	virtual void          RemoveExtensions(extenders::InfoExtender const& t_owner) override;
-	// ~BaseInfo
+	// basic_info
+	virtual info_category get_info_category() const override final { return info_category::function; }
+	virtual void remove_extensions(extenders::info_extender const& t_owner) override;
+	// ~basic_info
 
-	FunctionInfo& operator=(FunctionInfo const&) = delete;
-	FunctionInfo& operator=(FunctionInfo&&) = delete;
+	function_info& operator=(function_info const&) = delete;
+	function_info& operator=(function_info&&) = delete;
 
 private:
-	Type                            m_objectType;
-	FunctionTraits                  m_traits;
-	std::string_view                m_name;
-	CvrType                         m_returnType;
-	std::vector<FormalArgumentData> m_formalArguments;
-	operations::FunctionInvoke      m_fnInvoke;
+	type m_object_type;
+	function_traits m_traits;
+	std::string_view m_name;
+	cvr_type m_return_type;
+	std::vector<formal_argument_data> m_formal_arguments;
+	operations::function_invoke m_invoke_proxy;
 };
+
 }

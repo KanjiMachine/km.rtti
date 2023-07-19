@@ -8,36 +8,37 @@
 
 #include "formal_argument_info_extender.h"
 
-#include "../object.h"
-#include "../system.h"
-
 // C++
 #include <new>
 
+#include "../object.h"
+#include "../system.h"
+
 namespace km::rtti::extenders
 {
-template<typename TDefaultValue, typename ...TArgs>
-bool FormalArgumentInfoExtender::SetDefaultValue(std::in_place_type_t<TDefaultValue>, TArgs&& ...t_args)
+
+template<typename T, typename ...Args>
+bool formal_argument_info_extender::set_default_value(std::in_place_type_t<T>, Args&& ...t_args)
 {
-	Type const defaultValueType = queryType<TDefaultValue>();
+	type const default_value_type = query_type<T>();
 
 	// Construct the default value in place.
-	// We don't use a reflected constructor, because the one we need might not be reflected.
-	Object defaultValue;
-	if (!defaultValue.Create(kUninitializedConstruct, defaultValueType))
+	object default_value;
+	if (!default_value.create(no_initialization, default_value_type))
 	{
 		return false;
 	}
 
-	void* const pDefaultValue = defaultValue.Cast(defaultValueType);
-	if (pDefaultValue == nullptr)
+	void* const value = default_value.cast(default_value_type);
+	if (value == nullptr)
 	{
 		return false;
 	}
 
-	::new (pDefaultValue) TDefaultValue(std::forward<TArgs>(t_args)...);
-	defaultValue.SetInitialized();
+	::new (value) T(std::forward<Args>(t_args)...);
+	default_value.set_initialized();
 
-	return SetDefaultValue(std::move(defaultValue));
+	return set_default_value(std::move(default_value));
 }
+
 }

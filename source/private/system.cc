@@ -6,200 +6,206 @@
 
 #include "system.h"
 
-#include "assert_helper.h"
-#include "system_private.h"
-
 // C++
 #include <vector>
 #include <iostream>
 
+#include "assert_helper.h"
+#include "system_private.h"
+
 namespace km::rtti
 {
+
 namespace detail_rtti
 {
-SystemPrivate::StaticNode* SystemPrivate::StaticNode::s_pStaticNodeList = nullptr;
 
-SystemPrivate::StaticNode::StaticNode() :
-	m_pInfo(),
-	m_pNext(s_pStaticNodeList),
-	m_pPrevious(nullptr)
+_impl::basic_node* _impl::basic_node::m_nodes_list = nullptr;
+
+_impl::basic_node::basic_node() :
+	m_info{},
+	m_next{ m_nodes_list },
+	m_previous{}
 {
 	// Add this entry to the static list.
-	s_pStaticNodeList = this;
-	if (m_pNext)
+	m_nodes_list = this;
+	if (m_next)
 	{
-		m_pNext->m_pPrevious = this;
+		m_next->m_previous = this;
 	}
 }
 
-SystemPrivate::StaticNode::~StaticNode()
+_impl::basic_node::~basic_node()
 {
 	// Destroy the info object if still there.
-	DeleteInfo();
+	delete_info();
 	
 	// Remove this entry from the static list.
-	if (m_pPrevious == nullptr)
+	if (m_previous == nullptr)
 	{
 		// This was the first object in the list.
-		s_pStaticNodeList = m_pNext;
+		m_nodes_list = m_next;
 	}
 	else
 	{
-		m_pPrevious->m_pNext = m_pNext;
+		m_previous->m_next = m_next;
 	}
 
-	if (m_pNext)
+	if (m_next)
 	{
-		m_pNext->m_pPrevious = m_pPrevious;
+		m_next->m_previous = m_previous;
 	}
 }
 
-info::BaseInfo* SystemPrivate::StaticNode::GetOrCreateInfo()
+info::basic_info* _impl::basic_node::get_or_create_info()
 {
 	//! Query calls are temporarily disabled inside a safe info handler, since this might cause an accidental re-creation
-	//! of an already destroyed info object, which might lead to a crash when the StaticNode is destroyed.
-	if (s_isInsideInfoCleanupHandler)
+	//! of an already destroyed info object, which might lead to a crash when the basic_node is destroyed.
+	if (is_inside_info_cleanup_handler)
 	{
 		return nullptr;
 	}
 
 	// Don't initialize the info object if the RTTI system is not available.
-	if ((m_pInfo == nullptr) && s_pSystem)
+	if ((m_info == nullptr) && system)
 	{
 		// Create and initialize the info object.
-		CreateInfo(m_pInfo);
+		create_info(m_info);
 	}
 
-	return m_pInfo.get();
+	return m_info.get();
 }
 
-void SystemPrivate::StaticNode::DeleteInfo()
+void _impl::basic_node::delete_info()
 {
-	m_pInfo.reset();
+	m_info.reset();
 }
 
-ExtenderNode::ExtenderNode(Callback t_fnCallback) :
-	m_fnCallback(t_fnCallback),
-	m_pNext(nullptr),
-	m_pPrevious(nullptr)
-{
-}
-
-ExtenderNode::~ExtenderNode()
+extender_node::extender_node(callback t_callback) :
+	m_callback{ t_callback },
+	m_next{},
+	m_previous{}
 {
 }
 
-void ExtenderNode::Execute() const
+extender_node::~extender_node()
 {
-	if (m_fnCallback)
+}
+
+void extender_node::execute() const
+{
+	if (m_callback)
 	{
-		m_fnCallback();
+		m_callback();
 	}
 }
 
-void ExtenderNode::AddToNodeList(ExtenderNode*& t_pNodeList)
+void extender_node::add_to_node_list(extender_node*& t_node_list)
 {
 	// Insert this at the beginning of the node list.
-	m_pNext = t_pNodeList;
-	t_pNodeList = this;
-	if (m_pNext)
+	m_next = t_node_list;
+	t_node_list = this;
+	if (m_next)
 	{
-		m_pNext->m_pPrevious = this;
+		m_next->m_previous = this;
 	}
 }
 
-void ExtenderNode::RemoveFromNodeList(ExtenderNode*& t_pNodeList)
+void extender_node::remove_from_node_list(extender_node*& t_node_list)
 {
 	// Remove this from the node list.
-	if (m_pPrevious == nullptr)
+	if (m_previous == nullptr)
 	{
 		// This was the first object in the list.
-		t_pNodeList = m_pNext;
+		t_node_list = m_next;
 	}
 	else
 	{
-		m_pPrevious->m_pNext = m_pNext;
+		m_previous->m_next = m_next;
 	}
 
-	if (m_pNext)
+	if (m_next)
 	{
-		m_pNext->m_pPrevious = m_pPrevious;
+		m_next->m_previous = m_previous;
 	}
 
-	m_pPrevious = nullptr;
-	m_pNext = nullptr;
-}
+	m_previous = nullptr;
+	m_next = nullptr;
 }
 
-struct System::Private
+}
+
+struct system::state
 {
-	Registry globalRegistry;
+	registry global_registry;
 };
 
-System::System() :
-	m_pPrivate(new Private)
+system::system() :
+	m_state{ new state }
 {
 	// Only one system object can be used at a time.
-	if (detail_rtti::s_pSystem == nullptr)
+	if (detail_rtti::system == nullptr)
 	{
-		detail_rtti::s_pSystem = this;
-		detail_rtti::s_pGlobalRegistry = &m_pPrivate->globalRegistry;
+		detail_rtti::system = this;
+		detail_rtti::global_registry = &m_state->global_registry;
 
 		// Process the static node list and create the info objects.
-		for (detail_rtti::SystemPrivate::StaticNode* pNode = detail_rtti::SystemPrivate::StaticNode::s_pStaticNodeList; pNode != nullptr; pNode = pNode->m_pNext)
+		for (detail_rtti::_impl::basic_node* node = detail_rtti::_impl::basic_node::m_nodes_list; node != nullptr; node = node->m_next)
 		{
-			pNode->GetOrCreateInfo();
+			node->get_or_create_info();
 		}
 	}
 }
 
-System::~System()
+system::~system()
 {
 	// Don't do anything if this wasn't the actual system object.
-	if (detail_rtti::s_pSystem == this)
+	if (detail_rtti::system == this)
 	{
 		// Clear the global registry first.
-		m_pPrivate->globalRegistry.Clear();
+		m_state->global_registry.clear();
 
 		// Process the static list and destroy the info objects.
-		for (detail_rtti::SystemPrivate::StaticNode* pNode = detail_rtti::SystemPrivate::StaticNode::s_pStaticNodeList; pNode != nullptr; pNode = pNode->m_pNext)
+		for (detail_rtti::_impl::basic_node* node = detail_rtti::_impl::basic_node::m_nodes_list; node != nullptr; node = node->m_next)
 		{
-			pNode->DeleteInfo();
+			node->delete_info();
 		}
 
-		detail_rtti::s_pGlobalRegistry = nullptr;
-		detail_rtti::s_pSystem = nullptr;
+		detail_rtti::global_registry = nullptr;
+		detail_rtti::system = nullptr;
 	}
 
-	delete m_pPrivate;
+	delete m_state;
 }
 
-bool isSystemReady()
+bool is_system_ready()
 {
-	return (detail_rtti::s_pSystem != nullptr);
+	return (detail_rtti::system != nullptr);
 }
 
 namespace global_registry
 {
-Registry const& get()
+
+registry const& get()
 {
-	KM_RTTI_ASSERT(detail_rtti::s_pGlobalRegistry != nullptr, "RTTI system not initialized yet!");
-	return *detail_rtti::s_pGlobalRegistry;
+	KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "RTTI system not initialized yet!");
+	return *detail_rtti::global_registry;
 }
 
-Span<Type const> getTypes()
+span<type const> get_types()
 {
-	return get().GetTypes();
+	return get().get_types();
 }
 
-Span<Variable const> getVariables()
+span<variable const> get_variables()
 {
-	return get().GetVariables();
+	return get().get_variables();
 }
 
-Span<Function const> getFunctions()
+span<function const> get_functions()
 {
-	return get().GetFunctions();
+	return get().get_functions();
 }
+
 }
+
 }

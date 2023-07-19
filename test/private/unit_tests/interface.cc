@@ -1,288 +1,290 @@
 //!
 //! @file   unit_tests/interface.cc
 //! @author KanjiMachine
-//! @brief  Unit tests for km::rtti::Interface.
+//! @brief  Unit tests for km::rtti::interface.
 //!
 
-#include "utils.h"
+// km.test
+#include <km/test/framework.h>
 
-// KM.RTTI
+// km.rtti
 #include <km/rtti/extension_framework.h>
 #include <km/rtti/interface.h>
 #include <km/rtti/object.h>
 #include <km/rtti/system.h>
 
-// KM.Test
-#include <KM/Test/TestFramework.h>
+#include "utils.h"
 
 namespace km::rtti::test
 {
-using namespace km::test;
 
 //! @brief A simple struct.
-struct SimpleStruct
+struct simple_struct
 {
 	int a = 0;
 };
 
-//! @brief Another struct that is unrelated to SimpleStruct.
-struct AnotherStruct
-{
-};
+//! @brief Another struct that is unrelated to simple_struct.
+struct another_struct {};
 
-// Test that a default constructed Interface is "empty".
-KM_TEST("KM/RTTI/Interface/Empty")
+// Test that a default constructed interface is "empty".
+KM_TEST("km/rtti/interface/empty")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Interface<SimpleStruct> const interface;
-	KM_TEST_REQUIRED(!interface.IsValid());
+	interface<simple_struct> const interface;
+	KM_TEST_REQUIRED(!interface.is_valid());
 	KM_TEST_REQUIRED(!interface);
-	KM_TEST_REQUIRED(!interface.GetType().IsValid());
-	KM_TEST_REQUIRED(!interface.GetCvrType().IsValid());
-	KM_TEST_REQUIRED(interface.GetPointer() == nullptr);
+	KM_TEST_REQUIRED(!interface.get_type().is_valid());
+	KM_TEST_REQUIRED(!interface.get_cvr_type().is_valid());
+	KM_TEST_REQUIRED(interface.get_pointer() == nullptr);
 	KM_TEST_REQUIRED(interface.operator->() == nullptr);
-	KM_TEST_REQUIRED(interface.GetObject().IsEmpty());
+	KM_TEST_REQUIRED(interface.get_object().is_empty());
 }
 
 // Test that an interface of a certain class type can be created from an object of the same type.
-KM_TEST("KM/RTTI/Interface/SameClass")
+KM_TEST("km/rtti/interface/same_class")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Interface<SimpleStruct> const interface{ Object::MakeDefault<SimpleStruct>() };
-	KM_TEST_REQUIRED(interface.IsValid());
+	interface<simple_struct> const interface{ object::make_default<simple_struct>() };
+	KM_TEST_REQUIRED(interface.is_valid());
 	KM_TEST_REQUIRED(interface);
-	KM_TEST_REQUIRED(interface.GetType() == queryType<SimpleStruct>());
-	KM_TEST_REQUIRED(interface.GetCvrType() == queryCvrType<SimpleStruct>());
-	KM_TEST_REQUIRED(interface.GetPointer() != nullptr);
-	KM_TEST_REQUIRED(interface.operator->() == interface.GetPointer());
-	KM_TEST_REQUIRED(&interface.GetValue() == interface.GetPointer());
-	KM_TEST_REQUIRED(&interface.operator*() == interface.GetPointer());
-	KM_TEST_REQUIRED(interface.GetObject().GetType() == interface.GetType());
-	KM_TEST_REQUIRED(interface.GetObject().Cast(interface.GetType()) == interface.GetPointer());
+	KM_TEST_REQUIRED(interface.get_type() == query_type<simple_struct>());
+	KM_TEST_REQUIRED(interface.get_cvr_type() == query_cvr_type<simple_struct>());
+	KM_TEST_REQUIRED(interface.get_pointer() != nullptr);
+	KM_TEST_REQUIRED(interface.operator->() == interface.get_pointer());
+	KM_TEST_REQUIRED(&interface.get_value() == interface.get_pointer());
+	KM_TEST_REQUIRED(&interface.operator*() == interface.get_pointer());
+	KM_TEST_REQUIRED(interface.get_object().get_type() == interface.get_type());
+	KM_TEST_REQUIRED(interface.get_object().cast(interface.get_type()) == interface.get_pointer());
 	KM_TEST_REQUIRED(interface->a == 0);
 }
 
 // Test that an interface of a certain class type initialized with an object of an unrelated type produces an invalid interface,
 // although the object itself is still non-empty.
-KM_TEST("KM/RTTI/Interface/UnrelatedTypes")
+KM_TEST("km/rtti/interface/unrelated_types")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
-	Interface<SimpleStruct> const interface{ Object::MakeDefault<AnotherStruct>() };
-	KM_TEST_REQUIRED(!interface.IsValid());
+	interface<simple_struct> const interface{ object::make_default<another_struct>() };
+	KM_TEST_REQUIRED(!interface.is_valid());
 	KM_TEST_REQUIRED(!interface);
-	KM_TEST_REQUIRED(!interface.GetType().IsValid());
-	KM_TEST_REQUIRED(!interface.GetCvrType().IsValid());
-	KM_TEST_REQUIRED(interface.GetPointer() == nullptr);
+	KM_TEST_REQUIRED(!interface.get_type().is_valid());
+	KM_TEST_REQUIRED(!interface.get_cvr_type().is_valid());
+	KM_TEST_REQUIRED(interface.get_pointer() == nullptr);
 	KM_TEST_REQUIRED(interface.operator->() == nullptr);
-	KM_TEST_REQUIRED(interface.GetObject().GetType() == queryType<AnotherStruct>());
-	KM_TEST_REQUIRED(interface.GetObject().Cast(interface.GetType()) == nullptr);
-	KM_TEST_REQUIRED(interface.GetObject().Cast(interface.GetObject().GetType()) != nullptr);
+	KM_TEST_REQUIRED(interface.get_object().get_type() == query_type<another_struct>());
+	KM_TEST_REQUIRED(interface.get_object().cast(interface.get_type()) == nullptr);
+	KM_TEST_REQUIRED(interface.get_object().cast(interface.get_object().get_type()) != nullptr);
 }
 
-struct ITestInterface
-{
-	~ITestInterface() {}
-
-	virtual float Function(float t_a, float t_b) = 0;
-};
-
-class CTestInterfaceImplementationA : public ITestInterface
+//! @brief Test interface class with a single pure virtual function.
+class simple_interface
 {
 public:
-	virtual float Function(float t_a, float t_b) override
+	~simple_interface() {}
+
+	virtual float function(float t_a, float t_b) = 0;
+};
+
+//! @brief An implementation of simple_interface.
+class simple_implementation_a : public simple_interface
+{
+public:
+	virtual float function(float t_a, float t_b) override
 	{
 		return t_a + t_b;
 	}
 };
 
-class CTestInterfaceImplementationB : public ITestInterface
+//! @brief Another implementation of simple_interface.
+class simple_implementation_b : public simple_interface
 {
 public:
-	virtual float Function(float t_a, float t_b) override
+	virtual float function(float t_a, float t_b) override
 	{
 		return t_a * t_b;
 	}
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(CTestInterfaceImplementationA, type)
+KM_RTTI_EXTEND_NATIVE_TYPE(simple_implementation_a, t_extender)
 {
-	type.SetBaseClasses<ITestInterface>();
+	t_extender.set_base_classes<simple_interface>();
 }
 
-KM_RTTI_EXTEND_NATIVE_TYPE(CTestInterfaceImplementationB, type)
+KM_RTTI_EXTEND_NATIVE_TYPE(simple_implementation_b, t_extender)
 {
-	type.SetBaseClasses<ITestInterface>();
+	t_extender.set_base_classes<simple_interface>();
 }
 
 // Test that an interface of a certain class type can be created from an object of a type that derives from the first type.
-KM_TEST("KM/RTTI/Interface/DerivedClass")
+KM_TEST("km/rtti/interface/derived_class")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	{
-		Interface<ITestInterface> const interface{ Object::MakeDefault<CTestInterfaceImplementationA>() };
-		KM_TEST_REQUIRED(interface.IsValid());
+		interface<simple_interface> const interface{ object::make_default<simple_implementation_a>() };
+		KM_TEST_REQUIRED(interface.is_valid());
 		KM_TEST_REQUIRED(interface);
-		KM_TEST_REQUIRED(interface.GetType() == queryType<CTestInterfaceImplementationA>());
-		KM_TEST_REQUIRED(interface.GetCvrType() == queryCvrType<CTestInterfaceImplementationA>());
-		KM_TEST_REQUIRED(interface.GetPointer() != nullptr);
-		KM_TEST_REQUIRED(interface.operator->() == interface.GetPointer());
-		KM_TEST_REQUIRED(&interface.GetValue() == interface.GetPointer());
-		KM_TEST_REQUIRED(&interface.operator*() == interface.GetPointer());
-		KM_TEST_REQUIRED(interface.GetObject().GetType() == interface.GetType());
-		KM_TEST_REQUIRED(interface.GetObject().Cast(interface.GetType()) == interface.GetPointer());
-		KM_TEST_REQUIRED(interface->Function(51.f, 4.f) == CTestInterfaceImplementationA{}.Function(51.f, 4.f));
+		KM_TEST_REQUIRED(interface.get_type() == query_type<simple_implementation_a>());
+		KM_TEST_REQUIRED(interface.get_cvr_type() == query_cvr_type<simple_implementation_a>());
+		KM_TEST_REQUIRED(interface.get_pointer() != nullptr);
+		KM_TEST_REQUIRED(interface.operator->() == interface.get_pointer());
+		KM_TEST_REQUIRED(&interface.get_value() == interface.get_pointer());
+		KM_TEST_REQUIRED(&interface.operator*() == interface.get_pointer());
+		KM_TEST_REQUIRED(interface.get_object().get_type() == interface.get_type());
+		KM_TEST_REQUIRED(interface.get_object().cast(interface.get_type()) == interface.get_pointer());
+		KM_TEST_REQUIRED(interface->function(51.f, 4.f) == simple_implementation_a{}.function(51.f, 4.f));
 	}
 
 	{
-		Interface<ITestInterface> const interface{ Object::MakeDefault<CTestInterfaceImplementationB>() };
-		KM_TEST_REQUIRED(interface.IsValid());
+		interface<simple_interface> const interface{ object::make_default<simple_implementation_b>() };
+		KM_TEST_REQUIRED(interface.is_valid());
 		KM_TEST_REQUIRED(interface);
-		KM_TEST_REQUIRED(interface.GetType() == queryType<CTestInterfaceImplementationB>());
-		KM_TEST_REQUIRED(interface.GetCvrType() == queryCvrType<CTestInterfaceImplementationB>());
-		KM_TEST_REQUIRED(interface.GetPointer() != nullptr);
-		KM_TEST_REQUIRED(interface.operator->() == interface.GetPointer());
-		KM_TEST_REQUIRED(&interface.GetValue() == interface.GetPointer());
-		KM_TEST_REQUIRED(&interface.operator*() == interface.GetPointer());
-		KM_TEST_REQUIRED(interface.GetObject().GetType() == interface.GetType());
-		KM_TEST_REQUIRED(interface.GetObject().Cast(interface.GetType()) == interface.GetPointer());
-		KM_TEST_REQUIRED(interface->Function(77.f, 3.f) == CTestInterfaceImplementationB{}.Function(77.f, 3.f));
+		KM_TEST_REQUIRED(interface.get_type() == query_type<simple_implementation_b>());
+		KM_TEST_REQUIRED(interface.get_cvr_type() == query_cvr_type<simple_implementation_b>());
+		KM_TEST_REQUIRED(interface.get_pointer() != nullptr);
+		KM_TEST_REQUIRED(interface.operator->() == interface.get_pointer());
+		KM_TEST_REQUIRED(&interface.get_value() == interface.get_pointer());
+		KM_TEST_REQUIRED(&interface.operator*() == interface.get_pointer());
+		KM_TEST_REQUIRED(interface.get_object().get_type() == interface.get_type());
+		KM_TEST_REQUIRED(interface.get_object().cast(interface.get_type()) == interface.get_pointer());
+		KM_TEST_REQUIRED(interface->function(77.f, 3.f) == simple_implementation_b{}.function(77.f, 3.f));
 	}
 }
 
-// Test that Interface::Reset() without arguments moves the object owned by Interface out of it.
-// Also test that Interface::Reset() with an Object argument assigns the new object to the interface and releases the old one.
-KM_TEST("KM/RTTI/Interface/Reset")
+// Test that interface::reset() without arguments moves the object owned by interface out of it.
+// Also test that interface::Reset() with an object argument assigns the new object to the interface and releases the old one.
+KM_TEST("km/rtti/interface/reset")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	{
 		// Calling Reset() should give us the object that was owned by the interface.
-		Interface<SimpleStruct> interface { Object::MakeCopy<SimpleStruct>({ 68 }) };
+		interface<simple_struct> interface { object::make_copy<simple_struct>({ 68 }) };
 		KM_TEST_REQUIRED(interface);
 
-		Object const oldObject = interface.Reset();
+		object const old_object = interface.reset();
 		KM_TEST_REQUIRED(!interface);
-		KM_TEST_REQUIRED(interface.GetObject().IsEmpty());
-		KM_TEST_REQUIRED(oldObject.Cast<SimpleStruct const>() != nullptr);
-		KM_TEST_REQUIRED(oldObject.Cast<SimpleStruct const>()->a == 68);
+		KM_TEST_REQUIRED(interface.get_object().is_empty());
+		KM_TEST_REQUIRED(old_object.cast<simple_struct const>() != nullptr);
+		KM_TEST_REQUIRED(old_object.cast<simple_struct const>()->a == 68);
 	}
 
 	{
-		// Calling Reset(Object const&) should replace the object owned by the interface with the new one.
-		Interface<SimpleStruct> interface { Object::MakeCopy<SimpleStruct>({ 33 }) };
+		// Calling Reset(object const&) should replace the object owned by the interface with the new one.
+		interface<simple_struct> interface { object::make_copy<simple_struct>({ 33 }) };
 		KM_TEST_REQUIRED(interface);
 
-		Object const newObject = Object::MakeCopy<SimpleStruct>({ 50 });
-		KM_TEST_REQUIRED(newObject.Cast<SimpleStruct const>() != nullptr);
-		KM_TEST_REQUIRED(newObject.Cast<SimpleStruct const>()->a == 50);
+		object const new_object = object::make_copy<simple_struct>({ 50 });
+		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
+		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == 50);
 
-		Object const oldObject = interface.Reset(newObject);
+		object const old_object = interface.reset(new_object);
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface->a == 50);
-		KM_TEST_REQUIRED(oldObject.Cast<SimpleStruct const>() != nullptr);
-		KM_TEST_REQUIRED(oldObject.Cast<SimpleStruct const>()->a == 33);
-		KM_TEST_REQUIRED(newObject.Cast<SimpleStruct const>() != nullptr);
-		KM_TEST_REQUIRED(newObject.Cast<SimpleStruct const>()->a == 50);
+		KM_TEST_REQUIRED(old_object.cast<simple_struct const>() != nullptr);
+		KM_TEST_REQUIRED(old_object.cast<simple_struct const>()->a == 33);
+		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
+		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == 50);
 	}
 
 	{
-		// Calling Reset(Object&&) should replace the object owned by the interface with the new one.
-		Interface<SimpleStruct> interface { Object::MakeCopy<SimpleStruct>({ 326 }) };
+		// Calling Reset(object&&) should replace the object owned by the interface with the new one.
+		interface<simple_struct> interface { object::make_copy<simple_struct>({ 326 }) };
 		KM_TEST_REQUIRED(interface);
 
-		Object newObject = Object::MakeCopy<SimpleStruct>({ 9 });
-		KM_TEST_REQUIRED(newObject.Cast<SimpleStruct const>() != nullptr);
-		KM_TEST_REQUIRED(newObject.Cast<SimpleStruct const>()->a == 9);
+		object new_object = object::make_copy<simple_struct>({ 9 });
+		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
+		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == 9);
 
-		Object const oldObject = interface.Reset(std::move(newObject));
+		object const old_object = interface.reset(std::move(new_object));
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface->a == 9);
-		KM_TEST_REQUIRED(oldObject.Cast<SimpleStruct const>() != nullptr);
-		KM_TEST_REQUIRED(oldObject.Cast<SimpleStruct const>()->a == 326);
-		KM_TEST_REQUIRED(newObject.IsEmpty());
+		KM_TEST_REQUIRED(old_object.cast<simple_struct const>() != nullptr);
+		KM_TEST_REQUIRED(old_object.cast<simple_struct const>()->a == 326);
+		KM_TEST_REQUIRED(new_object.is_empty());
 	}
 }
 
-// Test that assigment operators behave like Reset().
-KM_TEST("KM/RTTI/Interface/AssignmentOperator")
+// Test that assigment operators behave like reset().
+KM_TEST("km/rtti/interface/assignment_operator")
 {
-	ScopedAssertHandler const assertHandler;
-	System const rttiSystem;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
 	{
-		// operator=(Object const&).
-		Interface<SimpleStruct> interface{ Object::MakeCopy<SimpleStruct>({ 24 }) };
+		// operator=(object const&).
+		interface<simple_struct> interface{ object::make_copy<simple_struct>({ 24 }) };
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface->a == 24);
 
-		Object const newObject = Object::MakeCopy<SimpleStruct>({ 90 });
-		KM_TEST_REQUIRED(newObject.Cast<SimpleStruct const>() != nullptr);
-		KM_TEST_REQUIRED(newObject.Cast<SimpleStruct const>()->a == 90);
+		object const new_object = object::make_copy<simple_struct>({ 90 });
+		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
+		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == 90);
 
-		interface = newObject;
+		interface = new_object;
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface->a == 90);
-		KM_TEST_REQUIRED(newObject.Cast<SimpleStruct const>() != nullptr);
-		KM_TEST_REQUIRED(newObject.Cast<SimpleStruct const>()->a == 90);
+		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
+		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == 90);
 	}
 
 	{
-		// operator=(Object&&).
-		Interface<SimpleStruct> interface{ Object::MakeCopy<SimpleStruct>({ 70 }) };
+		// operator=(object&&).
+		interface<simple_struct> interface{ object::make_copy<simple_struct>({ 70 }) };
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface->a == 70);
 
-		Object newObject = Object::MakeCopy<SimpleStruct>({ -1 });
-		KM_TEST_REQUIRED(newObject.Cast<SimpleStruct const>() != nullptr);
-		KM_TEST_REQUIRED(newObject.Cast<SimpleStruct const>()->a == -1);
+		object new_object = object::make_copy<simple_struct>({ -1 });
+		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
+		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == -1);
 
-		interface = std::move(newObject);
+		interface = std::move(new_object);
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface->a == -1);
-		KM_TEST_REQUIRED(newObject.IsEmpty());
+		KM_TEST_REQUIRED(new_object.is_empty());
 	}
 
 	{
-		// operator=(Interface const&).
-		Interface<SimpleStruct> interfaceA{ Object::MakeCopy<SimpleStruct>({ 22 }) };
-		KM_TEST_REQUIRED(interfaceA);
-		KM_TEST_REQUIRED(interfaceA->a == 22);
+		// operator=(interface const&).
+		interface<simple_struct> interface_a{ object::make_copy<simple_struct>({ 22 }) };
+		KM_TEST_REQUIRED(interface_a);
+		KM_TEST_REQUIRED(interface_a->a == 22);
 
-		Interface<SimpleStruct> interfaceB{ Object::MakeCopy<SimpleStruct>({ 21 }) };
-		KM_TEST_REQUIRED(interfaceB);
-		KM_TEST_REQUIRED(interfaceB->a == 21);
+		interface<simple_struct> interface_b{ object::make_copy<simple_struct>({ 21 }) };
+		KM_TEST_REQUIRED(interface_b);
+		KM_TEST_REQUIRED(interface_b->a == 21);
 
-		interfaceA = interfaceB;
-		KM_TEST_REQUIRED(interfaceA);
-		KM_TEST_REQUIRED(interfaceA->a == 21);
-		KM_TEST_REQUIRED(interfaceB);
-		KM_TEST_REQUIRED(interfaceB->a == 21);
+		interface_a = interface_b;
+		KM_TEST_REQUIRED(interface_a);
+		KM_TEST_REQUIRED(interface_a->a == 21);
+		KM_TEST_REQUIRED(interface_b);
+		KM_TEST_REQUIRED(interface_b->a == 21);
 	}
 
 	{
-		// operator=(Interface&&).
-		Interface<SimpleStruct> interfaceA{ Object::MakeCopy<SimpleStruct>({ 7 }) };
-		KM_TEST_REQUIRED(interfaceA);
-		KM_TEST_REQUIRED(interfaceA->a == 7);
+		// operator=(interface&&).
+		interface<simple_struct> interface_a{ object::make_copy<simple_struct>({ 7 }) };
+		KM_TEST_REQUIRED(interface_a);
+		KM_TEST_REQUIRED(interface_a->a == 7);
 
-		Interface<SimpleStruct> interfaceB{ Object::MakeCopy<SimpleStruct>({ 1001 }) };
-		KM_TEST_REQUIRED(interfaceB);
-		KM_TEST_REQUIRED(interfaceB->a == 1001);
+		interface<simple_struct> interface_b{ object::make_copy<simple_struct>({ 1001 }) };
+		KM_TEST_REQUIRED(interface_b);
+		KM_TEST_REQUIRED(interface_b->a == 1001);
 
-		interfaceA = std::move(interfaceB);
-		KM_TEST_REQUIRED(interfaceA);
-		KM_TEST_REQUIRED(interfaceA->a == 1001);
-		KM_TEST_REQUIRED(!interfaceB);
-		KM_TEST_REQUIRED(interfaceB.GetObject().IsEmpty());
+		interface_a = std::move(interface_b);
+		KM_TEST_REQUIRED(interface_a);
+		KM_TEST_REQUIRED(interface_a->a == 1001);
+		KM_TEST_REQUIRED(!interface_b);
+		KM_TEST_REQUIRED(interface_b.get_object().is_empty());
 	}
 }
+
 }

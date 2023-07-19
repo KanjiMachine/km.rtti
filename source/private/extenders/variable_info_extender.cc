@@ -10,12 +10,14 @@
 
 namespace km::rtti::extenders
 {
-VariableInfoExtender::VariableInfoExtender(info::VariableInfo* t_pInfo, InfoExtender const* t_pOwner) :
-	InfoExtender(t_pInfo, t_pOwner)
+
+variable_info_extender::variable_info_extender(info::variable_info* t_info, info_extender const* t_owner) :
+	info_extender{ t_info, t_owner }
 {
 }
 
-VariableInfoExtender::~VariableInfoExtender()
+variable_info_extender::~variable_info_extender()
 {
 }
+
 }

@@ -13,61 +13,63 @@
 
 namespace km::rtti::info
 {
-VariableInfo::VariableInfo() :
-	VariableInfo(Type::Invalid())
+
+variable_info::variable_info() :
+	variable_info{ type::invalid() }
 {
 }
 
-VariableInfo::VariableInfo(Type t_objectType) :
-	BaseInfo(),
-	m_objectType(t_objectType),
-	m_traits(EVariableTrait::None),
-	m_name(),
-	m_type(),
-	m_fnAccess(nullptr)
+variable_info::variable_info(type t_object_type) :
+	basic_info{},
+	m_object_type{ t_object_type },
+	m_traits{ variable_trait::none },
+	m_name{},
+	m_type{},
+	m_access_proxy{}
 {
-	if (!m_objectType.IsValid())
+	if (!m_object_type.is_valid())
 	{
 		// This is a global variable. Add it to the global registry.
-		KM_RTTI_ASSERT(detail_rtti::s_pGlobalRegistry != nullptr, "Variable info object cannot be constructed if the RTTI system is not available.");
-		detail_rtti::s_pGlobalRegistry->AddVariable({ this });
+		KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "variable info object cannot be constructed if the RTTI system is not available.");
+		detail_rtti::global_registry->add_variable({ this });
 	}
 }
 
-VariableInfo::~VariableInfo()
+variable_info::~variable_info()
 {
 	// Remove all the attached data and execute the cleanup handlers while this info is still valid.
-	Cleanup();
+	cleanup();
 
-	if (!m_objectType.IsValid())
+	if (!m_object_type.is_valid())
 	{
 		// This is a global variable. Remove it from the global registry.
-		KM_RTTI_ASSERT(detail_rtti::s_pGlobalRegistry != nullptr, "Variable info object cannot be destroyed if the RTTI system is not available.");
-		detail_rtti::s_pGlobalRegistry->RemoveVariable({ this });
+		KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "variable info object cannot be destroyed if the RTTI system is not available.");
+		detail_rtti::global_registry->remove_variable({ this });
 	}
 }
 
-bool VariableInfo::SetTraits(VariableTraits t_traits)
+bool variable_info::set_traits(variable_traits t_traits)
 {
 	m_traits = t_traits;
 	return true;
 }
 
-bool VariableInfo::SetName(std::string_view t_name)
+bool variable_info::set_name(std::string_view t_name)
 {
 	m_name = t_name;
 	return true;
 }
 
-bool VariableInfo::SetType(CvrType t_type)
+bool variable_info::set_type(cvr_type t_type)
 {
 	m_type = t_type;
 	return true;
 }
 
-bool VariableInfo::SetAccessProxy(operations::VariableAccess t_fnAccess)
+bool variable_info::set_access_proxy(operations::variable_access t_access_proxy)
 {
-	m_fnAccess = t_fnAccess;
+	m_access_proxy = t_access_proxy;
 	return true;
 }
+
 }

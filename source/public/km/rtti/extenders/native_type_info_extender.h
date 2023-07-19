@@ -6,148 +6,150 @@
 
 #pragma once
 
-#include "type_info_extender.h"
-
-// KM.Common
-#include <KM/Span.h>
-
 // C++
 #include <type_traits>
 #include <tuple>
 
+// km.common
+#include <km/span.h>
+
+#include "type_info_extender.h"
+
 namespace km::rtti::info
 {
-class TypeInfo;
+class type_info;
 }
 
 namespace km::rtti::extenders
 {
-class FunctionInfoExtender;
-class VariableInfoExtender;
+class function_info_extender;
+class variable_info_extender;
 }
 
 namespace km::rtti::extenders
 {
+
 //! @brief Extender for native C++ types.
 template<typename T>
-class NativeTypeInfoExtender : protected TypeInfoExtender
+class native_type_info_extender final : protected type_info_extender
 {
 public:
 	//! @brief Create an owning native type extender.
-	explicit NativeTypeInfoExtender();
-	NativeTypeInfoExtender(NativeTypeInfoExtender const&) = delete;
-	NativeTypeInfoExtender(NativeTypeInfoExtender&&) = delete;
-	~NativeTypeInfoExtender();
+	explicit native_type_info_extender();
+	native_type_info_extender(native_type_info_extender const&) = delete;
+	native_type_info_extender(native_type_info_extender&&) = delete;
+	~native_type_info_extender();
 
 	//! @brief Add enumerators to this enumeration type.
 	//! @param t_enumerators Span holding information about the enumerators to add, in the form of a Value-Name tuple.
 	//! @return true on success; false otherwise.
 	template<typename U = T, typename = std::enable_if_t<std::is_enum_v<U>>>
-	bool AddEnumerators(Span<std::tuple<T, std::string_view> const> t_enumerators);
+	bool add_enumerators(span<std::tuple<T, std::string_view> const> t_enumerators);
 
 	//! @brief Set the base classes of this class type.
-	//! @tparam TBaseTypes The base classes of this class type.
+	//! @tparam BaseClasses The base classes of this class type.
 	//! @return true on success; false otherwise.
-	template<typename ...TBaseTypes, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
-	bool SetBaseClasses();
+	template<typename ...BaseClasses, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
+	bool set_base_classes();
 
 	//! @brief Add a new variable to this class type.
 	//! This extender will own the changes introduced by the result extender.
-	//! @tparam PVariable Pointer to the member variable to add.
+	//! @tparam Variable Pointer to the member variable to add.
 	//! @param t_name The name of the new variable.
 	//! @return An extender for the new variable on success; an invalid extender otherwise.
-	template<auto PVariable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
-	VariableInfoExtender AddVariable(std::string_view t_name);
+	template<auto Variable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
+	variable_info_extender add_variable(std::string_view t_name);
 
 	//! @brief Add a new non-static member function to this type.
 	//! This extender will own the changes introduced by the result extender.
-	//! @tparam PFunction Pointer to the non-static member function (either internal or external) to add.
+	//! @tparam Function Pointer to the non-static member function (either internal or external) to add.
 	//! @param t_name The name of the new function.
 	//! @return An extender for the new function on success; an invalid extender otherwise.
-	template<auto PFunction, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
-	FunctionInfoExtender AddFunction(std::string_view t_name);
+	template<auto Function, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	function_info_extender add_function(std::string_view t_name);
 
 	//! @brief Add a new static member function to this type.
 	//! This extender will own the changes introduced by the result extender.
-	//! @tparam PFunction Pointer to the static member function (either internal or external) to add.
+	//! @tparam Function Pointer to the static member function (either internal or external) to add.
 	//! @param t_name The name of the new function.
 	//! @return An extender for the new function on success; an invalid extender otherwise.
-	template<auto PFunction, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
-	FunctionInfoExtender AddStaticFunction(std::string_view t_name);
+	template<auto Function, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	function_info_extender add_static_function(std::string_view t_name);
 
 	//! @brief Add a new constructor to this type.
 	//! This extender will own the changes introduced by the result extender.
-	//! @tparam TArgs Types of the constructor arguments.
+	//! @tparam Args Types of the constructor arguments.
 	//! @param t_name The name of the new function.
 	//! @return An extender for the new function on success; an invalid extender otherwise.
-	template<typename ...TArgs, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
-	FunctionInfoExtender AddConstructor(std::string_view t_name);
+	template<typename ...Args, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	function_info_extender add_constructor(std::string_view t_name);
 
 	//! @brief Get an extender for an existing variable.
 	//! This extender will own the changes introduced by the result extender.
-	//! @tparam PVariable Pointer to the member variable.
+	//! @tparam Variable Pointer to the member variable.
 	//! @return A valid extender for the variable on success; an invalid extender otherwise.
-	template<auto PVariable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
-	VariableInfoExtender GetVariable();
+	template<auto Variable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
+	variable_info_extender get_variable();
 
 	//! @brief Get an extender for an existing non-static member function.
 	//! This extender will own the changes introduced by the result extender.
-	//! @tparam PFunction Pointer to the non-static member function (either internal or external).
+	//! @tparam Function Pointer to the non-static member function (either internal or external).
 	//! @return A valid extender for the function on success; an invalid extender otherwise.
-	template<auto PFunction, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
-	FunctionInfoExtender GetFunction();
+	template<auto Function, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	function_info_extender get_function();
 
 	//! @brief Get an extender for an existing static member function.
 	//! This extender will own the changes introduced by the result extender.
-	//! @tparam PFunction Pointer to the static member function (either internal or external).
+	//! @tparam Function Pointer to the static member function (either internal or external).
 	//! @return A valid extender for the function on success; an invalid extender otherwise.
-	template<auto PFunction, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
-	FunctionInfoExtender GetStaticFunction();
+	template<auto Function, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	function_info_extender get_static_function();
 
 	//! @brief Get an extender for an existing constructor.
 	//! This extender will own the changes introduced by the result extender.
-	//! @tparam TArgs Types of the constructor arguments.
+	//! @tparam Args Types of the constructor arguments.
 	//! @return A valid extender for the function on success; false otherwise.
-	template<typename ...TArgs, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
-	FunctionInfoExtender GetConstructor();
+	template<typename ...Args, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	function_info_extender get_constructor();
 
-	using TypeInfoExtender::AddData;
-	using TypeInfoExtender::AddCustomData;
+	using type_info_extender::add_data;
+	using type_info_extender::add_custom_data;
 
 	//! @brief Refresh the pointer to the type info object.
 	//! This method is called automatically before the native extender function gets executed, to ensure that it points to the correct info object.
-	void Refresh();
+	void refresh();
 
-	NativeTypeInfoExtender& operator=(NativeTypeInfoExtender const&) = delete;
-	NativeTypeInfoExtender& operator=(NativeTypeInfoExtender&&) = delete;
+	native_type_info_extender& operator=(native_type_info_extender const&) = delete;
+	native_type_info_extender& operator=(native_type_info_extender&&) = delete;
 
 private:
-	static info::TypeInfo* GetNativeInfo();
+	static info::type_info* get_native_info();
 
-	template<typename TBaseType, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
-	static void const volatile* TypeCast(info::TypeInfo const&, Type t_type, bool t_castToBase, void const volatile* t_pObject);
+	template<typename BaseClass, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
+	static void const volatile* type_cast(info::type_info const&, type t_type, bool t_upcast, void const volatile* t_object);
 
-	template<auto PVariable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
-	static operations::VariableAccess MakeNonStaticAccessProxy();
+	template<auto Variable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
+	static operations::variable_access make_non_static_access_proxy();
 
-	template<auto PFunction, typename ...TArgs, std::size_t ...KIndexes>
-	static operations::FunctionInvoke MakeNonStaticInvokeProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>);
+	template<auto Function, typename ...Args, std::size_t ...Indices>
+	static operations::function_invoke make_non_static_invoke_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>);
 
-	template<typename ...TArgs, std::size_t ...KIndexes>
-	static operations::FunctionInvoke MakeConstructorProxy(km::traits::TypeList<TArgs...>, std::index_sequence<KIndexes...>);
+	template<typename ...Args, std::size_t ...Indices>
+	static operations::function_invoke make_constructor_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>);
 
-	template<auto PVariable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
-	info::VariableInfo* AddVariableInfo(std::string_view t_name);
+	template<auto Variable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
+	info::variable_info* add_variable_info(std::string_view t_name);
 
-	template<auto PFunction, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
-	info::FunctionInfo* AddFunctionInfo(std::string_view t_name);
+	template<auto Function, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	info::function_info* add_function_info(std::string_view t_name);
 
-	template<auto PFunction, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
-	info::FunctionInfo* AddStaticFunctionInfo(std::string_view t_name);
+	template<auto Function, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	info::function_info* add_static_function_info(std::string_view t_name);
 
-	template<typename ...TArgs, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
-	info::FunctionInfo* AddConstructorInfo(std::string_view t_name);
+	template<typename ...Args, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	info::function_info* add_constructor_info(std::string_view t_name);
 };
+
 }
 
 #include "native_type_info_extender.inl"

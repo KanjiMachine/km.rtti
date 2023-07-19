@@ -6,73 +6,74 @@
 
 #pragma once
 
-#include "../info/basic_info.h"
+// km.common
+#include <km/uuid.h>
 
-// KM.Common
-#include <KM/Uuid.h>
+#include "../info/basic_info.h"
 
 namespace km::rtti
 {
-class Object;
+class object;
 }
 
 namespace km::rtti::info
 {
-struct DataHandler;
+struct data_handler;
 }
 
 namespace km::rtti::extenders
 {
+
 //! @brief Generic extender class for info objects.
 //! Extenders provide a safe interface to add "extensions" to an info object and manage the ownership of such extensions.
 //! Extenders might be "owning" or "non-owning": when an owning extender is deleted, all the extensions it owns will be automatically removed from the target info object.
 //! Not all the information stored in an info object has an owner, so it's possible that some extensions added through the extender won't be removed upon destruction.
-class KM_RTTI_API InfoExtender : private info::ICleanupHandler
+class KM_RTTI_API info_extender : private info::cleanup_handler
 {
 public:
 	//! @brief Create an extender.
-	//! @param t_pInfo The info object to extend.
-	//! @param t_pOwner The extender that will own the changes introduced by this extender (non-owning extender); if nullptr, then this extender will own the changes (owning extender).
-	explicit InfoExtender(info::BaseInfo* t_pInfo, InfoExtender const* t_pOwner = nullptr);
+	//! @param t_info The info object to extend.
+	//! @param t_owner The extender that will own the changes introduced by this extender (non-owning extender); if nullptr, then this extender will own the changes (owning extender).
+	explicit info_extender(info::basic_info* t_info, info_extender const* t_owner = nullptr);
 
-	InfoExtender(InfoExtender const&) = delete;
-	InfoExtender(InfoExtender&&) = delete;
-	virtual ~InfoExtender();
+	info_extender(info_extender const&) = delete;
+	info_extender(info_extender&&) = delete;
+	virtual ~info_extender();
 
 	//! @brief Add custom data to this info.
-	//! @tparam TDataClass The data class template to use.
+	//! @tparam T The data class template to use.
 	//! @param t_args Parameters to forward to the data object constructor.
 	//! @return true on success; false otherwise.
-	template<typename TDataClass, typename ...TArgs>
-	bool AddData(TArgs&& ...t_args);
+	template<typename Data, typename ...Args>
+	bool add_data(Args&& ...t_args);
 
 	//! @brief Add custom data to this info.
-	//! @param t_dataUuid Unique identifier for the data to add.
-	//! @param t_dataObject The data's value.
+	//! @param t_uuid Unique identifier for the data to add.
+	//! @param t_data The data's value.
 	//! @return true on success; false otherwise.
-	bool AddCustomData(Uuid t_dataUuid, Object&& t_dataObject);
+	bool add_custom_data(uuid t_uuid, object&& t_data);
 
-	explicit operator bool() const { return (m_pInfo != nullptr); }
-
-	InfoExtender& operator=(InfoExtender const&) = delete;
-	InfoExtender& operator=(InfoExtender&&) = delete;
+	explicit operator bool() const { return (m_info != nullptr); }
+	info_extender& operator=(info_extender const&) = delete;
+	info_extender& operator=(info_extender&&) = delete;
 
 protected:
-	info::BaseInfo*     GetInfo() const  { return m_pInfo; }
-	InfoExtender const* GetOwner() const { return m_pOwner; }
-	void                RefreshInfo(info::BaseInfo* t_pInfo);
+	info::basic_info* get_info() const  { return m_info; }
+	info_extender const* get_owner() const { return m_owner; }
+	void refresh_info(info::basic_info* t_info);
 
 private:
-	bool AddDataInternal(Uuid t_dataUuid, Object&& t_dataObject, info::DataHandler const* t_pDataHandler);
+	bool _add_data(uuid t_uuid, object&& t_data, info::data_handler const* t_data_handler);
 
-	// ICleanupHandler
-	virtual void InfoCleanupCallback(info::BaseInfo& t_info) override;
-	// ~ICleanupHandler
+	// cleanup_handler
+	virtual void info_cleanup_callback(info::basic_info& t_info) override;
+	// ~cleanup_handler
 
 private:
-	info::BaseInfo*     m_pInfo;
-	InfoExtender const* m_pOwner;
+	info::basic_info* m_info;
+	info_extender const* m_owner;
 };
+
 }
 
 #include "info_extender.inl"

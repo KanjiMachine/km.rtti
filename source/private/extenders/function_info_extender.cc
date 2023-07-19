@@ -13,99 +13,101 @@
 
 namespace km::rtti::extenders
 {
-FunctionInfoExtender::FunctionInfoExtender(info::FunctionInfo* t_pInfo, InfoExtender const* t_pOwner) :
-	InfoExtender(t_pInfo, t_pOwner),
-	m_nextFormalArgumentIndex(0)
+
+function_info_extender::function_info_extender(info::function_info* t_info, info_extender const* t_owner) :
+	info_extender{ t_info, t_owner },
+	m_next_formal_argument_counter{}
 {
 }
 
-FunctionInfoExtender::~FunctionInfoExtender()
+function_info_extender::~function_info_extender()
 {
 }
 
-bool FunctionInfoExtender::MarkAsConverter()
+bool function_info_extender::mark_as_converter()
 {
-	info::FunctionInfo* const pInfo = GetInfo();
-	if (pInfo == nullptr)
+	info::function_info* const info = get_info();
+	if (info == nullptr)
 	{
 		return false;
 	}
 
 	// Only constructors or potential conversion operators can be marked as converters.
-	if (!detail_rtti::canBeConvertingConstructor(*pInfo) && !detail_rtti::canBeConversionOperator(*pInfo))
+	if (!function_helpers::may_be_converting_constructor(*info) && !function_helpers::may_be_conversion_operator(*info))
 	{
 		// This function cannot be a converter.
 		return false;
 	}
 
-	return pInfo->SetTraits(pInfo->GetTraits() | info::EFunctionTrait::Converter);
+	return info->set_traits(info->get_traits() | info::function_trait::is_converter);
 }
 
-FormalArgumentInfoExtender FunctionInfoExtender::AddFormalArgument()
+formal_argument_info_extender function_info_extender::add_formal_argument()
 {
-	return FormalArgumentInfoExtender{ AddFormalArgumentInfo(), GetOwner() };
+	return formal_argument_info_extender{ add_formal_argument_info(), get_owner() };
 }
 
-FormalArgumentInfoExtender FunctionInfoExtender::AddFormalArgument(std::string_view t_name)
+formal_argument_info_extender function_info_extender::add_formal_argument(std::string_view t_name)
 {
-	info::FormalArgumentInfo* const pFormalArgumentInfo = AddFormalArgumentInfo();
-	if (pFormalArgumentInfo)
+	info::formal_argument_info* const argument_info = add_formal_argument_info();
+	if (argument_info)
 	{
-		pFormalArgumentInfo->SetName(t_name);
+		argument_info->set_name(t_name);
 	}
-	return FormalArgumentInfoExtender{ pFormalArgumentInfo, GetOwner() };
+	return formal_argument_info_extender{ argument_info, get_owner() };
 }
 
-FormalArgumentInfoExtender FunctionInfoExtender::GetNextFormalArgument()
+formal_argument_info_extender function_info_extender::get_next_formal_argument()
 {
-	return FormalArgumentInfoExtender{ GetNextFormalArgumentInfo(), GetOwner() };
+	return formal_argument_info_extender{ get_next_formal_argument_info(), get_owner() };
 }
 
-FormalArgumentInfoExtender FunctionInfoExtender::GetNextFormalArgument(std::string_view t_name)
+formal_argument_info_extender function_info_extender::get_next_formal_argument(std::string_view t_name)
 {
-	info::FormalArgumentInfo* const pFormalArgumentInfo = GetNextFormalArgumentInfo();
-	if (pFormalArgumentInfo)
+	info::formal_argument_info* const argument_info = get_next_formal_argument_info();
+	if (argument_info)
 	{
-		pFormalArgumentInfo->SetName(t_name);
+		argument_info->set_name(t_name);
 	}
-	return FormalArgumentInfoExtender{ pFormalArgumentInfo, GetOwner() };
+	return formal_argument_info_extender{ argument_info, get_owner() };
 }
 
-info::FormalArgumentInfo* FunctionInfoExtender::AddFormalArgumentInfo()
+info::formal_argument_info* function_info_extender::add_formal_argument_info()
 {
-	info::FunctionInfo* const pInfo = GetInfo();
-	if (pInfo == nullptr)
-	{
-		return nullptr;
-	}
-
-	auto pNewFormalArgumentInfo = std::make_unique<info::FormalArgumentInfo>();
-	if (!pInfo->AddFormalArguments({ &pNewFormalArgumentInfo , 1 }, GetOwner()))
+	info::function_info* const info = get_info();
+	if (info == nullptr)
 	{
 		return nullptr;
 	}
 
-	return pInfo->GetFormalArguments().back().data.get();
-}
-
-info::FormalArgumentInfo* FunctionInfoExtender::GetNextFormalArgumentInfo()
-{
-	info::FunctionInfo* const pInfo = GetInfo();
-	if (pInfo == nullptr)
+	auto new_argument_info = std::make_unique<info::formal_argument_info>();
+	if (!info->add_formal_argument({ &new_argument_info , 1 }, get_owner()))
 	{
 		return nullptr;
 	}
 
-	if (m_nextFormalArgumentIndex >= pInfo->GetFormalArguments().size())
+	return info->get_formal_arguments().back().data.get();
+}
+
+info::formal_argument_info* function_info_extender::get_next_formal_argument_info()
+{
+	info::function_info* const info = get_info();
+	if (info == nullptr)
 	{
 		return nullptr;
 	}
 
-	return pInfo->GetFormalArguments()[m_nextFormalArgumentIndex++].data.get();
+	if (m_next_formal_argument_counter >= info->get_formal_arguments().size())
+	{
+		return nullptr;
+	}
+
+	return info->get_formal_arguments()[m_next_formal_argument_counter++].data.get();
 }
 
-void FunctionInfoExtender::ResetFormalArgumentCounter()
+void function_info_extender::reset_formal_argument_counter()
 {
-	m_nextFormalArgumentIndex = 0;
+	m_next_formal_argument_counter = 0;
 }
+
 }
