@@ -15,7 +15,6 @@ set_target_properties(
 	PROJECT_LABEL "rtti"
 	FOLDER "km"
 	OUTPUT_NAME "km.rtti"
-	EXPORT_NAME "rtti"
 )
 
 # Make public headers accessible internally without the public prefix.
@@ -25,7 +24,7 @@ target_include_directories(
 	km_rtti
 	INTERFACE
 		"$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/public>"
-		"$<INSTALL_INTERFACE:public>"
+		"$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
 	PRIVATE
 		"${PUBLIC_PREFIX}"
 		"${PRIVATE_PREFIX}"
@@ -149,9 +148,12 @@ source_group(
 	FILES ${PRIVATE_SOURCES}
 )
 
-km_install_target(km_rtti)
-
 add_dependencies(
 	km_rtti
 	km_cmake
+)
+
+km_install_target(
+	km_rtti
+	EXPORT_NAME km::rtti::core
 )

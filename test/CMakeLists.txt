@@ -1,15 +1,20 @@
-find_package(km.test REQUIRED)
+find_package(
+	km.test REQUIRED
+	OPTIONAL_COMPONENTS console_runner
+)
 
 add_library(km_rtti_unit_tests MODULE)
 
+get_target_property(_DEFAULT_UNIT_TESTS_DIRECTORY_NAME km::test KM_TEST_DEFAULT_UNIT_TESTS_DIRECTORY_NAME)
 set_target_properties(
 	km_rtti_unit_tests PROPERTIES
 	PROJECT_LABEL "km.rtti unit tests"
-	FOLDER "km/Unit tests"
+	FOLDER "km/unit tests"
 	OUTPUT_NAME "km.rtti.unit_tests"
-	LIBRARY_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}/unit-tests"
-	PDB_OUTPUT_DIRECTORY "${KM_OUTPUT_DIRECTORY}/unit-tests"
+	LIBRARY_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/${_DEFAULT_UNIT_TESTS_DIRECTORY_NAME}"
+	PDB_OUTPUT_DIRECTORY "${CMAKE_PDB_OUTPUT_DIRECTORY}/${_DEFAULT_UNIT_TESTS_DIRECTORY_NAME}"
 )
+unset(_DEFAULT_UNIT_TESTS_DIRECTORY_NAME)
 
 # Make project headers accessible by specifying their path from the source directory.
 set(PRIVATE_PREFIX "private")
@@ -22,7 +27,7 @@ target_include_directories(
 target_link_libraries(
 	km_rtti_unit_tests
 	PRIVATE
-		km_rtti
+		km::rtti::core
 		km::test
 )
 
@@ -45,9 +50,8 @@ list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 
 target_sources(
 	km_rtti_unit_tests
-
 	PRIVATE
-	${PRIVATE_SOURCES}
+		${PRIVATE_SOURCES}
 )
 
 # Create IDE filters for source files, based on their path.
@@ -57,30 +61,30 @@ source_group(
 	FILES ${PRIVATE_SOURCES}
 )
 
-# Don't install unit test targets.
-#km_install_target(km_rtti_unit_tests)
-
 add_dependencies(
 	km_rtti_unit_tests
 	km_cmake
 )
 
-# This custom target will bring a dependency to the KM.Test console runner target for the current project.
-# This ensures the console runner target will be available when unit tests are built.
-add_custom_target(
-	km_rtti_unit_tests_deps ALL
-)
-add_dependencies(
-	km_rtti_unit_tests_deps
-	km::test::console_runner
-	km_rtti_unit_tests # Enforce re-building unit tests if necessary.
-)
-set_target_properties(
-	km_rtti_unit_tests_deps PROPERTIES
-	PROJECT_LABEL "km.rtti unit tests [console runner dependency]"
-	FOLDER "km/Tools/Console runner dependencies"
-)
-add_test(
-	NAME "km.rtti.unit_tests"
-	COMMAND km::test::console_runner
-)
+if(TARGET km::tools::test_console_runner)
+	# This custom target will bring a dependency to the km.test console runner target for the current project.
+	# This ensures the console runner target will be available when unit tests are built.
+	add_custom_target(
+		km_rtti_unit_tests_deps ALL
+	)
+	add_dependencies(
+		km_rtti_unit_tests_deps
+		km::tools::test_console_runner
+		km_rtti_unit_tests # Enforce re-building unit tests if necessary.
+	)
+	set_target_properties(
+		km_rtti_unit_tests_deps PROPERTIES
+		PROJECT_LABEL "km.rtti unit tests"
+		FOLDER "km/tools/console runner dependencies"
+	)
+	add_test(
+		NAME "km.rtti.unit_tests"
+		COMMAND km::tools::test_console_runner -m "$<TARGET_FILE:km_rtti_unit_tests>"
+		WORKING_DIRECTORY "$<TARGET_FILE_DIR:km::tools::test_console_runner>"
+	)
+endif()
