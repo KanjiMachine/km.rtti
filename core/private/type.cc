@@ -1468,20 +1468,15 @@ object type::get_data(km::uuid t_uuid) const
 }
 
 cvr_type::cvr_type() :
-	m_info{},
+	m_unqualified_type{},
 	m_traits{ trait::none }
 {
 }
 
 cvr_type::cvr_type(type t_type, bool t_is_const, bool t_is_volatile, bool t_is_reference, bool t_is_rvalue_reference) :
-	cvr_type{ t_type.m_info, t_is_const, t_is_volatile, t_is_reference, t_is_rvalue_reference }
+	m_unqualified_type{ t_type }
 {
-}
-
-cvr_type::cvr_type(info::type_info* t_info, bool t_is_const, bool t_is_volatile, bool t_is_reference, bool t_is_rvalue_reference) :
-	m_info{ t_info }
-{
-	if (m_info)
+	if (m_unqualified_type.is_valid())
 	{
 		m_traits =
 			(trait::is_const * t_is_const) |
@@ -1497,37 +1492,37 @@ cvr_type::cvr_type(info::type_info* t_info, bool t_is_const, bool t_is_volatile,
 
 cvr_type cvr_type::with_const() const
 {
-	return { m_info, true, is_volatile(), is_reference(), is_rvalue_reference() };
+	return cvr_type{ m_unqualified_type, true, is_volatile(), is_reference(), is_rvalue_reference() };
 }
 
 cvr_type cvr_type::with_volatile() const
 {
-	return { m_info, is_const(), true, is_reference(), is_rvalue_reference() };
+	return cvr_type{ m_unqualified_type, is_const(), true, is_reference(), is_rvalue_reference() };
 }
 
 cvr_type cvr_type::with_lvalue_reference() const
 {
-	return { m_info, is_const(), is_volatile(), true, false };
+	return cvr_type{ m_unqualified_type, is_const(), is_volatile(), true, false };
 }
 
 cvr_type cvr_type::with_rvalue_reference() const
 {
-	return { m_info, is_const(), is_volatile(), true, true };
+	return cvr_type{ m_unqualified_type, is_const(), is_volatile(), true, true };
 }
 
 cvr_type cvr_type::without_const() const
 {
-	return { m_info, false, is_volatile(), is_reference(), is_rvalue_reference() };
+	return cvr_type{ m_unqualified_type, false, is_volatile(), is_reference(), is_rvalue_reference() };
 }
 
 cvr_type cvr_type::without_volatile() const
 {
-	return { m_info, is_const(), false, is_reference(), is_rvalue_reference() };
+	return cvr_type{ m_unqualified_type, is_const(), false, is_reference(), is_rvalue_reference() };
 }
 
 cvr_type cvr_type::without_reference() const
 {
-	return { m_info, is_const(), is_volatile(), false, false };
+	return cvr_type{ m_unqualified_type, is_const(), is_volatile(), false, false };
 }
 
 }

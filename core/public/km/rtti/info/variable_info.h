@@ -22,7 +22,7 @@ enum class variable_trait : std::size_t
 	//! @brief No traits.
 	none = 0,
 	//! @brief The variable is a static member variable.
-	is_static = bitsz(0)
+	is_static = bit_sz(0)
 };
 KM_DEFINE_BIT_MASK_TYPE(variable_traits, variable_trait)
 

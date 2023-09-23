@@ -225,14 +225,14 @@ union simple_union
 };
 
 // Test that the info provided by query_type<T>() is correct for various native C++ types.
-KM_TYPED_TEST(km_rtti_type_native_types_properties, "km/rtti/type/native_types_properties")
+KM_TYPED_TEST(km_rtti_type_native_types_properties, "km/rtti/type/native_types_properties", Type)
 {
+	using T = std::remove_cv_t<std::remove_reference_t<Type>>;
+
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
-	type const test_type = query_type<KM_TEST_TYPE>();
-
-	using T = std::remove_cv_t<std::remove_reference_t<KM_TEST_TYPE>>;
+	type const test_type = query_type<Type>();
 
 	KM_TEST_REQUIRED(test_type.is_valid());
 	KM_TEST_REQUIRED(test_type.is_void() == std::is_void_v<T>);
@@ -1767,22 +1767,20 @@ KM_TEST("km/rtti/type/dereference")
 
 // @todo More cvr_type tests.
 
-KM_TYPED_TEST(km_rtti_cvr_type_native_types_properties, "km/rtti/cvr_type/native_types_properties")
+KM_TYPED_TEST(km_rtti_cvr_type_native_types_properties, "km/rtti/cvr_type/native_types_properties", Type)
 {
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
-	cvr_type const test_type = query_cvr_type<KM_TEST_TYPE>();
-
-	using T = KM_TEST_TYPE;
+	cvr_type const test_type = query_cvr_type<Type>();
 
 	KM_TEST_REQUIRED(test_type.is_valid());
-	KM_TEST_REQUIRED(test_type.get_unqualified_type() == query_type<std::remove_cv_t<std::remove_reference_t<T>>>());
-	KM_TEST_REQUIRED(test_type.is_const() == std::is_const_v<std::remove_reference_t<T>>);
-	KM_TEST_REQUIRED(test_type.is_volatile() == std::is_volatile_v<std::remove_reference_t<T>>);
-	KM_TEST_REQUIRED(test_type.is_reference() == std::is_reference_v<T>);
-	KM_TEST_REQUIRED(test_type.is_lvalue_reference() == std::is_lvalue_reference_v<T>);
-	KM_TEST_REQUIRED(test_type.is_rvalue_reference() == std::is_rvalue_reference_v<T>);
+	KM_TEST_REQUIRED(test_type.get_unqualified_type() == query_type<std::remove_cv_t<std::remove_reference_t<Type>>>());
+	KM_TEST_REQUIRED(test_type.is_const() == std::is_const_v<std::remove_reference_t<Type>>);
+	KM_TEST_REQUIRED(test_type.is_volatile() == std::is_volatile_v<std::remove_reference_t<Type>>);
+	KM_TEST_REQUIRED(test_type.is_reference() == std::is_reference_v<Type>);
+	KM_TEST_REQUIRED(test_type.is_lvalue_reference() == std::is_lvalue_reference_v<Type>);
+	KM_TEST_REQUIRED(test_type.is_rvalue_reference() == std::is_rvalue_reference_v<Type>);
 }
 KM_TYPED_TEST_INSTANCE(km_rtti_cvr_type_native_types_properties, void)
 // Test every possible combination of cvr qualifiers.

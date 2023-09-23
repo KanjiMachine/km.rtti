@@ -70,15 +70,15 @@ private:
 		//! No traits.
 		none = 0,
 		//! The object's data is stored in the local storage.
-		local = bitsz(0),
+		local = bit_sz(0),
 		//! The object is const.
-		is_const = bitsz(1),
+		is_const = bit_sz(1),
 		//! The object is volatile.
-		is_volatile = bitsz(2),
+		is_volatile = bit_sz(2),
 		//! The object is a reference.
-		is_reference = bitsz(3),
+		is_reference = bit_sz(3),
 		//! The object hasn't been initialized yet.
-		uninitialized = bitsz(4)
+		uninitialized = bit_sz(4)
 	};
 	KM_DEFINE_CLASS_BIT_MASK_TYPE(traits, trait)
 

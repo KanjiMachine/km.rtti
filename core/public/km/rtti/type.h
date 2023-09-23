@@ -13,6 +13,8 @@
 
 // km.common
 #include <km/bit_mask.h>
+#include <km/hashing/functions.h>
+#include <km/hashing/fnv1a.h>
 #include <km/span.h>
 #include <km/traits.h>
 #include <km/uuid.h>
@@ -60,7 +62,6 @@ KM_DEFINE_BIT_MASK_TYPE(lookup_options, lookup_option)
 
 class KM_RTTI_API type
 {
-	friend class cvr_type;
 	friend class object;
 	friend class registry;
 	friend class info::formal_argument_info;
@@ -357,17 +358,20 @@ public:
 	//! @return A const reference to the data on success; an empty object if no data with the given UUID was found.
 	object get_data(km::uuid t_uuid) const;
 
-	std::size_t get_hash() const noexcept { return std::hash<info::type_info*>{}(m_info); }
+	//! @brief Compute the hash for this identifier object.
+	//! @param t_hash The hash object to use.
+	template<typename Hash, typename = std::enable_if_t<hashing::traits::is_hash_v<Hash>>>
+	void hash(Hash& t_hash) const noexcept;
 
 	type& operator=(type const&) noexcept = default;
 	type& operator=(type&&) noexcept;
-	bool operator==(type const& t_other) const { return m_info == t_other.m_info; }
-	bool operator!=(type const& t_other) const { return m_info != t_other.m_info; }
-	bool operator<(type const& t_other) const { return m_info < t_other.m_info; }
-	bool operator<=(type const& t_other) const { return m_info <= t_other.m_info; }
-	bool operator>(type const& t_other) const { return m_info > t_other.m_info; }
-	bool operator>=(type const& t_other) const { return m_info >= t_other.m_info; }
-	operator bool() const { return is_valid(); }
+	bool operator==(type const& t_other) const noexcept { return m_info == t_other.m_info; }
+	bool operator!=(type const& t_other) const noexcept { return m_info != t_other.m_info; }
+	bool operator<(type const& t_other) const noexcept { return m_info < t_other.m_info; }
+	bool operator<=(type const& t_other) const noexcept { return m_info <= t_other.m_info; }
+	bool operator>(type const& t_other) const noexcept { return m_info > t_other.m_info; }
+	bool operator>=(type const& t_other) const noexcept { return m_info >= t_other.m_info; }
+	operator bool() const noexcept { return is_valid(); }
 
 private:
 	void* _dereference(void const* t_pointer, void const volatile* t_volatile_pointer) const;
@@ -386,23 +390,22 @@ class KM_RTTI_API cvr_type
 	enum class trait : size_t
 	{
 		none = 0,
-		is_const = bitsz(0),
-		is_volatile = bitsz(1),
-		is_reference = bitsz(2),
-		is_rvalue_reference = bitsz(3)
+		is_const = bit_sz(0),
+		is_volatile = bit_sz(1),
+		is_reference = bit_sz(2),
+		is_rvalue_reference = bit_sz(3)
 	};
 	KM_DEFINE_CLASS_BIT_MASK_TYPE(traits, trait)
 
 public:
 	cvr_type();
-	cvr_type(info::type_info* t_info, bool t_is_const, bool t_is_volatile, bool t_is_reference, bool t_is_rvalue_reference);
 	explicit cvr_type(type t_type, bool t_is_const = false, bool t_is_volatile = false, bool t_is_reference = false, bool t_is_rvalue_reference = false);
 
 	static cvr_type invalid() { return {}; }
 
-	bool is_valid() const { return (m_info != nullptr); }
+	bool is_valid() const { return m_unqualified_type.is_valid(); }
 
-	type get_unqualified_type() const { return { m_info }; }
+	type get_unqualified_type() const { return m_unqualified_type; }
 
 	bool is_const() const { return m_traits.has_any(trait::is_const); }
 
@@ -428,33 +431,43 @@ public:
 
 	[[nodiscard]] cvr_type without_reference() const;
 
-	std::size_t get_hash() const noexcept { return std::hash<info::type_info*>{}(m_info) ^ std::hash<traits>{}(m_traits); }
+	//! @brief Compute the hash for this identifier object.
+	//! @param t_hash The hash object to use.
+	template<typename Hash, typename = std::enable_if_t<hashing::traits::is_hash_v<Hash>>>
+	void hash(Hash& t_hash) const noexcept;
 
-	bool operator==(cvr_type const& t_other) const { return (m_info == t_other.m_info) && (m_traits == t_other.m_traits); }
-	bool operator!=(cvr_type const& t_other) const { return (m_info != t_other.m_info) || (m_traits != t_other.m_traits); }
-	bool operator<(cvr_type const& t_other)  const { return (m_info < t_other.m_info) || ((m_info == t_other.m_info) && (m_traits < t_other.m_traits)); }
-	bool operator<=(cvr_type const& t_other) const { return (m_info < t_other.m_info) || ((m_info == t_other.m_info) && (m_traits <= t_other.m_traits)); }
-	bool operator>(cvr_type const& t_other)  const { return (m_info > t_other.m_info) || ((m_info == t_other.m_info) && (m_traits > t_other.m_traits)); }
-	bool operator>=(cvr_type const& t_other) const { return (m_info > t_other.m_info) || ((m_info == t_other.m_info) && (m_traits >= t_other.m_traits)); }
-	operator bool() const { return is_valid(); }
+	bool operator==(cvr_type const& t_other) const noexcept { return (m_unqualified_type == t_other.m_unqualified_type) && (m_traits == t_other.m_traits); }
+	bool operator!=(cvr_type const& t_other) const noexcept { return (m_unqualified_type != t_other.m_unqualified_type) || (m_traits != t_other.m_traits); }
+	bool operator<(cvr_type const& t_other) const noexcept { return (m_unqualified_type < t_other.m_unqualified_type) || ((m_unqualified_type == t_other.m_unqualified_type) && (m_traits < t_other.m_traits)); }
+	bool operator<=(cvr_type const& t_other) const noexcept { return (m_unqualified_type < t_other.m_unqualified_type) || ((m_unqualified_type == t_other.m_unqualified_type) && (m_traits <= t_other.m_traits)); }
+	bool operator>(cvr_type const& t_other) const noexcept { return (m_unqualified_type > t_other.m_unqualified_type) || ((m_unqualified_type == t_other.m_unqualified_type) && (m_traits > t_other.m_traits)); }
+	bool operator>=(cvr_type const& t_other) const noexcept { return (m_unqualified_type > t_other.m_unqualified_type) || ((m_unqualified_type == t_other.m_unqualified_type) && (m_traits >= t_other.m_traits)); }
+	operator bool() const noexcept { return is_valid(); }
 
 private:
-	info::type_info* m_info;
+	type m_unqualified_type;
 	traits m_traits;
 };
 
+template<typename Hash, typename>
+void type::hash(Hash& t_hash) const noexcept
+{
+	hashing::process(t_hash, hashing::object, m_info);
 }
 
-//! Specialization of std::hash for km::rtti::type.
-template<>
-struct std::hash<km::rtti::type>
+template<typename Hash, typename>
+void cvr_type::hash(Hash& t_hash) const noexcept
 {
-	std::size_t operator()(km::rtti::type const& t_type) const noexcept { return t_type.get_hash(); }
-};
+	hashing::process(t_hash, hashing::object, m_unqualified_type);
+	hashing::process(t_hash, hashing::object, m_traits);
+}
 
-//! Specialization of std::hash for km::rtti::cvr_type.
+}
+
+// The specialization of std::hash for km::rtti::type is based on FNV-1a.
 template<>
-struct std::hash<km::rtti::cvr_type>
-{
-	std::size_t operator()(km::rtti::cvr_type const& t_type) const noexcept { return t_type.get_hash(); }
-};
+struct std::hash<km::rtti::type> : km::hasher<km::rtti::type, km::hashing::fnv1a<std::size_t>> {};
+
+// The specialization of std::hash for km::rtti::cvr_type is based on FNV-1a.
+template<>
+struct std::hash<km::rtti::cvr_type> : km::hasher<km::rtti::cvr_type, km::hashing::fnv1a<std::size_t>> {};

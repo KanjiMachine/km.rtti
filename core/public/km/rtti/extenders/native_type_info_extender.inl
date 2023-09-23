@@ -30,6 +30,8 @@ namespace km::rtti::extenders
 namespace detail_native_type_info_extender
 {
 
+//! @brief Trait class for external member functions.
+//! @tparam T The function's type.
 template<typename T>
 struct external_member_function_traits
 {
@@ -46,10 +48,6 @@ struct external_member_function_traits<ReturnType(*)(Object&, Args...)>
 	using return_type = ReturnType;
 	using argument_types = traits::type_list<Args...>;
 	using function_type = ReturnType(Args...);
-	static constexpr bool object_is_const = std::is_const_v<Object>;
-	static constexpr bool object_is_volatile = std::is_volatile_v<Object>;
-	static constexpr bool object_is_reference = true;
-	static constexpr bool object_is_rvalue_eference = false;
 };
 
 template<typename Object, typename ReturnType, typename ...Args>
@@ -62,12 +60,10 @@ struct external_member_function_traits<ReturnType(*)(Object&&, Args...)>
 	using return_type = ReturnType;
 	using argument_types = traits::type_list<Args...>;
 	using function_type = ReturnType(Args...);
-	static constexpr bool object_is_const = std::is_const_v<Object>;
-	static constexpr bool object_is_volatile = std::is_volatile_v<Object>;
-	static constexpr bool object_is_reference = true;
-	static constexpr bool object_is_rvalue_eference = true;
 };
 
+//! @brief Compile-time boolean constant equal to true if the function type is an external member function.
+//! @tparam T The function's type.
 template<typename T>
 constexpr bool is_external_member_function_v = external_member_function_traits<T>::is_valid;
 
@@ -318,7 +314,7 @@ operations::function_invoke native_type_info_extender<T>::make_non_static_invoke
 
 	// object_cvr_type is forced to lvalue if it's not a reference type.
 	using object_cvr_type = std::conditional_t<
-		function_traits::object_is_reference,
+		std::is_reference_v<typename function_traits::object_cvr_type>,
 		typename function_traits::object_cvr_type,
 		std::add_lvalue_reference_t<typename function_traits::object_cvr_type>
 	>;
@@ -439,8 +435,8 @@ info::function_info* native_type_info_extender<T>::add_function_info(std::string
 	auto function_info = std::make_unique<info::function_info>(query_type<T>());
 	function_info->set_name(t_name);
 	function_info->set_traits(
-		(info::function_trait::is_const * function_traits::object_is_const) |
-		(info::function_trait::is_volatile * function_traits::object_is_volatile));
+		(info::function_trait::is_const * std::is_const_v<std::remove_reference_t<typename function_traits::object_cvr_type>>) |
+		(info::function_trait::is_volatile * std::is_volatile_v<std::remove_reference_t<typename function_traits::object_cvr_type>>));
 	function_info->set_return_type(query_cvr_type<typename function_traits::return_type>());
 	detail_rtti::_impl::init_formal_arguments_info(*function_info, typename function_traits::argument_types{});
 	function_info->set_invoke_proxy(make_non_static_invoke_proxy<Function>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{}));

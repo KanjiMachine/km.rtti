@@ -11,6 +11,8 @@
 #include <string_view>
 
 // km.common
+#include <km/hashing/functions.h>
+#include <km/hashing/fnv1a.h>
 #include <km/uuid.h>
 
 namespace km::rtti
@@ -59,7 +61,10 @@ public:
 	//! @return A const reference to the data; an empty object if no data with the given UUID was found.
 	object get_data(km::uuid t_uuid) const;
 
-	std::size_t get_hash() const noexcept { return std::hash<info::formal_argument_info*>{}(m_info); }
+	//! @brief Compute the hash for this identifier object.
+	//! @param t_hash The hash object to use.
+	template<typename Hash, typename = std::enable_if_t<hashing::traits::is_hash_v<Hash>>>
+	void hash(Hash& t_hash) const noexcept;
 
 	bool operator==(formal_argument const& t_other) const { return m_info == t_other.m_info; }
 	bool operator!=(formal_argument const& t_other) const { return m_info != t_other.m_info; }
@@ -75,11 +80,14 @@ private:
 	info::formal_argument_info* m_info;
 };
 
+template<typename Hash, typename>
+void formal_argument::hash(Hash& t_hash) const noexcept
+{
+	hashing::process(t_hash, hashing::object, m_info);
 }
 
-//! Specialization of std::hash for km::rtti::formal_argument.
+}
+
+// The specialization of std::hash for km::rtti::formal_argument is based on FNV-1a.
 template<>
-struct std::hash<km::rtti::formal_argument>
-{
-	std::size_t operator()(km::rtti::formal_argument const& t_variable) const noexcept { return t_variable.get_hash(); }
-};
+struct std::hash<km::rtti::formal_argument> : km::hasher<km::rtti::formal_argument, km::hashing::fnv1a<std::size_t>> {};

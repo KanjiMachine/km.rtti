@@ -12,6 +12,8 @@
 #include <string_view>
 
 // km.common
+#include <km/hashing/fnv1a.h>
+#include <km/hashing/functions.h>
 #include <km/span.h>
 #include <km/uuid.h>
 
@@ -111,7 +113,10 @@ public:
 	//! @return A const reference to the data; an empty object if no data with the given UUID was found.
 	object get_data(km::uuid t_uuid) const;
 
-	std::size_t get_hash() const noexcept { return std::hash<info::function_info*>{}(m_info); }
+	//! @brief Compute the hash for this identifier object.
+	//! @param t_hash The hash object to use.
+	template<typename Hash, typename = std::enable_if_t<hashing::traits::is_hash_v<Hash>>>
+	void hash(Hash& t_hash) const noexcept;
 
 	function& operator=(function const&) noexcept = default;
 	function& operator=(function&&) noexcept;
@@ -127,11 +132,14 @@ private:
 	info::function_info* m_info;
 };
 
+template<typename Hash, typename>
+void function::hash(Hash& t_hash) const noexcept
+{
+	hashing::process(t_hash, hashing::object, m_info);
 }
 
-//! Specialization of std::hash for km::rtti::function.
+}
+
+// The specialization of std::hash for km::rtti::function is based on FNV-1a.
 template<>
-struct std::hash<km::rtti::function>
-{
-	std::size_t operator()(km::rtti::function const& t_variable) const noexcept { return t_variable.get_hash(); }
-};
+struct std::hash<km::rtti::function> : km::hasher<km::rtti::function, km::hashing::fnv1a<std::size_t>> {};

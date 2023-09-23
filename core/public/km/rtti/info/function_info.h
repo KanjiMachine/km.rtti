@@ -39,13 +39,13 @@ enum class function_trait : std::size_t
 	//! @brief No traits.
 	none = 0,
 	//! @brief The function is a static member function.
-	is_static = bitsz(0),
+	is_static = bit_sz(0),
 	//! @brief The function is a non-static const member function.
-	is_const = bitsz(1),
+	is_const = bit_sz(1),
 	//! @brief The function is a non-static volatile member function.
-	is_volatile = bitsz(2),
+	is_volatile = bit_sz(2),
 	//! @brief The function is a conversion function (either a converting constructor or a conversion operator).
-	is_converter = bitsz(3)
+	is_converter = bit_sz(3)
 };
 KM_DEFINE_BIT_MASK_TYPE(function_traits, function_trait)
 
