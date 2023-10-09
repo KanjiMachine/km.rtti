@@ -76,10 +76,6 @@ enum class info_category : std::size_t
 //! arbitrary data and a mechanism to automatically cleanup references.
 class KM_RTTI_API basic_info : private cleanup_handler
 {
-	using data_map = std::map<uuid, data>;
-	using data_map_iterator = typename data_map::iterator;
-	using data_map_const_iterator = typename data_map::const_iterator;
-
 public:
 	//! @brief Utility struct that stores data that can be owned by an extender.
 	template<typename T>
@@ -149,16 +145,14 @@ protected:
 	void cleanup();
 
 private:
-	data_map::iterator remove_data(data_map::const_iterator t_where);
-	void remove_data_by_type(type t_type);
-	bool invoke_data_handler(data const& t_data, bool t_added);
+	void clear_data(data& t_data);
 
 	// cleanup_handler
 	virtual void info_cleanup_callback(basic_info& t_info) override final;
 	// ~cleanup_handler
 
 private:
-	data_map m_data;
+	std::map<uuid, data> m_data;
 	std::multiset<cleanup_handler*> m_cleanup_handler;
 };
 

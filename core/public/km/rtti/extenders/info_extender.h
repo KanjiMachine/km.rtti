@@ -63,8 +63,6 @@ protected:
 	void refresh_info(info::basic_info* t_info);
 
 private:
-	bool _add_data(uuid t_uuid, object&& t_data, info::data_handler const* t_data_handler);
-
 	// cleanup_handler
 	virtual void info_cleanup_callback(info::basic_info& t_info) override;
 	// ~cleanup_handler

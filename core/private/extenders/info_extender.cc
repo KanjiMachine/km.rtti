@@ -33,7 +33,12 @@ info_extender::~info_extender()
 
 bool info_extender::add_custom_data(uuid t_uuid, object&& t_data)
 {
-	return _add_data(t_uuid, std::move(t_data), nullptr);
+	if (m_info == nullptr)
+	{
+		return false;
+	}
+
+	return m_info->add_data(t_uuid, info::data{ std::move(t_data), m_owner });
 }
 
 void info_extender::refresh_info(info::basic_info* t_info)
@@ -44,16 +49,6 @@ void info_extender::refresh_info(info::basic_info* t_info)
 		// Register a cleanup handler that will automatically reset the pointer if the info is deleted before this extender.
 		m_info->add_cleanup_handler(*this);
 	}
-}
-
-bool info_extender::_add_data(uuid t_uuid, object&& t_data, info::data_handler const* t_data_handler)
-{
-	if (m_info == nullptr)
-	{
-		return false;
-	}
-
-	return m_info->add_data(t_uuid, { std::move(t_data), t_data_handler, m_owner });
 }
 
 void info_extender::info_cleanup_callback(info::basic_info& t_info)

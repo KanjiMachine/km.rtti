@@ -391,7 +391,6 @@ void _rtti_derived_class(extenders::native_type_info_extender<derived_class>& t_
 
 	t_extender.add_data<default_data::label>("Test Derived Struct");
 	t_extender.add_data<default_data::description>("Derived struct for RTTI unit tests.");
-	t_extender.add_data<default_data::persistent_id>("d4d04c2b-7fb7-4254-9a6d-c592eadecaae"_uuid);
 	t_extender.set_base_classes<base_class_a, base_class_b>();
 
 	t_extender.add_variable<&derived_class::m_b>("b"sv);

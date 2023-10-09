@@ -95,26 +95,21 @@ auto make_object_array_by_copy(Objects&& ...t_objects)
 template<typename Identifier>
 void dump_data(Identifier t_identifier)
 {
-	std::string_view const label = default_data::label::get(t_identifier);
-	std::string_view const description  = default_data::description::get(t_identifier);
-	uuid const persistent_id = default_data::persistent_id::get(t_identifier);
+	std::string const* const label = query_data<default_data::label>(t_identifier);
+	std::string const* const description  = query_data<default_data::description>(t_identifier);
 
-	if (!label.empty() || !description.empty() || (persistent_id != uuid::nil()))
+	if (label || description)
 	{
 		log() << "Additional data:";
 
 		log_indent const data_scope;
-		if (!label.empty())
+		if (label)
 		{
-			log() << "Label: '" << label << "'";
+			log() << "Label: '" << *label << "'";
 		}
-		if (!description.empty())
+		if (description)
 		{
-			log() << "Description: " << description;
-		}
-		if (persistent_id != uuid::nil())
-		{
-			log() << "Persistent ID: " << persistent_id.to_string();
+			log() << "Description: " << *description;
 		}
 	}
 }

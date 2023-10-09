@@ -10,17 +10,10 @@
 #include <km/scoped_value.h>
 
 #include "assert_helper.h"
-#include "formal_argument.h"
-#include "function.h"
 #include "object.h"
 #include "system_private.h"
 #include "type.h"
-#include "variable.h"
 #include "info/data.h"
-#include "info/formal_argument_info.h"
-#include "info/function_info.h"
-#include "info/type_info.h"
-#include "info/variable_info.h"
 
 namespace km::rtti::info
 {
@@ -35,7 +28,7 @@ basic_info::basic_info() :
 
 basic_info::~basic_info()
 {
-	KM_RTTI_ASSERT(m_data.empty() && m_cleanup_handler.empty(), "An info object still contains data and cleanup handlers. clear() hasn't been called in the specialized info object's destructor.");
+	KM_RTTI_ASSERT(m_data.empty() && m_cleanup_handler.empty(), "An info object still contains data and cleanup handlers. cleanup() hasn't been called in the specialized info object's destructor.");
 }
 
 object basic_info::get_data(uuid t_uuid) const
@@ -53,31 +46,18 @@ object basic_info::get_data(uuid t_uuid) const
 bool basic_info::add_data(uuid t_uuid, data&& t_data)
 {
 	type const data_type = t_data.value.get_type();
-	if (!data_type.is_valid())
-	{
-		// Cannot add empty data.
-		return false;
-	}
 
-	// Try to reserve a spot for the new data.
-	auto const [ it, added ] = m_data.try_emplace(t_uuid);
+	auto const [ it, added ] = m_data.try_emplace(t_uuid, std::move(t_data));
 	if (!added)
 	{
 		return false;
 	}
 
-	// Check with the data handler if we can attach the data.
-	if (!invoke_data_handler(t_data, true))
+	if (data_type.is_valid())
 	{
-		// The data handler refused the attachment.
-		m_data.erase(it);
-		return false;
+		// Add a cleanup handler that will remove the data automatically if the data value's type is deleted before this data.
+		data_type.m_info->add_cleanup_handler(*this);
 	}
-
-	// Move the data onto the map and add a cleanup handler that will remove the data automatically
-	// if the data value's type is deleted before this data.
-	it->second = std::move(t_data);
-	data_type.m_info->add_cleanup_handler(*this);
 	return true;
 }
 
@@ -86,10 +66,12 @@ bool basic_info::remove_data(uuid t_uuid)
 	auto const it = m_data.find(t_uuid);
 	if (it == m_data.end())
 	{
+		// Data not found.
 		return false;
 	}
 
-	remove_data(it);
+	clear_data(it->second);
+	m_data.erase(it);
 	return true;
 }
 
@@ -119,7 +101,8 @@ void basic_info::remove_extensions(extenders::info_extender const& t_owner)
 	{
 		if (&t_owner == it->second.owner)
 		{
-			it = remove_data(it);
+			clear_data(it->second);
+			it = m_data.erase(it);
 		}
 		else
 		{
@@ -144,88 +127,39 @@ void basic_info::cleanup()
 		}
 	}
 
-	// Remove all the data.
-	for (auto it = m_data.begin(); it != m_data.end();)
+	for (auto& [uuid, data_object] : m_data)
 	{
-		it = remove_data(it);
+		clear_data(data_object);
+	}
+	m_data.clear();
+}
+
+void basic_info::clear_data(data& t_data)
+{
+	// Remove the cleanup handler from the data value's type.
+	type const data_type = t_data.value.get_type();
+	if (data_type.is_valid())
+	{
+		data_type.m_info->remove_cleanup_handler(*this);
 	}
 }
 
-basic_info::data_map::iterator basic_info::remove_data(data_map::const_iterator t_where)
+void basic_info::info_cleanup_callback(basic_info& t_info)
 {
-	// Invoke the data handler for removal; the return value doesn't matter.
-	invoke_data_handler(t_where->second, false);
-
-	// Remove the cleanup handler from the data value's type.
-	type const data_type = t_where->second.value.get_type();
-	data_type.m_info->remove_cleanup_handler(*this);
-
-	// Finally, erase the data from the map.
-	return m_data.erase(t_where);
-}
-
-void basic_info::remove_data_by_type(type t_type)
-{
+	// Remove all the data from this object whose type matches the info being removed.
+	type const data_type{ static_cast<type_info*>(&t_info) };
 	for (auto it = m_data.begin(); it != m_data.end();)
 	{
-		if (t_type == it->second.value.get_type())
+		if (data_type == it->second.value.get_type())
 		{
-			it = remove_data(it);
+			clear_data(it->second);
+			it = m_data.erase(it);
 		}
 		else
 		{
 			++it;
 		}
 	}
-}
-
-bool basic_info::invoke_data_handler(data const& t_data, bool t_added)
-{
-	if (t_data.handler)
-	{
-		switch (get_info_category())
-		{
-		case info_category::type:
-			if (t_data.handler->type_handler)
-			{
-				return t_data.handler->type_handler({ static_cast<type_info*>(this) }, t_data.value, t_added);
-			}
-			break;
-
-		case info_category::variable:
-			if (t_data.handler->variable_handler)
-			{
-				return t_data.handler->variable_handler({ static_cast<variable_info*>(this) }, t_data.value, t_added);
-			}
-			break;
-
-		case info_category::function:
-			if (t_data.handler->function_handler)
-			{
-				return t_data.handler->function_handler({ static_cast<function_info*>(this) }, t_data.value, t_added);
-			}
-			break;
-
-		case info_category::formal_argument:
-			if (t_data.handler->formal_argument_handler)
-			{
-				return t_data.handler->formal_argument_handler({ static_cast<formal_argument_info*>(this) }, t_data.value, t_added);
-			}
-			break;
-
-		default:
-			KM_RTTI_ASSERT(false, "Info object has unknown info category '%zu'!", std::size_t(get_info_category()));
-			return false;
-		}
-	}
-
-	// Data is accepted by default if no handler is provided.
-	return true;
-}
-
-void basic_info::info_cleanup_callback(basic_info& t_info)
-{
-	remove_data_by_type({ static_cast<type_info*>(&t_info) });
 }
 
 }

@@ -43,7 +43,7 @@ bool info_extender::add_data(Args&& ...t_args)
 	::new (data_object) data_type(std::forward<Args>(t_args)...);
 	object.set_initialized();
 
-	return _add_data(Data::data_uuid, std::move(object), &Data::handler);
+	return add_custom_data(Data::data_uuid, std::move(object));
 }
 
 }

@@ -48,8 +48,9 @@ endif()
 set(
 	PUBLIC_SOURCES
 	"assert.h"
+	"data.h"
+	"data.inl"
 	"default_data.h"
-	"default_data.inl"
 	"extension_framework.h"
 	"extension_framework.inl"
 	"formal_argument.h"
@@ -93,7 +94,6 @@ set(
 	"assert.cc"
 	"assert_helper.cc"
 	"assert_helper.h"
-	"default_data.cc"
 	"formal_argument.cc"
 	"function.cc"
 	"object.cc"
