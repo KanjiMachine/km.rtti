@@ -13,6 +13,7 @@
 // km.common
 #include <km/hashing/functions.h>
 #include <km/hashing/fnv1a.h>
+#include <km/signal.h>
 #include <km/uuid.h>
 
 namespace km::rtti
@@ -102,6 +103,10 @@ public:
 protected:
 	info::variable_info* m_info;
 };
+
+//! @brief Signal triggered when a variable is removed.
+//! @param t_variable Identifier of the variable being removed.
+KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_variable_removed, (variable /*t_variable*/));
 
 template<typename Hash, typename>
 void variable::hash(Hash& t_hash) const noexcept

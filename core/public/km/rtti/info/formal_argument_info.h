@@ -34,25 +34,6 @@ namespace km::rtti::info
 //! @brief Low-level class describing a function's formal argument in the RTTI system.
 class KM_RTTI_API formal_argument_info : public basic_info
 {
-	class default_value final : private info::cleanup_handler
-	{
-	public:
-		default_value();
-		~default_value();
-
-		object const& get() const { return *m_object; }
-		bool set(object&& t_object);
-		void invalidate();
-
-	private:
-		// cleanup_handler
-		virtual void info_cleanup_callback(basic_info& t_info) override final;
-		// ~cleanup_handler
-
-	private:
-		std::unique_ptr<object> m_object;
-	};
-
 public:
 	formal_argument_info();
 	formal_argument_info(formal_argument_info const&) = delete;
@@ -80,7 +61,7 @@ public:
 
 	//! @brief Get the formal argument's default value.
 	//! @return The formal argument's default value.
-	object const& get_default_value() const { return m_default_value.data.get(); }
+	object const& get_default_value() const { return *m_default_value.data.get(); }
 
 	//! @brief Set the formal argument's default value.
 	//! On failure, the default value is not modified.
@@ -89,18 +70,20 @@ public:
 	//! @return true on success; false otherwise.
 	bool set_default_value(object&& t_default_value, extenders::info_extender const* t_owner = nullptr);
 
-	// basic_info
-	virtual info_category get_info_category() const override final { return info_category::formal_argument; }
-	virtual void remove_extensions(extenders::info_extender const& t_owner) override;
-	// ~basic_info
+	//! @brief Clear the formal argument's default value.
+	void clear_default_value();
 
 	formal_argument_info& operator=(formal_argument_info const&) = delete;
 	formal_argument_info& operator=(formal_argument_info&&) = delete;
 
 private:
+	void on_type_removed(type t_type);
+	void on_extender_removed(extenders::info_extender const& t_extender);
+
+private:
 	cvr_type m_type;
 	std::string_view m_name;
-	owned_data<default_value> m_default_value;
+	owned_data<std::unique_ptr<object>> m_default_value;
 };
 
 }

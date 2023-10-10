@@ -15,6 +15,7 @@
 #include <km/math_utils.h>
 
 #include "assert_helper.h"
+#include "extenders/info_extender.h"
 #include "object.h"
 #include "registry.h"
 #include "system.h"
@@ -63,12 +64,13 @@ type_info::type_info(type_category t_category) :
 	// Register this type with the global registry.
 	KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "type info object cannot be constructed if the RTTI system is not available.");
 	detail_rtti::global_registry->add_type({ this });
+
+	extenders::signal_extender_removed.connect(*this, &type_info::on_extender_removed);
 }
 
 type_info::~type_info()
 {
-	// Remove all the attached data and execute the cleanup handlers while this info is still valid.
-	cleanup();
+	signal_type_removed(this);
 
 	// Unregister this type from the global registry.
 	KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "type info object cannot be destroyed if the RTTI system is not available.");
@@ -449,38 +451,18 @@ bool type_info::set_argument_types(span<cvr_type const> t_argument_types)
 	return true;
 }
 
-void type_info::remove_extensions(extenders::info_extender const& t_owner)
+void type_info::on_extender_removed(extenders::info_extender const& t_extender)
 {
-	basic_info::remove_extensions(t_owner);
+	auto const filter = [&t_extender](auto const& t_data) { return &t_extender == t_data.owner; };
 
-	auto const filter =
-		[&t_owner](auto const& t_data) -> bool
-		{
-			if (&t_owner == t_data.owner)
-			{
-				return true;
-			}
-
-			// The data is not removed, but it might have extensions owned by t_owner.
-			t_data.data->remove_extensions(t_owner);
-			return false;
-		};
-
-	m_functions.erase(
-		std::remove_if(
-			m_functions.begin(),
-			m_functions.end(),
-			filter),
-		m_functions.end());
+	auto const functions_it = std::remove_if(m_functions.begin(), m_functions.end(), filter);
+	m_functions.erase(functions_it, m_functions.end());
 
 	if (m_category_specific_info.category == type_category::class_type)
 	{
-		m_category_specific_info.class_specific.variables.erase(
-			std::remove_if(
-				m_category_specific_info.class_specific.variables.begin(),
-				m_category_specific_info.class_specific.variables.end(),
-				filter),
-			m_category_specific_info.class_specific.variables.end());
+		auto& variables = m_category_specific_info.class_specific.variables;
+		auto const variables_it = std::remove_if(variables.begin(), variables.end(), filter);
+		variables.erase(variables_it, variables.end());
 	}
 }
 

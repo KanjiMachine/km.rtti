@@ -14,6 +14,8 @@
 namespace km::rtti
 {
 
+KM_RTTI_API KM_GLOBAL_SIGNAL(signal_variable_removed, (variable /*t_variable*/));
+
 namespace variable_helpers
 {
 

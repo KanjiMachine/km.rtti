@@ -37,8 +37,7 @@ variable_info::variable_info(type t_object_type) :
 
 variable_info::~variable_info()
 {
-	// Remove all the attached data and execute the cleanup handlers while this info is still valid.
-	cleanup();
+	signal_variable_removed(this);
 
 	if (!m_object_type.is_valid())
 	{

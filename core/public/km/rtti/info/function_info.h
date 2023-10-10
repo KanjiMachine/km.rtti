@@ -129,13 +129,11 @@ public:
 	//! @return true on success; false otherwise.
 	bool set_invoke_proxy(operations::function_invoke t_invoke_proxy);
 
-	// basic_info
-	virtual info_category get_info_category() const override final { return info_category::function; }
-	virtual void remove_extensions(extenders::info_extender const& t_owner) override;
-	// ~basic_info
-
 	function_info& operator=(function_info const&) = delete;
 	function_info& operator=(function_info&&) = delete;
+
+private:
+	void on_extender_removed(extenders::info_extender const& t_extender);
 
 private:
 	type m_object_type;

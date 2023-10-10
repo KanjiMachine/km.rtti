@@ -7,9 +7,8 @@
 #pragma once
 
 // km.common
+#include <km/signal.h>
 #include <km/uuid.h>
-
-#include "../info/basic_info.h"
 
 namespace km::rtti
 {
@@ -18,6 +17,7 @@ class object;
 
 namespace km::rtti::info
 {
+struct basic_info;
 struct data_handler;
 }
 
@@ -28,7 +28,7 @@ namespace km::rtti::extenders
 //! Extenders provide a safe interface to add "extensions" to an info object and manage the ownership of such extensions.
 //! Extenders might be "owning" or "non-owning": when an owning extender is deleted, all the extensions it owns will be automatically removed from the target info object.
 //! Not all the information stored in an info object has an owner, so it's possible that some extensions added through the extender won't be removed upon destruction.
-class KM_RTTI_API info_extender : private info::cleanup_handler
+class KM_RTTI_API info_extender
 {
 public:
 	//! @brief Create an extender.
@@ -63,14 +63,14 @@ protected:
 	void refresh_info(info::basic_info* t_info);
 
 private:
-	// cleanup_handler
-	virtual void info_cleanup_callback(info::basic_info& t_info) override;
-	// ~cleanup_handler
-
-private:
 	info::basic_info* m_info;
 	info_extender const* m_owner;
 };
+
+//! @brief Global signal emitted when an info extender is removed.
+//! Info objects that contain extensions should connect to this signal to remove the associated extensions.
+//! @param t_extender The info extender being removed.
+KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_extender_removed, (info_extender const& /*t_extender*/));
 
 }
 

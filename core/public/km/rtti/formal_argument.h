@@ -13,6 +13,7 @@
 // km.common
 #include <km/hashing/functions.h>
 #include <km/hashing/fnv1a.h>
+#include <km/signal.h>
 #include <km/uuid.h>
 
 namespace km::rtti
@@ -79,6 +80,10 @@ public:
 private:
 	info::formal_argument_info* m_info;
 };
+
+//! @brief Signal triggered when a formal argument is removed.
+//! @param t_formal_argument Identifier of the formal argument being removed.
+KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_formal_argument_removed, (formal_argument /*t_formal_argument*/));
 
 template<typename Hash, typename>
 void formal_argument::hash(Hash& t_hash) const noexcept

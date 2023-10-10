@@ -18,16 +18,12 @@
 #include "system_private.h"
 #include "type.h"
 #include "variable.h"
-#include "info/basic_info.h"
-#include "info/function_info.h"
-#include "info/type_info.h"
-#include "info/variable_info.h"
 
 namespace km::rtti
 {
 
 //! @brief Internal state of the registry class (pImpl idiom).
-class registry::state : private info::cleanup_handler
+class registry::state : public signal_receiver
 {
 public:
 	state() :
@@ -35,11 +31,9 @@ public:
 		m_variables(),
 		m_functions()
 	{
-	}
-
-	~state()
-	{
-		KM_RTTI_ASSERT(m_types.empty() && m_variables.empty() && m_functions.empty(), "The registry is not empty, and it's not possible to clear it at this point because we don't know if its the global registry or not.");
+		signal_type_removed.connect(*this, &state::on_type_removed);
+		signal_variable_removed.connect(*this, &state::on_variable_removed);
+		signal_function_removed.connect(*this, &state::on_function_removed);
 	}
 
 	std::vector<type> const& get_types() const
@@ -75,7 +69,7 @@ public:
 		return (it != m_functions.cend()) && (*it == t_function);
 	}
 
-	bool add_type(type t_type, bool t_add_cleanup_handler)
+	bool add_type(type t_type)
 	{
 		if (!t_type.is_valid())
 		{
@@ -92,14 +86,10 @@ public:
 
 		// Insert the type into the sorted vector.
 		m_types.insert(it, t_type);
-		if (t_add_cleanup_handler)
-		{
-			t_type.m_info->add_cleanup_handler(*this);
-		}
 		return true;
 	}
 
-	bool remove_type(type t_type, bool t_remove_cleanup_handler)
+	bool remove_type(type t_type)
 	{
 		auto const it = std::lower_bound(m_types.cbegin(), m_types.cend(), t_type);
 		if ((it == m_types.cend()) || (*it != t_type))
@@ -108,16 +98,11 @@ public:
 			return false;
 		}
 
-		if (t_remove_cleanup_handler)
-		{
-			KM_RTTI_ASSERT(it->m_info, "Found an invalid type identifier in the registry!");
-			it->m_info->remove_cleanup_handler(*this);
-		}
 		m_types.erase(it);
 		return true;
 	}
 
-	bool add_variable(variable t_variable, bool t_add_cleanup_handler)
+	bool add_variable(variable t_variable)
 	{
 		if (!t_variable.is_valid())
 		{
@@ -134,14 +119,10 @@ public:
 
 		// Insert the variable into the sorted vector.
 		m_variables.insert(it, t_variable);
-		if (t_add_cleanup_handler)
-		{
-			t_variable.m_info->add_cleanup_handler(*this);
-		}
 		return true;
 	}
 
-	bool remove_variable(variable t_variable, bool t_remove_cleanup_handler)
+	bool remove_variable(variable t_variable)
 	{
 		auto const it = std::lower_bound(m_variables.cbegin(), m_variables.cend(), t_variable);
 		if ((it == m_variables.cend()) || (*it != t_variable))
@@ -150,16 +131,11 @@ public:
 			return false;
 		}
 
-		if (t_remove_cleanup_handler)
-		{
-			KM_RTTI_ASSERT(it->m_info, "Found an invalid variable identifier in the registry!");
-			it->m_info->remove_cleanup_handler(*this);
-		}
 		m_variables.erase(it);
 		return true;
 	}
 
-	bool add_function(function t_function, bool t_add_cleanup_handler)
+	bool add_function(function t_function)
 	{
 		if (!t_function.is_valid())
 		{
@@ -176,14 +152,10 @@ public:
 
 		// Insert the function into the sorted vector.
 		m_functions.insert(it, t_function);
-		if (t_add_cleanup_handler)
-		{
-			t_function.m_info->add_cleanup_handler(*this);
-		}
 		return true;
 	}
 
-	bool remove_function(function t_function, bool t_remove_cleanup_handler)
+	bool remove_function(function t_function)
 	{
 		auto const it = std::lower_bound(m_functions.cbegin(), m_functions.cend(), t_function);
 		if ((it == m_functions.cend()) || (*it != t_function))
@@ -192,65 +164,48 @@ public:
 			return false;
 		}
 
-		if (t_remove_cleanup_handler)
-		{
-			KM_RTTI_ASSERT(it->m_info, "Found an invalid function identifier in the registry!");
-			it->m_info->remove_cleanup_handler(*this);
-		}
 		m_functions.erase(it);
 		return true;
 	}
 
-	void clear(bool t_remove_cleanup_handlers)
+	void clear()
 	{
-		if (t_remove_cleanup_handlers)
-		{
-			for (type type : m_types)
-			{
-				KM_RTTI_ASSERT(type.m_info, "Found an invalid type identifier in the registry!");
-				type.m_info->remove_cleanup_handler(*this);
-			}
-			for (variable variable : m_variables)
-			{
-				KM_RTTI_ASSERT(variable.m_info, "Found an invalid variable identifier in the registry!");
-				variable.m_info->remove_cleanup_handler(*this);
-			}
-			for (function function : m_functions)
-			{
-				KM_RTTI_ASSERT(function.m_info, "Found an invalid function identifier in the registry!");
-				function.m_info->remove_cleanup_handler(*this);
-			}
-		}
-
 		m_functions.clear();
 		m_variables.clear();
 		m_types.clear();
 	}
 
 private:
-	// cleanup_handler
-	virtual void info_cleanup_callback(info::basic_info& t_info) override
+	//! @brief Check if this is the global registry's state.
+	//! @return true if it's the global registry's state; false otherwise.
+	bool is_global_registry_state() const noexcept
 	{
-		switch (t_info.get_info_category())
+		return detail_rtti::global_registry && (this == detail_rtti::global_registry->m_state);
+	}
+
+	void on_type_removed(type t_type)
+	{
+		if (!is_global_registry_state())
 		{
-		case info::info_category::type:
-			remove_type({ static_cast<info::type_info*>(&t_info) }, false);
-			break;
-
-		case info::info_category::variable:
-			remove_variable({ static_cast<info::variable_info*>(&t_info) }, false);
-			break;
-
-		case info::info_category::function:
-			remove_function({ static_cast<info::function_info*>(&t_info) }, false);
-			break;
-
-		default:
-			KM_RTTI_ASSERT(false, "Info object belongs to unexpected info category '%zu'.", std::size_t(t_info.get_info_category()));
-			break;
+			remove_type(t_type);
 		}
 	}
-	// ~cleanup_handler
+
+	void on_variable_removed(variable t_variable)
+	{
+		if (!is_global_registry_state())
+		{
+			remove_variable(t_variable);
+		}
+	}
+
+	void on_function_removed(function t_function)
+	{
+		if (!is_global_registry_state())
+		{
+			remove_function(t_function);
+		}
+	}
 
 private:
 	std::vector<type> m_types;
@@ -265,7 +220,6 @@ registry::registry() :
 
 registry::~registry()
 {
-	clear();
 	delete m_state;
 }
 
@@ -306,37 +260,37 @@ bool registry::has_function(function t_function) const
 
 bool registry::add_type(type t_type)
 {
-	return m_state->add_type(t_type, !is_global_registry());
+	return m_state->add_type(t_type);
 }
 
 bool registry::remove_type(type t_type)
 {
-	return m_state->remove_type(t_type, !is_global_registry());
+	return m_state->remove_type(t_type);
 }
 
 bool registry::add_variable(variable t_variable)
 {
-	return m_state->add_variable(t_variable, !is_global_registry());
+	return m_state->add_variable(t_variable);
 }
 
 bool registry::remove_variable(variable t_variable)
 {
-	return m_state->remove_variable(t_variable, !is_global_registry());
+	return m_state->remove_variable(t_variable);
 }
 
 bool registry::add_function(function t_function)
 {
-	return m_state->add_function(t_function, !is_global_registry());
+	return m_state->add_function(t_function);
 }
 
 bool registry::remove_function(function t_function)
 {
-	return m_state->remove_function(t_function, !is_global_registry());
+	return m_state->remove_function(t_function);
 }
 
 void registry::clear()
 {
-	m_state->clear(!is_global_registry());
+	m_state->clear();
 }
 
 }

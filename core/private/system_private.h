@@ -26,8 +26,4 @@ inline rtti::system* system = nullptr;
 //! @brief Pointer to the global registry (owned by the RTTI system instance).
 inline registry* global_registry = nullptr;
 
-//! @brief Whether we are currently inside an info cleanup handler.
-//! This flag disables the templated query functions in the global_registry namespace, which are not safe in such scenario.
-inline bool is_inside_info_cleanup_handler = false;
-
 }

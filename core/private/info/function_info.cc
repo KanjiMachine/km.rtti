@@ -45,8 +45,7 @@ function_info::function_info(type t_object_type) :
 
 function_info::~function_info()
 {
-	// Remove all the attached data and execute the cleanup handlers while this info is still valid.
-	cleanup();
+	signal_function_removed(this);
 
 	if (!m_object_type.is_valid())
 	{
@@ -133,29 +132,12 @@ bool function_info::set_invoke_proxy(operations::function_invoke t_invoke_proxy)
 	return true;
 }
 
-void function_info::remove_extensions(extenders::info_extender const& t_owner)
+void function_info::on_extender_removed(extenders::info_extender const& t_extender)
 {
-	basic_info::remove_extensions(t_owner);
+	auto const filter = [&t_extender](auto const& t_data) { return &t_extender == t_data.owner; };
 
-	auto const filter =
-		[&t_owner](formal_argument_data const& t_data) -> bool
-		{
-			if (&t_owner == t_data.owner)
-			{
-				return true;
-			}
-
-			// The formal argument is not removed, but it might have extensions owned by t_owner.
-			t_data.data->remove_extensions(t_owner);
-			return false;
-		};
-
-	m_formal_arguments.erase(
-		std::remove_if(
-			m_formal_arguments.begin(),
-			m_formal_arguments.end(),
-			filter),
-		m_formal_arguments.end());
+	auto const it = std::remove_if(m_formal_arguments.begin(), m_formal_arguments.end(), filter);
+	m_formal_arguments.erase(it, m_formal_arguments.end());
 }
 
 }

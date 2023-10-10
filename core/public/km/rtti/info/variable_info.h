@@ -85,10 +85,6 @@ public:
 	//! @return true on success; false otherwise.
 	bool set_access_proxy(operations::variable_access t_access_proxy);
 
-	// basic_info
-	virtual info_category get_info_category() const override final { return info_category::variable; }
-	// ~basic_info
-
 	variable_info& operator=(variable_info const&) = delete;
 	variable_info& operator=(variable_info&&) = delete;
 

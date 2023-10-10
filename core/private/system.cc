@@ -58,13 +58,6 @@ _impl::basic_node::~basic_node()
 
 info::basic_info* _impl::basic_node::get_or_create_info()
 {
-	//! Query calls are temporarily disabled inside a safe info handler, since this might cause an accidental re-creation
-	//! of an already destroyed info object, which might lead to a crash when the basic_node is destroyed.
-	if (is_inside_info_cleanup_handler)
-	{
-		return nullptr;
-	}
-
 	// Don't initialize the info object if the RTTI system is not available.
 	if ((m_info == nullptr) && system)
 	{

@@ -14,6 +14,7 @@
 // km.common
 #include <km/hashing/fnv1a.h>
 #include <km/hashing/functions.h>
+#include <km/signal.h>
 #include <km/span.h>
 #include <km/uuid.h>
 
@@ -131,6 +132,10 @@ public:
 private:
 	info::function_info* m_info;
 };
+
+//! @brief Signal triggered when a function is removed.
+//! @param t_function Identifier of the function being removed.
+KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_function_removed, (function /*t_function*/));
 
 template<typename Hash, typename>
 void function::hash(Hash& t_hash) const noexcept

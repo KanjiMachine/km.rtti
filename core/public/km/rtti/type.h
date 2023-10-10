@@ -15,6 +15,7 @@
 #include <km/bit_mask.h>
 #include <km/hashing/functions.h>
 #include <km/hashing/fnv1a.h>
+#include <km/signal.h>
 #include <km/span.h>
 #include <km/traits.h>
 #include <km/uuid.h>
@@ -448,6 +449,10 @@ private:
 	type m_unqualified_type;
 	traits m_traits;
 };
+
+//! @brief Signal triggered when a type is removed.
+//! @param t_type Identifier of the type being removed.
+KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_type_removed, (type /*t_type*/));
 
 template<typename Hash, typename>
 void type::hash(Hash& t_hash) const noexcept

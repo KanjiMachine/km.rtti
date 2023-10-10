@@ -352,13 +352,11 @@ public:
 	//! @return true on success; false otherwise.
 	bool set_argument_types(span<cvr_type const> t_argument_types);
 
-	// basic_info
-	virtual info_category get_info_category() const override final { return info_category::type; }
-	virtual void remove_extensions(extenders::info_extender const& t_owner) override;
-	// ~basic_info
-
 	type_info& operator=(type_info const&) = delete;
 	type_info& operator=(type_info&&) = delete;
+
+private:
+	void on_extender_removed(extenders::info_extender const& t_extender);
 
 private:
 	// Category-specific info.
