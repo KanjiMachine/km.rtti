@@ -6,6 +6,9 @@
 
 #pragma once
 
+// km.common
+#include <km/macro_utils.h>
+
 #include "extensions/formal_argument_info_extender.h"
 #include "extensions/native_function_info_extender.h"
 #include "extensions/native_type_info_extender.h"
@@ -44,5 +47,13 @@
 //! @param T_FUNCTION The C++ non-member function whose info will be extended.
 //! @param T_EXTENDER_ARG_NAME Name of the extender function argument that will be referenced in the function block below the macro.
 #define KM_RTTI_EXTEND_NATIVE_FUNCTION(T_FUNCTION, T_EXTENDER_ARG_NAME) KM_RTTI_EXTEND_NATIVE_FUNCTION_(__COUNTER__, T_FUNCTION, T_EXTENDER_ARG_NAME)
+
+namespace km::rtti::this_module
+{
+//! @brief Get the extension token associated to the current binary module.
+//! If this function is called from different shared object modules (DLLs/DSOs), then it will return different objects.
+//! @return The extension token for this binary module.
+KM_MODULE_LOCAL inline extensions::token const& get_token();
+}
 
 #include "extension_framework.inl"
