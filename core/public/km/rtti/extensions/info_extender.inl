@@ -13,7 +13,7 @@
 
 #include "../object.h"
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 template<typename DataDefinition, typename ...Args, typename>

@@ -13,7 +13,7 @@ namespace km::rtti::info
 class variable_info;
 }
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 //! @brief Extender for variables.

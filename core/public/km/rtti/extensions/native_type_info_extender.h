@@ -20,13 +20,13 @@ namespace km::rtti::info
 class type_info;
 }
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 class function_info_extender;
 class variable_info_extender;
 }
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 //! @brief Extender for native C++ types.
@@ -36,7 +36,7 @@ class native_type_info_extender final : protected type_info_extender
 public:
 	//! @brief Create a native type info extender.
 	//! @param t_token The token associated to the extensions added by this extender.
-	explicit native_type_info_extender(extenders::token const* t_token);
+	explicit native_type_info_extender(token const* t_token);
 
 	//! @brief Add enumerators to this enumeration type.
 	//! @param t_enumerators Span holding information about the enumerators to add, in the form of a Value-Name tuple.

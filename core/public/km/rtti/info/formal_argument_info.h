@@ -19,7 +19,7 @@ namespace km::rtti
 class object;
 }
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 class token;
 }
@@ -69,7 +69,7 @@ public:
 	//! @param t_default_value The formal argument's new default value.
 	//! @param t_token The extension token that owns the default value.
 	//! @return true on success; false otherwise.
-	bool set_default_value(object&& t_default_value, extenders::token const* t_token = nullptr);
+	bool set_default_value(object&& t_default_value, extensions::token const* t_token = nullptr);
 
 	//! @brief Clear the formal argument's default value.
 	void clear_default_value();
@@ -79,7 +79,7 @@ public:
 
 private:
 	void on_type_removed(type t_type);
-	void on_token_removed(extenders::token const* t_token);
+	void on_token_removed(extensions::token const* t_token);
 
 private:
 	cvr_type m_type;

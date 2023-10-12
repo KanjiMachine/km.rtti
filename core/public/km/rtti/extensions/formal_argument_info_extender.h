@@ -22,7 +22,7 @@ namespace km::rtti::info
 class formal_argument_info;
 }
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 //! @brief Extender for formal arguments.

@@ -23,12 +23,12 @@ namespace km::rtti::info
 struct basic_info;
 }
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 class token;
 }
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 //! @brief Generic extender class for info objects.

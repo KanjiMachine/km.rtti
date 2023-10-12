@@ -65,7 +65,7 @@ type_info::type_info(type_category t_category) :
 	KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "type info object cannot be constructed if the RTTI system is not available.");
 	detail_rtti::global_registry->add_type({ this });
 
-	extenders::signal_token_removed.connect(*this, &type_info::on_token_removed);
+	extensions::signal_token_removed.connect(*this, &type_info::on_token_removed);
 }
 
 type_info::~type_info()
@@ -215,7 +215,7 @@ bool type_info::set_move_assignment_operator(operations::move_assignment_operato
 	return true;
 }
 
-bool type_info::add_functions(span<std::unique_ptr<function_info>> t_functions, extenders::token const* t_token, std::size_t t_begin_index)
+bool type_info::add_functions(span<std::unique_ptr<function_info>> t_functions, extensions::token const* t_token, std::size_t t_begin_index)
 {
 	// Void types cannot have member functions.
 	if (m_category_specific_info.category == type_category::void_type)
@@ -351,7 +351,7 @@ bool type_info::set_base_classes(span<base_class_info const> t_base_classes)
 	return true;
 }
 
-bool type_info::add_variables(span<std::unique_ptr<variable_info>> t_variables, extenders::token const* t_token, std::size_t t_begin_index)
+bool type_info::add_variables(span<std::unique_ptr<variable_info>> t_variables, extensions::token const* t_token, std::size_t t_begin_index)
 {
 	// Classes only.
 	if (m_category_specific_info.category != type_category::class_type)
@@ -451,7 +451,7 @@ bool type_info::set_argument_types(span<cvr_type const> t_argument_types)
 	return true;
 }
 
-void type_info::on_token_removed(extenders::token const* t_token)
+void type_info::on_token_removed(extensions::token const* t_token)
 {
 	auto const filter = [t_token](auto const& t_data) { return t_token == t_data.owner; };
 

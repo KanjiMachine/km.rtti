@@ -833,7 +833,7 @@ KM_TEST("km/rtti/object/move_assign")
 
 class access_invoke_base
 {
-	friend void _rtti_access_invoke_base(extenders::native_type_info_extender<access_invoke_base>&);
+	friend void _rtti_access_invoke_base(extensions::native_type_info_extender<access_invoke_base>&);
 
 public:
 	int function(int t_a, int t_b = 42) const
@@ -855,7 +855,7 @@ private:
 
 class access_invoke_derived final : public access_invoke_base
 {
-	friend void _rtti_access_invoke_derived(extenders::native_type_info_extender<access_invoke_derived>&);
+	friend void _rtti_access_invoke_derived(extensions::native_type_info_extender<access_invoke_derived>&);
 
 public:
 	int function(int t_a, int t_b) const
@@ -878,7 +878,7 @@ private:
 };
 
 KM_RTTI_EXTEND_NATIVE_TYPE(access_invoke_base, t_extender) { _rtti_access_invoke_base(t_extender); }
-void _rtti_access_invoke_base(extenders::native_type_info_extender<access_invoke_base>& t_extender)
+void _rtti_access_invoke_base(extensions::native_type_info_extender<access_invoke_base>& t_extender)
 {
 	using namespace std::string_view_literals;
 
@@ -894,7 +894,7 @@ void _rtti_access_invoke_base(extenders::native_type_info_extender<access_invoke
 }
 
 KM_RTTI_EXTEND_NATIVE_TYPE(access_invoke_derived, t_extender) { _rtti_access_invoke_derived(t_extender); }
-void _rtti_access_invoke_derived(extenders::native_type_info_extender<access_invoke_derived>& t_extender)
+void _rtti_access_invoke_derived(extensions::native_type_info_extender<access_invoke_derived>& t_extender)
 {
 	using namespace std::string_view_literals;
 

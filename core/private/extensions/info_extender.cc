@@ -11,7 +11,7 @@
 
 #include "info/data.h"
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 info_extender::info_extender() :

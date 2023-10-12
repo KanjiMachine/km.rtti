@@ -43,7 +43,7 @@ function_info::function_info(type t_object_type) :
 		detail_rtti::global_registry->add_function({ this });
 	}
 
-	extenders::signal_token_removed.connect(*this, &function_info::on_token_removed);
+	extensions::signal_token_removed.connect(*this, &function_info::on_token_removed);
 }
 
 function_info::~function_info()
@@ -76,7 +76,7 @@ bool function_info::set_return_type(cvr_type t_return_type)
 	return true;
 }
 
-bool function_info::add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extenders::token const* t_token, std::size_t t_begin_index)
+bool function_info::add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extensions::token const* t_token, std::size_t t_begin_index)
 {
 	// Check that all the formal arguments to add are valid.
 	for (std::unique_ptr<formal_argument_info> const& argument_info : t_formal_arguments)
@@ -135,7 +135,7 @@ bool function_info::set_invoke_proxy(operations::function_invoke t_invoke_proxy)
 	return true;
 }
 
-void function_info::on_token_removed(extenders::token const* t_token)
+void function_info::on_token_removed(extensions::token const* t_token)
 {
 	auto const filter = [t_token](auto const& t_data) { return t_token == t_data.owner; };
 

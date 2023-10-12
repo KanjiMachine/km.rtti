@@ -6,7 +6,7 @@
 
 #pragma once
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 class token;
 }
@@ -23,7 +23,7 @@ struct extension
 	T data;
 	//! @brief The token that owns this extension.
 	//! If nullptr, then no token owns the extension.
-	extenders::token const* owner;
+	extensions::token const* owner;
 };
 
 }

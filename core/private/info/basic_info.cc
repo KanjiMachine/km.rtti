@@ -28,7 +28,7 @@ basic_info::basic_info() :
 	KM_RTTI_ASSERT(detail_rtti::system != nullptr, "Info objects require the RTTI system to function.");
 
 	signal_type_removed.connect(*this, &basic_info::on_type_removed);
-	extenders::signal_token_removed.connect(*this, &basic_info::on_token_removed);
+	extensions::signal_token_removed.connect(*this, &basic_info::on_token_removed);
 }
 
 basic_info::~basic_info()
@@ -47,7 +47,7 @@ object basic_info::get_data(uuid t_uuid) const
 	return {};
 }
 
-bool basic_info::add_data(uuid t_uuid, object&& t_data, extenders::token const* t_token)
+bool basic_info::add_data(uuid t_uuid, object&& t_data, extensions::token const* t_token)
 {
 	auto const [it, added] = m_data.try_emplace(t_uuid);
 	if (added)
@@ -86,7 +86,7 @@ void basic_info::on_type_removed(type t_type)
 	}
 }
 
-void basic_info::on_token_removed(extenders::token const* t_token)
+void basic_info::on_token_removed(extensions::token const* t_token)
 {
 	// Remove the data owned by the extension token.
 	for (auto it = m_data.begin(); it != m_data.end();)

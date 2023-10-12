@@ -6,7 +6,7 @@
 
 #include "extensions/token.h"
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 KM_RTTI_API KM_GLOBAL_SIGNAL(signal_token_removed, (token const* /*t_token*/));

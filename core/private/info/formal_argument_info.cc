@@ -67,7 +67,7 @@ formal_argument_info::formal_argument_info() :
 	m_default_value{ std::make_unique<object>() }
 {
 	signal_type_removed.connect(*this, &formal_argument_info::on_type_removed);
-	extenders::signal_token_removed.connect(*this, &formal_argument_info::on_token_removed);
+	extensions::signal_token_removed.connect(*this, &formal_argument_info::on_token_removed);
 }
 
 formal_argument_info::~formal_argument_info()
@@ -96,7 +96,7 @@ bool formal_argument_info::set_name(std::string_view t_name)
 	return true;
 }
 
-bool formal_argument_info::set_default_value(object&& t_default_value, extenders::token const* t_token)
+bool formal_argument_info::set_default_value(object&& t_default_value, extensions::token const* t_token)
 {
 	if (!t_default_value.is_empty() && !detail_formal_argument_info::is_default_value_compatible(t_default_value, m_type))
 	{
@@ -123,7 +123,7 @@ void formal_argument_info::on_type_removed(type t_type)
 	}
 }
 
-void formal_argument_info::on_token_removed(extenders::token const* t_token)
+void formal_argument_info::on_token_removed(extensions::token const* t_token)
 {
 	if (t_token == m_default_value.owner)
 	{

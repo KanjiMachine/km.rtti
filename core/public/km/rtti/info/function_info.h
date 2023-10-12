@@ -21,7 +21,7 @@
 #include "operations.h"
 #include "../type.h"
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 class token;
 }
@@ -113,7 +113,7 @@ public:
 	//! @param t_token The extension token that owns the new formal arguments.
 	//! @param t_begin_index Where to insert the new formal arguments; if the value exceeds the current formal arguments count then the formal arguments will be added at the end.
 	//! @return true on success; false otherwise.
-	bool add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extenders::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
+	bool add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extensions::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove formal arguments from this function.
 	//! @param t_begin_index Low end of the range of formal arguments to remove.
@@ -134,7 +134,7 @@ public:
 	function_info& operator=(function_info&&) = delete;
 
 private:
-	void on_token_removed(extenders::token const* t_token);
+	void on_token_removed(extensions::token const* t_token);
 
 private:
 	type m_object_type;

@@ -21,7 +21,7 @@ class object;
 class type;
 }
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 class token;
 }
@@ -54,7 +54,7 @@ public:
 	//! @param t_data The data to add.
 	//! @param t_token The token that owns the data being added.
 	//! @return true on success; false otherwise.
-	bool add_data(uuid t_uuid, object&& t_data, extenders::token const* t_token = nullptr);
+	bool add_data(uuid t_uuid, object&& t_data, extensions::token const* t_token = nullptr);
 
 	//! @brief Remove custom data from this info object.
 	//! @param t_uuid Unique identifier for the data.
@@ -69,7 +69,7 @@ public:
 
 private:
 	void on_type_removed(type t_type);
-	void on_token_removed(extenders::token const* t_token);
+	void on_token_removed(extensions::token const* t_token);
 
 private:
 	std::map<uuid, info_data> m_data;

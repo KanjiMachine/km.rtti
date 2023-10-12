@@ -14,7 +14,7 @@
 #include "../object.h"
 #include "../system.h"
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 template<typename T, typename ...Args>

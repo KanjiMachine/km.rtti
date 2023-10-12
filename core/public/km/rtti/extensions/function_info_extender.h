@@ -17,12 +17,12 @@ namespace km::rtti::info
 class function_info;
 }
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 class formal_argument_info_extender;
 }
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 //! @brief Extender for functions.

@@ -10,7 +10,7 @@
 #include <km/class_utils.h>
 #include <km/signal.h>
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 //! @brief Owner of info extensions.

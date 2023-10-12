@@ -8,7 +8,7 @@
 
 #include "info/formal_argument_info.h"
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 formal_argument_info_extender::formal_argument_info_extender() :

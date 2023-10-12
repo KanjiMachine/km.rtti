@@ -24,7 +24,7 @@
 #include "../info/variable_info.h"
 #include "../system.h"
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 namespace detail_native_type_info_extender
@@ -84,7 +84,7 @@ using non_static_member_function_traits_t = std::conditional_t<
 }
 
 template<typename T>
-native_type_info_extender<T>::native_type_info_extender(extenders::token const* t_token) :
+native_type_info_extender<T>::native_type_info_extender(token const* t_token) :
 	type_info_extender{ t_token, detail_rtti::_impl::get_type_info<T>() }
 {
 }

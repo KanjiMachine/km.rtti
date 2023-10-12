@@ -8,7 +8,7 @@
 
 #include "info/variable_info.h"
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 variable_info_extender::variable_info_extender() :

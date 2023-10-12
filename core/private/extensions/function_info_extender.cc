@@ -11,7 +11,7 @@
 #include "info/formal_argument_info.h"
 #include "info/function_info.h"
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 function_info_extender::function_info_extender() :

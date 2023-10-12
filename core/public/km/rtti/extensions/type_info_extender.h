@@ -20,13 +20,13 @@ class type_info;
 struct base_class_info;
 }
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 class function_info_extender;
 class variable_info_extender;
 }
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 //! @brief Extender for types.

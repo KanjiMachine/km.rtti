@@ -312,7 +312,7 @@ KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, simple_union)
 //! @brief Struct used as base class for RTTI unit tests.
 class base_class_a
 {
-	friend void _rtti_base_class_a(extenders::native_type_info_extender<base_class_a>&);
+	friend void _rtti_base_class_a(extensions::native_type_info_extender<base_class_a>&);
 
 public:
 	void a(char = 'c') {}
@@ -322,7 +322,7 @@ private:
 };
 
 KM_RTTI_EXTEND_NATIVE_TYPE(base_class_a, t_extender) { _rtti_base_class_a(t_extender); }
-void _rtti_base_class_a(extenders::native_type_info_extender<base_class_a>& t_extender)
+void _rtti_base_class_a(extensions::native_type_info_extender<base_class_a>& t_extender)
 {
 	using namespace std::string_view_literals;
 
@@ -340,7 +340,7 @@ void _rtti_base_class_a(extenders::native_type_info_extender<base_class_a>& t_ex
 //! @brief Struct used as base class for RTTI unit tests.
 class base_class_b
 {
-	friend void _rtti_base_class_b(extenders::native_type_info_extender<base_class_b>&);
+	friend void _rtti_base_class_b(extensions::native_type_info_extender<base_class_b>&);
 
 public:
 	void b(int, int const& = 2) {}
@@ -350,7 +350,7 @@ private:
 };
 
 KM_RTTI_EXTEND_NATIVE_TYPE(base_class_b, t_extender) { _rtti_base_class_b(t_extender); }
-void _rtti_base_class_b(extenders::native_type_info_extender<base_class_b>& t_extender)
+void _rtti_base_class_b(extensions::native_type_info_extender<base_class_b>& t_extender)
 {
 	using namespace std::string_view_literals;
 
@@ -369,7 +369,7 @@ void _rtti_base_class_b(extenders::native_type_info_extender<base_class_b>& t_ex
 //! @brief Derived struct for RTTI unit tests.
 class derived_class : public base_class_a, public base_class_b
 {
-	friend void _rtti_derived_class(extenders::native_type_info_extender<derived_class>&);
+	friend void _rtti_derived_class(extensions::native_type_info_extender<derived_class>&);
 
 public:
 	void b(int) {}
@@ -385,7 +385,7 @@ private:
 };
 
 KM_RTTI_EXTEND_NATIVE_TYPE(derived_class, t_extender) { _rtti_derived_class(t_extender); }
-void _rtti_derived_class(extenders::native_type_info_extender<derived_class>& t_extender)
+void _rtti_derived_class(extensions::native_type_info_extender<derived_class>& t_extender)
 {
 	using namespace std::string_view_literals;
 

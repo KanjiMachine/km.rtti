@@ -12,7 +12,7 @@
 #include "info/type_info.h"
 #include "info/variable_info.h"
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 type_info_extender::type_info_extender() :

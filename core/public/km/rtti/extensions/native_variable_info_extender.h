@@ -11,7 +11,7 @@
 
 #include "variable_info_extender.h"
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 
 //! @brief Extender for native non-member C++ variables.
@@ -23,7 +23,7 @@ class native_variable_info_extender : protected variable_info_extender
 public:
 	//! @brief Create a native variable info extender.
 	//! @param t_token The token associated to the extensions added by this extender.
-	explicit native_variable_info_extender(extenders::token const* t_token);
+	explicit native_variable_info_extender(token const* t_token);
 
 	using variable_info_extender::add_data;
 	using variable_info_extender::add_custom_data;

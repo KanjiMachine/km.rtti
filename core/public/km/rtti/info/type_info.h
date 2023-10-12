@@ -25,7 +25,7 @@
 #include "variable_info.h"
 #include "../type.h"
 
-namespace km::rtti::extenders
+namespace km::rtti::extensions
 {
 class token;
 }
@@ -247,7 +247,7 @@ public:
 	//! @param t_token The extension token that owns the new functions.
 	//! @param t_begin_index Where to insert the new functions; if the value exceeds the current function count then the functions will be added at the end.
 	//! @return true on success; false otherwise.
-	bool add_functions(span<std::unique_ptr<function_info>> t_functions, extenders::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
+	bool add_functions(span<std::unique_ptr<function_info>> t_functions, extensions::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove functions from this type.
 	//! @param t_begin_index Low end of the range of functions to remove.
@@ -323,7 +323,7 @@ public:
 	//! @param t_token The extension token that owns the new variables.
 	//! @param t_begin_index Where to insert the new variables; if the value exceeds the current variable count then the variables will be added at the end.
 	//! @return true on success; false otherwise.
-	bool add_variables(span<std::unique_ptr<variable_info>> t_variables, extenders::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
+	bool add_variables(span<std::unique_ptr<variable_info>> t_variables, extensions::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove variables from this type.
 	//! @param t_begin_index Low end of the range of variables to remove.
@@ -357,7 +357,7 @@ public:
 	type_info& operator=(type_info&&) = delete;
 
 private:
-	void on_token_removed(extenders::token const* t_token);
+	void on_token_removed(extensions::token const* t_token);
 
 private:
 	// Category-specific info.
