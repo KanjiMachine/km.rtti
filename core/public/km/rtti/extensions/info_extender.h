@@ -35,7 +35,7 @@ namespace km::rtti::extensions
 //! Extenders provide a safe interface to add "extensions" to an info object and manage the ownership of such extensions.
 //! Extenders might be "owning" or "non-owning": when an owning extender is deleted, all the extensions it owns will be automatically removed from the target info object.
 //! Not all the information stored in an info object has an owner, so it's possible that some extensions added through the extender won't be removed upon destruction.
-class info_extender : no_copy_no_move
+class info_extender
 {
 public:
 	//! @brief Create an invalid info extender.
@@ -46,7 +46,9 @@ public:
 	//! @param t_info The info object to extend.
 	KM_RTTI_API explicit info_extender(token const* t_token, info::basic_info* t_info);
 
-	KM_RTTI_API virtual ~info_extender();
+	KM_RTTI_API info_extender(info_extender const&);
+	KM_RTTI_API info_extender(info_extender&&) noexcept;
+	KM_RTTI_API ~info_extender();
 
 	//! @brief Check if this info extender is valid or not.
 	//! A valid info extender has a token and an info object to extend.
@@ -67,6 +69,9 @@ public:
 	KM_RTTI_API bool add_custom_data(uuid t_uuid, object&& t_data);
 
 	explicit operator bool() const { return is_valid(); }
+
+	KM_RTTI_API info_extender& operator=(info_extender const&);
+	KM_RTTI_API info_extender& operator=(info_extender&&) noexcept;
 
 protected:
 	info::basic_info& get_info() const { return *m_info; }

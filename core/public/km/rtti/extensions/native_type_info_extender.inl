@@ -90,6 +90,12 @@ native_type_info_extender<T>::native_type_info_extender(token const* t_token) :
 }
 
 template<typename T>
+native_type_info_extender<T>::native_type_info_extender(native_type_info_extender&& t_other) noexcept :
+	type_info_extender{ std::move(t_other) }
+{
+}
+
+template<typename T>
 template<typename, typename>
 bool native_type_info_extender<T>::add_enumerators(span<std::tuple<T, std::string_view> const> t_enumerators)
 {
@@ -257,6 +263,13 @@ function_info_extender native_type_info_extender<T>::get_constructor()
 	}
 
 	return function_info_extender{ get_token(), function_info };
+}
+
+template<typename T>
+native_type_info_extender<T>& native_type_info_extender<T>::operator=(native_type_info_extender&& t_other) noexcept
+{
+	type_info_extender::operator=(std::move(t_other));
+	return *this;
 }
 
 template<typename T>

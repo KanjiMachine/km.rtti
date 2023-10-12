@@ -21,6 +21,13 @@ formal_argument_info_extender::formal_argument_info_extender(token const* t_toke
 {
 }
 
+formal_argument_info_extender::formal_argument_info_extender(formal_argument_info_extender const&) = default;
+
+formal_argument_info_extender::formal_argument_info_extender(formal_argument_info_extender&& t_other) noexcept :
+	info_extender{ std::move(t_other) }
+{
+}
+
 formal_argument_info_extender::~formal_argument_info_extender()
 {
 }
@@ -41,6 +48,14 @@ bool formal_argument_info_extender::set_default_value(object&& t_default_value)
 		return get_info().set_default_value(std::move(t_default_value), get_token());
 	}
 	return false;
+}
+
+formal_argument_info_extender& formal_argument_info_extender::operator=(formal_argument_info_extender const&) = default;
+
+formal_argument_info_extender& formal_argument_info_extender::operator=(formal_argument_info_extender&& t_other) noexcept
+{
+	info_extender::operator=(std::move(t_other));
+	return *this;
 }
 
 }

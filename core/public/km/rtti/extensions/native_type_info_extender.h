@@ -37,6 +37,8 @@ public:
 	//! @brief Create a native type info extender.
 	//! @param t_token The token associated to the extensions added by this extender.
 	explicit native_type_info_extender(token const* t_token);
+	native_type_info_extender(native_type_info_extender const&) = default;
+	native_type_info_extender(native_type_info_extender&&) noexcept;
 
 	//! @brief Add enumerators to this enumeration type.
 	//! @param t_enumerators Span holding information about the enumerators to add, in the form of a Value-Name tuple.
@@ -110,8 +112,13 @@ public:
 	template<typename ...Args, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
 	function_info_extender get_constructor();
 
+	using type_info_extender::is_valid;
 	using type_info_extender::add_data;
 	using type_info_extender::add_custom_data;
+	using type_info_extender::operator bool;
+
+	native_type_info_extender& operator=(native_type_info_extender const&) = default;
+	native_type_info_extender& operator=(native_type_info_extender&&) noexcept;
 
 private:
 	template<typename BaseClass, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>

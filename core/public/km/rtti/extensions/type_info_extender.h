@@ -30,7 +30,7 @@ namespace km::rtti::extensions
 {
 
 //! @brief Extender for types.
-class type_info_extender : public info_extender
+class type_info_extender : protected info_extender
 {
 public:
 	//! @brief Create an invalid type info extender.
@@ -41,7 +41,9 @@ public:
 	//! @param t_info The type info object to extend.
 	KM_RTTI_API explicit type_info_extender(token const* t_token, info::type_info* t_info);
 
-	KM_RTTI_API virtual ~type_info_extender();
+	KM_RTTI_API type_info_extender(type_info_extender const&);
+	KM_RTTI_API type_info_extender(type_info_extender&&) noexcept;
+	KM_RTTI_API ~type_info_extender();
 
 	//! @brief Specify the function that provides enumerators properties for this enum type.
 	//! @param t_enumerator_properties_function The new enumerators properties function.
@@ -72,6 +74,14 @@ public:
 	//! This extender will own the changes introduced by the result extender.
 	//! @return A valid extender for the function on success; an invalid extender otherwise.
 	KM_RTTI_API function_info_extender get_function(std::size_t t_index);
+
+	using info_extender::is_valid;
+	using info_extender::add_data;
+	using info_extender::add_custom_data;
+	using info_extender::operator bool;
+
+	KM_RTTI_API type_info_extender& operator=(type_info_extender const&);
+	KM_RTTI_API type_info_extender& operator=(type_info_extender&&) noexcept;
 
 protected:
 	info::type_info& get_info() const { return static_cast<info::type_info&>(info_extender::get_info()); }

@@ -25,6 +25,14 @@ info_extender::info_extender(token const* t_token, info::basic_info* t_info) :
 {
 }
 
+info_extender::info_extender(info_extender const&) = default;
+
+info_extender::info_extender(info_extender&& t_other) noexcept :
+	m_info{ std::exchange(t_other.m_info, nullptr) },
+	m_token{ std::exchange(t_other.m_token, nullptr) }
+{
+}
+
 info_extender::~info_extender()
 {
 }
@@ -42,6 +50,19 @@ bool info_extender::add_custom_data(uuid t_uuid, object&& t_data)
 	}
 
 	return false;
+}
+
+info_extender& info_extender::operator=(info_extender const&) = default;
+
+info_extender& info_extender::operator=(info_extender&& t_other) noexcept
+{
+	if (this != &t_other)
+	{
+		m_info = std::exchange(t_other.m_info, nullptr);
+		m_token = std::exchange(t_other.m_token, nullptr);
+	}
+
+	return *this;
 }
 
 }

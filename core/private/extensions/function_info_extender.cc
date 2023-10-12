@@ -26,6 +26,14 @@ function_info_extender::function_info_extender(token const* t_token, info::funct
 {
 }
 
+function_info_extender::function_info_extender(function_info_extender const&) = default;
+
+function_info_extender::function_info_extender(function_info_extender&& t_other) noexcept :
+	info_extender{ std::move(t_other) },
+	m_next_formal_argument_counter{ std::exchange(t_other.m_next_formal_argument_counter, 0) }
+{
+}
+
 function_info_extender::~function_info_extender()
 {
 }
@@ -79,6 +87,18 @@ formal_argument_info_extender function_info_extender::get_next_formal_argument(s
 		}
 	}
 	return {};
+}
+
+function_info_extender& function_info_extender::operator=(function_info_extender const&) = default;
+
+function_info_extender& function_info_extender::operator=(function_info_extender&& t_other) noexcept
+{
+	info_extender::operator=(std::move(t_other));
+	if (this != &t_other)
+	{
+		m_next_formal_argument_counter = std::exchange(t_other.m_next_formal_argument_counter, 0);
+	}
+	return *this;
 }
 
 info::formal_argument_info* function_info_extender::add_formal_argument_info()

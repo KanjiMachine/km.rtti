@@ -25,6 +25,13 @@ type_info_extender::type_info_extender(token const* t_token, info::type_info* t_
 {
 }
 
+type_info_extender::type_info_extender(type_info_extender const&) = default;
+
+type_info_extender::type_info_extender(type_info_extender&& t_other) noexcept :
+	info_extender{ std::move(t_other) }
+{
+}
+
 type_info_extender::~type_info_extender()
 {
 }
@@ -81,6 +88,14 @@ function_info_extender type_info_extender::get_function(std::size_t t_index)
 		}
 	}
 	return function_info_extender{};
+}
+
+type_info_extender& type_info_extender::operator=(type_info_extender const&) = default;
+
+type_info_extender& type_info_extender::operator=(type_info_extender&& t_other) noexcept
+{
+	info_extender::operator=(std::move(t_other));
+	return *this;
 }
 
 info::variable_info* type_info_extender::add_variable_info(std::unique_ptr<info::variable_info> t_info)

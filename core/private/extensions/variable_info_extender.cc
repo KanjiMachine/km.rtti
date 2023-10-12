@@ -21,8 +21,23 @@ variable_info_extender::variable_info_extender(token const* t_token, info::varia
 {
 }
 
+variable_info_extender::variable_info_extender(variable_info_extender const&) = default;
+
+variable_info_extender::variable_info_extender(variable_info_extender&& t_other) noexcept :
+	info_extender{ std::move(t_other) }
+{
+}
+
 variable_info_extender::~variable_info_extender()
 {
+}
+
+variable_info_extender& variable_info_extender::operator=(variable_info_extender const&) = default;
+
+variable_info_extender& variable_info_extender::operator=(variable_info_extender&& t_other) noexcept
+{
+	info_extender::operator=(std::move(t_other));
+	return *this;
 }
 
 }
