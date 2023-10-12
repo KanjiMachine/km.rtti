@@ -13,6 +13,7 @@
 #include <km/math_utils.h>
 
 #include "assert_helper.h"
+#include "extenders/token.h"
 #include "function.h"
 #include "registry.h"
 #include "system_private.h"
@@ -41,6 +42,8 @@ function_info::function_info(type t_object_type) :
 		KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "function info object cannot be constructed if the RTTI system is not available.");
 		detail_rtti::global_registry->add_function({ this });
 	}
+
+	extenders::signal_token_removed.connect(*this, &function_info::on_token_removed);
 }
 
 function_info::~function_info()
@@ -73,7 +76,7 @@ bool function_info::set_return_type(cvr_type t_return_type)
 	return true;
 }
 
-bool function_info::add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extenders::info_extender const* t_owner, std::size_t t_begin_index)
+bool function_info::add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extenders::token const* t_token, std::size_t t_begin_index)
 {
 	// Check that all the formal arguments to add are valid.
 	for (std::unique_ptr<formal_argument_info> const& argument_info : t_formal_arguments)
@@ -85,9 +88,9 @@ bool function_info::add_formal_argument(span<std::unique_ptr<formal_argument_inf
 	}
 
 	auto const insert =
-		[t_owner](std::unique_ptr<formal_argument_info> t_info) -> formal_argument_data
+		[t_token](std::unique_ptr<formal_argument_info> t_info) -> formal_argument_data
 		{
-			return { std::move(t_info), t_owner };
+			return { std::move(t_info), t_token };
 		};
 
 	m_formal_arguments.reserve(m_formal_arguments.size() + t_formal_arguments.get_size());
@@ -132,9 +135,9 @@ bool function_info::set_invoke_proxy(operations::function_invoke t_invoke_proxy)
 	return true;
 }
 
-void function_info::on_extender_removed(extenders::info_extender const& t_extender)
+void function_info::on_token_removed(extenders::token const* t_token)
 {
-	auto const filter = [&t_extender](auto const& t_data) { return &t_extender == t_data.owner; };
+	auto const filter = [t_token](auto const& t_data) { return t_token == t_data.owner; };
 
 	auto const it = std::remove_if(m_formal_arguments.begin(), m_formal_arguments.end(), filter);
 	m_formal_arguments.erase(it, m_formal_arguments.end());

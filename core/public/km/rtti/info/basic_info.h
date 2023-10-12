@@ -23,14 +23,7 @@ class type;
 
 namespace km::rtti::extenders
 {
-class info_extender;
-}
-
-namespace km::rtti::info
-{
-class basic_info;
-struct data;
-struct data_handler;
+class token;
 }
 
 namespace km::rtti::info
@@ -41,16 +34,7 @@ namespace km::rtti::info
 //! arbitrary data and a mechanism to automatically cleanup references.
 class KM_RTTI_API basic_info : public signal_receiver
 {
-public:
-	//! @brief Utility struct that stores data that can be owned by an extender.
-	template<typename T>
-	struct owned_data
-	{
-		//! @brief The data.
-		T data;
-		//! @brief The extender that owns the data.
-		extenders::info_extender const* owner;
-	};
+	struct info_data;
 
 public:
 	basic_info();
@@ -68,8 +52,9 @@ public:
 	//! then the existing data (if present) will not be modified, and the new data will not be moved.
 	//! @param t_uuid Unique identifier for the data.
 	//! @param t_data The data to add.
+	//! @param t_token The token that owns the data being added.
 	//! @return true on success; false otherwise.
-	bool add_data(uuid t_uuid, data&& t_data);
+	bool add_data(uuid t_uuid, object&& t_data, extenders::token const* t_token = nullptr);
 
 	//! @brief Remove custom data from this info object.
 	//! @param t_uuid Unique identifier for the data.
@@ -84,10 +69,10 @@ public:
 
 private:
 	void on_type_removed(type t_type);
-	void on_extender_removed(extenders::info_extender const& t_extender);
+	void on_token_removed(extenders::token const* t_token);
 
 private:
-	std::map<uuid, data> m_data;
+	std::map<uuid, info_data> m_data;
 };
 
 }

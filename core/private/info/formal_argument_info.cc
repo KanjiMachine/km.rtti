@@ -6,7 +6,7 @@
 
 #include "info/formal_argument_info.h"
 
-#include "extenders/info_extender.h"
+#include "extenders/token.h"
 #include "formal_argument.h"
 #include "object.h"
 
@@ -67,7 +67,7 @@ formal_argument_info::formal_argument_info() :
 	m_default_value{ std::make_unique<object>() }
 {
 	signal_type_removed.connect(*this, &formal_argument_info::on_type_removed);
-	extenders::signal_extender_removed.connect(*this, &formal_argument_info::on_extender_removed);
+	extenders::signal_token_removed.connect(*this, &formal_argument_info::on_token_removed);
 }
 
 formal_argument_info::~formal_argument_info()
@@ -96,7 +96,7 @@ bool formal_argument_info::set_name(std::string_view t_name)
 	return true;
 }
 
-bool formal_argument_info::set_default_value(object&& t_default_value, extenders::info_extender const* t_owner)
+bool formal_argument_info::set_default_value(object&& t_default_value, extenders::token const* t_token)
 {
 	if (!t_default_value.is_empty() && !detail_formal_argument_info::is_default_value_compatible(t_default_value, m_type))
 	{
@@ -105,7 +105,7 @@ bool formal_argument_info::set_default_value(object&& t_default_value, extenders
 	}
 
 	*m_default_value.data = std::move(t_default_value);
-	m_default_value.owner = t_owner;
+	m_default_value.owner = t_token;
 	return true;
 }
 
@@ -123,9 +123,9 @@ void formal_argument_info::on_type_removed(type t_type)
 	}
 }
 
-void formal_argument_info::on_extender_removed(extenders::info_extender const& t_extender)
+void formal_argument_info::on_token_removed(extenders::token const* t_token)
 {
-	if (&t_extender == m_default_value.owner)
+	if (t_token == m_default_value.owner)
 	{
 		clear_default_value();
 	}

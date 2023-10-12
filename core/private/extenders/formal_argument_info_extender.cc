@@ -11,8 +11,13 @@
 namespace km::rtti::extenders
 {
 
-formal_argument_info_extender::formal_argument_info_extender(info::formal_argument_info* t_info, info_extender const* t_owner) :
-	info_extender{ t_info, t_owner }
+formal_argument_info_extender::formal_argument_info_extender() :
+	info_extender{}
+{
+}
+
+formal_argument_info_extender::formal_argument_info_extender(token const* t_token, info::formal_argument_info* t_info) :
+	info_extender{ t_token, t_info }
 {
 }
 
@@ -22,24 +27,20 @@ formal_argument_info_extender::~formal_argument_info_extender()
 
 bool formal_argument_info_extender::set_name(std::string_view t_name)
 {
-	info::formal_argument_info* const info = get_info();
-	if (info == nullptr)
+	if (is_valid())
 	{
-		return false;
+		return get_info().set_name(t_name);
 	}
-
-	return info->set_name(t_name);
+	return false;
 }
 
 bool formal_argument_info_extender::set_default_value(object&& t_default_value)
 {
-	info::formal_argument_info* const info = get_info();
-	if (info == nullptr)
+	if (is_valid())
 	{
-		return false;
+		return get_info().set_default_value(std::move(t_default_value), get_token());
 	}
-
-	return info->set_default_value(std::move(t_default_value), get_owner());
+	return false;
 }
 
 }

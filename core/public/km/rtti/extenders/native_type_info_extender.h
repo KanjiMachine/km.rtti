@@ -34,11 +34,9 @@ template<typename T>
 class native_type_info_extender final : protected type_info_extender
 {
 public:
-	//! @brief Create an owning native type extender.
-	explicit native_type_info_extender();
-	native_type_info_extender(native_type_info_extender const&) = delete;
-	native_type_info_extender(native_type_info_extender&&) = delete;
-	~native_type_info_extender();
+	//! @brief Create a native type info extender.
+	//! @param t_token The token associated to the extensions added by this extender.
+	explicit native_type_info_extender(extenders::token const* t_token);
 
 	//! @brief Add enumerators to this enumeration type.
 	//! @param t_enumerators Span holding information about the enumerators to add, in the form of a Value-Name tuple.
@@ -115,16 +113,7 @@ public:
 	using type_info_extender::add_data;
 	using type_info_extender::add_custom_data;
 
-	//! @brief Refresh the pointer to the type info object.
-	//! This method is called automatically before the native extender function gets executed, to ensure that it points to the correct info object.
-	void refresh();
-
-	native_type_info_extender& operator=(native_type_info_extender const&) = delete;
-	native_type_info_extender& operator=(native_type_info_extender&&) = delete;
-
 private:
-	static info::type_info* get_native_info();
-
 	template<typename BaseClass, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
 	static void const volatile* type_cast(info::type_info const&, type t_type, bool t_upcast, void const volatile* t_object);
 

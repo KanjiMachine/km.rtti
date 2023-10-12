@@ -17,12 +17,13 @@
 #include <km/span.h>
 
 #include "basic_info.h"
+#include "extension.h"
 #include "operations.h"
 #include "../type.h"
 
 namespace km::rtti::extenders
 {
-class info_extender;
+class token;
 }
 
 namespace km::rtti::info
@@ -55,7 +56,7 @@ KM_DEFINE_BIT_MASK_TYPE(function_traits, function_trait)
 class KM_RTTI_API function_info : public basic_info
 {
 public:
-	using formal_argument_data = owned_data<std::unique_ptr<formal_argument_info>>;
+	struct formal_argument_data : extension<std::unique_ptr<formal_argument_info>> {};
 
 public:
 	//! @brief Create a global function info.
@@ -109,10 +110,10 @@ public:
 	//! @brief Add formal arguments to this type.
 	//! On success, the formal argument pointers will be moved into the formal arguments vector, so they won't be valid anymore; on failure, the pointers will be left untouched.
 	//! @param t_formal_arguments A span containing the formal arguments to add.
-	//! @param t_owner The extender owning the new formal arguments; nullptr if there's no extender owning them.
+	//! @param t_token The extension token that owns the new formal arguments.
 	//! @param t_begin_index Where to insert the new formal arguments; if the value exceeds the current formal arguments count then the formal arguments will be added at the end.
 	//! @return true on success; false otherwise.
-	bool add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extenders::info_extender const* t_owner = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
+	bool add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extenders::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove formal arguments from this function.
 	//! @param t_begin_index Low end of the range of formal arguments to remove.
@@ -133,7 +134,7 @@ public:
 	function_info& operator=(function_info&&) = delete;
 
 private:
-	void on_extender_removed(extenders::info_extender const& t_extender);
+	void on_token_removed(extenders::token const* t_token);
 
 private:
 	type m_object_type;

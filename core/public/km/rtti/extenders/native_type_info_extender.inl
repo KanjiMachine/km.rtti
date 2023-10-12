@@ -84,13 +84,8 @@ using non_static_member_function_traits_t = std::conditional_t<
 }
 
 template<typename T>
-native_type_info_extender<T>::native_type_info_extender() :
-	type_info_extender{ get_native_info() }
-{
-}
-
-template<typename T>
-native_type_info_extender<T>::~native_type_info_extender()
+native_type_info_extender<T>::native_type_info_extender(extenders::token const* t_token) :
+	type_info_extender{ t_token, detail_rtti::_impl::get_type_info<T>() }
 {
 }
 
@@ -98,13 +93,12 @@ template<typename T>
 template<typename, typename>
 bool native_type_info_extender<T>::add_enumerators(span<std::tuple<T, std::string_view> const> t_enumerators)
 {
-	auto const info = static_cast<detail_rtti::_impl::native_enumeration_type_info<T>*>(get_info());
-	if (info == nullptr)
+	if (is_valid())
 	{
-		return false;
+		auto& info = static_cast<detail_rtti::_impl::native_enumeration_type_info<T>&>(get_info());
+		return info.add_enumerators(t_enumerators);
 	}
-
-	return info->add_enumerators(t_enumerators);
+	return false;
 }
 
 template<typename T>
@@ -120,28 +114,28 @@ template<typename T>
 template<auto Variable, typename, typename>
 variable_info_extender native_type_info_extender<T>::add_variable(std::string_view t_name)
 {
-	return variable_info_extender{ add_variable_info<Variable>(t_name), get_owner() };
+	return variable_info_extender{ get_token(), add_variable_info<Variable>(t_name) };
 }
 
 template<typename T>
 template<auto Function, typename, typename>
 function_info_extender native_type_info_extender<T>::add_function(std::string_view t_name)
 {
-	return function_info_extender{ add_function_info<Function>(t_name), get_owner() };
+	return function_info_extender{ get_token(), add_function_info<Function>(t_name) };
 }
 
 template<typename T>
 template<auto Function, typename, typename>
 function_info_extender native_type_info_extender<T>::add_static_function(std::string_view t_name)
 {
-	return function_info_extender{ add_static_function_info<Function>(t_name), get_owner() };
+	return function_info_extender{ get_token(), add_static_function_info<Function>(t_name) };
 }
 
 template<typename T>
 template<typename ...Args, typename, typename>
 function_info_extender native_type_info_extender<T>::add_constructor(std::string_view t_name)
 {
-	return function_info_extender{ add_constructor_info<Args...>(t_name), get_owner() };
+	return function_info_extender{ get_token(), add_constructor_info<Args...>(t_name) };
 }
 
 template<typename T>
@@ -152,9 +146,9 @@ variable_info_extender native_type_info_extender<T>::get_variable()
 	using pointer_type = decltype(Variable);
 
 	info::variable_info* variable_info = nullptr;
-	info::type_info* const info = get_info();
-	if (info)
+	if (is_valid())
 	{
+		info::type_info& info = get_info();
 		operations::variable_access access_proxy = nullptr;
 		if constexpr (std::is_member_object_pointer_v<pointer_type>)
 		{
@@ -169,16 +163,16 @@ variable_info_extender native_type_info_extender<T>::get_variable()
 			static_assert(traits::static_error_v<pointer_type>, "Variable must be a static or non-static member object pointer.");
 		}
 		auto const it = std::find_if(
-			info->get_variables().begin(),
-			info->get_variables().end(),
+			info.get_variables().begin(),
+			info.get_variables().end(),
 			[access_proxy](info::type_info::variable_data const& t_data) { t_data.data->get_access_proxy() == access_proxy; });
-		if (it != info->get_variables().end())
+		if (it != info.get_variables().end())
 		{
 			variable_info = it->data.get();
 		}
 	}
 
-	return variable_info_extender{ variable_info, get_owner() };
+	return variable_info_extender{ get_token(), variable_info };
 }
 
 template<typename T>
@@ -195,21 +189,21 @@ function_info_extender native_type_info_extender<T>::get_function()
 	static_assert(std::is_same_v<typename function_traits::object_type, T>, "Function is not a non-static member function of this type.");
 
 	info::function_info* function_info = nullptr;
-	info::type_info* const info = get_info();
-	if (info)
+	if (is_valid())
 	{
+		info::type_info& info = get_info();
 		operations::function_invoke const invoke_proxy = make_non_static_invoke_proxy<Function>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{});
 		auto const it = std::find_if(
-			info->get_functions().begin(),
-			info->get_functions().end(),
+			info.get_functions().begin(),
+			info.get_functions().end(),
 			[invoke_proxy](info::type_info::function_data const& t_data) { t_data.data->get_invoke_proxy() == invoke_proxy; });
-		if (it != info->get_functions().end())
+		if (it != info.get_functions().end())
 		{
 			function_info = it->data.get();
 		}
 	}
 
-	return function_info_extender{ function_info, get_owner() };
+	return function_info_extender{ get_token(), function_info };
 }
 
 template<typename T>
@@ -224,21 +218,21 @@ function_info_extender native_type_info_extender<T>::get_static_function()
 	using function_traits = traits::function_traits<function_pointer_type>;
 
 	info::function_info* function_info = nullptr;
-	info::type_info* const info = get_info();
-	if (info)
+	if (is_valid())
 	{
+		info::type_info& info = get_info();
 		operations::function_invoke const invoke_proxy = detail_rtti::_impl::make_function_invoke_proxy<Function>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{});
 		auto const it = std::find_if(
-			info->get_functions().begin(),
-			info->get_functions().end(),
+			info.get_functions().begin(),
+			info.get_functions().end(),
 			[invoke_proxy](info::type_info::function_data const& t_data) { t_data.data->get_invoke_proxy() == invoke_proxy; });
-		if (it != info->get_functions().end())
+		if (it != info.get_functions().end())
 		{
 			function_info = it->data.get();
 		}
 	}
 
-	return function_info_extender{ function_info, get_owner() };
+	return function_info_extender{ get_token(), function_info };
 }
 
 template<typename T>
@@ -248,33 +242,21 @@ function_info_extender native_type_info_extender<T>::get_constructor()
 	using arguments_type_list = traits::type_list<Args...>;
 
 	info::function_info* function_info = nullptr;
-	info::type_info* const info = get_info();
-	if (info)
+	if (is_valid())
 	{
+		info::type_info& info = get_info();
 		operations::function_invoke const invoke_proxy = make_constructor_proxy(arguments_type_list{}, std::make_index_sequence<arguments_type_list::size>{});
 		auto const it = std::find_if(
-			info->get_functions().begin(),
-			info->get_functions().end(),
+			info.get_functions().begin(),
+			info.get_functions().end(),
 			[invoke_proxy](info::type_info::function_data const& t_data) { t_data.data->get_invoke_proxy() == invoke_proxy; });
-		if (it != info->get_functions().end())
+		if (it != info.get_functions().end())
 		{
 			function_info = it->data.get();
 		}
 	}
 
-	return function_info_extender{ function_info, get_owner() };
-}
-
-template<typename T>
-void native_type_info_extender<T>::refresh()
-{
-	refresh_info(get_native_info());
-}
-
-template<typename T>
-info::type_info* native_type_info_extender<T>::get_native_info()
-{
-	return detail_rtti::_impl::get_type_info<T>();
+	return function_info_extender{ get_token(), function_info };
 }
 
 template<typename T>
@@ -381,7 +363,7 @@ template<typename T>
 template<auto Variable, typename, typename>
 info::variable_info* native_type_info_extender<T>::add_variable_info(std::string_view t_name)
 {
-	if (get_info() == nullptr)
+	if (!is_valid())
 	{
 		return nullptr;
 	}
@@ -427,7 +409,7 @@ info::function_info* native_type_info_extender<T>::add_function_info(std::string
 	// The object type must match.
 	static_assert(std::is_same_v<typename function_traits::object_type, T>, "Function is not a non-static member function of this type.");
 
-	if (get_info() == nullptr)
+	if (!is_valid())
 	{
 		return nullptr;
 	}
@@ -455,7 +437,7 @@ info::function_info* native_type_info_extender<T>::add_static_function_info(std:
 
 	using function_traits = km::traits::function_traits<function_pointer_type>;
 
-	if (get_info() == nullptr)
+	if (!is_valid())
 	{
 		return nullptr;
 	}
@@ -476,7 +458,7 @@ info::function_info* native_type_info_extender<T>::add_constructor_info(std::str
 {
 	using arguments_type_list = traits::type_list<Args...>;
 
-	if (get_info() == nullptr)
+	if (!is_valid())
 	{
 		return nullptr;
 	}

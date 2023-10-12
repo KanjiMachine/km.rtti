@@ -10,6 +10,7 @@
 #include "extenders/native_function_info_extender.h"
 #include "extenders/native_type_info_extender.h"
 #include "extenders/native_variable_info_extender.h"
+#include "extenders/token.h"
 
 //! @brief Extend the info for a C++ type.
 //! Use it like this:

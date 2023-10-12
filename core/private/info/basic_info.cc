@@ -10,14 +10,16 @@
 #include <km/scoped_value.h>
 
 #include "assert_helper.h"
-#include "extenders/info_extender.h"
+#include "extenders/token.h"
 #include "object.h"
 #include "system_private.h"
 #include "type.h"
-#include "info/data.h"
+#include "info/extension.h"
 
 namespace km::rtti::info
 {
+
+struct basic_info::info_data : extension<object> {};
 
 basic_info::basic_info() :
 	m_data{}
@@ -26,7 +28,7 @@ basic_info::basic_info() :
 	KM_RTTI_ASSERT(detail_rtti::system != nullptr, "Info objects require the RTTI system to function.");
 
 	signal_type_removed.connect(*this, &basic_info::on_type_removed);
-	extenders::signal_extender_removed.connect(*this, &basic_info::on_extender_removed);
+	extenders::signal_token_removed.connect(*this, &basic_info::on_token_removed);
 }
 
 basic_info::~basic_info()
@@ -39,15 +41,23 @@ object basic_info::get_data(uuid t_uuid) const
 	if (it != m_data.cend())
 	{
 		// Do not allow data to be modified.
-		return it->second.value.const_reference();
+		return it->second.data.const_reference();
 	}
 
 	return {};
 }
 
-bool basic_info::add_data(uuid t_uuid, data&& t_data)
+bool basic_info::add_data(uuid t_uuid, object&& t_data, extenders::token const* t_token)
 {
-	return m_data.try_emplace(t_uuid, std::move(t_data)).second;
+	auto const [it, added] = m_data.try_emplace(t_uuid);
+	if (added)
+	{
+		it->second.data = std::move(t_data);
+		it->second.owner = t_token;
+		return true;
+	}
+
+	return false;
 }
 
 bool basic_info::remove_data(uuid t_uuid)
@@ -65,7 +75,7 @@ void basic_info::on_type_removed(type t_type)
 	// Remove data whose object type is the type being removed.
 	for (auto it = m_data.begin(); it != m_data.end();)
 	{
-		if (t_type == it->second.value.get_type())
+		if (t_type == it->second.data.get_type())
 		{
 			it = m_data.erase(it);
 		}
@@ -76,12 +86,12 @@ void basic_info::on_type_removed(type t_type)
 	}
 }
 
-void basic_info::on_extender_removed(extenders::info_extender const& t_extender)
+void basic_info::on_token_removed(extenders::token const* t_token)
 {
-	// Remove the data owned by the extender.
+	// Remove the data owned by the extension token.
 	for (auto it = m_data.begin(); it != m_data.end();)
 	{
-		if (&t_extender == it->second.owner)
+		if (t_token == it->second.owner)
 		{
 			it = m_data.erase(it);
 		}

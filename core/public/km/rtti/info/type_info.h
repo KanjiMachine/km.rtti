@@ -19,6 +19,7 @@
 #include <km/span.h>
 
 #include "basic_info.h"
+#include "extension.h"
 #include "function_info.h"
 #include "operations.h"
 #include "variable_info.h"
@@ -26,7 +27,7 @@
 
 namespace km::rtti::extenders
 {
-class info_extender;
+class token;
 }
 
 namespace km::rtti::info
@@ -103,8 +104,8 @@ struct base_class_info
 class KM_RTTI_API type_info : public basic_info
 {
 public:
-	using function_data = owned_data<std::unique_ptr<function_info>>;
-	using variable_data = owned_data<std::unique_ptr<variable_info>>;
+	struct function_data : extension<std::unique_ptr<function_info>> {};
+	struct variable_data : extension<std::unique_ptr<variable_info>> {};
 
 public:
 	//! @brief Create a type info.
@@ -243,10 +244,10 @@ public:
 	//! @brief Add functions to this type.
 	//! On success, the function pointers will be moved into the functions vector, so they won't be valid anymore; on failure, the pointers will be left untouched.
 	//! @param t_functions A span containing the functions to add; the functions must be member functions of this type.
-	//! @param t_owner The extender owning the new functions; nullptr if there's no extender owning them.
+	//! @param t_token The extension token that owns the new functions.
 	//! @param t_begin_index Where to insert the new functions; if the value exceeds the current function count then the functions will be added at the end.
 	//! @return true on success; false otherwise.
-	bool add_functions(span<std::unique_ptr<function_info>> t_functions, extenders::info_extender const* t_owner = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
+	bool add_functions(span<std::unique_ptr<function_info>> t_functions, extenders::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove functions from this type.
 	//! @param t_begin_index Low end of the range of functions to remove.
@@ -319,10 +320,10 @@ public:
 	//! @brief Add variables to this class type.
 	//! On success, the variable pointers will be moved into the variables vector, so they won't be valid anymore; on failure, the pointers will be left untouched.
 	//! @param t_variables A span containing the variables to add; the variables must be member variables of this type.
-	//! @param t_owner The extender owning the new variables; nullptr if there's no extender owning them.
+	//! @param t_token The extension token that owns the new variables.
 	//! @param t_begin_index Where to insert the new variables; if the value exceeds the current variable count then the variables will be added at the end.
 	//! @return true on success; false otherwise.
-	bool add_variables(span<std::unique_ptr<variable_info>> t_variables, extenders::info_extender const* t_owner = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
+	bool add_variables(span<std::unique_ptr<variable_info>> t_variables, extenders::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove variables from this type.
 	//! @param t_begin_index Low end of the range of variables to remove.
@@ -356,7 +357,7 @@ public:
 	type_info& operator=(type_info&&) = delete;
 
 private:
-	void on_extender_removed(extenders::info_extender const& t_extender);
+	void on_token_removed(extenders::token const* t_token);
 
 private:
 	// Category-specific info.

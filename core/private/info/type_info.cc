@@ -15,7 +15,7 @@
 #include <km/math_utils.h>
 
 #include "assert_helper.h"
-#include "extenders/info_extender.h"
+#include "extenders/token.h"
 #include "object.h"
 #include "registry.h"
 #include "system.h"
@@ -65,7 +65,7 @@ type_info::type_info(type_category t_category) :
 	KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "type info object cannot be constructed if the RTTI system is not available.");
 	detail_rtti::global_registry->add_type({ this });
 
-	extenders::signal_extender_removed.connect(*this, &type_info::on_extender_removed);
+	extenders::signal_token_removed.connect(*this, &type_info::on_token_removed);
 }
 
 type_info::~type_info()
@@ -215,7 +215,7 @@ bool type_info::set_move_assignment_operator(operations::move_assignment_operato
 	return true;
 }
 
-bool type_info::add_functions(span<std::unique_ptr<function_info>> t_functions, extenders::info_extender const* t_owner, std::size_t t_begin_index)
+bool type_info::add_functions(span<std::unique_ptr<function_info>> t_functions, extenders::token const* t_token, std::size_t t_begin_index)
 {
 	// Void types cannot have member functions.
 	if (m_category_specific_info.category == type_category::void_type)
@@ -233,9 +233,9 @@ bool type_info::add_functions(span<std::unique_ptr<function_info>> t_functions, 
 	}
 
 	auto const insert =
-		[t_owner](std::unique_ptr<function_info> t_info) -> function_data
+		[t_token](std::unique_ptr<function_info> t_info) -> function_data
 		{
-			return { std::move(t_info), t_owner };
+			return { std::move(t_info), t_token };
 		};
 
 	m_functions.reserve(m_functions.size() + t_functions.get_size());
@@ -351,7 +351,7 @@ bool type_info::set_base_classes(span<base_class_info const> t_base_classes)
 	return true;
 }
 
-bool type_info::add_variables(span<std::unique_ptr<variable_info>> t_variables, extenders::info_extender const* t_owner, std::size_t t_begin_index)
+bool type_info::add_variables(span<std::unique_ptr<variable_info>> t_variables, extenders::token const* t_token, std::size_t t_begin_index)
 {
 	// Classes only.
 	if (m_category_specific_info.category != type_category::class_type)
@@ -369,9 +369,9 @@ bool type_info::add_variables(span<std::unique_ptr<variable_info>> t_variables, 
 	}
 
 	auto const insert =
-		[t_owner](std::unique_ptr<variable_info> t_info) -> variable_data
+		[t_token](std::unique_ptr<variable_info> t_info) -> variable_data
 		{
-			return { std::move(t_info), t_owner };
+			return { std::move(t_info), t_token };
 		};
 
 	m_category_specific_info.class_specific.variables.reserve(m_category_specific_info.class_specific.variables.size() + t_variables.get_size());
@@ -451,9 +451,9 @@ bool type_info::set_argument_types(span<cvr_type const> t_argument_types)
 	return true;
 }
 
-void type_info::on_extender_removed(extenders::info_extender const& t_extender)
+void type_info::on_token_removed(extenders::token const* t_token)
 {
-	auto const filter = [&t_extender](auto const& t_data) { return &t_extender == t_data.owner; };
+	auto const filter = [t_token](auto const& t_data) { return t_token == t_data.owner; };
 
 	auto const functions_it = std::remove_if(m_functions.begin(), m_functions.end(), filter);
 	m_functions.erase(functions_it, m_functions.end());

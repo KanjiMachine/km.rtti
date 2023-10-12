@@ -11,6 +11,7 @@
 #include <string_view>
 
 #include "basic_info.h"
+#include "extension.h"
 #include "../type.h"
 
 namespace km::rtti
@@ -20,7 +21,7 @@ class object;
 
 namespace km::rtti::extenders
 {
-class info_extender;
+class token;
 }
 
 namespace km::rtti::info
@@ -66,9 +67,9 @@ public:
 	//! @brief Set the formal argument's default value.
 	//! On failure, the default value is not modified.
 	//! @param t_default_value The formal argument's new default value.
-	//! @param t_owner The extender that owns the info; nullptr if it's not owned by an extender.
+	//! @param t_token The extension token that owns the default value.
 	//! @return true on success; false otherwise.
-	bool set_default_value(object&& t_default_value, extenders::info_extender const* t_owner = nullptr);
+	bool set_default_value(object&& t_default_value, extenders::token const* t_token = nullptr);
 
 	//! @brief Clear the formal argument's default value.
 	void clear_default_value();
@@ -78,12 +79,12 @@ public:
 
 private:
 	void on_type_removed(type t_type);
-	void on_extender_removed(extenders::info_extender const& t_extender);
+	void on_token_removed(extenders::token const* t_token);
 
 private:
 	cvr_type m_type;
 	std::string_view m_name;
-	owned_data<std::unique_ptr<object>> m_default_value;
+	extension<std::unique_ptr<object>> m_default_value;
 };
 
 }

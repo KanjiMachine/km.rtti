@@ -16,10 +16,10 @@
 namespace km::rtti::extenders
 {
 
-template<typename Data, typename ...Args>
+template<typename DataDefinition, typename ...Args, typename>
 bool info_extender::add_data(Args&& ...t_args)
 {
-	using data_type = typename Data::data_type;
+	using data_type = typename DataDefinition::data_type;
 
 	if (m_info == nullptr)
 	{
@@ -43,7 +43,7 @@ bool info_extender::add_data(Args&& ...t_args)
 	::new (data_object) data_type(std::forward<Args>(t_args)...);
 	object.set_initialized();
 
-	return add_custom_data(Data::data_uuid, std::move(object));
+	return add_custom_data(DataDefinition::data_uuid, std::move(object));
 }
 
 }

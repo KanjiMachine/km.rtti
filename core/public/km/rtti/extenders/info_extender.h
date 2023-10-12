@@ -7,8 +7,11 @@
 #pragma once
 
 // km.common
+#include <km/class_utils.h>
 #include <km/signal.h>
 #include <km/uuid.h>
+
+#include "../data.h"
 
 namespace km::rtti
 {
@@ -18,7 +21,11 @@ class object;
 namespace km::rtti::info
 {
 struct basic_info;
-struct data_handler;
+}
+
+namespace km::rtti::extenders
+{
+class token;
 }
 
 namespace km::rtti::extenders
@@ -28,49 +35,47 @@ namespace km::rtti::extenders
 //! Extenders provide a safe interface to add "extensions" to an info object and manage the ownership of such extensions.
 //! Extenders might be "owning" or "non-owning": when an owning extender is deleted, all the extensions it owns will be automatically removed from the target info object.
 //! Not all the information stored in an info object has an owner, so it's possible that some extensions added through the extender won't be removed upon destruction.
-class KM_RTTI_API info_extender
+class info_extender : no_copy_no_move
 {
 public:
-	//! @brief Create an extender.
+	//! @brief Create an invalid info extender.
+	KM_RTTI_API info_extender();
+
+	//! @brief Create an info extender.
+	//! @param t_token The token associated to the extensions added by this extender.
 	//! @param t_info The info object to extend.
-	//! @param t_owner The extender that will own the changes introduced by this extender (non-owning extender); if nullptr, then this extender will own the changes (owning extender).
-	explicit info_extender(info::basic_info* t_info, info_extender const* t_owner = nullptr);
+	KM_RTTI_API explicit info_extender(token const* t_token, info::basic_info* t_info);
 
-	info_extender(info_extender const&) = delete;
-	info_extender(info_extender&&) = delete;
-	virtual ~info_extender();
+	KM_RTTI_API virtual ~info_extender();
 
-	//! @brief Add custom data to this info.
-	//! @tparam T The data class template to use.
+	//! @brief Check if this info extender is valid or not.
+	//! A valid info extender has a token and an info object to extend.
+	//! @return true if it's valid; false otherwise.
+	KM_RTTI_API bool is_valid() const;
+
+	//! @brief Attach data based on a data definition.
+	//! @tparam DataDefinition The data definition to use.
 	//! @param t_args Parameters to forward to the data object constructor.
 	//! @return true on success; false otherwise.
-	template<typename Data, typename ...Args>
+	template<typename DataDefinition, typename ...Args, typename = std::enable_if_t<traits::is_data_definition_v<DataDefinition>>>
 	bool add_data(Args&& ...t_args);
 
-	//! @brief Add custom data to this info.
+	//! @brief Attach custom data.
 	//! @param t_uuid Unique identifier for the data to add.
 	//! @param t_data The data's value.
 	//! @return true on success; false otherwise.
-	bool add_custom_data(uuid t_uuid, object&& t_data);
+	KM_RTTI_API bool add_custom_data(uuid t_uuid, object&& t_data);
 
-	explicit operator bool() const { return (m_info != nullptr); }
-	info_extender& operator=(info_extender const&) = delete;
-	info_extender& operator=(info_extender&&) = delete;
+	explicit operator bool() const { return is_valid(); }
 
 protected:
-	info::basic_info* get_info() const  { return m_info; }
-	info_extender const* get_owner() const { return m_owner; }
-	void refresh_info(info::basic_info* t_info);
+	info::basic_info& get_info() const { return *m_info; }
+	token const* get_token() const { return m_token; }
 
 private:
 	info::basic_info* m_info;
-	info_extender const* m_owner;
+	token const* m_token;
 };
-
-//! @brief Global signal emitted when an info extender is removed.
-//! Info objects that contain extensions should connect to this signal to remove the associated extensions.
-//! @param t_extender The info extender being removed.
-KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_extender_removed, (info_extender const& /*t_extender*/));
 
 }
 

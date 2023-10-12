@@ -14,26 +14,9 @@ namespace km::rtti::extenders
 {
 
 template<auto Variable>
-native_variable_info_extender<Variable>::native_variable_info_extender() :
-	variable_info_extender{ get_native_info() }
+native_variable_info_extender<Variable>::native_variable_info_extender(extenders::token const* t_token) :
+	variable_info_extender{ t_token, detail_rtti::_impl::get_variable_info<Variable>() }
 {
-}
-
-template<auto Variable>
-native_variable_info_extender<Variable>::~native_variable_info_extender()
-{
-}
-
-template<auto Variable>
-void native_variable_info_extender<Variable>::refresh()
-{
-	refresh_info(get_native_info());
-}
-
-template<auto Variable>
-info::variable_info* native_variable_info_extender<Variable>::get_native_info()
-{
-	return detail_rtti::_impl::get_variable_info<Variable>();
 }
 
 }
