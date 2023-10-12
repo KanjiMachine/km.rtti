@@ -22,8 +22,9 @@ class native_function_info_extender : protected function_info_extender
 
 public:
 	//! @brief Create a native function info extender.
-	//! @param t_token The token associated to the extensions added by this extender.
-	explicit native_function_info_extender(token const* t_token);
+	//! @param t_token The token that the extender will use.
+	explicit native_function_info_extender(token const& t_token);
+
 	native_function_info_extender(native_function_info_extender const&) = default;
 	native_function_info_extender(native_function_info_extender&&) noexcept;
 

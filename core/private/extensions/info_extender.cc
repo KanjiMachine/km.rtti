@@ -14,14 +14,9 @@
 namespace km::rtti::extensions
 {
 
-info_extender::info_extender() :
-	info_extender{ nullptr, nullptr }
-{
-}
-
-info_extender::info_extender(token const* t_token, info::basic_info* t_info) :
+info_extender::info_extender(token const& t_token, info::basic_info* t_info) :
 	m_info{ t_info },
-	m_token{ t_token }
+	m_token{ &t_token }
 {
 }
 
@@ -29,7 +24,7 @@ info_extender::info_extender(info_extender const&) = default;
 
 info_extender::info_extender(info_extender&& t_other) noexcept :
 	m_info{ std::exchange(t_other.m_info, nullptr) },
-	m_token{ std::exchange(t_other.m_token, nullptr) }
+	m_token{ t_other.m_token } // The moved object's token must remain valid.
 {
 }
 
@@ -39,7 +34,7 @@ info_extender::~info_extender()
 
 bool info_extender::is_valid() const
 {
-	return m_info && m_token;
+	return m_info;
 }
 
 bool info_extender::add_custom_data(uuid t_uuid, object&& t_data)
@@ -59,7 +54,8 @@ info_extender& info_extender::operator=(info_extender&& t_other) noexcept
 	if (this != &t_other)
 	{
 		m_info = std::exchange(t_other.m_info, nullptr);
-		m_token = std::exchange(t_other.m_token, nullptr);
+		// The moved object's token must remain valid.
+		m_token = t_other.m_token;
 	}
 
 	return *this;

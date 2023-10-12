@@ -29,13 +29,10 @@ namespace km::rtti::extensions
 class formal_argument_info_extender : protected info_extender
 {
 public:
-	//! @brief Create an invalid formal argument info extender.
-	KM_RTTI_API formal_argument_info_extender();
-
 	//! @brief Create a formal argument info extender.
-	//! @param t_token The token associated to the extensions added by this extender.
+	//! @param t_token The token that the extender will use.
 	//! @param t_info The formal argument info object to extend.
-	KM_RTTI_API explicit formal_argument_info_extender(token const* t_token, info::formal_argument_info* t_info);
+	KM_RTTI_API explicit formal_argument_info_extender(token const& t_token, info::formal_argument_info* t_info);
 
 	KM_RTTI_API formal_argument_info_extender(formal_argument_info_extender const&);
 	KM_RTTI_API formal_argument_info_extender(formal_argument_info_extender&&) noexcept;

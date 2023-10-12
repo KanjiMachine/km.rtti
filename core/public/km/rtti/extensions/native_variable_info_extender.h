@@ -22,8 +22,9 @@ class native_variable_info_extender : protected variable_info_extender
 
 public:
 	//! @brief Create a native variable info extender.
-	//! @param t_token The token associated to the extensions added by this extender.
-	explicit native_variable_info_extender(token const* t_token);
+	//! @param t_token The token that the extender will use.
+	explicit native_variable_info_extender(token const& t_token);
+
 	native_variable_info_extender(native_variable_info_extender const&) = default;
 	native_variable_info_extender(native_variable_info_extender&&) noexcept;
 

@@ -33,13 +33,10 @@ namespace km::rtti::extensions
 class type_info_extender : protected info_extender
 {
 public:
-	//! @brief Create an invalid type info extender.
-	KM_RTTI_API type_info_extender();
-
 	//! @brief Create a type info extender.
-	//! @param t_token The token associated to the extensions added by this extender.
+	//! @param t_token The token that the extender will use.
 	//! @param t_info The type info object to extend.
-	KM_RTTI_API explicit type_info_extender(token const* t_token, info::type_info* t_info);
+	KM_RTTI_API explicit type_info_extender(token const& t_token, info::type_info* t_info);
 
 	KM_RTTI_API type_info_extender(type_info_extender const&);
 	KM_RTTI_API type_info_extender(type_info_extender&&) noexcept;

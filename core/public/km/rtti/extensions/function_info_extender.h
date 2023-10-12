@@ -29,13 +29,10 @@ namespace km::rtti::extensions
 class function_info_extender : protected info_extender
 {
 public:
-	//! @brief Create an invalid function info extender.
-	KM_RTTI_API function_info_extender();
-
 	//! @brief Create a function info extender.
-	//! @param t_token The token associated to the extensions added by this extender.
+	//! @param t_token The token that the extender will use.
 	//! @param t_info The function info object to extend.
-	KM_RTTI_API explicit function_info_extender(token const* t_token, info::function_info* t_info);
+	KM_RTTI_API explicit function_info_extender(token const& t_token, info::function_info* t_info);
 
 	KM_RTTI_API function_info_extender(function_info_extender const&);
 	KM_RTTI_API function_info_extender(function_info_extender&&) noexcept;

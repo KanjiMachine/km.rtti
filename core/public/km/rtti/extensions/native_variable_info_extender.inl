@@ -14,7 +14,7 @@ namespace km::rtti::extensions
 {
 
 template<auto V>
-native_variable_info_extender<V>::native_variable_info_extender(token const* t_token) :
+native_variable_info_extender<V>::native_variable_info_extender(token const& t_token) :
 	variable_info_extender{ t_token, detail_rtti::_impl::get_variable_info<V>() }
 {
 }

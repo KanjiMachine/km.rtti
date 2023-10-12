@@ -35,8 +35,9 @@ class native_type_info_extender final : protected type_info_extender
 {
 public:
 	//! @brief Create a native type info extender.
-	//! @param t_token The token associated to the extensions added by this extender.
-	explicit native_type_info_extender(token const* t_token);
+	//! @param t_token The token that the extender will use.
+	explicit native_type_info_extender(token const& t_token);
+
 	native_type_info_extender(native_type_info_extender const&) = default;
 	native_type_info_extender(native_type_info_extender&&) noexcept;
 

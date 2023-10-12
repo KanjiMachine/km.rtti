@@ -38,20 +38,17 @@ namespace km::rtti::extensions
 class info_extender
 {
 public:
-	//! @brief Create an invalid info extender.
-	KM_RTTI_API info_extender();
-
 	//! @brief Create an info extender.
-	//! @param t_token The token associated to the extensions added by this extender.
+	//! @param t_token The token that the extender will use.
 	//! @param t_info The info object to extend.
-	KM_RTTI_API explicit info_extender(token const* t_token, info::basic_info* t_info);
+	KM_RTTI_API explicit info_extender(token const& t_token, info::basic_info* t_info);
 
 	KM_RTTI_API info_extender(info_extender const&);
 	KM_RTTI_API info_extender(info_extender&&) noexcept;
 	KM_RTTI_API ~info_extender();
 
 	//! @brief Check if this info extender is valid or not.
-	//! A valid info extender has a token and an info object to extend.
+	//! A valid info extender has an info object to extend.
 	//! @return true if it's valid; false otherwise.
 	KM_RTTI_API bool is_valid() const;
 
@@ -74,8 +71,14 @@ public:
 	KM_RTTI_API info_extender& operator=(info_extender&&) noexcept;
 
 protected:
+	//! @brief Get the info object referenced by this extender.
+	//! Precondition: this->is_valid().
+	//! @return A reference to the info object.
 	info::basic_info& get_info() const { return *m_info; }
-	token const* get_token() const { return m_token; }
+
+	//! @brief Get the extension token associated to this extender.
+	//! @return The extension token.
+	token const& get_token() const { return *m_token; }
 
 private:
 	info::basic_info* m_info;

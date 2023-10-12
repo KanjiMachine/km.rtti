@@ -20,13 +20,10 @@ namespace km::rtti::extensions
 class variable_info_extender : protected info_extender
 {
 public:
-	//! @brief Create an invalid variable info extender.
-	KM_RTTI_API variable_info_extender();
-
 	//! @brief Create a variable info extender.
-	//! @param t_token The token associated to the extensions added by this extender.
+	//! @param t_token The token that the extender will use.
 	//! @param t_info The variable info object to extend.
-	KM_RTTI_API explicit variable_info_extender(token const* t_token, info::variable_info* t_info);
+	KM_RTTI_API explicit variable_info_extender(token const& t_token, info::variable_info* t_info);
 
 	KM_RTTI_API variable_info_extender(variable_info_extender const&);
 	KM_RTTI_API variable_info_extender(variable_info_extender&&) noexcept;

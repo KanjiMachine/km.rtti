@@ -15,12 +15,7 @@
 namespace km::rtti::extensions
 {
 
-type_info_extender::type_info_extender() :
-	info_extender{}
-{
-}
-
-type_info_extender::type_info_extender(token const* t_token, info::type_info* t_info) :
+type_info_extender::type_info_extender(token const& t_token, info::type_info* t_info) :
 	info_extender{ t_token, t_info }
 {
 }
@@ -66,28 +61,30 @@ function_info_extender type_info_extender::add_function(std::unique_ptr<info::fu
 
 variable_info_extender type_info_extender::get_variable(std::size_t t_index)
 {
+	info::variable_info* variable_info = nullptr;
 	if (is_valid())
 	{
 		info::type_info& info = get_info();
 		if (info.get_variables().size() < t_index)
 		{
-			return variable_info_extender{ get_token(), info.get_variables()[t_index].data.get() };
+			variable_info = info.get_variables()[t_index].data.get();
 		}
 	}
-	return variable_info_extender{};
+	return variable_info_extender{ get_token(), variable_info };
 }
 
 function_info_extender type_info_extender::get_function(std::size_t t_index)
 {
+	info::function_info* function_info = nullptr;
 	if (is_valid())
 	{
 		info::type_info& info = get_info();
 		if (info.get_functions().size() < t_index)
 		{
-			return function_info_extender{ get_token(), info.get_functions()[t_index].data.get() };
+			function_info = info.get_functions()[t_index].data.get();
 		}
 	}
-	return function_info_extender{};
+	return function_info_extender{ get_token(), function_info };
 }
 
 type_info_extender& type_info_extender::operator=(type_info_extender const&) = default;
@@ -100,7 +97,7 @@ type_info_extender& type_info_extender::operator=(type_info_extender&& t_other) 
 
 info::variable_info* type_info_extender::add_variable_info(std::unique_ptr<info::variable_info> t_info)
 {
-	if (is_valid() && get_info().add_variables({ &t_info, 1 }, get_token()))
+	if (is_valid() && get_info().add_variables({ &t_info, 1 }, &get_token()))
 	{
 		return get_info().get_variables().back().data.get();
 	}
@@ -109,7 +106,7 @@ info::variable_info* type_info_extender::add_variable_info(std::unique_ptr<info:
 
 info::function_info* type_info_extender::add_function_info(std::unique_ptr<info::function_info> t_info)
 {
-	if (is_valid() && get_info().add_functions({ &t_info, 1 }, get_token()))
+	if (is_valid() && get_info().add_functions({ &t_info, 1 }, &get_token()))
 	{
 		return get_info().get_functions().back().data.get();
 	}

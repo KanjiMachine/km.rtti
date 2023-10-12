@@ -19,7 +19,7 @@
 		[] \
 		{ \
 			static km::rtti::extensions::token extender_token; \
-			KM_JOIN(km_rtti_extender_function_, T_COUNTER)(km::rtti::extensions::native_type_info_extender<T_TYPE>{ &extender_token }); \
+			KM_JOIN(km_rtti_extender_function_, T_COUNTER)(km::rtti::extensions::native_type_info_extender<T_TYPE>{ extender_token }); \
 		}); \
 	void KM_JOIN(km_rtti_extender_function_, T_COUNTER)(km::rtti::extensions::native_type_info_extender<T_TYPE> T_EXTENDER_ARG_NAME)
 
@@ -29,7 +29,7 @@
 		[] \
 		{ \
 			static km::rtti::extensions::token extender_token; \
-			KM_JOIN(km_rtti_extender_function_, T_COUNTER)(km::rtti::extensions::native_variable_info_extender<std::addressof(T_VARIABLE)>{ &extender_token }); \
+			KM_JOIN(km_rtti_extender_function_, T_COUNTER)(km::rtti::extensions::native_variable_info_extender<std::addressof(T_VARIABLE)>{ extender_token }); \
 		}); \
 	void KM_JOIN(km_rtti_extender_function_, T_COUNTER)(km::rtti::extensions::native_variable_info_extender<std::addressof(T_VARIABLE)> T_EXTENDER_ARG_NAME)
 
@@ -39,6 +39,6 @@
 		[] \
 		{ \
 			static km::rtti::extensions::token extender_token; \
-			KM_JOIN(km_rtti_extender_function_, T_COUNTER)(km::rtti::extensions::native_function_info_extender<std::addressof(T_FUNCTION)>{ &extender_token }); \
+			KM_JOIN(km_rtti_extender_function_, T_COUNTER)(km::rtti::extensions::native_function_info_extender<std::addressof(T_FUNCTION)>{ extender_token }); \
 		}); \
 	void KM_JOIN(km_rtti_extender_function_, T_COUNTER)(km::rtti::extensions::native_function_info_extender<std::addressof(T_FUNCTION)> T_EXTENDER_ARG_NAME)

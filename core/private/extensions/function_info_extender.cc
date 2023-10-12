@@ -14,13 +14,7 @@
 namespace km::rtti::extensions
 {
 
-function_info_extender::function_info_extender() :
-	info_extender{},
-	m_next_formal_argument_counter{}
-{
-}
-
-function_info_extender::function_info_extender(token const* t_token, info::function_info* t_info) :
+function_info_extender::function_info_extender(token const& t_token, info::function_info* t_info) :
 	info_extender{ t_token, t_info },
 	m_next_formal_argument_counter{}
 {
@@ -58,16 +52,12 @@ formal_argument_info_extender function_info_extender::add_formal_argument()
 
 formal_argument_info_extender function_info_extender::add_formal_argument(std::string_view t_name)
 {
-	if (is_valid())
+	info::formal_argument_info* argument_info = add_formal_argument_info();
+	if (argument_info)
 	{
-		info::formal_argument_info* const argument_info = add_formal_argument_info();
-		if (argument_info)
-		{
-			argument_info->set_name(t_name);
-			return formal_argument_info_extender{ get_token(), argument_info };
-		}
+		argument_info->set_name(t_name);
 	}
-	return {};
+	return formal_argument_info_extender{ get_token(), argument_info };
 }
 
 formal_argument_info_extender function_info_extender::get_next_formal_argument()
@@ -77,16 +67,12 @@ formal_argument_info_extender function_info_extender::get_next_formal_argument()
 
 formal_argument_info_extender function_info_extender::get_next_formal_argument(std::string_view t_name)
 {
-	if (is_valid())
+	info::formal_argument_info* const argument_info = get_next_formal_argument_info();
+	if (argument_info)
 	{
-		info::formal_argument_info* const argument_info = get_next_formal_argument_info();
-		if (argument_info)
-		{
-			argument_info->set_name(t_name);
-			return formal_argument_info_extender{ get_token(), argument_info };
-		}
+		argument_info->set_name(t_name);
 	}
-	return {};
+	return formal_argument_info_extender{ get_token(), argument_info };
 }
 
 function_info_extender& function_info_extender::operator=(function_info_extender const&) = default;
@@ -105,11 +91,11 @@ info::formal_argument_info* function_info_extender::add_formal_argument_info()
 {
 	if (is_valid())
 	{
-		info::function_info& info = get_info();
+		info::function_info& function_info = get_info();
 		auto new_argument_info = std::make_unique<info::formal_argument_info>();
-		if (info.add_formal_argument({ &new_argument_info , 1 }, get_token()))
+		if (function_info.add_formal_argument({ &new_argument_info , 1 }, &get_token()))
 		{
-			return info.get_formal_arguments().back().data.get();
+			return function_info.get_formal_arguments().back().data.get();
 		}
 	}
 	return nullptr;
@@ -119,10 +105,10 @@ info::formal_argument_info* function_info_extender::get_next_formal_argument_inf
 {
 	if (is_valid())
 	{
-		info::function_info& info = get_info();
-		if (m_next_formal_argument_counter < info.get_formal_arguments().size())
+		info::function_info& function_info = get_info();
+		if (m_next_formal_argument_counter < function_info.get_formal_arguments().size())
 		{
-			return info.get_formal_arguments()[m_next_formal_argument_counter++].data.get();
+			return function_info.get_formal_arguments()[m_next_formal_argument_counter++].data.get();
 		}
 	}
 	return nullptr;
