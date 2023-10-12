@@ -1,5 +1,5 @@
 //!
-//! @file   km/rtti/extenders/native_type_info_extender.h
+//! @file   km/rtti/extensions/native_type_info_extender.h
 //! @author KanjiMachine
 //! @brief  Extender for native C++ types.
 //!

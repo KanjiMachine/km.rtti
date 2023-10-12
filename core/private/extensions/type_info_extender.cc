@@ -1,13 +1,13 @@
 //!
-//! @file   extenders/type_info_extender.cc
+//! @file   extensions/type_info_extender.cc
 //! @author KanjiMachine
 //! @brief  Extender for types.
 //!
 
-#include "extenders/type_info_extender.h"
+#include "extensions/type_info_extender.h"
 
-#include "extenders/function_info_extender.h"
-#include "extenders/variable_info_extender.h"
+#include "extensions/function_info_extender.h"
+#include "extensions/variable_info_extender.h"
 #include "info/function_info.h"
 #include "info/type_info.h"
 #include "info/variable_info.h"

@@ -1,10 +1,10 @@
 //!
-//! @file   extenders/formal_argument_info_extender.cc
+//! @file   extensions/formal_argument_info_extender.cc
 //! @author KanjiMachine
 //! @brief  Extender for formal arguments.
 //!
 
-#include "extenders/formal_argument_info_extender.h"
+#include "extensions/formal_argument_info_extender.h"
 
 #include "info/formal_argument_info.h"
 

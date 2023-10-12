@@ -1,5 +1,5 @@
 //!
-//! @file   km/rtti/extenders/token.h
+//! @file   km/rtti/extensions/token.h
 //! @author KanjiMachine
 //! @brief  Owner of info extensions.
 //!

@@ -1,5 +1,5 @@
 //!
-//! @file   km/rtti/extenders/variable_info_extender.h
+//! @file   km/rtti/extensions/variable_info_extender.h
 //! @author KanjiMachine
 //! @brief  Extender for variables.
 //!

@@ -1,13 +1,13 @@
 //!
-//! @file   extenders/function_info_extender.cc
+//! @file   extensions/function_info_extender.cc
 //! @author KanjiMachine
 //! @brief  Extender for functions.
 //!
 
-#include "extenders/function_info_extender.h"
+#include "extensions/function_info_extender.h"
 
 #include "details/function_traits.h"
-#include "extenders/formal_argument_info_extender.h"
+#include "extensions/formal_argument_info_extender.h"
 #include "info/formal_argument_info.h"
 #include "info/function_info.h"
 

@@ -20,7 +20,6 @@
 // km.rtti
 #include <km/rtti/assert.h>
 #include <km/rtti/default_data.h>
-#include <km/rtti/extenders/native_type_info_extender.h>
 #include <km/rtti/formal_argument.h>
 #include <km/rtti/function.h>
 #include <km/rtti/object.h>

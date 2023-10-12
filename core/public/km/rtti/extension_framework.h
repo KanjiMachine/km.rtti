@@ -6,11 +6,11 @@
 
 #pragma once
 
-#include "extenders/formal_argument_info_extender.h"
-#include "extenders/native_function_info_extender.h"
-#include "extenders/native_type_info_extender.h"
-#include "extenders/native_variable_info_extender.h"
-#include "extenders/token.h"
+#include "extensions/formal_argument_info_extender.h"
+#include "extensions/native_function_info_extender.h"
+#include "extensions/native_type_info_extender.h"
+#include "extensions/native_variable_info_extender.h"
+#include "extensions/token.h"
 
 //! @brief Extend the info for a C++ type.
 //! Use it like this:

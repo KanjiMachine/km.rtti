@@ -1,5 +1,5 @@
 //!
-//! @file   km/rtti/extenders/type_info_extender.h
+//! @file   km/rtti/extensions/type_info_extender.h
 //! @author KanjiMachine
 //! @brief  Extender for types.
 //!

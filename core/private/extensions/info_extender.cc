@@ -1,10 +1,10 @@
 //!
-//! @file   extenders/info_extender.cc
+//! @file   extensions/info_extender.cc
 //! @author KanjiMachine
 //! @brief  Info extension mechanism.
 //!
 
-#include "extenders/info_extender.h"
+#include "extensions/info_extender.h"
 
 // C++
 #include <utility>

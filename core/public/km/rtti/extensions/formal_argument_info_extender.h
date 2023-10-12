@@ -1,5 +1,5 @@
 //!
-//! @file   km/rtti/extenders/formal_argument_info_extender.h
+//! @file   km/rtti/extensions/formal_argument_info_extender.h
 //! @author KanjiMachine
 //! @brief  Extender for formal arguments.
 //!

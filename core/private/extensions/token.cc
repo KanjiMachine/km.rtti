@@ -1,10 +1,10 @@
 //!
-//! @file   extenders/token.cc
+//! @file   extensions/token.cc
 //! @author KanjiMachine
 //! @brief  Owner of info extensions.
 //!
 
-#include "extenders/token.h"
+#include "extensions/token.h"
 
 namespace km::rtti::extenders
 {

@@ -1,5 +1,5 @@
 //!
-//! @file   km/rtti/extenders/info_extender.inl
+//! @file   km/rtti/extensions/info_extender.inl
 //! @author KanjiMachine
 //! @brief  Info extension mechanism.
 //!

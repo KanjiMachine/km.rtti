@@ -1,5 +1,5 @@
 //!
-//! @file   km/rtti/extenders/native_variable_info_extender.inl
+//! @file   km/rtti/extensions/native_variable_info_extender.inl
 //! @author KanjiMachine
 //! @brief  Extender for native non-member C++ variables.
 //!

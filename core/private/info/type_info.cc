@@ -15,7 +15,7 @@
 #include <km/math_utils.h>
 
 #include "assert_helper.h"
-#include "extenders/token.h"
+#include "extensions/token.h"
 #include "object.h"
 #include "registry.h"
 #include "system.h"

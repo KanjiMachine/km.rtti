@@ -1,10 +1,10 @@
 //!
-//! @file   extenders/variable_info_extender.cc
+//! @file   extensions/variable_info_extender.cc
 //! @author KanjiMachine
 //! @brief  Extender for variables.
 //!
 
-#include "extenders/variable_info_extender.h"
+#include "extensions/variable_info_extender.h"
 
 #include "info/variable_info.h"
 

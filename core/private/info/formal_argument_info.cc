@@ -6,7 +6,7 @@
 
 #include "info/formal_argument_info.h"
 
-#include "extenders/token.h"
+#include "extensions/token.h"
 #include "formal_argument.h"
 #include "object.h"
 

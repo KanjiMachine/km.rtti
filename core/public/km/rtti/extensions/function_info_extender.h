@@ -1,5 +1,5 @@
 //!
-//! @file   km/rtti/extenders/function_info_extender.h
+//! @file   km/rtti/extensions/function_info_extender.h
 //! @author KanjiMachine
 //! @brief  Extender for functions.
 //!

@@ -10,7 +10,7 @@
 #include <km/scoped_value.h>
 
 #include "assert_helper.h"
-#include "extenders/token.h"
+#include "extensions/token.h"
 #include "object.h"
 #include "system_private.h"
 #include "type.h"
