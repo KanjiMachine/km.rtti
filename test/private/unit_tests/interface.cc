@@ -111,12 +111,12 @@ public:
 	}
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(simple_implementation_a, t_extender)
+KM_RTTI_EXTEND_CPP_TYPE(simple_implementation_a, t_extender)
 {
 	t_extender.set_base_classes<simple_interface>();
 }
 
-KM_RTTI_EXTEND_NATIVE_TYPE(simple_implementation_b, t_extender)
+KM_RTTI_EXTEND_CPP_TYPE(simple_implementation_b, t_extender)
 {
 	t_extender.set_base_classes<simple_interface>();
 }

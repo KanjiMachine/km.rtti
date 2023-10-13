@@ -33,11 +33,11 @@
 namespace km::rtti::extensions
 {
 template<typename T>
-class native_type_info_extender;
+class cpp_type_info_extender;
 template<auto Variable>
-class native_variable_info_extender;
+class cpp_variable_info_extender;
 template<auto Function>
-class native_function_info_extender;
+class cpp_function_info_extender;
 }
 
 namespace km::rtti
@@ -127,17 +127,17 @@ class _impl
 {
 	friend class rtti::system;
 
-	// native_type_info_extender needs access to get_type_info().
+	// cpp_type_info_extender needs access to get_type_info().
 	template<typename T>
-	friend class extensions::native_type_info_extender;
+	friend class extensions::cpp_type_info_extender;
 
-	// native_variable_info_extender needs access to get_variable_info().
+	// cpp_variable_info_extender needs access to get_variable_info().
 	template<auto Variable>
-	friend class extensions::native_variable_info_extender;
+	friend class extensions::cpp_variable_info_extender;
 
-	// native_function_info_extender needs access to get_function_info().
+	// cpp_function_info_extender needs access to get_function_info().
 	template<auto Function>
-	friend class extensions::native_function_info_extender;
+	friend class extensions::cpp_function_info_extender;
 
 	// type_extender_node needs access to type_node.
 	template<typename T>

@@ -65,7 +65,7 @@ static bool& global_function_return_by_reference()
 	return value;
 }
 
-KM_RTTI_EXTEND_NATIVE_FUNCTION(global_routine, t_extender)
+KM_RTTI_EXTEND_CPP_FUNCTION(global_routine, t_extender)
 {
 	using namespace std::string_view_literals;
 
@@ -88,7 +88,7 @@ KM_RTTI_EXTEND_NATIVE_FUNCTION(global_routine, t_extender)
 	}
 }
 
-KM_RTTI_EXTEND_NATIVE_FUNCTION(global_function_return_by_value, t_extender)
+KM_RTTI_EXTEND_CPP_FUNCTION(global_function_return_by_value, t_extender)
 {
 	using namespace std::string_view_literals;
 
@@ -107,7 +107,7 @@ KM_RTTI_EXTEND_NATIVE_FUNCTION(global_function_return_by_value, t_extender)
 	}
 }
 
-KM_RTTI_EXTEND_NATIVE_FUNCTION(global_function_return_by_reference, t_extender)
+KM_RTTI_EXTEND_CPP_FUNCTION(global_function_return_by_reference, t_extender)
 {
 	t_extender.add_data<default_data::label>("Global function returning by reference");
 	t_extender.add_data<default_data::description>("Global function for RTTI unit tests.");
@@ -218,7 +218,7 @@ struct member_functions
 	}
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(member_functions, t_extender)
+KM_RTTI_EXTEND_CPP_TYPE(member_functions, t_extender)
 {
 	using namespace std::string_view_literals;
 

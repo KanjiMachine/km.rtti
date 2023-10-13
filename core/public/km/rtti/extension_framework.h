@@ -10,43 +10,46 @@
 #include <km/macro_utils.h>
 
 #include "extensions/formal_argument_info_extender.h"
-#include "extensions/native_function_info_extender.h"
-#include "extensions/native_type_info_extender.h"
-#include "extensions/native_variable_info_extender.h"
+#include "extensions/cpp_function_info_extender.h"
+#include "extensions/cpp_type_info_extender.h"
+#include "extensions/cpp_variable_info_extender.h"
+#include "extensions/function_info_extender.h"
 #include "extensions/token.h"
+#include "extensions/type_info_extender.h"
+#include "extensions/variable_info_extender.h"
 
 //! @brief Extend the info for a C++ type.
 //! Use it like this:
-//! KM_RTTI_EXTEND_NATIVE_TYPE(my_type, t_extender)
+//! KM_RTTI_EXTEND_CPP_TYPE(my_type, t_extender)
 //! {
-//!   // t_extender is an object of type km::rtti::extensions::native_type_info_extender<my_type>.
+//!   // t_extender is an object of type km::rtti::extensions::cpp_type_info_extender<my_type>.
 //!   // Use its methods to add information about the type.
 //! }
 //! @param T_TYPE The C++ type whose info will be extended.
 //! @param T_EXTENDER_ARG_NAME Name of the extender function argument that will be referenced in the function block below the macro.
-#define KM_RTTI_EXTEND_NATIVE_TYPE(T_TYPE, T_EXTENDER_ARG_NAME) KM_RTTI_EXTEND_NATIVE_TYPE_(__COUNTER__, T_TYPE, T_EXTENDER_ARG_NAME)
+#define KM_RTTI_EXTEND_CPP_TYPE(T_TYPE, T_EXTENDER_ARG_NAME) KM_RTTI_EXTEND_CPP_TYPE_(__COUNTER__, T_TYPE, T_EXTENDER_ARG_NAME)
 
 //! @brief Extend the info for a C++ non-member variable.
 //! Use it like this:
-//! KM_RTTI_EXTEND_NATIVE_VARIABLE(my_global_variable, t_extender)
+//! KM_RTTI_EXTEND_CPP_VARIABLE(my_global_variable, t_extender)
 //! {
-//!   // t_extender is an object of type km::rtti::extensions::native_variable_info_extender<std::addressof(my_global_variable)>.
+//!   // t_extender is an object of type km::rtti::extensions::cpp_variable_info_extender<std::addressof(my_global_variable)>.
 //!   // Use its methods to add information about the variable.
 //! }
 //! @param T_VARIABLE The C++ non-member variable whose info will be extended.
 //! @param T_EXTENDER_ARG_NAME Name of the extender function argument that will be referenced in the function block below the macro.
-#define KM_RTTI_EXTEND_NATIVE_VARIABLE(T_VARIABLE, T_EXTENDER_ARG_NAME) KM_RTTI_EXTEND_NATIVE_VARIABLE_(__COUNTER__, T_VARIABLE, T_EXTENDER_ARG_NAME)
+#define KM_RTTI_EXTEND_CPP_VARIABLE(T_VARIABLE, T_EXTENDER_ARG_NAME) KM_RTTI_EXTEND_CPP_VARIABLE_(__COUNTER__, T_VARIABLE, T_EXTENDER_ARG_NAME)
 
 //! @brief Extend the info for a C++ non-member function.
 //! Use it like this:
-//! KM_RTTI_EXTEND_NATIVE_FUNCTION(my_global_function, t_extender)
+//! KM_RTTI_EXTEND_CPP_FUNCTION(my_global_function, t_extender)
 //! {
-//!   // t_extender is an object of type km::rtti::extensions::native_function_info_extender<std::addressof(my_global_function)>.
+//!   // t_extender is an object of type km::rtti::extensions::cpp_function_info_extender<std::addressof(my_global_function)>.
 //!   // Use its methods to add information about the function.
 //! }
 //! @param T_FUNCTION The C++ non-member function whose info will be extended.
 //! @param T_EXTENDER_ARG_NAME Name of the extender function argument that will be referenced in the function block below the macro.
-#define KM_RTTI_EXTEND_NATIVE_FUNCTION(T_FUNCTION, T_EXTENDER_ARG_NAME) KM_RTTI_EXTEND_NATIVE_FUNCTION_(__COUNTER__, T_FUNCTION, T_EXTENDER_ARG_NAME)
+#define KM_RTTI_EXTEND_CPP_FUNCTION(T_FUNCTION, T_EXTENDER_ARG_NAME) KM_RTTI_EXTEND_CPP_FUNCTION_(__COUNTER__, T_FUNCTION, T_EXTENDER_ARG_NAME)
 
 namespace km::rtti::this_module
 {

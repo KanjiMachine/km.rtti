@@ -312,7 +312,7 @@ KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, simple_union)
 //! @brief Struct used as base class for RTTI unit tests.
 class base_class_a
 {
-	friend void _rtti_base_class_a(extensions::native_type_info_extender<base_class_a>&);
+	friend void _rtti_base_class_a(extensions::cpp_type_info_extender<base_class_a>&);
 
 public:
 	void a(char = 'c') {}
@@ -321,8 +321,8 @@ private:
 	double m_a;
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(base_class_a, t_extender) { _rtti_base_class_a(t_extender); }
-void _rtti_base_class_a(extensions::native_type_info_extender<base_class_a>& t_extender)
+KM_RTTI_EXTEND_CPP_TYPE(base_class_a, t_extender) { _rtti_base_class_a(t_extender); }
+void _rtti_base_class_a(extensions::cpp_type_info_extender<base_class_a>& t_extender)
 {
 	using namespace std::string_view_literals;
 
@@ -340,7 +340,7 @@ void _rtti_base_class_a(extensions::native_type_info_extender<base_class_a>& t_e
 //! @brief Struct used as base class for RTTI unit tests.
 class base_class_b
 {
-	friend void _rtti_base_class_b(extensions::native_type_info_extender<base_class_b>&);
+	friend void _rtti_base_class_b(extensions::cpp_type_info_extender<base_class_b>&);
 
 public:
 	void b(int, int const& = 2) {}
@@ -349,8 +349,8 @@ private:
 	float m_b;
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(base_class_b, t_extender) { _rtti_base_class_b(t_extender); }
-void _rtti_base_class_b(extensions::native_type_info_extender<base_class_b>& t_extender)
+KM_RTTI_EXTEND_CPP_TYPE(base_class_b, t_extender) { _rtti_base_class_b(t_extender); }
+void _rtti_base_class_b(extensions::cpp_type_info_extender<base_class_b>& t_extender)
 {
 	using namespace std::string_view_literals;
 
@@ -369,7 +369,7 @@ void _rtti_base_class_b(extensions::native_type_info_extender<base_class_b>& t_e
 //! @brief Derived struct for RTTI unit tests.
 class derived_class : public base_class_a, public base_class_b
 {
-	friend void _rtti_derived_class(extensions::native_type_info_extender<derived_class>&);
+	friend void _rtti_derived_class(extensions::cpp_type_info_extender<derived_class>&);
 
 public:
 	void b(int) {}
@@ -384,8 +384,8 @@ private:
 	bool m_c;
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(derived_class, t_extender) { _rtti_derived_class(t_extender); }
-void _rtti_derived_class(extensions::native_type_info_extender<derived_class>& t_extender)
+KM_RTTI_EXTEND_CPP_TYPE(derived_class, t_extender) { _rtti_derived_class(t_extender); }
+void _rtti_derived_class(extensions::cpp_type_info_extender<derived_class>& t_extender)
 {
 	using namespace std::string_view_literals;
 
@@ -1043,7 +1043,7 @@ private:
 	float m_b;
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(constructors_converters, t_extender)
+KM_RTTI_EXTEND_CPP_TYPE(constructors_converters, t_extender)
 {
 	using namespace std::string_view_literals;
 
@@ -1616,7 +1616,7 @@ enum class enum_with_enumerators : int16_t
 	unregistered_value = 127
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(enum_with_enumerators, t_extender)
+KM_RTTI_EXTEND_CPP_TYPE(enum_with_enumerators, t_extender)
 {
 	using namespace std::string_view_literals;
 

@@ -1,5 +1,5 @@
 //!
-//! @file   km/rtti/extensions/native_type_info_extender.h
+//! @file   km/rtti/extensions/cpp_type_info_extender.h
 //! @author KanjiMachine
 //! @brief  Extender for native C++ types.
 //!
@@ -31,15 +31,15 @@ namespace km::rtti::extensions
 
 //! @brief Extender for native C++ types.
 template<typename T>
-class native_type_info_extender final : protected type_info_extender
+class cpp_type_info_extender final : protected type_info_extender
 {
 public:
 	//! @brief Create a native type info extender.
 	//! @param t_token The token that the extender will use.
-	explicit native_type_info_extender(token const& t_token);
+	explicit cpp_type_info_extender(token const& t_token);
 
-	native_type_info_extender(native_type_info_extender const&) = default;
-	native_type_info_extender(native_type_info_extender&&) noexcept;
+	cpp_type_info_extender(cpp_type_info_extender const&) = default;
+	cpp_type_info_extender(cpp_type_info_extender&&) noexcept;
 
 	//! @brief Add enumerators to this enumeration type.
 	//! @param t_enumerators Span holding information about the enumerators to add, in the form of a Value-Name tuple.
@@ -118,8 +118,8 @@ public:
 	using type_info_extender::add_custom_data;
 	using type_info_extender::operator bool;
 
-	native_type_info_extender& operator=(native_type_info_extender const&) = default;
-	native_type_info_extender& operator=(native_type_info_extender&&) noexcept;
+	cpp_type_info_extender& operator=(cpp_type_info_extender const&) = default;
+	cpp_type_info_extender& operator=(cpp_type_info_extender&&) noexcept;
 
 private:
 	template<typename BaseClass, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
@@ -149,4 +149,4 @@ private:
 
 }
 
-#include "native_type_info_extender.inl"
+#include "cpp_type_info_extender.inl"

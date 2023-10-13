@@ -1,12 +1,12 @@
 //!
-//! @file   km/rtti/extensions/native_type_info_extender.inl
+//! @file   km/rtti/extensions/cpp_type_info_extender.inl
 //! @author KanjiMachine
 //! @brief  Extender for native C++ types.
 //!
 
 #pragma once
 
-#include "native_type_info_extender.h"
+#include "cpp_type_info_extender.h"
 
 // C++
 #include <array>
@@ -27,7 +27,7 @@
 namespace km::rtti::extensions
 {
 
-namespace detail_native_type_info_extender
+namespace detail_cpp_type_info_extender
 {
 
 //! @brief Trait class for external member functions.
@@ -84,20 +84,20 @@ using non_static_member_function_traits_t = std::conditional_t<
 }
 
 template<typename T>
-native_type_info_extender<T>::native_type_info_extender(token const& t_token) :
+cpp_type_info_extender<T>::cpp_type_info_extender(token const& t_token) :
 	type_info_extender{ t_token, detail_rtti::_impl::get_type_info<T>() }
 {
 }
 
 template<typename T>
-native_type_info_extender<T>::native_type_info_extender(native_type_info_extender&& t_other) noexcept :
+cpp_type_info_extender<T>::cpp_type_info_extender(cpp_type_info_extender&& t_other) noexcept :
 	type_info_extender{ std::move(t_other) }
 {
 }
 
 template<typename T>
 template<typename, typename>
-bool native_type_info_extender<T>::add_enumerators(span<std::tuple<T, std::string_view> const> t_enumerators)
+bool cpp_type_info_extender<T>::add_enumerators(span<std::tuple<T, std::string_view> const> t_enumerators)
 {
 	if (is_valid())
 	{
@@ -109,7 +109,7 @@ bool native_type_info_extender<T>::add_enumerators(span<std::tuple<T, std::strin
 
 template<typename T>
 template<typename ...BaseClasses, typename, typename>
-bool native_type_info_extender<T>::set_base_classes()
+bool cpp_type_info_extender<T>::set_base_classes()
 {
 	static_assert((std::is_base_of_v<BaseClasses, T> && ...), "BaseClasses must be base classes of type T. Make sure T is a complete type.");
 	const std::array<info::base_class_info, sizeof...(BaseClasses)> base_classes{ info::base_class_info{ query_type<BaseClasses>(), &type_cast<BaseClasses> }... };
@@ -118,35 +118,35 @@ bool native_type_info_extender<T>::set_base_classes()
 
 template<typename T>
 template<auto Variable, typename, typename>
-variable_info_extender native_type_info_extender<T>::add_variable(std::string_view t_name)
+variable_info_extender cpp_type_info_extender<T>::add_variable(std::string_view t_name)
 {
 	return variable_info_extender{ get_token(), add_variable_info<Variable>(t_name) };
 }
 
 template<typename T>
 template<auto Function, typename, typename>
-function_info_extender native_type_info_extender<T>::add_function(std::string_view t_name)
+function_info_extender cpp_type_info_extender<T>::add_function(std::string_view t_name)
 {
 	return function_info_extender{ get_token(), add_function_info<Function>(t_name) };
 }
 
 template<typename T>
 template<auto Function, typename, typename>
-function_info_extender native_type_info_extender<T>::add_static_function(std::string_view t_name)
+function_info_extender cpp_type_info_extender<T>::add_static_function(std::string_view t_name)
 {
 	return function_info_extender{ get_token(), add_static_function_info<Function>(t_name) };
 }
 
 template<typename T>
 template<typename ...Args, typename, typename>
-function_info_extender native_type_info_extender<T>::add_constructor(std::string_view t_name)
+function_info_extender cpp_type_info_extender<T>::add_constructor(std::string_view t_name)
 {
 	return function_info_extender{ get_token(), add_constructor_info<Args...>(t_name) };
 }
 
 template<typename T>
 template<auto Variable, typename, typename>
-variable_info_extender native_type_info_extender<T>::get_variable()
+variable_info_extender cpp_type_info_extender<T>::get_variable()
 {
 	static_assert(Variable != nullptr, "Variable must be non-null.");
 	using pointer_type = decltype(Variable);
@@ -183,12 +183,12 @@ variable_info_extender native_type_info_extender<T>::get_variable()
 
 template<typename T>
 template<auto Function, typename, typename>
-function_info_extender native_type_info_extender<T>::get_function()
+function_info_extender cpp_type_info_extender<T>::get_function()
 {
 	static_assert(Function != nullptr, "Function must be non-null.");
 	using pointer_type = decltype(Function);
 
-	using function_traits = detail_native_type_info_extender::non_static_member_function_traits_t<pointer_type>;
+	using function_traits = detail_cpp_type_info_extender::non_static_member_function_traits_t<pointer_type>;
 	static_assert(!std::is_void_v<function_traits>, "Function must be a pointer to a non-static member function or a static member/global function with 'this' as first argument.");
 
 	// The object type must match.
@@ -214,7 +214,7 @@ function_info_extender native_type_info_extender<T>::get_function()
 
 template<typename T>
 template<auto Function, typename, typename>
-function_info_extender native_type_info_extender<T>::get_static_function()
+function_info_extender cpp_type_info_extender<T>::get_static_function()
 {
 	static_assert(Function != nullptr, "Function must be non-null.");
 
@@ -243,7 +243,7 @@ function_info_extender native_type_info_extender<T>::get_static_function()
 
 template<typename T>
 template<typename ...Args, typename, typename>
-function_info_extender native_type_info_extender<T>::get_constructor()
+function_info_extender cpp_type_info_extender<T>::get_constructor()
 {
 	using arguments_type_list = traits::type_list<Args...>;
 
@@ -266,7 +266,7 @@ function_info_extender native_type_info_extender<T>::get_constructor()
 }
 
 template<typename T>
-native_type_info_extender<T>& native_type_info_extender<T>::operator=(native_type_info_extender&& t_other) noexcept
+cpp_type_info_extender<T>& cpp_type_info_extender<T>::operator=(cpp_type_info_extender&& t_other) noexcept
 {
 	type_info_extender::operator=(std::move(t_other));
 	return *this;
@@ -274,7 +274,7 @@ native_type_info_extender<T>& native_type_info_extender<T>::operator=(native_typ
 
 template<typename T>
 template<typename BaseClass, typename, typename>
-void const volatile* native_type_info_extender<T>::type_cast(info::type_info const&, type, bool t_upcast, void const volatile* t_object)
+void const volatile* cpp_type_info_extender<T>::type_cast(info::type_info const&, type, bool t_upcast, void const volatile* t_object)
 {
 	static_assert(std::is_base_of_v<BaseClass, T>, "BaseClass must be a base class of type T. Make sure T is a complete type.");
 
@@ -290,7 +290,7 @@ void const volatile* native_type_info_extender<T>::type_cast(info::type_info con
 
 template<typename T>
 template<auto Variable, typename, typename>
-operations::variable_access native_type_info_extender<T>::make_non_static_access_proxy()
+operations::variable_access cpp_type_info_extender<T>::make_non_static_access_proxy()
 {
 	return
 		[](info::variable_info const&, void const volatile* t_object) -> void const volatile*
@@ -301,10 +301,10 @@ operations::variable_access native_type_info_extender<T>::make_non_static_access
 
 template<typename T>
 template<auto Function, typename ...Args, std::size_t ...Indices>
-operations::function_invoke native_type_info_extender<T>::make_non_static_invoke_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>)
+operations::function_invoke cpp_type_info_extender<T>::make_non_static_invoke_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>)
 {
 	using function_pointer_type = decltype(Function);
-	using function_traits = detail_native_type_info_extender::non_static_member_function_traits_t<function_pointer_type>;
+	using function_traits = detail_cpp_type_info_extender::non_static_member_function_traits_t<function_pointer_type>;
 	static_assert(!std::is_void_v<function_traits>, "Function must be a pointer to a non-static member function or a static member/global function with 'this' as first argument.");
 
 	// object_cvr_type is forced to lvalue if it's not a reference type.
@@ -363,7 +363,7 @@ operations::function_invoke native_type_info_extender<T>::make_non_static_invoke
 
 template<typename T>
 template<typename ...Args, std::size_t ...Indices>
-operations::function_invoke native_type_info_extender<T>::make_constructor_proxy(km::traits::type_list<Args...>, std::index_sequence<Indices...>)
+operations::function_invoke cpp_type_info_extender<T>::make_constructor_proxy(km::traits::type_list<Args...>, std::index_sequence<Indices...>)
 {
 	return [](info::function_info const&, void* t_return_value, void* t_this, span<void* const> t_arguments) -> void const volatile*
 	{
@@ -374,7 +374,7 @@ operations::function_invoke native_type_info_extender<T>::make_constructor_proxy
 
 template<typename T>
 template<auto Variable, typename, typename>
-info::variable_info* native_type_info_extender<T>::add_variable_info(std::string_view t_name)
+info::variable_info* cpp_type_info_extender<T>::add_variable_info(std::string_view t_name)
 {
 	if (!is_valid())
 	{
@@ -411,12 +411,12 @@ info::variable_info* native_type_info_extender<T>::add_variable_info(std::string
 
 template<typename T>
 template<auto Function, typename, typename>
-info::function_info* native_type_info_extender<T>::add_function_info(std::string_view t_name)
+info::function_info* cpp_type_info_extender<T>::add_function_info(std::string_view t_name)
 {
 	static_assert(Function != nullptr, "Function must be non-null.");
 	using function_pointer_type = decltype(Function);
 
-	using function_traits = detail_native_type_info_extender::non_static_member_function_traits_t<function_pointer_type>;
+	using function_traits = detail_cpp_type_info_extender::non_static_member_function_traits_t<function_pointer_type>;
 	static_assert(!std::is_void_v<function_traits>, "Function must be a pointer to a non-static member function or a static member/global function with 'this' as first argument.");
 
 	// The object type must match.
@@ -441,7 +441,7 @@ info::function_info* native_type_info_extender<T>::add_function_info(std::string
 
 template<typename T>
 template<auto Function, typename, typename>
-info::function_info* native_type_info_extender<T>::add_static_function_info(std::string_view t_name)
+info::function_info* cpp_type_info_extender<T>::add_static_function_info(std::string_view t_name)
 {
 	static_assert(Function != nullptr, "Function must be non-null.");
 
@@ -467,7 +467,7 @@ info::function_info* native_type_info_extender<T>::add_static_function_info(std:
 
 template<typename T>
 template<typename ...Args, typename, typename>
-info::function_info* native_type_info_extender<T>::add_constructor_info(std::string_view t_name)
+info::function_info* cpp_type_info_extender<T>::add_constructor_info(std::string_view t_name)
 {
 	using arguments_type_list = traits::type_list<Args...>;
 

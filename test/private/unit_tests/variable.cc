@@ -43,13 +43,13 @@ int global_variable = 1;
 //! @brief Global const variable for unit tests.
 int const global_const_variable = 2;
 
-KM_RTTI_EXTEND_NATIVE_VARIABLE(global_variable, t_extender)
+KM_RTTI_EXTEND_CPP_VARIABLE(global_variable, t_extender)
 {
 	t_extender.add_data<default_data::label>("Global variable");
 	t_extender.add_data<default_data::description>("Global variable for RTTI unit tests.");
 }
 
-KM_RTTI_EXTEND_NATIVE_VARIABLE(global_const_variable, t_extender)
+KM_RTTI_EXTEND_CPP_VARIABLE(global_const_variable, t_extender)
 {
 	t_extender.add_data<default_data::label>("Global const variable");
 	t_extender.add_data<default_data::description>("Global const variable for RTTI unit tests.");
@@ -93,7 +93,7 @@ struct member_variables
 	inline static char const static_const_member = 'x';
 };
 
-KM_RTTI_EXTEND_NATIVE_TYPE(member_variables, t_extender)
+KM_RTTI_EXTEND_CPP_TYPE(member_variables, t_extender)
 {
 	using namespace std::string_view_literals;
 
