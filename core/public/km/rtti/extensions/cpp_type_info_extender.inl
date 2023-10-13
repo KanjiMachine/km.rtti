@@ -23,6 +23,7 @@
 #include "../info/function_info.h"
 #include "../info/variable_info.h"
 #include "../system.h"
+#include "../_cpp/types.h"
 
 namespace km::rtti::extensions
 {
@@ -85,7 +86,7 @@ using non_static_member_function_traits_t = std::conditional_t<
 
 template<typename T>
 cpp_type_info_extender<T>::cpp_type_info_extender(token const& t_token) :
-	type_info_extender{ t_token, detail_rtti::_impl::get_type_info<T>() }
+	type_info_extender{ t_token, _cpp_type::get_info<T>() }
 {
 }
 
@@ -101,8 +102,11 @@ bool cpp_type_info_extender<T>::add_enumerators(span<std::tuple<T, std::string_v
 {
 	if (is_valid())
 	{
-		auto& info = static_cast<detail_rtti::_impl::native_enumeration_type_info<T>&>(get_info());
-		return info.add_enumerators(t_enumerators);
+		for (auto const& [value, name] : t_enumerators)
+		{
+			_cpp_type::add_enumerator(get_info(), &value, name);
+		}
+		return true;
 	}
 	return false;
 }

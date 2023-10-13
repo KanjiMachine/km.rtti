@@ -1,7 +1,7 @@
 //!
 //! @file   km/rtti/extension_framework.h
 //! @author KanjiMachine
-//! @brief  Framework for extending info for types/variables/functions.
+//! @brief  Info extension framework for C++ types/variables/functions.
 //!
 
 #pragma once

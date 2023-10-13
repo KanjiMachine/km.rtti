@@ -1,4 +1,5 @@
 find_package(km.common REQUIRED)
+find_package(km.type_id REQUIRED)
 
 option(
 	OPTION_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION
@@ -34,6 +35,7 @@ target_link_libraries(
 	km_rtti
 	PUBLIC
 		km::common
+		km::type_id
 )
 
 if(OPTION_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION)
@@ -65,6 +67,10 @@ set(
 	"tags.h"
 	"type.h"
 	"variable.h"
+	"_cpp/common.h"
+	"_cpp/extensions.h"
+	"_cpp/types.h"
+	"_cpp/types.inl"
 	"extensions/cpp_function_info_extender.h"
 	"extensions/cpp_function_info_extender.inl"
 	"extensions/cpp_type_info_extender.h"
@@ -103,6 +109,9 @@ set(
 	"system_private.h"
 	"type.cc"
 	"variable.cc"
+	"_cpp/common.cc"
+	"_cpp/extensions.cc"
+	"_cpp/types.cc"
 	"details/allocation.h"
 	"details/function_invocation.h"
 	"details/function_invocation.inl"

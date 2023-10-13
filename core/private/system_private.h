@@ -26,4 +26,11 @@ inline rtti::system* system = nullptr;
 //! @brief Pointer to the global registry (owned by the RTTI system instance).
 inline registry* global_registry = nullptr;
 
+using system_function = void(*)();
+
+//! @brief Inject a pair of functions into the RTTI system startup and shutdown process.
+//! @param t_startup_function Function to inject into the RTTI system startup process.
+//! @param t_shutdown_function Function to inject into the RTTI system shutdown process.
+void inject_into_system_startup_shutdown(system_function t_startup_function, system_function t_shutdown_function);
+
 }
