@@ -23,6 +23,7 @@
 #include "../info/function_info.h"
 #include "../info/variable_info.h"
 #include "../system.h"
+#include "../_cpp/functions.h"
 #include "../_cpp/types.h"
 #include "../_cpp/variables.h"
 
@@ -232,7 +233,7 @@ function_info_extender cpp_type_info_extender<T>::get_static_function()
 	if (is_valid())
 	{
 		info::type_info& info = get_info();
-		operations::function_invoke const invoke_proxy = detail_rtti::_impl::make_function_invoke_proxy<Function>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{});
+		operations::function_invoke const invoke_proxy = _cpp_fun::make_invoke_proxy<Function>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{});
 		auto const it = std::find_if(
 			info.get_functions().begin(),
 			info.get_functions().end(),
@@ -438,7 +439,7 @@ info::function_info* cpp_type_info_extender<T>::add_function_info(std::string_vi
 		(info::function_trait::is_const * std::is_const_v<std::remove_reference_t<typename function_traits::object_cvr_type>>) |
 		(info::function_trait::is_volatile * std::is_volatile_v<std::remove_reference_t<typename function_traits::object_cvr_type>>));
 	function_info->set_return_type(query_cvr_type<typename function_traits::return_type>());
-	detail_rtti::_impl::init_formal_arguments_info(*function_info, typename function_traits::argument_types{});
+	_cpp_fun::init_formal_arguments_info(*function_info, typename function_traits::argument_types{});
 	function_info->set_invoke_proxy(make_non_static_invoke_proxy<Function>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{}));
 
 	return type_info_extender::add_function_info(std::move(function_info));
@@ -464,8 +465,8 @@ info::function_info* cpp_type_info_extender<T>::add_static_function_info(std::st
 	function_info->set_name(t_name);
 	function_info->set_traits(info::function_trait::is_static);
 	function_info->set_return_type(query_cvr_type<typename function_traits::return_type>());
-	detail_rtti::_impl::init_formal_arguments_info(*function_info, typename function_traits::argument_types{});
-	function_info->set_invoke_proxy(detail_rtti::_impl::make_function_invoke_proxy<Function>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{}));
+	_cpp_fun::init_formal_arguments_info(*function_info, typename function_traits::argument_types{});
+	function_info->set_invoke_proxy(_cpp_fun::make_invoke_proxy<Function>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{}));
 
 	return type_info_extender::add_function_info(std::move(function_info));
 }
@@ -486,7 +487,7 @@ info::function_info* cpp_type_info_extender<T>::add_constructor_info(std::string
 	// Constructors are static functions.
 	function_info->set_traits(info::function_trait::is_static);
 	function_info->set_return_type(query_cvr_type<T>());
-	detail_rtti::_impl::init_formal_arguments_info(*function_info, arguments_type_list{});
+	_cpp_fun::init_formal_arguments_info(*function_info, arguments_type_list{});
 	function_info->set_invoke_proxy(make_constructor_proxy(arguments_type_list{}, std::make_index_sequence<arguments_type_list::size>{}));
 
 	return type_info_extender::add_function_info(std::move(function_info));

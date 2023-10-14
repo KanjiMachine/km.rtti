@@ -8,14 +8,14 @@
 
 #include "cpp_function_info_extender.h"
 
-#include "../system.h"
+#include "../_cpp/functions.h"
 
 namespace km::rtti::extensions
 {
 
 template<auto F>
 cpp_function_info_extender<F>::cpp_function_info_extender(token const& t_token) :
-	function_info_extender{ t_token, detail_rtti::_impl::get_function_info<F>() }
+	function_info_extender{ t_token, _cpp_fun::get_info<F>() }
 {
 }
 

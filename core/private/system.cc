@@ -40,60 +40,6 @@ void inject_into_system_startup_shutdown(system_function t_startup_function, sys
 	get_startup_shutdown_functions().push_back({ t_startup_function, t_shutdown_function });
 }
 
-_impl::basic_node* _impl::basic_node::m_nodes_list = nullptr;
-
-_impl::basic_node::basic_node() :
-	m_info{},
-	m_next{ m_nodes_list },
-	m_previous{}
-{
-	// Add this entry to the static list.
-	m_nodes_list = this;
-	if (m_next)
-	{
-		m_next->m_previous = this;
-	}
-}
-
-_impl::basic_node::~basic_node()
-{
-	// Destroy the info object if still there.
-	delete_info();
-	
-	// Remove this entry from the static list.
-	if (m_previous == nullptr)
-	{
-		// This was the first object in the list.
-		m_nodes_list = m_next;
-	}
-	else
-	{
-		m_previous->m_next = m_next;
-	}
-
-	if (m_next)
-	{
-		m_next->m_previous = m_previous;
-	}
-}
-
-info::basic_info* _impl::basic_node::get_or_create_info()
-{
-	// Don't initialize the info object if the RTTI system is not available.
-	if ((m_info == nullptr) && system)
-	{
-		// Create and initialize the info object.
-		create_info(m_info);
-	}
-
-	return m_info.get();
-}
-
-void _impl::basic_node::delete_info()
-{
-	m_info.reset();
-}
-
 }
 
 struct system::state
@@ -109,12 +55,6 @@ system::system() :
 	{
 		detail_rtti::system = this;
 		detail_rtti::global_registry = &m_state->global_registry;
-
-		// Process the static node list and create the info objects.
-		for (detail_rtti::_impl::basic_node* node = detail_rtti::_impl::basic_node::m_nodes_list; node != nullptr; node = node->m_next)
-		{
-			node->get_or_create_info();
-		}
 
 		// Execute the injected startup functions.
 		for (auto [startup, shutdown] : detail_rtti::get_startup_shutdown_functions())
@@ -136,12 +76,6 @@ system::~system()
 		for (auto [startup, shutdown] : detail_rtti::get_startup_shutdown_functions())
 		{
 			shutdown();
-		}
-
-		// Process the static list and destroy the info objects.
-		for (detail_rtti::_impl::basic_node* node = detail_rtti::_impl::basic_node::m_nodes_list; node != nullptr; node = node->m_next)
-		{
-			node->delete_info();
 		}
 
 		detail_rtti::global_registry = nullptr;
