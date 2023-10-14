@@ -24,6 +24,7 @@
 #include "../info/variable_info.h"
 #include "../system.h"
 #include "../_cpp/types.h"
+#include "../_cpp/variables.h"
 
 namespace km::rtti::extensions
 {
@@ -166,7 +167,7 @@ variable_info_extender cpp_type_info_extender<T>::get_variable()
 		}
 		else if constexpr (std::is_pointer_v<pointer_type>)
 		{
-			access_proxy = &detail_rtti::_impl::variable_access_proxy<Variable>;
+			access_proxy = &_cpp_var::access_proxy<Variable>;
 		}
 		else
 		{
@@ -403,7 +404,7 @@ info::variable_info* cpp_type_info_extender<T>::add_variable_info(std::string_vi
 		// Note that there's no way to verify that the variable is a static member variable (e.g. it could be a global one).
 		variable_info->set_traits(info::variable_trait::is_static);
 		variable_info->set_type(query_cvr_type<std::remove_pointer_t<variable_pointer_type>>());
-		variable_info->set_access_proxy(&detail_rtti::_impl::variable_access_proxy<Variable>);
+		variable_info->set_access_proxy(&_cpp_var::access_proxy<Variable>);
 	}
 	else
 	{

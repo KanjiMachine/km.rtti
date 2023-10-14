@@ -8,14 +8,14 @@
 
 #include "cpp_variable_info_extender.h"
 
-#include "../system.h"
+#include "../_cpp/variables.h"
 
 namespace km::rtti::extensions
 {
 
 template<auto V>
 cpp_variable_info_extender<V>::cpp_variable_info_extender(token const& t_token) :
-	variable_info_extender{ t_token, detail_rtti::_impl::get_variable_info<V>() }
+	variable_info_extender{ t_token, _cpp_var::get_info<V>() }
 {
 }
 

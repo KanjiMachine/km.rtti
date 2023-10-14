@@ -30,13 +30,12 @@
 #include "info/variable_info.h"
 #include "type.h"
 #include "_cpp/types.h"
+#include "_cpp/variables.h"
 
 namespace km::rtti::extensions
 {
 template<typename T>
 class cpp_type_info_extender;
-template<auto Variable>
-class cpp_variable_info_extender;
 template<auto Function>
 class cpp_function_info_extender;
 }
@@ -45,6 +44,8 @@ namespace km::rtti::_cpp
 {
 template<typename T>
 type get_type();
+template<auto V>
+variable get_variable();
 }
 
 namespace km::rtti
@@ -62,25 +63,15 @@ class _impl
 	template<typename T>
 	friend class extensions::cpp_type_info_extender;
 
-	// cpp_variable_info_extender needs access to get_variable_info().
-	template<auto Variable>
-	friend class extensions::cpp_variable_info_extender;
-
 	// cpp_function_info_extender needs access to get_function_info().
 	template<auto Function>
 	friend class extensions::cpp_function_info_extender;
 
 public:
-	template<auto Variable, typename = std::enable_if_t<traits::is_object_pointer_v<std::remove_reference_t<decltype(Variable)>>>>
-	static variable get_variable();
-
 	template<auto Function, typename = std::enable_if_t<traits::is_function_pointer_v<std::remove_reference_t<decltype(Function)>>>>
 	static function get_function();
 
 private:
-	template<auto Variable>
-	static info::variable_info* get_variable_info();
-
 	template<auto Function>
 	static info::function_info* get_function_info();
 
@@ -117,38 +108,6 @@ private:
 		basic_node* m_previous;
 	};
 
-	//! @brief Implementation of a static node for a specific native C++ global variable.
-	//! Not using SFINAE for private APIs makes the string returned by get_name() a bit shorter.
-	template<auto Variable>
-	class variable_node : basic_node
-	{
-		//! If Variable is a pointer to non-const variable then decltype(Variable) yields a pointer type (which is expected),
-		//! but if Variable is a pointer to const variable then decltype(Variable) yields a reference to pointer type when compiling with MSVC;
-		//! I think this is a bug in the MSVC compiler; however using std::remove_reference_t<> works as an easy workaround.
-		using pointer = std::remove_reference_t<decltype(Variable)>;
-		static_assert(traits::is_object_pointer_v<pointer>, "Variable must be a pointer to non-member variable.");
-
-	public:
-		static info::variable_info* get_variable_info();
-
-	protected:
-		// basic_node
-		virtual void create_info(std::unique_ptr<info::basic_info>&) override;
-		// ~basic_node
-
-	private:
-		variable_node() : basic_node() {}
-
-		static std::string_view get_name();
-
-	private:
-		//! @see type_node::m_init.
-		KM_USED inline static char m_init = (get_variable_info(), 0);
-	};
-
-	template<auto Variable>
-	static void const volatile* variable_access_proxy(info::variable_info const&, void const volatile* t_object);
-
 	//! @brief Implementation of a static node for a specific native C++ global function.
 	//! Not using SFINAE for private APIs makes the string returned by get_name() a bit shorter.
 	template<auto Function>
@@ -183,76 +142,16 @@ private:
 	static operations::function_invoke make_function_invoke_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>);
 };
 
-template<auto Variable, typename>
-variable _impl::get_variable()
-{
-	return { get_variable_info<Variable>() };
-}
-
 template<auto Function, typename>
 function _impl::get_function()
 {
 	return { get_function_info<Function>() };
 }
 
-template<auto Variable>
-info::variable_info* _impl::get_variable_info()
-{
-	return variable_node<Variable>::get_variable_info();
-}
-
 template<auto Function>
 info::function_info* _impl::get_function_info()
 {
 	return function_node<Function>::get_function_info();
-}
-
-template<auto Variable>
-info::variable_info* _impl::variable_node<Variable>::get_variable_info()
-{
-	static variable_node<Variable> node;
-	return static_cast<info::variable_info*>(node.get_or_create_info());
-}
-
-template<auto Variable>
-std::string_view _impl::variable_node<Variable>::get_name()
-{
-#ifdef __FUNCTION__
-	// This is the format of __FUNCTION__ (MSVC/VS 2019 implementation detail).
-	// km::rtti::detail_rtti::_impl::variable_node<&{{variable}}>::get_name
-	constexpr std::size_t function_name_length = strlen(__FUNCTION__);
-	constexpr std::size_t prefix_length = strlen("km::rtti::detail_rtti::_impl::variable_node<&");
-	constexpr std::size_t suffix_length = strlen(">::get_name");
-	constexpr std::size_t actual_length = function_name_length - prefix_length - suffix_length;
-	return { __FUNCTION__ + prefix_length, actual_length };
-#else
-	// This is the format of __PRETTY_FUNCTION__  (Cygwin GCC 11.3 implementation detail).
-	// static std::string_view km::rtti::detail_rtti::_impl::variable_node<Variable>::get_name() [with auto Variable = (& {{variable}}); std::string_view = std::basic_string_view<char>]
-	constexpr std::size_t function_name_length = strlen(__PRETTY_FUNCTION__);
-	constexpr std::size_t prefix_length = strlen("static std::string_view km::rtti::detail_rtti::_impl::variable_node<Variable>::get_name() [with auto Variable = (& ");
-	constexpr std::size_t suffix_length = strlen("); std::string_view = std::basic_string_view<char>]");
-	constexpr std::size_t actual_length = function_name_length - prefix_length - suffix_length;
-	return { __PRETTY_FUNCTION__ + prefix_length, actual_length };
-#endif
-}
-
-template<auto Variable>
-void _impl::variable_node<Variable>::create_info(std::unique_ptr<info::basic_info>& t_info)
-{
-	t_info = std::make_unique<info::variable_info>();
-	auto const info = static_cast<info::variable_info*>(t_info.get());
-
-	info->set_name(get_name());
-	info->set_type(query_cvr_type<std::remove_pointer_t<pointer>>());
-	// There's a bug in the MSVC compiler that prevents us from using a lambda here.
-	// When using a lamdba the template paramter Variable "loses" the pointer type, although decltype(Variable) still gives a (potentially reference to) pointer type.
-	info->set_access_proxy(&variable_access_proxy<Variable>);
-}
-
-template<auto Variable>
-void const volatile* _impl::variable_access_proxy(info::variable_info const&, void const volatile* /*t_object*/)
-{
-	return Variable;
 }
 
 template<auto Function>
@@ -374,16 +273,16 @@ cvr_type query_cvr_type()
 	};
 }
 
-template<auto Variable, typename>
+template<auto V, typename>
 variable query_variable()
 {
-	return detail_rtti::_impl::get_variable<Variable>();
+	return _cpp::get_variable<V>();
 }
 
-template<auto Function, typename>
+template<auto F, typename>
 function query_function()
 {
-	return detail_rtti::_impl::get_function<Function>();
+	return detail_rtti::_impl::get_function<F>();
 }
 
 }

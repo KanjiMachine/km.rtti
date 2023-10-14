@@ -67,23 +67,27 @@ KM_RTTI_API span<variable const> get_variables();
 KM_RTTI_API span<function const> get_functions();
 
 //! @brief Get the type object for a specific type.
-//! @return The requested type.
+//! @tparam T The type.
+//! @return The RTTI identifier for the type.
 template<typename T>
 static type query_type();
 
 //! @brief Get the cvr-qualified type object for a specific type.
-//! @return The requested cvr-qualified type.
+//! @tparam T The type.
+//! @return The RTTI identifier for the cvr-qualified type.
 template<typename T>
 static cvr_type query_cvr_type();
 
 //! @brief Get the variable object for a specific global variable.
-//! @return The requested variable.
-template<auto Variable, typename = std::enable_if_t<traits::is_object_pointer_v<std::remove_reference_t<decltype(Variable)>>>>
+//! @tparam V The address of the variable to get.
+//! @return The RTTI identifier for the variable.
+template<auto V, typename = std::enable_if_t<traits::is_object_pointer_v<std::remove_reference_t<decltype(V)>>>>
 static variable query_variable();
 
 //! @brief Get the function object for a specific global function.
-//! @return The requested function.
-template<auto Function, typename = std::enable_if_t<traits::is_function_pointer_v<std::remove_reference_t<decltype(Function)>>>>
+//! @tparam F The address of the function to get.
+//! @return The RTTI identifier for the function.
+template<auto F, typename = std::enable_if_t<traits::is_function_pointer_v<std::remove_reference_t<decltype(F)>>>>
 static function query_function();
 
 }
