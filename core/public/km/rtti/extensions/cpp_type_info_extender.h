@@ -27,7 +27,153 @@ class function_info_extender;
 class variable_info_extender;
 }
 
-namespace km::rtti::extensions
+namespace km::rtti
+{
+
+namespace traits
+{
+
+using namespace km::rtti;
+
+//! @brief Trait class for external member functions.
+//! External member functions are static member functions or global functions that take an explicit '*this' parameter as first argument by (lvalue or rvalue) reference.
+//! @tparam T The function's type.
+template<typename T>
+struct external_member_function_traits
+{
+	static constexpr bool is_valid = false;
+};
+
+template<typename Object, typename ReturnType, typename ...Args>
+struct external_member_function_traits<ReturnType(*)(Object&, Args...)>
+{
+	static constexpr bool is_valid = true;
+
+	using object_type = std::remove_cv_t<Object>;
+	using object_cvr_type = std::add_lvalue_reference_t<Object>;
+	using return_type = ReturnType;
+	using argument_types = traits::type_list<Args...>;
+	using function_type = ReturnType(Args...);
+};
+
+template<typename Object, typename ReturnType, typename ...Args>
+struct external_member_function_traits<ReturnType(*)(Object&&, Args...)>
+{
+	static constexpr bool is_valid = true;
+
+	using object_type = std::remove_cv_t<Object>;
+	using object_cvr_type = std::add_rvalue_reference_t<Object>;
+	using return_type = ReturnType;
+	using argument_types = traits::type_list<Args...>;
+	using function_type = ReturnType(Args...);
+};
+
+//! @brief Compile-time boolean constant equal to true iff the function type is an external member function.
+//! @tparam T The function's type.
+template<typename T>
+constexpr bool is_external_member_function_v = external_member_function_traits<T>::is_valid;
+
+//! @brief Trait class that augments 'km::traits::member_function_traits' with support for external member functions.
+template<typename T>
+struct nonstatic_member_function_traits : std::conditional_t<
+	is_external_member_function_v<T>,
+	external_member_function_traits<T>,
+	member_function_traits<T>
+> {};
+
+//! @brief Trait class that determines whether cpp_type_info_extender::set_base_classes() can be called with the provided template arguments.
+//! @tparam T The type extended by cpp_type_info_extender.
+//! @tparam ...BaseClasses The base classes to add.
+template<typename T, typename ...BaseClasses>
+struct can_set_base_classes : std::conjunction<
+	std::is_class<T>,
+	std::bool_constant<(std::is_base_of_v<BaseClasses, T> && ...)>
+> {};
+
+//! @brief Compile-time boolean constant equal to true iff cpp_type_info_extender::set_base_classes() can be called with the provided template arguments.
+//! @tparam T The type extended by cpp_type_info_extender.
+//! @tparam ...BaseClasses The base classes to add.
+template<typename T, typename ...BaseClasses>
+constexpr bool can_set_base_classes_v = can_set_base_classes<T, BaseClasses...>::value;
+
+//! @brief Trait class that determines whether cpp_type_info_extender::add_variable() can be called with the provided template arguments.
+//! @tparam T The type extended by cpp_type_info_extender.
+//! @tparam V The non-static member variable to add.
+template<typename T, auto V>
+struct can_add_variable : std::conjunction<
+	std::is_class<T>,
+	std::is_same<typename member_object_traits<std::decay_t<decltype(V)>>::object_type, T>
+> {};
+
+//! @brief Compile-time boolean constant equal to true iff cpp_type_info_extender::add_variable() can be called with the provided template arguments.
+//! @tparam T The type extended by cpp_type_info_extender.
+//! @tparam V The non-static member variable to add.
+template<typename T, auto V>
+constexpr bool can_add_variable_v = can_add_variable<T, V>::value;
+
+//! @brief Trait class that determines whether cpp_type_info_extender::add_static_variable() can be called with the provided template arguments.
+//! @tparam T The type extended by cpp_type_info_extender.
+//! @tparam V The static member variable to add.
+template<typename T, auto V>
+struct can_add_static_variable : std::conjunction<
+	std::is_class<T>,
+	is_object_pointer<std::decay_t<decltype(V)>>
+> {};
+
+//! @brief Compile-time boolean constant equal to true iff cpp_type_info_extender::add_static_variable() can be called with the provided template arguments.
+//! @tparam T The type extended by cpp_type_info_extender.
+//! @tparam V The static member variable to add.
+template<typename T, auto V>
+constexpr bool can_add_static_variable_v = can_add_static_variable<T, V>::value;
+
+//! @brief Trait class that determines whether cpp_type_info_extender::add_function() can be called with the provided template arguments.
+//! @tparam T The type extended by cpp_type_info_extender.
+//! @tparam F The non-static member function to add.
+template<typename T, auto F>
+struct can_add_function : std::conjunction<
+	std::negation<std::is_void<T>>,
+	std::is_same<typename nonstatic_member_function_traits<std::decay_t<decltype(F)>>::object_type, T>
+> {};
+
+//! @brief Compile-time boolean constant equal to true iff cpp_type_info_extender::add_function() can be called with the provided template arguments.
+//! @tparam T The type extended by cpp_type_info_extender.
+//! @tparam F The non-static member function to add.
+template<typename T, auto F>
+constexpr bool can_add_function_v = can_add_function<T, F>::value;
+
+//! @brief Trait class that determines whether cpp_type_info_extender::add_static_function() can be called with the provided template arguments.
+//! @tparam T The type extended by cpp_type_info_extender.
+//! @tparam F The static member function to add.
+template<typename T, auto F>
+struct can_add_static_function : std::conjunction<
+	std::negation<std::is_void<T>>,
+	is_function_pointer<std::decay_t<decltype(F)>>
+> {};
+
+//! @brief Compile-time boolean constant equal to true iff cpp_type_info_extender::add_static_function() can be called with the provided template arguments.
+//! @tparam T The type extended by cpp_type_info_extender.
+//! @tparam F The static member function to add.
+template<typename T, auto F>
+constexpr bool can_add_static_function_v = can_add_static_function<T, F>::value;
+
+//! @brief Trait class that determines whether cpp_type_info_extender::add_constructor() can be called with the provided template arguments.
+//! @tparam T The type extended by cpp_type_info_extender.
+//! @tparam ...Args The constructor's arguments types.
+template<typename T, typename ...Args>
+struct can_add_constructor : std::conjunction<
+	std::negation<std::is_void<T>>,
+	std::is_constructible<T, Args...>
+> {};
+
+//! @brief Compile-time boolean constant equal to true iff cpp_type_info_extender::add_constructor() can be called with the provided template arguments.
+//! @tparam T The type extended by cpp_type_info_extender.
+//! @tparam ...Args The constructor's arguments types.
+template<typename T, typename ...Args>
+constexpr bool can_add_constructor_v = can_add_constructor<T, Args...>::value;
+
+}
+
+namespace extensions
 {
 
 //! @brief Extender for native C++ types.
@@ -53,70 +199,50 @@ public:
 	bool add_enumerators(span<std::tuple<T, std::string_view> const> t_enumerators);
 
 	//! @brief Set the base classes of this class type.
-	//! @tparam BaseClasses The base classes of this class type.
+	//! @tparam ...BaseClasses The base classes; they must be (public) base classes of type T.
 	//! @return true on success; false otherwise.
-	template<typename ...BaseClasses, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
+	template<typename ...BaseClasses, typename U = T, typename = std::enable_if_t<traits::can_set_base_classes_v<U, BaseClasses...>>>
 	bool set_base_classes();
 
-	//! @brief Add a new variable to this class type.
-	//! This extender will own the changes introduced by the result extender.
-	//! @tparam Variable Pointer to the member variable to add.
-	//! @param t_name The name of the new variable.
-	//! @return An extender for the new variable on success; an invalid extender otherwise.
-	template<auto Variable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
+	//! @brief Add a variable to this class type.
+	//! The variable must be a non-static member variable of class T.
+	//! @tparam V Pointer to the member variable to add.
+	//! @param t_name The name of the variable.
+	//! @return An extender for the variable on success; an invalid extender otherwise.
+	template<auto V, typename U = T, typename = std::enable_if_t<traits::can_add_variable_v<U, V>>>
 	variable_info_extender add_variable(std::string_view t_name);
 
-	//! @brief Add a new non-static member function to this type.
-	//! This extender will own the changes introduced by the result extender.
-	//! @tparam Function Pointer to the non-static member function (either internal or external) to add.
-	//! @param t_name The name of the new function.
-	//! @return An extender for the new function on success; an invalid extender otherwise.
-	template<auto Function, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	//! @brief Add a static variable to this class type.
+	//! The variable must be either a static member variable of any class type, or a global variable.
+	//! @tparam V Pointer to the member variable to add.
+	//! @param t_name The name of the variable.
+	//! @return An extender for the variable on success; an invalid extender otherwise.
+	template<auto V, typename U = T, typename = std::enable_if_t<traits::can_add_static_variable_v<U, V>>>
+	variable_info_extender add_static_variable(std::string_view t_name);
+
+	//! @brief Add a non-static member function to this type.
+	//! The function must be either a non-static member function of class T, or an external member function of type T.
+	//! @tparam F Pointer to the non-static member function (either internal or external) to add.
+	//! @param t_name The name of the function.
+	//! @return An extender for the function on success; an invalid extender otherwise.
+	template<auto F, typename U = T, typename = std::enable_if_t<traits::can_add_function_v<U, F>>>
 	function_info_extender add_function(std::string_view t_name);
 
-	//! @brief Add a new static member function to this type.
-	//! This extender will own the changes introduced by the result extender.
-	//! @tparam Function Pointer to the static member function (either internal or external) to add.
-	//! @param t_name The name of the new function.
-	//! @return An extender for the new function on success; an invalid extender otherwise.
-	template<auto Function, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	//! @brief Add a static member function to this type.
+	//! The function must be either a static member function of any class type, or a global function.
+	//! @tparam F Pointer to the static member function (either internal or external) to add.
+	//! @param t_name The name of the function.
+	//! @return An extender for the function on success; an invalid extender otherwise.
+	template<auto F, typename U = T, typename = std::enable_if_t<traits::can_add_static_function_v<U, F>>>
 	function_info_extender add_static_function(std::string_view t_name);
 
-	//! @brief Add a new constructor to this type.
-	//! This extender will own the changes introduced by the result extender.
-	//! @tparam Args Types of the constructor arguments.
-	//! @param t_name The name of the new function.
-	//! @return An extender for the new function on success; an invalid extender otherwise.
-	template<typename ...Args, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	//! @brief Add a constructor to this type.
+	//! Type T must be (public) constructible with the given arguments types.
+	//! @tparam ...Args Types of the constructor arguments.
+	//! @param t_name The name of the function.
+	//! @return An extender for the function on success; an invalid extender otherwise.
+	template<typename ...Args, typename U = T, typename = std::enable_if_t<traits::can_add_constructor_v<U, Args...>>>
 	function_info_extender add_constructor(std::string_view t_name);
-
-	//! @brief Get an extender for an existing variable.
-	//! This extender will own the changes introduced by the result extender.
-	//! @tparam Variable Pointer to the member variable.
-	//! @return A valid extender for the variable on success; an invalid extender otherwise.
-	template<auto Variable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
-	variable_info_extender get_variable();
-
-	//! @brief Get an extender for an existing non-static member function.
-	//! This extender will own the changes introduced by the result extender.
-	//! @tparam Function Pointer to the non-static member function (either internal or external).
-	//! @return A valid extender for the function on success; an invalid extender otherwise.
-	template<auto Function, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
-	function_info_extender get_function();
-
-	//! @brief Get an extender for an existing static member function.
-	//! This extender will own the changes introduced by the result extender.
-	//! @tparam Function Pointer to the static member function (either internal or external).
-	//! @return A valid extender for the function on success; an invalid extender otherwise.
-	template<auto Function, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
-	function_info_extender get_static_function();
-
-	//! @brief Get an extender for an existing constructor.
-	//! This extender will own the changes introduced by the result extender.
-	//! @tparam Args Types of the constructor arguments.
-	//! @return A valid extender for the function on success; false otherwise.
-	template<typename ...Args, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
-	function_info_extender get_constructor();
 
 	using type_info_extender::is_valid;
 	using type_info_extender::add_data;
@@ -130,27 +256,32 @@ private:
 	template<typename BaseClass, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
 	static void const volatile* type_cast(info::type_info const&, type t_type, bool t_upcast, void const volatile* t_object);
 
-	template<auto Variable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
+	template<auto V, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
 	static operations::variable_access make_non_static_access_proxy();
 
-	template<auto Function, typename ...Args, std::size_t ...Indices>
+	template<auto F, typename ...Args, std::size_t ...Indices>
 	static operations::function_invoke make_non_static_invoke_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>);
 
 	template<typename ...Args, std::size_t ...Indices>
 	static operations::function_invoke make_constructor_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>);
 
-	template<auto Variable, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
+	template<auto V, typename U = T, typename = std::enable_if_t<traits::can_add_variable_v<U, V>>>
 	info::variable_info* add_variable_info(std::string_view t_name);
 
-	template<auto Function, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	template<auto V, typename U = T, typename = std::enable_if_t<traits::can_add_static_variable_v<U, V>>>
+	info::variable_info* add_static_variable_info(std::string_view t_name);
+
+	template<auto F, typename U = T, typename = std::enable_if_t<traits::can_add_function_v<U, F>>>
 	info::function_info* add_function_info(std::string_view t_name);
 
-	template<auto Function, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	template<auto F, typename U = T, typename = std::enable_if_t<traits::can_add_static_function_v<U, F>>>
 	info::function_info* add_static_function_info(std::string_view t_name);
 
-	template<typename ...Args, typename U = T, typename = std::enable_if_t<!std::is_void_v<U>>>
+	template<typename ...Args, typename U = T, typename = std::enable_if_t<traits::can_add_constructor_v<U, Args...>>>
 	info::function_info* add_constructor_info(std::string_view t_name);
 };
+
+}
 
 }
 

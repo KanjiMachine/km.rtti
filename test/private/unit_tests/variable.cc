@@ -110,12 +110,12 @@ KM_RTTI_EXTEND_CPP_TYPE(member_variables, t_extender)
 		variable_extender.add_data<default_data::label>("Non-static const member");
 	}
 
-	if (auto variable_extender = t_extender.add_variable<&member_variables::static_member>("static_member"sv))
+	if (auto variable_extender = t_extender.add_static_variable<&member_variables::static_member>("static_member"sv))
 	{
 		variable_extender.add_data<default_data::label>("Static non-const member");
 	}
 
-	if (auto variable_extender = t_extender.add_variable<&member_variables::static_const_member>("static_const_member"sv))
+	if (auto variable_extender = t_extender.add_static_variable<&member_variables::static_const_member>("static_const_member"sv))
 	{
 		variable_extender.add_data<default_data::label>("Static const member");
 	}
