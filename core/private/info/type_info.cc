@@ -89,7 +89,7 @@ bool type_info::set_traits(type_traits t_traits)
 	return true;
 }
 
-bool type_info::set_name(std::string_view t_name)
+bool type_info::set_name(const_string_view t_name)
 {
 	m_name = t_name;
 	return true;

@@ -91,7 +91,7 @@ bool variable::is_non_static_member() const
 	return m_info && variable_helpers::is_non_static_member(*m_info);
 }
 
-std::string_view variable::get_name() const
+const_string_view variable::get_name() const
 {
 	if (m_info)
 	{

@@ -38,7 +38,7 @@ formal_argument& formal_argument::operator=(formal_argument&& t_other) noexcept
 	return *this;
 }
 
-std::string_view formal_argument::get_name() const
+const_string_view formal_argument::get_name() const
 {
 	if (m_info)
 	{

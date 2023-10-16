@@ -695,7 +695,7 @@ object object::dereference() const
 	return result;
 }
 
-object object::access(std::string_view t_member_variable_name) const
+object object::access(const_string_view t_member_variable_name) const
 {
 	if (is_empty())
 	{
@@ -707,7 +707,7 @@ object object::access(std::string_view t_member_variable_name) const
 		.access(*this);
 }
 
-std::optional<object> object::invoke(std::string_view t_member_function_name, span<object const> t_arguments) const
+std::optional<object> object::invoke(const_string_view t_member_function_name, span<object const> t_arguments) const
 {
 	if (is_empty())
 	{

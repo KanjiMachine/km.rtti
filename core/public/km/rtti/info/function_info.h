@@ -9,12 +9,12 @@
 // C++
 #include <limits>
 #include <memory>
-#include <string_view>
 #include <vector>
 
 // km.common
 #include <km/bit_mask.h>
 #include <km/span.h>
+#include <km/string_view.h>
 
 #include "basic_info.h"
 #include "extension.h"
@@ -86,13 +86,13 @@ public:
 
 	//! @brief Get the function's name.
 	//! @return The function's name.
-	std::string_view const& get_name() const { return m_name; }
+	const_string_view const& get_name() const { return m_name; }
 
 	//! @brief Set the function's name.
 	//! Names are not required to be unique, not even for member functions.
 	//! @param t_name The function's new name.
 	//! @return true on success; false otherwise.
-	bool set_name(std::string_view t_name);
+	bool set_name(const_string_view t_name);
 
 	//! @brief Get the function's return value type.
 	//! @return The function's return value type.
@@ -139,7 +139,7 @@ private:
 private:
 	type m_object_type;
 	function_traits m_traits;
-	std::string_view m_name;
+	const_string_view m_name;
 	cvr_type m_return_type;
 	std::vector<formal_argument_data> m_formal_arguments;
 	operations::function_invoke m_invoke_proxy;

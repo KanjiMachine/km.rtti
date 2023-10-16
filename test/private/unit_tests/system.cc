@@ -157,13 +157,22 @@ KM_TEST("km/rtti/system/query_without_system")
 	KM_TEST_REQUIRED(!global_registry::query_function<std::addressof(function_to_query)>().is_valid());
 }
 
-// Not a real test. It just dumps the content of the global registry with all the types used with at least one query(Cvr)type() call.
+// Dump the content of the global registry with all the types used with at least one query(Cvr)type() call.
+// In addition, check that all the types/variables/functions that are queried throughout the test module are all available, to ensure that static initialization works.
 KM_TEST("km/rtti/system/dump_global_registry")
 {
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
 	dump_registry(global_registry::get());
+
+	// These numbers must be updated every time a new type, variable or function is queried, either directly or via extension macros.
+	constexpr std::size_t test_types_count = 54;
+	constexpr std::size_t test_variables_count = 3;
+	constexpr std::size_t test_functions_count = 4;
+	KM_TEST_REQUIRED(global_registry::get_types().get_size() == test_types_count);
+	KM_TEST_REQUIRED(global_registry::get_variables().get_size() == test_variables_count);
+	KM_TEST_REQUIRED(global_registry::get_functions().get_size() == test_functions_count);
 }
 
 }

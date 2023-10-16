@@ -10,6 +10,9 @@
 #include <type_traits>
 #include <utility>
 
+// km.common
+#include <km/string_view.h>
+
 #include "info_extender.h"
 
 namespace km::rtti
@@ -41,7 +44,7 @@ public:
 	//! @brief Set the name of the formal argument.
 	//! @param t_name The name of the formal argument.
 	//! @return true on success; false otherwise.
-	KM_RTTI_API bool set_name(std::string_view t_name);
+	KM_RTTI_API bool set_name(const_string_view t_name);
 
 	//! @brief Set the default value for the formal argument.
 	//! @param t_default_value An object containing the default value for the formal argument.

@@ -8,7 +8,9 @@
 
 // C++
 #include <memory>
-#include <string_view>
+
+// km.common
+#include <km/string_view.h>
 
 #include "basic_info.h"
 #include "extension.h"
@@ -52,13 +54,13 @@ public:
 
 	//! @brief Get the formal argument's name.
 	//! @return The formal argument's name.
-	std::string_view const& get_name() const { return m_name; }
+	const_string_view const& get_name() const { return m_name; }
 
 	//! @brief Get the formal argument's name.
 	//! Names are not required to be unique.
 	//! @param t_name The formal argument's new name.
 	//! @return true on success; false otherwise.
-	bool set_name(std::string_view t_name);
+	bool set_name(const_string_view t_name);
 
 	//! @brief Get the formal argument's default value.
 	//! @return The formal argument's default value.
@@ -83,7 +85,7 @@ private:
 
 private:
 	cvr_type m_type;
-	std::string_view m_name;
+	const_string_view m_name;
 	extension<std::unique_ptr<object>> m_default_value;
 };
 

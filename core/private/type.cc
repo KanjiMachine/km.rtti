@@ -150,7 +150,7 @@ bool type::is_member_function_pointer() const
 	return false;
 }
 
-std::string_view type::get_name() const
+const_string_view type::get_name() const
 {
 	if (m_info)
 	{
@@ -517,11 +517,11 @@ object type::get_enumerator_value(std::size_t t_index) const
 	return {};
 }
 
-std::string_view type::get_enumerator_name(std::size_t t_index) const
+const_string_view type::get_enumerator_name(std::size_t t_index) const
 {
 	if (is_enum() && m_info->get_enumerator_properties_function())
 	{
-		std::string_view name;
+		const_string_view name;
 		if (m_info->get_enumerator_properties_function()(*m_info, &name, operations::enum_property::name, t_index))
 		{
 			return name;
@@ -782,7 +782,7 @@ private:
 class lookup_by_name
 {
 public:
-	explicit lookup_by_name(std::string_view t_name) :
+	explicit lookup_by_name(const_string_view t_name) :
 		m_name{ t_name }
 	{
 	}
@@ -793,7 +793,7 @@ public:
 	}
 
 private:
-	std::string_view m_name;
+	const_string_view m_name;
 };
 
 //! @brief Implementation of the "Function Lookup Policy" concept that accepts function with a compatible signature.
@@ -945,7 +945,7 @@ public:
 class lookup_this_by_name : private lookup_this, private lookup_by_name
 {
 public:
-	explicit lookup_this_by_name(std::string_view t_name) :
+	explicit lookup_this_by_name(const_string_view t_name) :
 		lookup_this{},
 		lookup_by_name{ t_name }
 	{
@@ -963,7 +963,7 @@ public:
 class lookup_this_by_name_and_arguments : private lookup_this_by_name, private lookup_by_arguments
 {
 public:
-	explicit lookup_this_by_name_and_arguments(std::string_view t_name, span<cvr_type const> t_argument_types) :
+	explicit lookup_this_by_name_and_arguments(const_string_view t_name, span<cvr_type const> t_argument_types) :
 		lookup_this_by_name{ t_name },
 		lookup_by_arguments{ t_argument_types }
 	{
@@ -1064,7 +1064,7 @@ using get_type_info_t = info::type_info const& (*)(type);
 //! @param t_member_variable_name The name of the function to search.
 //! @param t_lookup_options Options that affect the search process.
 template<typename SearchResult>
-static void search_variables(SearchResult& t_result, info::type_info const& t_type_info, get_type_info_t t_get_type_info, std::string_view t_member_variable_name, lookup_options t_lookup_options)
+static void search_variables(SearchResult& t_result, info::type_info const& t_type_info, get_type_info_t t_get_type_info, const_string_view t_member_variable_name, lookup_options t_lookup_options)
 {
 	for (auto const& [ variable_info, _ ] : t_type_info.get_variables())
 	{
@@ -1164,7 +1164,7 @@ variable type::get_variable(std::size_t t_index) const
 	return {};
 }
 
-variable type::find_variable(std::string_view t_member_variable_name, lookup_options t_lookup_options) const
+variable type::find_variable(const_string_view t_member_variable_name, lookup_options t_lookup_options) const
 {
 	if (is_class())
 	{
@@ -1181,7 +1181,7 @@ variable type::find_variable(std::string_view t_member_variable_name, lookup_opt
 	return {};
 }
 
-std::vector<variable> type::find_variables(std::string_view t_member_variable_name, lookup_options t_lookup_options) const
+std::vector<variable> type::find_variables(const_string_view t_member_variable_name, lookup_options t_lookup_options) const
 {
 	if (is_class())
 	{
@@ -1269,7 +1269,7 @@ std::vector<function> type::get_conversion_operators() const
 	return {};
 }
 
-function type::find_function(std::string_view t_member_function_name, lookup_options t_lookup_options) const
+function type::find_function(const_string_view t_member_function_name, lookup_options t_lookup_options) const
 {
 	if (is_valid())
 	{
@@ -1286,7 +1286,7 @@ function type::find_function(std::string_view t_member_function_name, lookup_opt
 	return {};
 }
 
-function type::find_function(std::string_view t_member_function_name, span<cvr_type const> t_argument_types, lookup_options t_lookup_options) const
+function type::find_function(const_string_view t_member_function_name, span<cvr_type const> t_argument_types, lookup_options t_lookup_options) const
 {
 	if (is_valid())
 	{
@@ -1303,7 +1303,7 @@ function type::find_function(std::string_view t_member_function_name, span<cvr_t
 	return {};
 }
 
-std::vector<function> type::find_functions(std::string_view t_member_function_name, lookup_options t_lookup_options) const
+std::vector<function> type::find_functions(const_string_view t_member_function_name, lookup_options t_lookup_options) const
 {
 	if (is_valid())
 	{
@@ -1320,7 +1320,7 @@ std::vector<function> type::find_functions(std::string_view t_member_function_na
 	return {};
 }
 
-std::vector<function> type::find_functions(std::string_view t_member_function_name, span<cvr_type const> t_argument_types, lookup_options t_lookup_options) const
+std::vector<function> type::find_functions(const_string_view t_member_function_name, span<cvr_type const> t_argument_types, lookup_options t_lookup_options) const
 {
 	if (is_valid())
 	{

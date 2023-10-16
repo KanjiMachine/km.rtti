@@ -324,14 +324,12 @@ private:
 KM_RTTI_EXTEND_CPP_TYPE(base_class_a, t_extender) { _rtti_base_class_a(t_extender); }
 void _rtti_base_class_a(extensions::cpp_type_info_extender<base_class_a>& t_extender)
 {
-	using namespace std::string_view_literals;
-
 	t_extender.add_data<default_data::label>("Base struct A");
 	t_extender.add_data<default_data::description>("Base struct for RTTI unit tests.");
 
-	t_extender.add_variable<&base_class_a::m_a>("a"sv);
+	t_extender.add_variable<&base_class_a::m_a>("a"_sv);
 
-	if (auto function_extender = t_extender.add_function<&base_class_a::a>("a"sv))
+	if (auto function_extender = t_extender.add_function<&base_class_a::a>("a"_sv))
 	{
 		function_extender.get_next_formal_argument().set_default_value(std::in_place_type<char>, 'c');
 	}
@@ -352,14 +350,12 @@ private:
 KM_RTTI_EXTEND_CPP_TYPE(base_class_b, t_extender) { _rtti_base_class_b(t_extender); }
 void _rtti_base_class_b(extensions::cpp_type_info_extender<base_class_b>& t_extender)
 {
-	using namespace std::string_view_literals;
-
 	t_extender.add_data<default_data::label>("Base struct B");
 	t_extender.add_data<default_data::description>("Base struct for RTTI unit tests.");
 
-	t_extender.add_variable<&base_class_b::m_b>("b"sv);
+	t_extender.add_variable<&base_class_b::m_b>("b"_sv);
 
-	if (auto function_extender = t_extender.add_function<&base_class_b::b>("b"sv))
+	if (auto function_extender = t_extender.add_function<&base_class_b::b>("b"_sv))
 	{
 		function_extender.get_next_formal_argument();
 		function_extender.get_next_formal_argument().set_default_value(std::in_place_type<int>, 2);
@@ -387,21 +383,19 @@ private:
 KM_RTTI_EXTEND_CPP_TYPE(derived_class, t_extender) { _rtti_derived_class(t_extender); }
 void _rtti_derived_class(extensions::cpp_type_info_extender<derived_class>& t_extender)
 {
-	using namespace std::string_view_literals;
-
 	t_extender.add_data<default_data::label>("Test Derived Struct");
 	t_extender.add_data<default_data::description>("Derived struct for RTTI unit tests.");
 	t_extender.set_base_classes<base_class_a, base_class_b>();
 
-	t_extender.add_variable<&derived_class::m_b>("b"sv);
-	t_extender.add_variable<&derived_class::m_c>("c"sv);
+	t_extender.add_variable<&derived_class::m_b>("b"_sv);
+	t_extender.add_variable<&derived_class::m_c>("c"_sv);
 
-	t_extender.add_function<traits::get_overloaded_function<int>(&derived_class::b)>("b"sv);
-	t_extender.add_function<traits::get_overloaded_function<bool const&>(&derived_class::b)>("b"sv);
-	t_extender.add_function<&derived_class::c>("c"sv);
-	t_extender.add_function<&derived_class::d>("d"sv);
-	t_extender.add_function<&derived_class::e>("e"sv);
-	t_extender.add_function<&derived_class::f>("f"sv);
+	t_extender.add_function<traits::get_overloaded_function<int>(&derived_class::b)>("b"_sv);
+	t_extender.add_function<traits::get_overloaded_function<bool const&>(&derived_class::b)>("b"_sv);
+	t_extender.add_function<&derived_class::c>("c"_sv);
+	t_extender.add_function<&derived_class::d>("d"_sv);
+	t_extender.add_function<&derived_class::e>("e"_sv);
+	t_extender.add_function<&derived_class::f>("f"_sv);
 }
 
 // Test that it's possible to add base types info for T and that the info can be retrieved correctly.
@@ -440,37 +434,35 @@ KM_TEST("km/rtti/type/upcast_downcast")
 // By default, base classes are ignored.
 KM_TEST("km/rtti/type/find_variable")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
 	// 'double base_class_a::m_a' is the first reflected variable.
-	variable result = query_type<base_class_a>().find_variable("a"sv);
+	variable result = query_type<base_class_a>().find_variable("a"_sv);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_variable(0));
 
 	// 'float base_class_b::m_b' is the first reflected variable.
-	result = query_type<base_class_b>().find_variable("b"sv);
+	result = query_type<base_class_b>().find_variable("b"_sv);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<base_class_b>().get_variable(0));
 
 	// 'int derived_class::m_b' is the first reflected variable.
-	result = query_type<derived_class>().find_variable("b"sv);
+	result = query_type<derived_class>().find_variable("b"_sv);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_variable(0));
 
 	// 'bool derived_class::m_c' is the second reflected variable.
-	result = query_type<derived_class>().find_variable("c"sv);
+	result = query_type<derived_class>().find_variable("c"_sv);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_variable(1));
 
 	// derived_class has no variable named 'd'.
-	result = query_type<derived_class>().find_variable("d"sv);
+	result = query_type<derived_class>().find_variable("d"_sv);
 	KM_TEST_REQUIRED(!result.is_valid());
 
 	// derived_class has no variable named 'a' (one exists in a base class but it's ignored).
-	result = query_type<derived_class>().find_variable("a"sv);
+	result = query_type<derived_class>().find_variable("a"_sv);
 	KM_TEST_REQUIRED(!result.is_valid());
 }
 
@@ -478,13 +470,11 @@ KM_TEST("km/rtti/type/find_variable")
 // With base_classes, variables in the base classes will be considered.
 KM_TEST("km/rtti/type/find_variable_base_classes")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
 	// The returned variable should be 'double base_class_a::m_a'.
-	variable const result = query_type<derived_class>().find_variable("a"sv, lookup_option::base_classes);
+	variable const result = query_type<derived_class>().find_variable("a"_sv, lookup_option::base_classes);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_variable(0));
 }
@@ -492,50 +482,48 @@ KM_TEST("km/rtti/type/find_variable_base_classes")
 // Test that reflected variables can be retrieved by name using the find_variables() method.
 KM_TEST("km/rtti/type/find_variables")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
 	// 'double base_class_a::m_a' is the first reflected variable.
-	std::vector<variable> result = query_type<base_class_a>().find_variables("a"sv);
+	std::vector<variable> result = query_type<base_class_a>().find_variables("a"_sv);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<variable, 1>{
 		query_type<base_class_a>().get_variable(0)
 	})));
 
 	// 'float base_class_b::m_b' is the first reflected variable.
-	result = query_type<base_class_b>().find_variables("b"sv);
+	result = query_type<base_class_b>().find_variables("b"_sv);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<variable, 1>{
 		query_type<base_class_b>().get_variable(0)
 	})));
 
 	// 'int derived_class::m_b' is the first reflected function.
-	result = query_type<derived_class>().find_variables("b"sv);
+	result = query_type<derived_class>().find_variables("b"_sv);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<variable, 1>{
 		query_type<derived_class>().get_variable(0)
 	})));
 	// 'float base_class_b::m_b' is not returned unless base_classes is used.
-	result = query_type<derived_class>().find_variables("b"sv, lookup_option::base_classes);
+	result = query_type<derived_class>().find_variables("b"_sv, lookup_option::base_classes);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<variable, 2>{
 		query_type<derived_class>().get_variable(0),
 		query_type<base_class_b>().get_variable(0)
 	})));
 
 	// 'bool derived_class::m_c' is the second reflected function.
-	result = query_type<derived_class>().find_variables("c"sv);
+	result = query_type<derived_class>().find_variables("c"_sv);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<variable, 1>{
 		query_type<derived_class>().get_variable(1)
 	})));
 
 	// derived_class has no variable named 'd'.
-	result = query_type<derived_class>().find_variables("d"sv);
+	result = query_type<derived_class>().find_variables("d"_sv);
 	KM_TEST_REQUIRED(result.empty());
 
 	// derived_class has no variable named 'a' (one exists in a base class but it's ignored).
-	result = query_type<derived_class>().find_variables("a"sv);
+	result = query_type<derived_class>().find_variables("a"_sv);
 	KM_TEST_REQUIRED(result.empty());
 	// With base_classes we should get the variable named 'a' from the base class.
-	result = query_type<derived_class>().find_variables("a"sv, lookup_option::base_classes);
+	result = query_type<derived_class>().find_variables("a"_sv, lookup_option::base_classes);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<variable, 1>{
 		query_type<base_class_a>().get_variable(0)
 	})));
@@ -545,54 +533,52 @@ KM_TEST("km/rtti/type/find_variables")
 // By default, base classes are ignored.
 KM_TEST("km/rtti/type/find_function")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
 	// 'void base_class_a::a(char)' is the first reflected function.
-	function result = query_type<base_class_a>().find_function("a"sv);
+	function result = query_type<base_class_a>().find_function("a"_sv);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_function(0));
 
 	// 'void base_class_b::b(int, int const&)' is the first reflected function.
-	result = query_type<base_class_b>().find_function("b"sv);
+	result = query_type<base_class_b>().find_function("b"_sv);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<base_class_b>().get_function(0));
 
 	// 'void derived_class::b(int)' is the first reflected function.
 	// 'void derived_class::b(bool const&)' is the second reflected function,
 	// which is 'hidden' by the first one due to having the same name.
-	result = query_type<derived_class>().find_function("b"sv);
+	result = query_type<derived_class>().find_function("b"_sv);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(0));
 
 	// 'void derived_class::c()' is the third reflected function.
-	result = query_type<derived_class>().find_function("c"sv);
+	result = query_type<derived_class>().find_function("c"_sv);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(2));
 
 	// 'void derived_class::d(derived_class)' is the fourth reflected function.
-	result = query_type<derived_class>().find_function("d"sv);
+	result = query_type<derived_class>().find_function("d"_sv);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
 
 	// 'void derived_class::f(derived_class&)' is the fifth reflected function.
-	result = query_type<derived_class>().find_function("e"sv);
+	result = query_type<derived_class>().find_function("e"_sv);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
 
 	// 'void derived_class::f(derived_class const&)' is the sixth reflected function.
-	result = query_type<derived_class>().find_function("f"sv);
+	result = query_type<derived_class>().find_function("f"_sv);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
 
 	// derived_class has no function named 'g'.
-	result = query_type<derived_class>().find_function("g"sv);
+	result = query_type<derived_class>().find_function("g"_sv);
 	KM_TEST_REQUIRED(!result.is_valid());
 
 	// derived_class has no function named 'a' (one exists in a base class but it's ignored).
-	result = query_type<derived_class>().find_function("a"sv);
+	result = query_type<derived_class>().find_function("a"_sv);
 	KM_TEST_REQUIRED(!result.is_valid());
 }
 
@@ -600,18 +586,16 @@ KM_TEST("km/rtti/type/find_function")
 // With base_classes, functions/methods in the base classes will be considered.
 KM_TEST("km/rtti/type/find_function_base_classes")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
 	// The returned function should be 'void base_class_a::a(char)'.
-	function result = query_type<derived_class>().find_function("a"sv, lookup_option::base_classes);
+	function result = query_type<derived_class>().find_function("a"_sv, lookup_option::base_classes);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_function(0));
 
 	// base_class_b has a function named 'b', but it's hidden by the homonymous functions in derived_class.
-	result = query_type<derived_class>().find_function("b"sv, lookup_option::base_classes);
+	result = query_type<derived_class>().find_function("b"_sv, lookup_option::base_classes);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(0));
 }
@@ -620,64 +604,62 @@ KM_TEST("km/rtti/type/find_function_base_classes")
 // When formal arguments types are provided, only functions whose signature matches exactly will be returned.
 KM_TEST("km/rtti/type/find_function_formal_arguments")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
 	// 'void base_class_a::a(char)'
-	function result = query_type<base_class_a>().find_function("a"sv, to_span(make_cvr_type_array<char>()));
+	function result = query_type<base_class_a>().find_function("a"_sv, to_span(make_cvr_type_array<char>()));
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_function(0));
 	// base_classes is required in order to find the function from a derived class.
-	result = query_type<derived_class>().find_function("a"sv, to_span(make_cvr_type_array<char>()));
+	result = query_type<derived_class>().find_function("a"_sv, to_span(make_cvr_type_array<char>()));
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("a"sv, to_span(make_cvr_type_array<char>()), lookup_option::base_classes);
+	result = query_type<derived_class>().find_function("a"_sv, to_span(make_cvr_type_array<char>()), lookup_option::base_classes);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_function(0));
 
 	// 'void base_class_a::b(int, int const&)'.
-	result = query_type<base_class_b>().find_function("b"sv, to_span(make_cvr_type_array<int, int const&>()));
+	result = query_type<base_class_b>().find_function("b"_sv, to_span(make_cvr_type_array<int, int const&>()));
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<base_class_b>().get_function(0));
 	// base_classes is required in order to find the function from a derived class.
 	// Note that there's no b(int, int const&) in derived_class.
-	result = query_type<derived_class>().find_function("b"sv, to_span(make_cvr_type_array<int, int const&>()));
+	result = query_type<derived_class>().find_function("b"_sv, to_span(make_cvr_type_array<int, int const&>()));
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("b"sv, to_span(make_cvr_type_array<int, int const&>()), lookup_option::base_classes);
+	result = query_type<derived_class>().find_function("b"_sv, to_span(make_cvr_type_array<int, int const&>()), lookup_option::base_classes);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<base_class_b>().get_function(0));
 
 	// 'void derived_class::b(int)'.
-	result = query_type<derived_class>().find_function("b"sv, to_span(make_cvr_type_array<int>()));
+	result = query_type<derived_class>().find_function("b"_sv, to_span(make_cvr_type_array<int>()));
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(0));
 	// 'void derived_class::b(bool const&)' can be selected by supplying the correct parameter types.
-	result = query_type<derived_class>().find_function("b"sv, to_span(make_cvr_type_array<bool const&>()));
+	result = query_type<derived_class>().find_function("b"_sv, to_span(make_cvr_type_array<bool const&>()));
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(1));
 
 	// 'void derived_class::c()'.
-	result = query_type<derived_class>().find_function("c"sv, to_span(make_cvr_type_array<>()));
+	result = query_type<derived_class>().find_function("c"_sv, to_span(make_cvr_type_array<>()));
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(2));
 
 	// Supplying more parameters makes the search fail.
-	result = query_type<derived_class>().find_function("c"sv, to_span(make_cvr_type_array<bool>()));
+	result = query_type<derived_class>().find_function("c"_sv, to_span(make_cvr_type_array<bool>()));
 	KM_TEST_REQUIRED(!result.is_valid());
 
 	// Also supplying less parameters makes the search fail, even in case of default arguments (they are ignored without the default_arguments option).
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<>()));
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<>()));
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<base_class_a>().find_function("a"sv, to_span(make_cvr_type_array<>()));
+	result = query_type<base_class_a>().find_function("a"_sv, to_span(make_cvr_type_array<>()));
 	KM_TEST_REQUIRED(!result.is_valid());
 
 	// Mismatching cvr-qualifiers make the search fail.
-	result = query_type<base_class_b>().find_function("b"sv, to_span(make_cvr_type_array<int, int&>()));
+	result = query_type<base_class_b>().find_function("b"_sv, to_span(make_cvr_type_array<int, int&>()));
 	KM_TEST_REQUIRED(!result.is_valid());
 
 	// Mismatching types make the search fail.
-	result = query_type<base_class_b>().find_function("b"sv, to_span(make_cvr_type_array<long int, int const&>()));
+	result = query_type<base_class_b>().find_function("b"_sv, to_span(make_cvr_type_array<long int, int const&>()));
 	KM_TEST_REQUIRED(!result.is_valid());
 }
 
@@ -685,201 +667,199 @@ KM_TEST("km/rtti/type/find_function_formal_arguments")
 // When actual arguments types are provided, certain type conversions will be applied when matching function signatures.
 KM_TEST("km/rtti/type/find_function_actual_arguments")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
 	// Formal parameters by value will accept anything of the same type as the argument, ignoring cvr-qualifiers.
-	function result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a>()), lookup_option::actual_arguments);
+	function result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a const>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a const>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a volatile>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a const volatile>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a const volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a const&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a const&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a volatile&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a const volatile&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a const volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a &&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a &&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a const&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a const&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a volatile&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<base_class_a const volatile&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a const volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
 
 	// Upcasting is not allowed in case of formal parameters passed by value.
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class const>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class const>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class volatile>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class const volatile>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class const volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class const&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class const&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class volatile&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class const volatile&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class const volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class const&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class const&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class volatile&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<derived_class const volatile&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class const volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
 
 	// Formal parameters passed by reference will accept actual types that are cv-convertible to the formal type.
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<base_class_a>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a const>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<base_class_a const>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a volatile>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<base_class_a volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a const volatile>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<base_class_a const volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<base_class_a&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a const&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<base_class_a const&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a volatile&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<base_class_a volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a const volatile&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<base_class_a const volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<base_class_a&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a const&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<base_class_a const&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a volatile&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<base_class_a volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<base_class_a const volatile&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<base_class_a const volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
 
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<base_class_a>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a const>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<base_class_a const>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a volatile>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<base_class_a volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a const volatile>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<base_class_a const volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<base_class_a&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a const&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<base_class_a const&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a volatile&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<base_class_a volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a const volatile&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<base_class_a const volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<base_class_a&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a const&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<base_class_a const&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a volatile&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<base_class_a volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<base_class_a const volatile&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<base_class_a const volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
 
 	// Upcasting is allowed in case of formal parameters passed by reference. The actual type must be also also cv-convertible to the formal type.
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<derived_class>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class const>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<derived_class const>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class volatile>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<derived_class volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class const volatile>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<derived_class const volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<derived_class&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class const&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<derived_class const&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class volatile&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<derived_class volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class const volatile&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<derived_class const volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<derived_class&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class const&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<derived_class const&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class volatile&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<derived_class volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<derived_class const volatile&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<derived_class const volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
 
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<derived_class>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class const>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<derived_class const>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class volatile>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<derived_class volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class const volatile>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<derived_class const volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<derived_class&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class const&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<derived_class const&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class volatile&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<derived_class volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class const volatile&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<derived_class const volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<derived_class&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class const&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<derived_class const&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(5));
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class volatile&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<derived_class volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<derived_class const volatile&&>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<derived_class const volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
 
 	// Unrelated types make the search fail regardless.
-	result = query_type<derived_class>().find_function("d"sv, to_span(make_cvr_type_array<int>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<int>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("e"sv, to_span(make_cvr_type_array<int>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<int>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
-	result = query_type<derived_class>().find_function("f"sv, to_span(make_cvr_type_array<int>()), lookup_option::actual_arguments);
+	result = query_type<derived_class>().find_function("f"_sv, to_span(make_cvr_type_array<int>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
 }
 
@@ -887,30 +867,28 @@ KM_TEST("km/rtti/type/find_function_actual_arguments")
 // With default_arguments it's possible to find a function by signature while omitting the type of arguments with a default value.
 KM_TEST("km/rtti/type/find_function_default_arguments")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
 	// The char argument has a default value, so it can be omitted.
-	function result = query_type<base_class_a>().find_function("a"sv, to_span(make_cvr_type_array<>()), lookup_option::default_arguments);
+	function result = query_type<base_class_a>().find_function("a"_sv, to_span(make_cvr_type_array<>()), lookup_option::default_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<base_class_a>().get_function(0));
 	// Omitting default_arguments makes the previous call fail.
-	result = query_type<base_class_a>().find_function("a"sv, to_span(make_cvr_type_array<>()));
+	result = query_type<base_class_a>().find_function("a"_sv, to_span(make_cvr_type_array<>()));
 	KM_TEST_REQUIRED(!result.is_valid());
 
 	// The int const& argument has a default value, so it can be omitted.
-	result = query_type<base_class_b>().find_function("b"sv, to_span(make_cvr_type_array<int>()), lookup_option::default_arguments);
+	result = query_type<base_class_b>().find_function("b"_sv, to_span(make_cvr_type_array<int>()), lookup_option::default_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<base_class_b>().get_function(0));
 	// Omitting default_arguments makes the previous call fail.
-	result = query_type<base_class_b>().find_function("b"sv, to_span(make_cvr_type_array<int>()));
+	result = query_type<base_class_b>().find_function("b"_sv, to_span(make_cvr_type_array<int>()));
 	KM_TEST_REQUIRED(!result.is_valid());
 
 	// There are two functions named 'b' that accept int (the overload in the base class has a default argument).
 	// Even when using base_classes, the function in the derived class will be selected.
-	result = query_type<derived_class>().find_function("b"sv, to_span(make_cvr_type_array<int>()), lookup_option::base_classes | lookup_option::default_arguments);
+	result = query_type<derived_class>().find_function("b"_sv, to_span(make_cvr_type_array<int>()), lookup_option::base_classes | lookup_option::default_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(0));
 }
@@ -918,33 +896,31 @@ KM_TEST("km/rtti/type/find_function_default_arguments")
 // Test that reflected functions can be retrieved by name using the find_functions() method.
 KM_TEST("km/rtti/type/find_functions")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
 	// 'void base_class_a::a(char)' is the first reflected function.
-	std::vector<function> result = query_type<base_class_a>().find_functions("a"sv);
+	std::vector<function> result = query_type<base_class_a>().find_functions("a"_sv);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
 		query_type<base_class_a>().get_function(0)
 	})));
 
 	// 'void base_class_b::b(int, int const&)' is the first reflected function.
-	result = query_type<base_class_b>().find_functions("b"sv);
+	result = query_type<base_class_b>().find_functions("b"_sv);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
 		query_type<base_class_b>().get_function(0)
 	})));
 
 	// 'void derived_class::b(int)' is the first reflected function.
 	// 'void derived_class::b(bool const&)' is the second reflected function.
-	result = query_type<derived_class>().find_functions("b"sv);
+	result = query_type<derived_class>().find_functions("b"_sv);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 2>{
 		query_type<derived_class>().get_function(0),
 		query_type<derived_class>().get_function(1)
 	})));
 
 	// With base_classes we also get 'void base_class_b::b(int, int const&)' from the base class.
-	result = query_type<derived_class>().find_functions("b"sv, lookup_option::base_classes);
+	result = query_type<derived_class>().find_functions("b"_sv, lookup_option::base_classes);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 3>{
 		query_type<derived_class>().get_function(0),
 		query_type<derived_class>().get_function(1),
@@ -952,38 +928,38 @@ KM_TEST("km/rtti/type/find_functions")
 	})));
 
 	// 'void derived_class::c()' is the third reflected function.
-	result = query_type<derived_class>().find_functions("c"sv);
+	result = query_type<derived_class>().find_functions("c"_sv);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
 		query_type<derived_class>().get_function(2)
 	})));
 
 	// 'void derived_class::d(derived_class)' is the fourth reflected function.
-	result = query_type<derived_class>().find_functions("d"sv);
+	result = query_type<derived_class>().find_functions("d"_sv);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
 		query_type<derived_class>().get_function(3)
 	})));
 
 	// 'void derived_class::e(derived_class&)' is the fifth reflected function.
-	result = query_type<derived_class>().find_functions("e"sv);
+	result = query_type<derived_class>().find_functions("e"_sv);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
 		query_type<derived_class>().get_function(4)
 	})));
 
 	// 'void derived_class::f(derived_class const&)' is the sixth reflected function.
-	result = query_type<derived_class>().find_functions("f"sv);
+	result = query_type<derived_class>().find_functions("f"_sv);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
 		query_type<derived_class>().get_function(5)
 	})));
 
 	// derived_class has no function named 'g'.
-	result = query_type<derived_class>().find_functions("g"sv);
+	result = query_type<derived_class>().find_functions("g"_sv);
 	KM_TEST_REQUIRED(result.empty());
 
 	// derived_class has no function named 'a' (one exists in a base class but it's ignored without base_classes).
-	result = query_type<derived_class>().find_functions("a"sv);
+	result = query_type<derived_class>().find_functions("a"_sv);
 	KM_TEST_REQUIRED(result.empty());
 	// With base_classes we should get the function named 'a' from the base class.
-	result = query_type<derived_class>().find_functions("a"sv, lookup_option::base_classes);
+	result = query_type<derived_class>().find_functions("a"_sv, lookup_option::base_classes);
 	KM_TEST_REQUIRED(are_spans_equal(to_const_span(result), to_const_span(std::array<function, 1>{
 		query_type<base_class_a>().get_function(0)
 	})));
@@ -1045,45 +1021,43 @@ private:
 
 KM_RTTI_EXTEND_CPP_TYPE(constructors_converters, t_extender)
 {
-	using namespace std::string_view_literals;
-
-	if (auto constructor_extender = t_extender.add_constructor<int, float>("constructor.int.float"sv))
+	if (auto constructor_extender = t_extender.add_constructor<int, float>("constructor.int.float"_sv))
 	{
-		constructor_extender.get_next_formal_argument("a"sv);
-		constructor_extender.get_next_formal_argument("b"sv);
+		constructor_extender.get_next_formal_argument("a"_sv);
+		constructor_extender.get_next_formal_argument("b"_sv);
 	}
 
-	if (auto constructor_extender = t_extender.add_constructor<int>("constructor.int"sv))
+	if (auto constructor_extender = t_extender.add_constructor<int>("constructor.int"_sv))
 	{
-		constructor_extender.get_next_formal_argument("a"sv);
+		constructor_extender.get_next_formal_argument("a"_sv);
 	}
 
-	if (auto constructor_extender = t_extender.add_constructor<float>("constructor.float"sv))
+	if (auto constructor_extender = t_extender.add_constructor<float>("constructor.float"_sv))
 	{
 		constructor_extender.mark_as_converter();
-		constructor_extender.get_next_formal_argument("b"sv);
+		constructor_extender.get_next_formal_argument("b"_sv);
 	}
 
-	if (auto constructor_extender = t_extender.add_static_function<&constructors_converters::static_constructor>("static_constructor"sv))
+	if (auto constructor_extender = t_extender.add_static_function<&constructors_converters::static_constructor>("static_constructor"_sv))
 	{
-		constructor_extender.get_next_formal_argument("b"sv);
+		constructor_extender.get_next_formal_argument("b"_sv);
 	}
 
-	if (auto constructor_extender = t_extender.add_static_function<&constructors_converters::static_converting_constructor>("static_converting_constructor"sv))
+	if (auto constructor_extender = t_extender.add_static_function<&constructors_converters::static_converting_constructor>("static_converting_constructor"_sv))
 	{
 		constructor_extender.mark_as_converter();
-		constructor_extender.get_next_formal_argument("b"sv);
+		constructor_extender.get_next_formal_argument("b"_sv);
 	}
 
-	t_extender.add_function<&constructors_converters::get_a>("get_a"sv);
-	t_extender.add_function<&constructors_converters::get_b>("get_b"sv);
+	t_extender.add_function<&constructors_converters::get_a>("get_a"_sv);
+	t_extender.add_function<&constructors_converters::get_b>("get_b"_sv);
 
-	if (auto function_extender = t_extender.add_function<&constructors_converters::operator bool>("operator bool"sv))
+	if (auto function_extender = t_extender.add_function<&constructors_converters::operator bool>("operator bool"_sv))
 	{
 		function_extender.mark_as_converter();
 	}
 
-	if (auto function_extender = t_extender.add_function<&constructors_converters::external_bool_converter>("external_bool_converter"sv))
+	if (auto function_extender = t_extender.add_function<&constructors_converters::external_bool_converter>("external_bool_converter"_sv))
 	{
 		function_extender.mark_as_converter();
 	}
@@ -1092,8 +1066,6 @@ KM_RTTI_EXTEND_CPP_TYPE(constructors_converters, t_extender)
 // Test that constructor functions are reflected correctly and can be retrieved with get_constructors().
 KM_TEST("km/rtti/type/constructors")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -1106,7 +1078,7 @@ KM_TEST("km/rtti/type/constructors")
 		// constructors_converters(int, float)
 		function const constructor = constructors[0];
 		KM_TEST_REQUIRED(constructor.is_valid());
-		KM_TEST_REQUIRED(constructor.get_name() == "constructor.int.float"sv);
+		KM_TEST_REQUIRED(constructor.get_name() == "constructor.int.float"_sv);
 		KM_TEST_REQUIRED(constructor.is_invocable());
 		KM_TEST_REQUIRED(!constructor.is_global());
 		KM_TEST_REQUIRED(constructor.is_member());
@@ -1116,10 +1088,10 @@ KM_TEST("km/rtti/type/constructors")
 		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 2);
-		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "a"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "a"_sv);
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<int>());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
-		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name() == "b"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name() == "b"_sv);
 		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_type() == query_cvr_type<float>());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_default_value().is_empty());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(2).get_name().empty());
@@ -1140,7 +1112,7 @@ KM_TEST("km/rtti/type/constructors")
 		// constructors_converters(int)
 		function const constructor = constructors[1];
 		KM_TEST_REQUIRED(constructor.is_valid());
-		KM_TEST_REQUIRED(constructor.get_name() == "constructor.int"sv);
+		KM_TEST_REQUIRED(constructor.get_name() == "constructor.int"_sv);
 		KM_TEST_REQUIRED(constructor.is_invocable());
 		KM_TEST_REQUIRED(!constructor.is_global());
 		KM_TEST_REQUIRED(constructor.is_member());
@@ -1150,7 +1122,7 @@ KM_TEST("km/rtti/type/constructors")
 		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 1);
-		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "a"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "a"_sv);
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<int>());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name().empty());
@@ -1171,7 +1143,7 @@ KM_TEST("km/rtti/type/constructors")
 		// constructors_converters(float)
 		function const constructor = constructors[2];
 		KM_TEST_REQUIRED(constructor.is_valid());
-		KM_TEST_REQUIRED(constructor.get_name() == "constructor.float"sv);
+		KM_TEST_REQUIRED(constructor.get_name() == "constructor.float"_sv);
 		KM_TEST_REQUIRED(constructor.is_invocable());
 		KM_TEST_REQUIRED(!constructor.is_global());
 		KM_TEST_REQUIRED(constructor.is_member());
@@ -1181,7 +1153,7 @@ KM_TEST("km/rtti/type/constructors")
 		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 1);
-		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"_sv);
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<float>());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name().empty());
@@ -1202,7 +1174,7 @@ KM_TEST("km/rtti/type/constructors")
 		// static constructors_converters static_constructor(float)
 		function const constructor = constructors[3];
 		KM_TEST_REQUIRED(constructor.is_valid());
-		KM_TEST_REQUIRED(constructor.get_name() == "static_constructor"sv);
+		KM_TEST_REQUIRED(constructor.get_name() == "static_constructor"_sv);
 		KM_TEST_REQUIRED(constructor.is_invocable());
 		KM_TEST_REQUIRED(!constructor.is_global());
 		KM_TEST_REQUIRED(constructor.is_member());
@@ -1212,7 +1184,7 @@ KM_TEST("km/rtti/type/constructors")
 		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 1);
-		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"_sv);
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<float>());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name().empty());
@@ -1233,7 +1205,7 @@ KM_TEST("km/rtti/type/constructors")
 		// static constructors_converters static_converting_constructor(float)
 		function const constructor = constructors[4];
 		KM_TEST_REQUIRED(constructor.is_valid());
-		KM_TEST_REQUIRED(constructor.get_name() == "static_converting_constructor"sv);
+		KM_TEST_REQUIRED(constructor.get_name() == "static_converting_constructor"_sv);
 		KM_TEST_REQUIRED(constructor.is_invocable());
 		KM_TEST_REQUIRED(!constructor.is_global());
 		KM_TEST_REQUIRED(constructor.is_member());
@@ -1243,7 +1215,7 @@ KM_TEST("km/rtti/type/constructors")
 		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 1);
-		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"_sv);
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<float>());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name().empty());
@@ -1264,8 +1236,6 @@ KM_TEST("km/rtti/type/constructors")
 // Test that reflected constructor functions can be retrieved by signature using the find_constructor() method.
 KM_TEST("km/rtti/type/find_constructor")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -1305,8 +1275,6 @@ KM_TEST("km/rtti/type/find_constructor")
 // Test that reflected constructor functions can be retrieved by signature using the find_constructors() method.
 KM_TEST("km/rtti/type/find_constructors")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -1352,8 +1320,6 @@ KM_TEST("km/rtti/type/find_constructors")
 // Test that converting constructor functions are reflected correctly and can be retrieved with get_converting_constructors().
 KM_TEST("km/rtti/type/converting_constructors")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -1366,7 +1332,7 @@ KM_TEST("km/rtti/type/converting_constructors")
 		// constructors_converters(float)
 		function const constructor = constructors[0];
 		KM_TEST_REQUIRED(constructor.is_valid());
-		KM_TEST_REQUIRED(constructor.get_name() == "constructor.float"sv);
+		KM_TEST_REQUIRED(constructor.get_name() == "constructor.float"_sv);
 		KM_TEST_REQUIRED(constructor.is_invocable());
 		KM_TEST_REQUIRED(!constructor.is_global());
 		KM_TEST_REQUIRED(constructor.is_member());
@@ -1376,7 +1342,7 @@ KM_TEST("km/rtti/type/converting_constructors")
 		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 1);
-		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"_sv);
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<float>());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name().empty());
@@ -1397,7 +1363,7 @@ KM_TEST("km/rtti/type/converting_constructors")
 		// static constructors_converters static_converting_constructor(float)
 		function const constructor = constructors[1];
 		KM_TEST_REQUIRED(constructor.is_valid());
-		KM_TEST_REQUIRED(constructor.get_name() == "static_converting_constructor"sv);
+		KM_TEST_REQUIRED(constructor.get_name() == "static_converting_constructor"_sv);
 		KM_TEST_REQUIRED(constructor.is_invocable());
 		KM_TEST_REQUIRED(!constructor.is_global());
 		KM_TEST_REQUIRED(constructor.is_member());
@@ -1407,7 +1373,7 @@ KM_TEST("km/rtti/type/converting_constructors")
 		KM_TEST_REQUIRED(constructor.get_object_cv_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_return_type() == cvr_type_constructors_converters);
 		KM_TEST_REQUIRED(constructor.get_formal_arguments_count() == 1);
-		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"sv);
+		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_name() == "b"_sv);
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_type() == query_cvr_type<float>());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(0).get_default_value().is_empty());
 		KM_TEST_REQUIRED(constructor.get_formal_argument(1).get_name().empty());
@@ -1428,8 +1394,6 @@ KM_TEST("km/rtti/type/converting_constructors")
 // Test that reflected converting constructor functions can be retrieved by signature using the find_converting_constructor() method.
 KM_TEST("km/rtti/type/find_converting_constructor")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -1455,8 +1419,6 @@ KM_TEST("km/rtti/type/find_converting_constructor")
 // Test that reflected converting constructor functions can be retrieved by signature using the find_converting_constructors() method.
 KM_TEST("km/rtti/type/find_converting_constructors")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -1485,8 +1447,6 @@ KM_TEST("km/rtti/type/find_converting_constructors")
 // Test that conversion operator functions are reflected correctly and can be retrieved with get_conversion_operators().
 KM_TEST("km/rtti/type/conversion_operators")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -1501,7 +1461,7 @@ KM_TEST("km/rtti/type/conversion_operators")
 		// operator bool() const
 		function const converter = converters[0];
 		KM_TEST_REQUIRED(converter.is_valid());
-		KM_TEST_REQUIRED(converter.get_name() == "operator bool"sv);
+		KM_TEST_REQUIRED(converter.get_name() == "operator bool"_sv);
 		KM_TEST_REQUIRED(converter.is_invocable());
 		KM_TEST_REQUIRED(!converter.is_global());
 		KM_TEST_REQUIRED(converter.is_member());
@@ -1527,7 +1487,7 @@ KM_TEST("km/rtti/type/conversion_operators")
 		// static bool external_bool_converter(constructors_converters const&)
 		function const converter = converters[1];
 		KM_TEST_REQUIRED(converter.is_valid());
-		KM_TEST_REQUIRED(converter.get_name() == "external_bool_converter"sv);
+		KM_TEST_REQUIRED(converter.get_name() == "external_bool_converter"_sv);
 		KM_TEST_REQUIRED(converter.is_invocable());
 		KM_TEST_REQUIRED(!converter.is_global());
 		KM_TEST_REQUIRED(converter.is_member());
@@ -1553,8 +1513,6 @@ KM_TEST("km/rtti/type/conversion_operators")
 // Test that reflected conversion operator functions can be retrieved by signature using the find_conversion_operator() method.
 KM_TEST("km/rtti/type/find_conversion_operator")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -1580,8 +1538,6 @@ KM_TEST("km/rtti/type/find_conversion_operator")
 // Test that reflected conversion operator functions can be retrieved by signature using the find_conversion_operators() method.
 KM_TEST("km/rtti/type/find_conversion_operators")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -1618,15 +1574,13 @@ enum class enum_with_enumerators : int16_t
 
 KM_RTTI_EXTEND_CPP_TYPE(enum_with_enumerators, t_extender)
 {
-	using namespace std::string_view_literals;
-
 	t_extender.add_data<default_data::label>("Enum with Enumerators");
 	t_extender.add_data<default_data::description>("Enum type with enumerators used in RTTI unit tests.");
 	t_extender.add_enumerators({ {
-		{ enum_with_enumerators::test_value_a, "test_value_a"sv },
-		{ enum_with_enumerators::test_value_b, "test_value_b"sv },
-		{ enum_with_enumerators::test_value_c, "test_value_c"sv },
-		{ enum_with_enumerators::another_value, "another_value"sv }
+		{ enum_with_enumerators::test_value_a, "test_value_a"_sv },
+		{ enum_with_enumerators::test_value_b, "test_value_b"_sv },
+		{ enum_with_enumerators::test_value_c, "test_value_c"_sv },
+		{ enum_with_enumerators::another_value, "another_value"_sv }
 	} });
 }
 
@@ -1646,8 +1600,6 @@ bool check_enumerator_value(type t_type, size_t t_enumerator_index, T t_expected
 // Test that it's possible to add enumerators to an enum type T and that the info about them (values and names) can be retrieved correctly.
 KM_TEST("km/rtti/type/enumerators")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -1658,10 +1610,10 @@ KM_TEST("km/rtti/type/enumerators")
 	KM_TEST_REQUIRED(check_enumerator_value(type_enum_with_enumerators, 1, enum_with_enumerators::test_value_b));
 	KM_TEST_REQUIRED(check_enumerator_value(type_enum_with_enumerators, 2, enum_with_enumerators::test_value_c));
 	KM_TEST_REQUIRED(check_enumerator_value(type_enum_with_enumerators, 3, enum_with_enumerators::another_value));
-	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerator_name(0) == "test_value_a"sv);
-	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerator_name(1) == "test_value_b"sv);
-	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerator_name(2) == "test_value_c"sv);
-	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerator_name(3) == "another_value"sv);
+	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerator_name(0) == "test_value_a"_sv);
+	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerator_name(1) == "test_value_b"_sv);
+	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerator_name(2) == "test_value_c"_sv);
+	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerator_name(3) == "another_value"_sv);
 }
 
 //! @brief Test function used in RTTI unit tests for pointer types.

@@ -87,7 +87,7 @@ enum class enum_property
 	//! The return parameter is of type T (the enum type).
 	value,
 	//! Retrieve the name of the enumerator at t_index.
-	//! The return parameter is of type std::string_view.
+	//! The return parameter is of type km::const_string_view.
 	name
 };
 

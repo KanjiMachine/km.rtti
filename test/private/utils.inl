@@ -9,7 +9,7 @@
 #include "utils.h"
 
 // C++
-#include <string_view>
+#include <string>
 #include <type_traits>
 
 // km.common

@@ -880,38 +880,32 @@ private:
 KM_RTTI_EXTEND_CPP_TYPE(access_invoke_base, t_extender) { _rtti_access_invoke_base(t_extender); }
 void _rtti_access_invoke_base(extensions::cpp_type_info_extender<access_invoke_base>& t_extender)
 {
-	using namespace std::string_view_literals;
+	t_extender.add_variable<&access_invoke_base::m_i>("i"_sv);
 
-	t_extender.add_variable<&access_invoke_base::m_i>("i"sv);
-
-	if (auto function_extender = t_extender.add_function<&access_invoke_base::function>("function"sv))
+	if (auto function_extender = t_extender.add_function<&access_invoke_base::function>("function"_sv))
 	{
 		function_extender.get_next_formal_argument();
 		function_extender.get_next_formal_argument().set_default_value(std::in_place_type<int>, 42);
 	}
 
-	t_extender.add_function<&access_invoke_base::set>("set"sv);
+	t_extender.add_function<&access_invoke_base::set>("set"_sv);
 }
 
 KM_RTTI_EXTEND_CPP_TYPE(access_invoke_derived, t_extender) { _rtti_access_invoke_derived(t_extender); }
 void _rtti_access_invoke_derived(extensions::cpp_type_info_extender<access_invoke_derived>& t_extender)
 {
-	using namespace std::string_view_literals;
-
 	t_extender.set_base_classes<access_invoke_base>();
 
-	t_extender.add_variable<&access_invoke_derived::m_b>("b"sv);
-	t_extender.add_variable<&access_invoke_derived::m_c>("c"sv);
+	t_extender.add_variable<&access_invoke_derived::m_b>("b"_sv);
+	t_extender.add_variable<&access_invoke_derived::m_c>("c"_sv);
 
-	t_extender.add_function<&access_invoke_derived::function>("function"sv);
-	t_extender.add_function<&access_invoke_derived::reset>("reset"sv);
+	t_extender.add_function<&access_invoke_derived::function>("function"_sv);
+	t_extender.add_function<&access_invoke_derived::reset>("reset"_sv);
 }
 
 // Test that reflected member variables of an object's value type can be accessed with object::access().
 KM_TEST("km/rtti/object/access")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -920,48 +914,48 @@ KM_TEST("km/rtti/object/access")
 	KM_TEST_REQUIRED(object_value != nullptr);
 
 	// Access member variable 'b'.
-	object member = test_object.access("b"sv);
+	object member = test_object.access("b"_sv);
 	KM_TEST_REQUIRED(!member.is_empty());
 	KM_TEST_REQUIRED(member.is_reference());
 	KM_TEST_REQUIRED(!member.is_const());
 	KM_TEST_REQUIRED(member.cast<bool>() == &object_value->b());
 
 	// Access const member variable 'c'.
-	member = test_object.access("c"sv);
+	member = test_object.access("c"_sv);
 	KM_TEST_REQUIRED(!member.is_empty());
 	KM_TEST_REQUIRED(member.is_reference());
 	KM_TEST_REQUIRED(member.is_const());
 	KM_TEST_REQUIRED(member.cast<char const>() == &object_value->c());
 
 	// Access base member variable 'i'.
-	member = test_object.access("i"sv);
+	member = test_object.access("i"_sv);
 	KM_TEST_REQUIRED(!member.is_empty());
 	KM_TEST_REQUIRED(member.is_reference());
 	KM_TEST_REQUIRED(!member.is_const());
 	KM_TEST_REQUIRED(member.cast<int>() == &object_value->i());
 
 	// No member variable named 'm'.
-	member = test_object.access("m"sv);
+	member = test_object.access("m"_sv);
 	KM_TEST_REQUIRED(member.is_empty());
 
 	test_object.set_const();
 
 	// Access member variable 'b' on const object should give a const reference.
-	member = test_object.access("b"sv);
+	member = test_object.access("b"_sv);
 	KM_TEST_REQUIRED(!member.is_empty());
 	KM_TEST_REQUIRED(member.is_reference());
 	KM_TEST_REQUIRED(member.is_const());
 	KM_TEST_REQUIRED(member.cast<bool const>() == &object_value->b());
 
 	// Access const member variable 'c' on const object should still give a const reference.
-	member = test_object.access("c"sv);
+	member = test_object.access("c"_sv);
 	KM_TEST_REQUIRED(!member.is_empty());
 	KM_TEST_REQUIRED(member.is_reference());
 	KM_TEST_REQUIRED(member.is_const());
 	KM_TEST_REQUIRED(member.cast<char const>() == &object_value->c());
 
 	// Access base member variable 'i' on const object should give a const reference.
-	member = test_object.access("i"sv);
+	member = test_object.access("i"_sv);
 	KM_TEST_REQUIRED(!member.is_empty());
 	KM_TEST_REQUIRED(member.is_reference());
 	KM_TEST_REQUIRED(member.is_const());
@@ -971,8 +965,6 @@ KM_TEST("km/rtti/object/access")
 // Test that reflected member functions of an object's value type can be invoked with object::invoke().
 KM_TEST("km/rtti/object/invoke")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -983,7 +975,7 @@ KM_TEST("km/rtti/object/invoke")
 	{
 		// Invoke member method 'void access_invoke_derived::Reset()'.
 		object_value->b() = true;
-		std::optional<object> const result = test_object.invoke("reset"sv, {});
+		std::optional<object> const result = test_object.invoke("reset"_sv, {});
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().is_empty());
 		KM_TEST_REQUIRED(!object_value->b());
@@ -992,7 +984,7 @@ KM_TEST("km/rtti/object/invoke")
 	{
 		// Invoke member function 'int access_invoke_derived::function(int, int)'.
 		int const args[] = { 55, 321 };
-		std::optional<object> const result = test_object.invoke("function"sv, to_span(copy_array_to_object_array(args)));
+		std::optional<object> const result = test_object.invoke("function"_sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().cast<int const>() != nullptr);
 		KM_TEST_REQUIRED(*result.value().cast<int const>() == object_value->function(args[0], args[1]));
@@ -1002,7 +994,7 @@ KM_TEST("km/rtti/object/invoke")
 		// Invoke member function 'void access_invoke_base::Set(int)' in the base class.
 		int const args[] = { 3 };
 		object_value->i() = 0;
-		std::optional<object> const result = test_object.invoke("set"sv, to_span(copy_array_to_object_array(args)));
+		std::optional<object> const result = test_object.invoke("set"_sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().is_empty());
 		KM_TEST_REQUIRED(object_value->i() == args[0]);
@@ -1011,7 +1003,7 @@ KM_TEST("km/rtti/object/invoke")
 	{
 		// Invoke member function 'int access_invoke_base::function(int, int)' in the base class by exploiting the default argument of the function.
 		int const args[] = { 25 };
-		std::optional<object> const result = test_object.invoke("function"sv, to_span(copy_array_to_object_array(args)));
+		std::optional<object> const result = test_object.invoke("function"_sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().cast<int const>() != nullptr);
 		KM_TEST_REQUIRED(*result.value().cast<int const>() == object_value->access_invoke_base::function(args[0]));
@@ -1022,14 +1014,14 @@ KM_TEST("km/rtti/object/invoke")
 
 	{
 		// Member method 'void access_invoke_derived::Reset()' is not const and cannot be invoked.
-		std::optional<object> const result = test_object.invoke("reset"sv, {});
+		std::optional<object> const result = test_object.invoke("reset"_sv, {});
 		KM_TEST_REQUIRED(!result.has_value());
 	}
 
 	{
 		// Member function 'int access_invoke_derived::function(int, int)' is const and can be invoked.
 		int const args[] = { 88, 77 };
-		std::optional<object> const result = test_object.invoke("function"sv, to_span(copy_array_to_object_array(args)));
+		std::optional<object> const result = test_object.invoke("function"_sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().cast<int const>() != nullptr);
 		KM_TEST_REQUIRED(*result.value().cast<int const>() == object_value->function(args[0], args[1]));
@@ -1038,14 +1030,14 @@ KM_TEST("km/rtti/object/invoke")
 	{
 		// Member function 'void access_invoke_base::Set(int)' in the base class is not const and cannot be invoked.
 		int const args[] = { 7 };
-		std::optional<object> const result = test_object.invoke("set"sv, to_span(copy_array_to_object_array(args)));
+		std::optional<object> const result = test_object.invoke("set"_sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(!result.has_value());
 	}
 
 	{
 		// Member function 'int access_invoke_base::function(int, int)' in the base class is const and can be invoked by exploiting the default argument.
 		int const args[] = { 99 };
-		std::optional<object> const result = test_object.invoke("function"sv, to_span(copy_array_to_object_array(args)));
+		std::optional<object> const result = test_object.invoke("function"_sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().cast<int const>() != nullptr);
 		KM_TEST_REQUIRED(*result.value().cast<int const>() == object_value->access_invoke_base::function(args[0]));

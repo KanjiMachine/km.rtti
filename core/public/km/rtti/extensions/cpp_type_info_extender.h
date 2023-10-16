@@ -12,6 +12,7 @@
 
 // km.common
 #include <km/span.h>
+#include <km/string_view.h>
 #include <km/traits.h>
 
 #include "type_info_extender.h"
@@ -196,7 +197,7 @@ public:
 	//! @param t_enumerators Span holding information about the enumerators to add, in the form of a Value-Name tuple.
 	//! @return true on success; false otherwise.
 	template<typename U = T, typename = std::enable_if_t<std::is_enum_v<U>>>
-	bool add_enumerators(span<std::tuple<T, std::string_view> const> t_enumerators);
+	bool add_enumerators(span<std::tuple<T, const_string_view> const> t_enumerators);
 
 	//! @brief Set the base classes of this class type.
 	//! @tparam ...BaseClasses The base classes; they must be (public) base classes of type T.
@@ -210,7 +211,7 @@ public:
 	//! @param t_name The name of the variable.
 	//! @return An extender for the variable on success; an invalid extender otherwise.
 	template<auto V, typename U = T, typename = std::enable_if_t<traits::can_add_variable_v<U, V>>>
-	variable_info_extender add_variable(std::string_view t_name);
+	variable_info_extender add_variable(const_string_view t_name);
 
 	//! @brief Add a static variable to this class type.
 	//! The variable must be either a static member variable of any class type, or a global variable.
@@ -218,7 +219,7 @@ public:
 	//! @param t_name The name of the variable.
 	//! @return An extender for the variable on success; an invalid extender otherwise.
 	template<auto V, typename U = T, typename = std::enable_if_t<traits::can_add_static_variable_v<U, V>>>
-	variable_info_extender add_static_variable(std::string_view t_name);
+	variable_info_extender add_static_variable(const_string_view t_name);
 
 	//! @brief Add a non-static member function to this type.
 	//! The function must be either a non-static member function of class T, or an external member function of type T.
@@ -226,7 +227,7 @@ public:
 	//! @param t_name The name of the function.
 	//! @return An extender for the function on success; an invalid extender otherwise.
 	template<auto F, typename U = T, typename = std::enable_if_t<traits::can_add_function_v<U, F>>>
-	function_info_extender add_function(std::string_view t_name);
+	function_info_extender add_function(const_string_view t_name);
 
 	//! @brief Add a static member function to this type.
 	//! The function must be either a static member function of any class type, or a global function.
@@ -234,7 +235,7 @@ public:
 	//! @param t_name The name of the function.
 	//! @return An extender for the function on success; an invalid extender otherwise.
 	template<auto F, typename U = T, typename = std::enable_if_t<traits::can_add_static_function_v<U, F>>>
-	function_info_extender add_static_function(std::string_view t_name);
+	function_info_extender add_static_function(const_string_view t_name);
 
 	//! @brief Add a constructor to this type.
 	//! Type T must be (public) constructible with the given arguments types.
@@ -242,7 +243,7 @@ public:
 	//! @param t_name The name of the function.
 	//! @return An extender for the function on success; an invalid extender otherwise.
 	template<typename ...Args, typename U = T, typename = std::enable_if_t<traits::can_add_constructor_v<U, Args...>>>
-	function_info_extender add_constructor(std::string_view t_name);
+	function_info_extender add_constructor(const_string_view t_name);
 
 	using type_info_extender::is_valid;
 	using type_info_extender::add_data;
@@ -266,19 +267,19 @@ private:
 	static operations::function_invoke make_constructor_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>);
 
 	template<auto V, typename U = T, typename = std::enable_if_t<traits::can_add_variable_v<U, V>>>
-	info::variable_info* add_variable_info(std::string_view t_name);
+	info::variable_info* add_variable_info(const_string_view t_name);
 
 	template<auto V, typename U = T, typename = std::enable_if_t<traits::can_add_static_variable_v<U, V>>>
-	info::variable_info* add_static_variable_info(std::string_view t_name);
+	info::variable_info* add_static_variable_info(const_string_view t_name);
 
 	template<auto F, typename U = T, typename = std::enable_if_t<traits::can_add_function_v<U, F>>>
-	info::function_info* add_function_info(std::string_view t_name);
+	info::function_info* add_function_info(const_string_view t_name);
 
 	template<auto F, typename U = T, typename = std::enable_if_t<traits::can_add_static_function_v<U, F>>>
-	info::function_info* add_static_function_info(std::string_view t_name);
+	info::function_info* add_static_function_info(const_string_view t_name);
 
 	template<typename ...Args, typename U = T, typename = std::enable_if_t<traits::can_add_constructor_v<U, Args...>>>
-	info::function_info* add_constructor_info(std::string_view t_name);
+	info::function_info* add_constructor_info(const_string_view t_name);
 };
 
 }

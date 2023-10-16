@@ -8,6 +8,7 @@
 
 // km.common
 #include <km/macro_utils.h>
+#include <km/string_view.h>
 
 // km.type_id
 #include <km/type_id.h>
@@ -60,7 +61,7 @@ private:
 	//! @param t_info The enumeration type info.
 	//! @param t_value Pointer to the enumerator's value.
 	//! @param t_name The enumerator's name.
-	KM_RTTI_API static void add_enumerator(info::type_info& t_info, void const* t_value, std::string_view t_name);
+	KM_RTTI_API static void add_enumerator(info::type_info& t_info, void const* t_value, const_string_view t_name);
 
 	//! @brief Basic type node implementation.
 	class basic_node : public _cpp::basic_node

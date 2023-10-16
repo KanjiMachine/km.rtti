@@ -12,6 +12,9 @@
 #include <iostream>
 #include <string>
 
+// km.common
+#include <km/string_view_utils.h>
+
 #include "assert.h"
 #include "system_private.h"
 
@@ -35,9 +38,9 @@ void assert(char const* t_file_name, std::size_t t_line_number, char const* t_co
 
 	// Build the assert info object.
 	assert_info const info{
-		(t_file_name && t_file_name[0]) ? t_file_name : "<unknown>",
+		(t_file_name && t_file_name[0]) ? to_string_view(t_file_name) : "<unknown>"_sv,
 		t_line_number,
-		(t_condition && t_condition[0]) ? t_condition : "<unknown>",
+		(t_condition && t_condition[0]) ? to_string_view(t_condition) : "<unknown>"_sv,
 		message_buffer
 	};
 

@@ -9,13 +9,13 @@
 // C++
 #include <functional>
 #include <optional>
-#include <string_view>
 
 // km.common
 #include <km/hashing/fnv1a.h>
 #include <km/hashing/functions.h>
 #include <km/signal.h>
 #include <km/span.h>
+#include <km/string_view.h>
 #include <km/uuid.h>
 
 namespace km::rtti
@@ -76,7 +76,7 @@ public:
 
 	//! @brief Get the function's name.
 	//! @return The function's name.
-	std::string_view get_name() const;
+	const_string_view get_name() const;
 
 	//! @brief Get the type of the class owning this function.
 	//! @return The owner class' type.

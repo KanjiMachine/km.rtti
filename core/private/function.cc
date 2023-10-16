@@ -103,7 +103,7 @@ bool function::is_conversion_operator() const
 	return m_info && function_helpers::is_conversion_operator(*m_info);
 }
 
-std::string_view function::get_name() const
+const_string_view function::get_name() const
 {
 	if (m_info)
 	{

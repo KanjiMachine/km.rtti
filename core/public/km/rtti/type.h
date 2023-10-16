@@ -8,7 +8,6 @@
 
 // C++
 #include <functional>
-#include <string_view>
 #include <vector>
 
 // km.common
@@ -17,6 +16,7 @@
 #include <km/hashing/fnv1a.h>
 #include <km/signal.h>
 #include <km/span.h>
+#include <km/string_view.h>
 #include <km/traits.h>
 #include <km/uuid.h>
 
@@ -98,7 +98,7 @@ public:
 
 	bool is_member_function_pointer() const;
 
-	std::string_view get_name() const;
+	const_string_view get_name() const;
 
 	std::size_t get_size() const;
 
@@ -196,7 +196,7 @@ public:
 
 	//! @brief Get the name of the enumerator at t_index for this enum type.
 	//! @return A string view holding the enumerator's name on success; an empty string view otherwise.
-	std::string_view get_enumerator_name(std::size_t t_index) const;
+	const_string_view get_enumerator_name(std::size_t t_index) const;
 
 	//! @brief Check whether this type is a class that derives from a given type.
 	//! @param t_type The class to check.
@@ -246,13 +246,13 @@ public:
 	//! @param t_member_variable_name The name of the member variable to look for.
 	//! @param t_lookup_options Options that affect the lookup process; options except BaseClasses are ignored.
 	//! @return The first member variable with the given name on success; an invalid variable otherwise.
-	variable find_variable(std::string_view t_member_variable_name, lookup_options t_lookup_options = lookup_option::none) const;
+	variable find_variable(const_string_view t_member_variable_name, lookup_options t_lookup_options = lookup_option::none) const;
 
 	//! @brief Find member variables by name.
 	//! @param t_member_variable_name The name of the member variables to look for.
 	//! @param t_lookup_options Options that affect the lookup process; options except BaseClasses are ignored.
 	//! @return A vector containing all the member variables with the given name on success; an empty vector otherwise.
-	std::vector<variable> find_variables(std::string_view t_member_variable_name, lookup_options t_lookup_options = lookup_option::none) const;
+	std::vector<variable> find_variables(const_string_view t_member_variable_name, lookup_options t_lookup_options = lookup_option::none) const;
 
 	//! @brief Get the amount of member functions in this type (base classes excluded for class types).
 	//! @return The amount of member functions in this type on success; 0 otherwise.
@@ -281,21 +281,21 @@ public:
 	//! @param t_member_function_name The name of the member function to look for.
 	//! @param t_lookup_options Options that affect the lookup process; the options actual_arguments and default_arguments are ignored.
 	//! @return The first member function with the given name on success; an invalid function otherwise.
-	function find_function(std::string_view t_member_function_name, lookup_options t_lookup_options = lookup_option::none) const;
+	function find_function(const_string_view t_member_function_name, lookup_options t_lookup_options = lookup_option::none) const;
 
 	//! @brief Find a member function by name and argument types.
 	//! @param t_member_function_name The name of the member function to look for.
 	//! @param t_argument_types The argument types that the function must accept.
 	//! @param t_lookup_options Options that affect the lookup process.
 	//! @return The first member function with the given name and whose signature is compatible with the arguments type list on success; an invalid function otherwise.
-	function find_function(std::string_view t_member_function_name, span<cvr_type const> t_argument_types, lookup_options t_lookup_options = lookup_option::none) const;
+	function find_function(const_string_view t_member_function_name, span<cvr_type const> t_argument_types, lookup_options t_lookup_options = lookup_option::none) const;
 
 	//! @brief Find member functions by name.
 	//! This method returns a set of overloaded functions.
 	//! @param t_member_function_name The name of the member functions to look for.
 	//! @param t_lookup_options Options that affect the lookup process; the options actual_arguments and default_arguments are ignored.
 	//! @return A vector containing all the member functions with the given name on success; an empty vector otherwise.
-	std::vector<function> find_functions(std::string_view t_member_function_name, lookup_options t_lookup_options = lookup_option::none) const;
+	std::vector<function> find_functions(const_string_view t_member_function_name, lookup_options t_lookup_options = lookup_option::none) const;
 
 	//! @brief Find member functions by name and argument types.
 	//! This method returns a set of overloaded functions.
@@ -303,7 +303,7 @@ public:
 	//! @param t_argument_types The argument types that the function must accept.
 	//! @param t_lookup_options Options that affect the lookup process.
 	//! @return A vector containing all the member functions with the given name and whose signature is compatible with the arguments type list on success; an empty vector otherwise.
-	std::vector<function> find_functions(std::string_view t_member_function_name, span<cvr_type const> t_argument_types, lookup_options t_lookup_options = lookup_option::none) const;
+	std::vector<function> find_functions(const_string_view t_member_function_name, span<cvr_type const> t_argument_types, lookup_options t_lookup_options = lookup_option::none) const;
 
 	//! @brief Find a constructor function for this type that is compatible with the given argument types.
 	//! @param t_argument_types The argument types that the constructor function must accept.

@@ -8,12 +8,12 @@
 
 // C++
 #include <functional>
-#include <string_view>
 
 // km.common
 #include <km/hashing/functions.h>
 #include <km/hashing/fnv1a.h>
 #include <km/signal.h>
+#include <km/string_view.h>
 #include <km/uuid.h>
 
 namespace km::rtti
@@ -59,7 +59,7 @@ public:
 
 	//! @brief Get the variable's name.
 	//! @return The variable's name.
-	std::string_view get_name() const;
+	const_string_view get_name() const;
 
 	//! @brief Get the variable's type.
 	//! @return The variable's type.

@@ -27,7 +27,7 @@ formal_argument_info_extender::~formal_argument_info_extender()
 {
 }
 
-bool formal_argument_info_extender::set_name(std::string_view t_name)
+bool formal_argument_info_extender::set_name(const_string_view t_name)
 {
 	if (is_valid())
 	{

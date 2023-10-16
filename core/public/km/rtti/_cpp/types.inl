@@ -120,8 +120,7 @@ info::type_category _cpp_type::node<T>::get_category()
 template<typename T>
 void _cpp_type::node<T>::init_info(info::type_info& t_info)
 {
-	const_string_view const type_name = type_id::of<T>().to_string();
-	t_info.set_name({ type_name.get_data(), type_name.get_length() });
+	t_info.set_name(type_id::of<T>().to_string());
 
 	if constexpr (!std::is_void_v<T>)
 	{

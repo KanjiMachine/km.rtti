@@ -11,12 +11,12 @@
 #include <cstddef>
 #include <limits>
 #include <memory>
-#include <string_view>
 #include <utility>
 #include <vector>
 
 // km.common
 #include <km/span.h>
+#include <km/string_view.h>
 
 #include "basic_info.h"
 #include "extension.h"
@@ -131,12 +131,12 @@ public:
 
 	//! @brief Get the type's name.
 	//! @return The type's name.
-	std::string_view const& get_name() const { return m_name; }
+	const_string_view const& get_name() const { return m_name; }
 
 	//! @brief Set the type's name.
 	//! @param t_name The new name.
 	//! @return true on success; false otherwise.
-	bool set_name(std::string_view t_name);
+	bool set_name(const_string_view t_name);
 
 	//! @brief Get the type's size in bytes.
 	//! @return The type's size.
@@ -396,7 +396,7 @@ private:
 		~_category_specific_info();
 	} m_category_specific_info;
 	type_traits m_traits;
-	std::string_view m_name;
+	const_string_view m_name;
 	std::size_t m_size;
 	std::size_t m_alignment;
 	operations::allocator m_allocator;

@@ -172,8 +172,7 @@ void _cpp_var::node<V>::init_info(info::variable_info& t_info)
 {
 	using variable_type = std::remove_pointer_t<std::remove_reference_t<decltype(V)>>;
 
-	const_string_view const var_name = var_id::of<V>().to_string();
-	t_info.set_name({ var_name.get_data(), var_name.get_length() });
+	t_info.set_name(var_id::of<V>().to_string());
 	t_info.set_type(query_cvr_type<variable_type>());
 	t_info.set_access_proxy(&_cpp_var::access_proxy<V>);
 }

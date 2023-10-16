@@ -8,7 +8,9 @@
 
 // C++
 #include <cstddef>
-#include <string_view>
+
+// km.common
+#include <km/string_view.h>
 
 namespace km::rtti
 {
@@ -17,13 +19,13 @@ namespace km::rtti
 struct assert_info
 {
 	//! @brief The file where the assert occurred.
-	std::string_view file_name;
+	const_string_view file_name;
 	//! @brief The line number where the assert occurred.
 	std::size_t line_number;
 	//! @brief The assert condition that evaluated to false.
-	std::string_view condition;
+	const_string_view condition;
 	//! @brief Additional message embedded in the assert.
-	std::string_view message;
+	const_string_view message;
 };
 
 //! @brief Custom assert handler interface.

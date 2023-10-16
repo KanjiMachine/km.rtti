@@ -45,27 +45,12 @@ bool function_info_extender::mark_as_converter()
 	return false;
 }
 
-formal_argument_info_extender function_info_extender::add_formal_argument()
-{
-	return formal_argument_info_extender{ get_token(), add_formal_argument_info() };
-}
-
-formal_argument_info_extender function_info_extender::add_formal_argument(std::string_view t_name)
-{
-	info::formal_argument_info* argument_info = add_formal_argument_info();
-	if (argument_info)
-	{
-		argument_info->set_name(t_name);
-	}
-	return formal_argument_info_extender{ get_token(), argument_info };
-}
-
 formal_argument_info_extender function_info_extender::get_next_formal_argument()
 {
 	return formal_argument_info_extender{ get_token(), get_next_formal_argument_info() };
 }
 
-formal_argument_info_extender function_info_extender::get_next_formal_argument(std::string_view t_name)
+formal_argument_info_extender function_info_extender::get_next_formal_argument(const_string_view t_name)
 {
 	info::formal_argument_info* const argument_info = get_next_formal_argument_info();
 	if (argument_info)
@@ -87,20 +72,6 @@ function_info_extender& function_info_extender::operator=(function_info_extender
 	return *this;
 }
 
-info::formal_argument_info* function_info_extender::add_formal_argument_info()
-{
-	if (is_valid())
-	{
-		info::function_info& function_info = get_info();
-		auto new_argument_info = std::make_unique<info::formal_argument_info>();
-		if (function_info.add_formal_argument({ &new_argument_info , 1 }, &get_token()))
-		{
-			return function_info.get_formal_arguments().back().data.get();
-		}
-	}
-	return nullptr;
-}
-
 info::formal_argument_info* function_info_extender::get_next_formal_argument_info()
 {
 	if (is_valid())
@@ -112,11 +83,6 @@ info::formal_argument_info* function_info_extender::get_next_formal_argument_inf
 		}
 	}
 	return nullptr;
-}
-
-void function_info_extender::reset_formal_argument_counter()
-{
-	m_next_formal_argument_counter = 0;
 }
 
 }

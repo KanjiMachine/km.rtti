@@ -14,6 +14,7 @@
 // km.common
 #include <km/bit_mask.h>
 #include <km/span.h>
+#include <km/string_view.h>
 
 #include "tags.h"
 #include "type.h"
@@ -355,14 +356,14 @@ public:
 	//! If the member variable is non-static, then the cv-qualifiers of this object will be added to the reference.
 	//! @param t_member_variable_name The member variable's name.
 	//! @return An object containing a (potentially const) reference to the member variable on success; an empty object otherwise.
-	object access(std::string_view t_member_variable_name) const;
+	object access(const_string_view t_member_variable_name) const;
 
 	//! @brief Invoke a member function on this object's value.
 	//! @param t_member_function_name The member function's name.
 	//! @param t_arguments The function arguments.
 	//! @return An optional containing the return value of the function as object on success; an empty optional otherwise.
 	//! If the function is actually a method (with a void return value) then the object stored in the optional will be invalid on success, but the optional itself will be non-empty.
-	std::optional<object> invoke(std::string_view t_member_function_name, span<object const> t_arguments) const;
+	std::optional<object> invoke(const_string_view t_member_function_name, span<object const> t_arguments) const;
 
 	//! @brief Set this object's value as const.
 	void set_const();

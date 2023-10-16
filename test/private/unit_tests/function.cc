@@ -67,42 +67,38 @@ static bool& global_function_return_by_reference()
 
 KM_RTTI_EXTEND_CPP_FUNCTION(global_routine, t_extender)
 {
-	using namespace std::string_view_literals;
-
 	t_extender.add_data<default_data::label>("Global routine");
 	t_extender.add_data<default_data::description>("Global routine for RTTI unit tests.");
 
-	if (auto argument_extender = t_extender.get_next_formal_argument("t_my_int_param"sv))
+	if (auto argument_extender = t_extender.get_next_formal_argument("t_my_int_param"_sv))
 	{
-		argument_extender.add_data<default_data::label>("My int parameter"sv);
+		argument_extender.add_data<default_data::label>("My int parameter");
 	}
 
-	if (auto argument_extender = t_extender.get_next_formal_argument("t_my_float_reference_param"sv))
+	if (auto argument_extender = t_extender.get_next_formal_argument("t_my_float_reference_param"_sv))
 	{
-		argument_extender.add_data<default_data::label>("My float reference parameter"sv);
+		argument_extender.add_data<default_data::label>("My float reference parameter");
 	}
 
-	if (auto argument_extender = t_extender.get_next_formal_argument("t_my_char_const_reference_param"sv))
+	if (auto argument_extender = t_extender.get_next_formal_argument("t_my_char_const_reference_param"_sv))
 	{
-		argument_extender.add_data<default_data::label>("My char const reference parameter"sv);
+		argument_extender.add_data<default_data::label>("My char const reference parameter");
 	}
 }
 
 KM_RTTI_EXTEND_CPP_FUNCTION(global_function_return_by_value, t_extender)
 {
-	using namespace std::string_view_literals;
-
 	t_extender.add_data<default_data::label>("Global function returning by value");
 	t_extender.add_data<default_data::description>("Global function for RTTI unit tests.");
 
-	if (auto argument_extender = t_extender.get_next_formal_argument("t_a"sv))
+	if (auto argument_extender = t_extender.get_next_formal_argument("t_a"_sv))
 	{
-		argument_extender.add_data<default_data::label>("First value"sv);
+		argument_extender.add_data<default_data::label>("First value");
 	}
 
-	if (auto argument_extender = t_extender.get_next_formal_argument("t_b"sv))
+	if (auto argument_extender = t_extender.get_next_formal_argument("t_b"_sv))
 	{
-		argument_extender.add_data<default_data::label>("Second value"sv);
+		argument_extender.add_data<default_data::label>("Second value");
 		argument_extender.set_default_value(std::in_place_type<int>, 3);
 	}
 }
@@ -116,8 +112,6 @@ KM_RTTI_EXTEND_CPP_FUNCTION(global_function_return_by_reference, t_extender)
 // Test that reflected global functions can be accessed correctly.
 KM_TEST("km/rtti/function/global")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -134,13 +128,13 @@ KM_TEST("km/rtti/function/global")
 	KM_TEST_REQUIRED(!function_global_routine.get_object_cv_type().is_valid());
 	KM_TEST_REQUIRED(function_global_routine.get_return_type() == query_cvr_type<void>());
 	KM_TEST_REQUIRED(function_global_routine.get_formal_arguments_count() == 3);
-	KM_TEST_REQUIRED(function_global_routine.get_formal_argument(0).get_name() == "t_my_int_param"sv);
+	KM_TEST_REQUIRED(function_global_routine.get_formal_argument(0).get_name() == "t_my_int_param"_sv);
 	KM_TEST_REQUIRED(function_global_routine.get_formal_argument(0).get_type() == query_cvr_type<int>());
 	KM_TEST_REQUIRED(function_global_routine.get_formal_argument(0).get_default_value().is_empty());
-	KM_TEST_REQUIRED(function_global_routine.get_formal_argument(1).get_name() == "t_my_float_reference_param"sv);
+	KM_TEST_REQUIRED(function_global_routine.get_formal_argument(1).get_name() == "t_my_float_reference_param"_sv);
 	KM_TEST_REQUIRED(function_global_routine.get_formal_argument(1).get_type() == query_cvr_type<float&>());
 	KM_TEST_REQUIRED(function_global_routine.get_formal_argument(1).get_default_value().is_empty());
-	KM_TEST_REQUIRED(function_global_routine.get_formal_argument(2).get_name() == "t_my_char_const_reference_param"sv);
+	KM_TEST_REQUIRED(function_global_routine.get_formal_argument(2).get_name() == "t_my_char_const_reference_param"_sv);
 	KM_TEST_REQUIRED(function_global_routine.get_formal_argument(2).get_type() == query_cvr_type<char const&>());
 	KM_TEST_REQUIRED(function_global_routine.get_formal_argument(2).get_default_value().is_empty());
 	KM_TEST_REQUIRED(function_global_routine.get_formal_argument(3).get_name().empty());
@@ -160,10 +154,10 @@ KM_TEST("km/rtti/function/global")
 	KM_TEST_REQUIRED(!function_global_function_return_by_value.get_object_cv_type().is_valid());
 	KM_TEST_REQUIRED(function_global_function_return_by_value.get_return_type() == query_type<int>());
 	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_arguments_count() == 2);
-	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(0).get_name() == "t_a"sv);
+	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(0).get_name() == "t_a"_sv);
 	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(0).get_type() == query_cvr_type<int>());
 	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(0).get_default_value().is_empty());
-	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(1).get_name() == "t_b"sv);
+	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(1).get_name() == "t_b"_sv);
 	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(1).get_type() == query_cvr_type<int>());
 	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(1).get_default_value().cast<int const>() != nullptr);
 	KM_TEST_REQUIRED(*function_global_function_return_by_value.get_formal_argument(1).get_default_value().cast<int const>() == 3);
@@ -220,38 +214,36 @@ struct member_functions
 
 KM_RTTI_EXTEND_CPP_TYPE(member_functions, t_extender)
 {
-	using namespace std::string_view_literals;
+	t_extender.add_data<default_data::label>("Member functions");
+	t_extender.add_data<default_data::description>("Test struct used for RTTI function unit tests.");
 
-	t_extender.add_data<default_data::label>("Member functions"sv);
-	t_extender.add_data<default_data::description>("Test struct used for RTTI function unit tests."sv);
-
-	if (auto function_extender = t_extender.add_function<&member_functions::set_value>("set_value"sv))
+	if (auto function_extender = t_extender.add_function<&member_functions::set_value>("set_value"_sv))
 	{
-		function_extender.add_data<default_data::label>("Set value"sv);
-		function_extender.add_data<default_data::description>("Reflected non-static non-const method with non-defaulted parameter."sv);
+		function_extender.add_data<default_data::label>("Set value");
+		function_extender.add_data<default_data::description>("Reflected non-static non-const method with non-defaulted parameter.");
 
-		if (auto argument_extender = function_extender.get_next_formal_argument("value"sv))
+		if (auto argument_extender = function_extender.get_next_formal_argument("value"_sv))
 		{
-			argument_extender.add_data<default_data::label>("Value"sv);
-			argument_extender.add_data<default_data::description>("The new value."sv);
+			argument_extender.add_data<default_data::label>("Value");
+			argument_extender.add_data<default_data::description>("The new value.");
 		}
 	}
 
-	if (auto function_extender = t_extender.add_function<&member_functions::get_value>("get_value"sv))
+	if (auto function_extender = t_extender.add_function<&member_functions::get_value>("get_value"_sv))
 	{
-		function_extender.add_data<default_data::label>("Get value"sv);
-		function_extender.add_data<default_data::description>("Reflected non-static const function that returns by reference and has no parameters."sv);
+		function_extender.add_data<default_data::label>("Get value");
+		function_extender.add_data<default_data::description>("Reflected non-static const function that returns by reference and has no parameters.");
 	}
 
-	if (auto function_extender = t_extender.add_static_function<&member_functions::random>("random"sv))
+	if (auto function_extender = t_extender.add_static_function<&member_functions::random>("random"_sv))
 	{
-		function_extender.add_data<default_data::label>("Random"sv);
-		function_extender.add_data<default_data::description>("Reflected static function that returns by value and has a parameter with a default value."sv);
+		function_extender.add_data<default_data::label>("Random");
+		function_extender.add_data<default_data::description>("Reflected static function that returns by value and has a parameter with a default value.");
 
-		if (auto argument_extender = function_extender.get_next_formal_argument("even"sv))
+		if (auto argument_extender = function_extender.get_next_formal_argument("even"_sv))
 		{
-			argument_extender.add_data<default_data::label>("Even?"sv);
-			argument_extender.add_data<default_data::description>("Whether the random number should be even or not."sv);
+			argument_extender.add_data<default_data::label>("Even?");
+			argument_extender.add_data<default_data::description>("Whether the random number should be even or not.");
 			argument_extender.set_default_value(std::in_place_type<bool>, false);
 		}
 	}
@@ -260,8 +252,6 @@ KM_RTTI_EXTEND_CPP_TYPE(member_functions, t_extender)
 // Test that member functions are reflected correctly.
 KM_TEST("km/rtti/function/member")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -271,7 +261,7 @@ KM_TEST("km/rtti/function/member")
 	// Non-static non-const member.
 	function const function_set_value = type_member_functions.get_function(0);
 	KM_TEST_REQUIRED(function_set_value.is_valid());
-	KM_TEST_REQUIRED(function_set_value.get_name() == "set_value"sv);
+	KM_TEST_REQUIRED(function_set_value.get_name() == "set_value"_sv);
 	KM_TEST_REQUIRED(function_set_value.is_invocable());
 	KM_TEST_REQUIRED(!function_set_value.is_global());
 	KM_TEST_REQUIRED(function_set_value.is_member());
@@ -281,7 +271,7 @@ KM_TEST("km/rtti/function/member")
 	KM_TEST_REQUIRED(function_set_value.get_object_cv_type() == query_cvr_type<member_functions>());
 	KM_TEST_REQUIRED(function_set_value.get_return_type() == query_cvr_type<void>());
 	KM_TEST_REQUIRED(function_set_value.get_formal_arguments_count() == 1);
-	KM_TEST_REQUIRED(function_set_value.get_formal_argument(0).get_name() == "value"sv);
+	KM_TEST_REQUIRED(function_set_value.get_formal_argument(0).get_name() == "value"_sv);
 	KM_TEST_REQUIRED(function_set_value.get_formal_argument(0).get_type() == query_cvr_type<int>());
 	KM_TEST_REQUIRED(function_set_value.get_formal_argument(0).get_default_value().is_empty());
 	KM_TEST_REQUIRED(function_set_value.get_formal_argument(1).get_name().empty());
@@ -291,7 +281,7 @@ KM_TEST("km/rtti/function/member")
 	// Non-static const member.
 	function const function_get_value = type_member_functions.get_function(1);
 	KM_TEST_REQUIRED(function_get_value.is_valid());
-	KM_TEST_REQUIRED(function_get_value.get_name() == "get_value"sv);
+	KM_TEST_REQUIRED(function_get_value.get_name() == "get_value"_sv);
 	KM_TEST_REQUIRED(function_get_value.is_invocable());
 	KM_TEST_REQUIRED(!function_get_value.is_global());
 	KM_TEST_REQUIRED(function_get_value.is_member());
@@ -308,7 +298,7 @@ KM_TEST("km/rtti/function/member")
 	// Static member.
 	function const function_random = type_member_functions.get_function(2);
 	KM_TEST_REQUIRED(function_random.is_valid());
-	KM_TEST_REQUIRED(function_random.get_name() == "random"sv);
+	KM_TEST_REQUIRED(function_random.get_name() == "random"_sv);
 	KM_TEST_REQUIRED(function_random.is_invocable());
 	KM_TEST_REQUIRED(!function_random.is_global());
 	KM_TEST_REQUIRED(function_random.is_member());
@@ -318,7 +308,7 @@ KM_TEST("km/rtti/function/member")
 	KM_TEST_REQUIRED(function_random.get_object_cv_type() == query_cvr_type<member_functions>());
 	KM_TEST_REQUIRED(function_random.get_return_type() == query_cvr_type<float>());
 	KM_TEST_REQUIRED(function_random.get_formal_arguments_count() == 1);
-	KM_TEST_REQUIRED(function_random.get_formal_argument(0).get_name() == "even"sv);
+	KM_TEST_REQUIRED(function_random.get_formal_argument(0).get_name() == "even"_sv);
 	KM_TEST_REQUIRED(function_random.get_formal_argument(0).get_type() == query_cvr_type<bool>());
 	KM_TEST_REQUIRED(function_random.get_formal_argument(0).get_default_value().cast<bool const>() != nullptr);
 	KM_TEST_REQUIRED(*function_random.get_formal_argument(0).get_default_value().cast<bool const>() == false);

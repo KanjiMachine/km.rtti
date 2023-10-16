@@ -13,6 +13,7 @@
 
 // km.common
 #include <km/format_string.h>
+#include <km/string_view_utils.h>
 
 #include "assert_helper.h"
 #include "info/type_info.h"
@@ -53,12 +54,12 @@ public:
 	//! @brief Add an enumerator to this type.
 	//! @param t_value Pointer to a value of this enumeration type (the enumerator's value).
 	//! @param t_name The enumerator's name.
-	void add_enumerator(void const* t_value, std::string_view t_name)
+	void add_enumerator(void const* t_value, const_string_view t_name)
 	{
 		std::size_t const enum_size = get_size_checked();
 		KM_RTTI_ASSERT(t_value, "km::rtti::detail_cpp_type::enumeration_type_info::add_enumerator(): Invalid enumerator value.");
 
-		m_enumerators_names.emplace_back(t_name);
+		m_enumerators_names.push_back(to_std_string(t_name));
 
 		std::size_t const new_value_offset = m_enumerators_values.size();
 		m_enumerators_values.resize(m_enumerators_values.size() + enum_size);
@@ -85,7 +86,7 @@ private:
 			return info.get_enumerator_value(t_index, t_out);
 
 		case operations::enum_property::name:
-			return info.get_enumerator_name(t_index, *static_cast<std::string_view*>(t_out));
+			return info.get_enumerator_name(t_index, *static_cast<const_string_view*>(t_out));
 
 		default:
 			KM_RTTI_ASSERT(
@@ -137,11 +138,11 @@ private:
 	//! @param t_index The enumerator's index.
 	//! @param t_out Where to copy the enumerator's name.
 	//! @return true on success; false otherwise.
-	bool get_enumerator_name(std::size_t t_index, std::string_view& t_out) const
+	bool get_enumerator_name(std::size_t t_index, const_string_view& t_out) const
 	{
 		if (t_index < get_enumerators_count())
 		{
-			t_out = m_enumerators_names[t_index];
+			t_out = to_string_view(m_enumerators_names[t_index]);
 			return true;
 		}
 
@@ -155,7 +156,7 @@ private:
 
 }
 
-void _cpp_type::add_enumerator(info::type_info& t_info, void const* t_value, std::string_view t_name)
+void _cpp_type::add_enumerator(info::type_info& t_info, void const* t_value, const_string_view t_name)
 {
 	static_cast<detail_cpp_type::enumeration_type_info&>(t_info).add_enumerator(t_value, t_name);
 }

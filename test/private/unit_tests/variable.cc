@@ -95,27 +95,25 @@ struct member_variables
 
 KM_RTTI_EXTEND_CPP_TYPE(member_variables, t_extender)
 {
-	using namespace std::string_view_literals;
-
 	t_extender.add_data<default_data::label>("Member variables");
 	t_extender.add_data<default_data::description>("Struct type with member variables for RTTI unit tests.");
 
-	if (auto variable_extender = t_extender.add_variable<&member_variables::non_static_member>("non_static_member"sv))
+	if (auto variable_extender = t_extender.add_variable<&member_variables::non_static_member>("non_static_member"_sv))
 	{
 		variable_extender.add_data<default_data::label>("Non-static non-const member");
 	}
 
-	if (auto variable_extender = t_extender.add_variable<&member_variables::non_static_const_member>("non_static_const_member"sv))
+	if (auto variable_extender = t_extender.add_variable<&member_variables::non_static_const_member>("non_static_const_member"_sv))
 	{
 		variable_extender.add_data<default_data::label>("Non-static const member");
 	}
 
-	if (auto variable_extender = t_extender.add_static_variable<&member_variables::static_member>("static_member"sv))
+	if (auto variable_extender = t_extender.add_static_variable<&member_variables::static_member>("static_member"_sv))
 	{
 		variable_extender.add_data<default_data::label>("Static non-const member");
 	}
 
-	if (auto variable_extender = t_extender.add_static_variable<&member_variables::static_const_member>("static_const_member"sv))
+	if (auto variable_extender = t_extender.add_static_variable<&member_variables::static_const_member>("static_const_member"_sv))
 	{
 		variable_extender.add_data<default_data::label>("Static const member");
 	}
@@ -124,8 +122,6 @@ KM_RTTI_EXTEND_CPP_TYPE(member_variables, t_extender)
 // Test that member variables are reflected correctly.
 KM_TEST("km/rtti/variable/member")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -135,7 +131,7 @@ KM_TEST("km/rtti/variable/member")
 	// Non-static non-const member.
 	variable const variable_non_static_member = type_member_variables.get_variable(0);
 	KM_TEST_REQUIRED(variable_non_static_member.is_valid());
-	KM_TEST_REQUIRED(variable_non_static_member.get_name() == "non_static_member"sv);
+	KM_TEST_REQUIRED(variable_non_static_member.get_name() == "non_static_member"_sv);
 	KM_TEST_REQUIRED(variable_non_static_member.get_type() == query_cvr_type<decltype(member_variables::non_static_member)>());
 	KM_TEST_REQUIRED(variable_non_static_member.get_object_type() == query_type<member_variables>());
 	KM_TEST_REQUIRED(!variable_non_static_member.is_global());
@@ -145,7 +141,7 @@ KM_TEST("km/rtti/variable/member")
 	// Non-static const member.
 	variable const variable_non_static_const_member = type_member_variables.get_variable(1);
 	KM_TEST_REQUIRED(variable_non_static_const_member.is_valid());
-	KM_TEST_REQUIRED(variable_non_static_const_member.get_name() == "non_static_const_member"sv);
+	KM_TEST_REQUIRED(variable_non_static_const_member.get_name() == "non_static_const_member"_sv);
 	KM_TEST_REQUIRED(variable_non_static_const_member.get_type() == query_cvr_type<decltype(member_variables::non_static_const_member)>());
 	KM_TEST_REQUIRED(variable_non_static_const_member.get_object_type() == query_type<member_variables>());
 	KM_TEST_REQUIRED(!variable_non_static_const_member.is_global());
@@ -155,7 +151,7 @@ KM_TEST("km/rtti/variable/member")
 	// Static non-const member.
 	variable const variable_static_member = type_member_variables.get_variable(2);
 	KM_TEST_REQUIRED(variable_static_member.is_valid());
-	KM_TEST_REQUIRED(variable_static_member.get_name() == "static_member"sv);
+	KM_TEST_REQUIRED(variable_static_member.get_name() == "static_member"_sv);
 	KM_TEST_REQUIRED(variable_static_member.get_type() == query_type<decltype(member_variables::static_member)>());
 	KM_TEST_REQUIRED(variable_static_member.get_object_type() == query_type<member_variables>());
 	KM_TEST_REQUIRED(!variable_static_member.is_global());
@@ -165,7 +161,7 @@ KM_TEST("km/rtti/variable/member")
 	// Static const member.
 	variable const variable_static_const_member = type_member_variables.get_variable(3);
 	KM_TEST_REQUIRED(variable_static_const_member.is_valid());
-	KM_TEST_REQUIRED(variable_static_const_member.get_name() == "static_const_member"sv);
+	KM_TEST_REQUIRED(variable_static_const_member.get_name() == "static_const_member"_sv);
 	KM_TEST_REQUIRED(variable_static_const_member.get_type() == query_type<decltype(member_variables::static_const_member)>());
 	KM_TEST_REQUIRED(variable_static_const_member.get_object_type() == query_type<member_variables>());
 	KM_TEST_REQUIRED(!variable_static_const_member.is_global());
@@ -187,8 +183,6 @@ KM_TEST("km/rtti/variable/member")
 // Test that reflected variables can be accessed correctly.
 KM_TEST("km/rtti/variable/access")
 {
-	using namespace std::string_view_literals;
-
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
@@ -234,7 +228,7 @@ KM_TEST("km/rtti/variable/access")
 	{
 		// Non-static non-const member.
 		static_assert(!std::is_const_v<decltype(member_variables::non_static_member)>, "km::rtti::test::member_variables::non_static_member must be non-const.");
-		variable const non_static_member = type_member_variables.find_variable("non_static_member"sv);
+		variable const non_static_member = type_member_variables.find_variable("non_static_member"_sv);
 
 		// access the non-const member variable of a non-const object must yield a non-const reference to the member.
 		member_object = non_static_member.access(value_object);
@@ -256,7 +250,7 @@ KM_TEST("km/rtti/variable/access")
 	{
 		// Non-static const member.
 		static_assert(std::is_const_v<decltype(member_variables::non_static_const_member)>, "km::rtti::test::member_variables::non_static_const_member must be const.");
-		variable const non_static_const_member = type_member_variables.find_variable("non_static_const_member"sv);
+		variable const non_static_const_member = type_member_variables.find_variable("non_static_const_member"_sv);
 
 		// access the const member variable of a non-const object must yield a const reference to the member.
 		member_object = non_static_const_member.access(value_object);
@@ -278,7 +272,7 @@ KM_TEST("km/rtti/variable/access")
 	{
 		// Static non-const member.
 		static_assert(!std::is_const_v<decltype(member_variables::static_member)>, "km::rtti::test::member_variables::static_member must be non-const.");
-		variable const variable_static_member = type_member_variables.find_variable("static_member"sv);
+		variable const variable_static_member = type_member_variables.find_variable("static_member"_sv);
 
 		// access the non-const static member variable must yield a non-const reference to the member, regardless of the object.
 		member_object = variable_static_member.access();
@@ -306,7 +300,7 @@ KM_TEST("km/rtti/variable/access")
 	{
 		// Static const member.
 		static_assert(std::is_const_v<decltype(member_variables::static_const_member)>, "km::rtti::test::member_variables::static_const_member must be const.");
-		variable const variable_static_const_member = type_member_variables.find_variable("static_const_member"sv);
+		variable const variable_static_const_member = type_member_variables.find_variable("static_const_member"_sv);
 
 		// access the const static member variable must yield a const reference to the member, regardless of the object.
 		member_object = variable_static_const_member.access();

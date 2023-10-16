@@ -11,7 +11,6 @@
 // C++
 #include <array>
 #include <memory>
-#include <string_view>
 
 // km.common
 #include <km/span_utils.h>
@@ -42,7 +41,7 @@ cpp_type_info_extender<T>::cpp_type_info_extender(cpp_type_info_extender&& t_oth
 
 template<typename T>
 template<typename, typename>
-bool cpp_type_info_extender<T>::add_enumerators(span<std::tuple<T, std::string_view> const> t_enumerators)
+bool cpp_type_info_extender<T>::add_enumerators(span<std::tuple<T, const_string_view> const> t_enumerators)
 {
 	if (is_valid())
 	{
@@ -65,35 +64,35 @@ bool cpp_type_info_extender<T>::set_base_classes()
 
 template<typename T>
 template<auto V, typename, typename>
-variable_info_extender cpp_type_info_extender<T>::add_variable(std::string_view t_name)
+variable_info_extender cpp_type_info_extender<T>::add_variable(const_string_view t_name)
 {
 	return variable_info_extender{ get_token(), add_variable_info<V>(t_name) };
 }
 
 template<typename T>
 template<auto V, typename, typename>
-variable_info_extender cpp_type_info_extender<T>::add_static_variable(std::string_view t_name)
+variable_info_extender cpp_type_info_extender<T>::add_static_variable(const_string_view t_name)
 {
 	return variable_info_extender{ get_token(), add_static_variable_info<V>(t_name) };
 }
 
 template<typename T>
 template<auto F, typename, typename>
-function_info_extender cpp_type_info_extender<T>::add_function(std::string_view t_name)
+function_info_extender cpp_type_info_extender<T>::add_function(const_string_view t_name)
 {
 	return function_info_extender{ get_token(), add_function_info<F>(t_name) };
 }
 
 template<typename T>
 template<auto F, typename, typename>
-function_info_extender cpp_type_info_extender<T>::add_static_function(std::string_view t_name)
+function_info_extender cpp_type_info_extender<T>::add_static_function(const_string_view t_name)
 {
 	return function_info_extender{ get_token(), add_static_function_info<F>(t_name) };
 }
 
 template<typename T>
 template<typename ...Args, typename, typename>
-function_info_extender cpp_type_info_extender<T>::add_constructor(std::string_view t_name)
+function_info_extender cpp_type_info_extender<T>::add_constructor(const_string_view t_name)
 {
 	return function_info_extender{ get_token(), add_constructor_info<Args...>(t_name) };
 }
@@ -206,7 +205,7 @@ operations::function_invoke cpp_type_info_extender<T>::make_constructor_proxy(km
 
 template<typename T>
 template<auto V, typename, typename>
-info::variable_info* cpp_type_info_extender<T>::add_variable_info(std::string_view t_name)
+info::variable_info* cpp_type_info_extender<T>::add_variable_info(const_string_view t_name)
 {
 	static_assert(V != nullptr, "V must be non-null.");
 	using variable_pointer_type = std::decay_t<decltype(V)>;
@@ -227,7 +226,7 @@ info::variable_info* cpp_type_info_extender<T>::add_variable_info(std::string_vi
 
 template<typename T>
 template<auto V, typename, typename>
-info::variable_info* cpp_type_info_extender<T>::add_static_variable_info(std::string_view t_name)
+info::variable_info* cpp_type_info_extender<T>::add_static_variable_info(const_string_view t_name)
 {
 	static_assert(V != nullptr, "V must be non-null.");
 	using variable_pointer_type = std::decay_t<decltype(V)>;
@@ -248,7 +247,7 @@ info::variable_info* cpp_type_info_extender<T>::add_static_variable_info(std::st
 
 template<typename T>
 template<auto F, typename, typename>
-info::function_info* cpp_type_info_extender<T>::add_function_info(std::string_view t_name)
+info::function_info* cpp_type_info_extender<T>::add_function_info(const_string_view t_name)
 {
 	static_assert(F != nullptr, "F must be non-null.");
 	using function_pointer_type = std::decay_t<decltype(F)>;
@@ -276,7 +275,7 @@ info::function_info* cpp_type_info_extender<T>::add_function_info(std::string_vi
 
 template<typename T>
 template<auto F, typename, typename>
-info::function_info* cpp_type_info_extender<T>::add_static_function_info(std::string_view t_name)
+info::function_info* cpp_type_info_extender<T>::add_static_function_info(const_string_view t_name)
 {
 	static_assert(F != nullptr, "Function must be non-null.");
 	using function_pointer_type = std::decay_t<decltype(F)>;
@@ -299,7 +298,7 @@ info::function_info* cpp_type_info_extender<T>::add_static_function_info(std::st
 
 template<typename T>
 template<typename ...Args, typename, typename>
-info::function_info* cpp_type_info_extender<T>::add_constructor_info(std::string_view t_name)
+info::function_info* cpp_type_info_extender<T>::add_constructor_info(const_string_view t_name)
 {
 	using arguments_type_list = traits::type_list<Args...>;
 

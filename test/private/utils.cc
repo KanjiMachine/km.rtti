@@ -84,7 +84,8 @@ std::string get_type_name(type t_type, bool t_inline = false)
 	{
 		name.append("'");
 	}
-	name.append(t_type.get_name());
+	const_string_view const name_view = t_type.get_name();
+	name.append(name_view.get_data(), name_view.get_length());
 	if (!t_inline)
 	{
 		name.append("'");
@@ -108,7 +109,8 @@ std::string get_type_name(cvr_type t_type, bool t_inline = false)
 	{
 		name.append("'");
 	}
-	name.append(t_type.get_unqualified_type().get_name());
+	const_string_view const name_view = t_type.get_unqualified_type().get_name();
+	name.append(name_view.get_data(), name_view.get_length());
 	if (t_type.is_const())
 	{
 		name.append(" const");
@@ -156,7 +158,8 @@ std::string get_enumerators(type t_type)
 		{
 			list.append(", ");
 		}
-		list.append(t_type.get_enumerator_name(i));
+		const_string_view const enumerator_name_view = t_type.get_enumerator_name(i);
+		list.append(enumerator_name_view.get_data(), enumerator_name_view.get_length());
 	}
 	return list;
 }
@@ -403,11 +406,11 @@ void dump_function(function t_function)
 
 			formal_argument const argument = t_function.get_formal_argument(i);
 			argument_types_with_names.append(get_type_name(argument.get_type(), true));
-			std::string_view const argument_name = argument.get_name();
+			const_string_view const argument_name = argument.get_name();
 			if (!argument_name.empty())
 			{
 				argument_types_with_names.append(" ");
-				argument_types_with_names.append(argument_name);
+				argument_types_with_names.append(argument_name.get_data(), argument_name.get_length());
 			}
 		}
 

@@ -56,7 +56,7 @@ public:
 	//! @tparam DataDefinition The data definition to use.
 	//! @param t_args Parameters to forward to the data object constructor.
 	//! @return true on success; false otherwise.
-	template<typename DataDefinition, typename ...Args, typename = std::enable_if_t<traits::is_data_definition_v<DataDefinition>>>
+	template<typename DataDefinition, typename ...Args, typename = std::enable_if_t<std::conjunction_v<traits::is_data_definition<DataDefinition>, std::is_constructible<typename DataDefinition::data_type, Args...>>>>
 	bool add_data(Args&& ...t_args);
 
 	//! @brief Attach custom data.

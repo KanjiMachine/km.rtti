@@ -8,6 +8,7 @@
 
 // km.common
 #include <km/bit_mask.h>
+#include <km/string_view.h>
 
 #include "basic_info.h"
 #include "operations.h"
@@ -59,13 +60,13 @@ public:
 
 	//! @brief Get the variable's name.
 	//! @return The variable's name.
-	std::string_view const& get_name() const { return m_name; }
+	const_string_view const& get_name() const { return m_name; }
 
 	//! @brief Set the variable's name.
 	//! Names are not required to be unique, not even for member variables.
 	//! @param t_name The variable's new name.
 	//! @return true on success; false otherwise.
-	bool set_name(std::string_view t_name);
+	bool set_name(const_string_view t_name);
 
 	//! @brief Get the variable's type.
 	//! @return The variable's type, including cvr-qualifiers.
@@ -91,7 +92,7 @@ public:
 private:
 	type m_object_type;
 	variable_traits m_traits;
-	std::string_view m_name;
+	const_string_view m_name;
 	cvr_type m_type;
 	operations::variable_access m_access_proxy;
 };
