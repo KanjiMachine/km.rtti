@@ -564,7 +564,7 @@ object object::copy() const
 
 object object::move() const
 {
-	if (is_volatile())
+	if (is_const() || is_volatile())
 	{
 		return {};
 	}

@@ -324,6 +324,7 @@ public:
 	object copy() const;
 
 	//! @brief Create an object obtained by move construction from this object's value.
+	//! Move construction from const values will fail, yielding an empty object.
 	//! Move construction from volatile values is not supported.
 	//! @return An object containing this value's moved state on success; an empty object otherwise.
 	object move() const;
