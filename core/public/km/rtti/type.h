@@ -84,6 +84,10 @@ public:
 
 	bool is_pointer() const;
 
+	bool is_object_pointer() const;
+
+	bool is_function_pointer() const;
+
 	bool is_enum() const;
 
 	bool is_class() const;
