@@ -417,7 +417,7 @@ KM_TEST("km/rtti/object/const_reference")
 
 // Test that an object created with no initialization of type T holds
 // a value of such type, and that the object is neither const nor a reference.
-KM_TEST("km/rtti/object/UninitializedConstruct")
+KM_TEST("km/rtti/object/no_initialization")
 {
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;

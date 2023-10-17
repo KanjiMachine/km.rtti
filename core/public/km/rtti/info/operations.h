@@ -93,12 +93,12 @@ enum class enum_property
 
 //! @brief Signature of a function that gives access to enumerator-specific properties for an enum type.
 //! @param t_info The type info object.
-//! @param t_out The return parameter where the result must be written; it's a valid pointer to an existing object whose type depends on t_property.
 //! @param t_property Which property to get. It affects the return parameter's actual type and whether t_index is meaningful or not.
 //! @param t_index The index of the enumerator to access. Whether this parameter is relevant or not depends on t_property.
+//! @param t_out The ret urn parameter where the result must be written; it's a valid pointer to an existing object whose type depends on t_property.
 //! @return True if the function was able to set the return parameter successfully, false otherwise.
 //! @see enum_property.
-using enumerator_properties = bool(*)(info::type_info const& t_info, void* t_out, enum_property t_property, std::size_t t_index);
+using enumerator_properties = bool(*)(info::type_info const& t_info, enum_property t_property, std::size_t t_index, void* t_out);
 
 //! @brief Signature of a function that performs pointer dereferencing akin to the built-in operator*.
 //! A pointer to the actual pointer value is passed either as t_pointer or t_volatile_pointer, depending on whether the pointer itself is volatile or not.
@@ -111,10 +111,10 @@ using dereference_operator = void const volatile*(*)(info::type_info const& t_in
 //! @brief Signature of a function that performs upcasting or downcasting of an object pointer.
 //! @param t_info The type info object.
 //! @param t_base_type The base's type.
-//! @param t_upcast If true, then an upcast should be performed (derived -> base); if false, then a downcast should be performed (base -> derived).
+//! @param t_downcast If false, then an upcast should be performed (derived -> base); if true, then a downcast should be performed (base -> derived).
 //! @param t_object The object pointer to cast. If t_upcast is true then it's a pointer to derived type (t_info), otherwise a pointer to base type (t_base_type).
 //! @return A valid pointer if the cast was successful; nullptr otherwise.
-using type_cast = void const volatile*(*)(info::type_info const& t_info, type t_base_type, bool t_upcast, void const volatile* t_object);
+using type_cast = void const volatile*(*)(info::type_info const& t_info, type t_base_type, bool t_downcast, void const volatile* t_object);
 
 //! @brief Signature of a function that performs a variable access.
 //! @param t_info The variable info object.

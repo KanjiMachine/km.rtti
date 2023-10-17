@@ -73,7 +73,7 @@ private:
 	//! @param t_property The requested property.
 	//! @param t_index The index parameter, if required by the property.
 	//! @return true on success; false otherwise.
-	static bool enumerator_properties(info::type_info const& t_info, void* t_out, operations::enum_property t_property, std::size_t t_index)
+	static bool enumerator_properties(info::type_info const& t_info, operations::enum_property t_property, std::size_t t_index, void* t_out)
 	{
 		auto const& info = static_cast<enumeration_type_info const&>(t_info);
 		switch (t_property)

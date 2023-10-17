@@ -102,6 +102,11 @@ public:
 
 	bool is_member_function_pointer() const;
 
+	//! @brief Check if this type is an object type (any type with non-zero size and alignment).
+	//! Object types can be stored in RTTI objects.
+	//! @return true if this type is an object type; false otherwise.
+	bool is_object() const;
+
 	const_string_view get_name() const;
 
 	std::size_t get_size() const;
@@ -122,28 +127,27 @@ public:
 
 	//! @brief Allocate an object of this type and perform default initialization.
 	//! The created object MUST be destroyed later with destroy().
-	//! @return A pointer to the created object, or nullptr if this type is invalid or not default constructible or not destructible.
+	//! @return A pointer to the created object, or nullptr if this type is not an object type or not default constructible or not destructible.
 	void* create(default_initialization_tag) const;
 
 	//! @brief Allocate an object of this type and perform value initialization.
 	//! The created object MUST be destroyed later with destroy().
-	//! @return A pointer to the created object, or nullptr if this type is invalid or not default constructible or not destructible.
+	//! @return A pointer to the created object, or nullptr if this type is not an object type or not default constructible or not destructible.
 	void* create(value_initialization_tag) const;
 
 	//! @brief Allocate an object of this type and perform copy initialization from another object of the same type.
 	//! The created object MUST be destroyed later with destroy().
-	//! @return A pointer to the created object, or nullptr if this type is invalid or not copy constructible or not destructible.
+	//! @return A pointer to the created object, or nullptr if this type is not an object type or not copy constructible or not destructible.
 	void* create(copy_initialization_tag, void const* t_other) const;
 
 	//! @brief Allocate an object of this type and perform move initialization from another object of the same type.
 	//! The created object MUST be destroyed later with destroy().
-	//! @return A pointer to the created object, or nullptr if this type is invalid or not move constructible or not destructible.
+	//! @return A pointer to the created object, or nullptr if this type is not an object type or not move constructible or not destructible.
 	void* create(move_initialization_tag, void* t_other) const;
 
 	//! @brief Allocate an object of this type and initialize it using a custom constructor.
-	//! Only class types support custom constructors.
 	//! The created object MUST be destroyed later with destroy().
-	//! @return A pointer to the created object, or nullptr if this type is invalid or not constructible with the given arguments or not destructible.
+	//! @return A pointer to the created object, or nullptr if this type is not an object type or not constructible with the given arguments or not destructible.
 	void* create(custom_initialization_tag, span<object const> t_args) const;
 
 	//! @brief Destroy an object of this type that was created with create().

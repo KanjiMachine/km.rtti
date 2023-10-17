@@ -28,6 +28,14 @@ namespace km::rtti::info
 namespace detail_type_info
 {
 
+//! @brief Check if the given category is an 'object' category (non-void and non-function type).
+//! @param t_category The type category to check.
+//! @return true if it's an object category; false otherwise.
+static bool is_object_category(type_category t_category) noexcept
+{
+	return (t_category != type_category::void_type) && (t_category != type_category::function_type);
+}
+
 //! @brief Perform in-place value initialization of t_object.
 template<typename T>
 static void initialize(T& t_object)
@@ -79,14 +87,13 @@ type_info::~type_info()
 
 bool type_info::set_traits(type_traits t_traits)
 {
-	// Void types have no custom traits.
-	if (m_category_specific_info.category == type_category::void_type)
+	// Non-object types have no custom traits.
+	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
-		return false;
+		m_traits = (m_traits & type_trait::object_type) | t_traits.without(type_trait::object_type | type_trait::_reserved_bit_1);
+		return true;
 	}
-
-	m_traits = t_traits;
-	return true;
+	return false;
 }
 
 bool type_info::set_name(const_string_view t_name)
@@ -97,128 +104,151 @@ bool type_info::set_name(const_string_view t_name)
 
 bool type_info::set_size(std::size_t t_size)
 {
-	// Void types have no size.
-	if (m_category_specific_info.category == type_category::void_type)
+	// Non-object types have no size.
+	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
-		return false;
+		m_size = t_size;
+		_update_size_alignment_traits();
+		return true;
 	}
-
-	m_size = t_size;
-	return true;
+	return false;
 }
 
 bool type_info::set_alignment(std::size_t t_alignment)
 {
-	// Void types have no alignment.
-	if (m_category_specific_info.category == type_category::void_type)
+	// Non-object types have no alignment.
+	if (detail_type_info::is_object_category(m_category_specific_info.category) && ((t_alignment == 0) || is_power_of_2(t_alignment)))
 	{
-		return false;
+		m_alignment = t_alignment;
+		_update_size_alignment_traits();
+		return true;
 	}
 
-	m_alignment = t_alignment;
-	return true;
+	return false;
 }
 
 bool type_info::set_allocator(operations::allocator t_allocator)
 {
-	// Void types cannot be allocated or deallocated.
-	if (m_category_specific_info.category == type_category::void_type)
+	// Non-object types cannot be allocated or deallocated.
+	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
+		m_allocator = t_allocator;
 		return false;
 	}
-
-	m_allocator = t_allocator;
 	return true;
 }
 
 bool type_info::set_deallocator(operations::deallocator t_deallocator)
 {
-	// Void types cannot be allocated or deallocated.
-	if (m_category_specific_info.category == type_category::void_type)
+	// Non-object types cannot be allocated or deallocated.
+	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
+		m_deallocator = t_deallocator;
 		return false;
 	}
-
-	m_deallocator = t_deallocator;
 	return true;
 }
 
 bool type_info::set_default_constructor(operations::default_constructor t_default_constructor)
 {
-	// Void types cannot have a constructor.
-	if (m_category_specific_info.category == type_category::void_type)
+	// Non-object types cannot have a constructor.
+	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
-		return false;
+		m_default_constructor = t_default_constructor;
+		if (m_default_constructor)
+		{
+			// Force the trait.
+			m_traits.add(type_trait::default_constructible);
+		}
+		return true;
 	}
-
-	m_default_constructor = t_default_constructor;
-	return true;
+	return false;
 }
 
 bool type_info::set_copy_constructor(operations::copy_constructor t_copy_constructor)
 {
-	// Void types cannot have a constructor.
-	if (m_category_specific_info.category == type_category::void_type)
+	// Non-object types cannot have a constructor.
+	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
-		return false;
+		m_copy_constructor = t_copy_constructor;
+		if (m_copy_constructor)
+		{
+			// Force the trait.
+			m_traits.add(type_trait::copy_constructible);
+		}
+		return true;
 	}
-
-	m_copy_constructor = t_copy_constructor;
-	return true;
+	return false;
 }
 
 bool type_info::set_move_constructor(operations::move_constructor t_move_constructor)
 {
-	// Void types cannot have a constructor.
-	if (m_category_specific_info.category == type_category::void_type)
+	// Non-object types cannot have a constructor.
+	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
-		return false;
+		m_move_constructor = t_move_constructor;
+		if (m_move_constructor)
+		{
+			// Force the trait.
+			m_traits.add(type_trait::move_constructible);
+		}
+		return true;
 	}
-
-	m_move_constructor = t_move_constructor;
-	return true;
+	return false;
 }
 
 bool type_info::set_destructor(operations::destructor t_destructor)
 {
-	// Void types cannot have a destructor.
-	if (m_category_specific_info.category == type_category::void_type)
+	// Non-object types cannot have a destructor.
+	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
-		return false;
+		m_destructor = t_destructor;
+		if (m_destructor)
+		{
+			// Force the trait.
+			m_traits.add(type_trait::destructible);
+		}
+		return true;
 	}
-
-	m_destructor = t_destructor;
-	return true;
+	return false;
 }
 
 bool type_info::set_copy_assignment_operator(operations::copy_assignment_operator t_copy_assignment_operator)
 {
-	// Void types cannot have operators.
-	if (m_category_specific_info.category == type_category::void_type)
+	// Non-object types cannot have operators.
+	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
-		return false;
+		m_copy_assignment_operator = t_copy_assignment_operator;
+		if (m_copy_assignment_operator)
+		{
+			// Force the trait.
+			m_traits.add(type_trait::copy_assignable);
+		}
+		return true;
 	}
-
-	m_copy_assignment_operator = t_copy_assignment_operator;
-	return true;
+	return false;
 }
 
 bool type_info::set_move_assignment_operator(operations::move_assignment_operator t_move_assignment_operator)
 {
-	// Void types cannot have operators.
-	if (m_category_specific_info.category == type_category::void_type)
+	// Non-object types cannot have operators.
+	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
-		return false;
+		m_move_assignment_operator = t_move_assignment_operator;
+		if (m_move_assignment_operator)
+		{
+			// Force the trait.
+			m_traits.add(type_trait::move_assignable);
+		}
+		return true;
 	}
-
-	m_move_assignment_operator = t_move_assignment_operator;
-	return true;
+	return false;
 }
 
 bool type_info::add_functions(span<std::unique_ptr<function_info>> t_functions, extensions::token const* t_token, std::size_t t_begin_index)
 {
-	// Void types cannot have member functions.
-	if (m_category_specific_info.category == type_category::void_type)
+	// Non-object types cannot have member functions.
+	if (!detail_type_info::is_object_category(m_category_specific_info.category))
 	{
 		return false;
 	}
@@ -262,8 +292,8 @@ bool type_info::add_functions(span<std::unique_ptr<function_info>> t_functions, 
 
 bool type_info::remove_functions(std::size_t t_begin_index, std::size_t t_count)
 {
-	// Void types cannot have member functions.
-	if (m_category_specific_info.category == type_category::void_type)
+	// Non-object types cannot have member functions.
+	if (!detail_type_info::is_object_category(m_category_specific_info.category))
 	{
 		return false;
 	}
@@ -449,6 +479,18 @@ bool type_info::set_argument_types(span<cvr_type const> t_argument_types)
 	m_category_specific_info.function_specific.argument_types.reserve(t_argument_types.get_size());
 	std::copy(t_argument_types.cbegin(), t_argument_types.cend(), std::back_inserter(m_category_specific_info.function_specific.argument_types));
 	return true;
+}
+
+void type_info::_update_size_alignment_traits()
+{
+	if ((m_size > 0) && (m_alignment > 0))
+	{
+		m_traits.add(type_trait::object_type);
+	}
+	else
+	{
+		m_traits.remove(type_trait::object_type);
+	}
 }
 
 void type_info::on_token_removed(extensions::token const* t_token)

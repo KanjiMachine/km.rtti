@@ -160,6 +160,11 @@ bool type::is_member_function_pointer() const
 	return false;
 }
 
+bool type::is_object() const
+{
+	return m_info && m_info->get_traits().has(info::type_trait::object_type);
+}
+
 const_string_view type::get_name() const
 {
 	if (m_info)
@@ -192,67 +197,37 @@ std::size_t type::get_alignment() const
 
 bool type::is_default_constructible() const
 {
-	if (m_info)
-	{
-		return m_info->get_traits() & info::type_trait::default_constructible;
-	}
-
-	return false;
+	return m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::default_constructible);
 }
 
 bool type::is_copy_constructible() const
 {
-	if (m_info)
-	{
-		return m_info->get_traits() & info::type_trait::copy_constructible;
-	}
-
-	return false;
+	return m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::copy_constructible);
 }
 
 bool type::is_move_constructible() const
 {
-	if (m_info)
-	{
-		return m_info->get_traits() & info::type_trait::move_constructible;
-	}
-
-	return false;
+	return m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::move_constructible);
 }
 
 bool type::is_destructible() const
 {
-	if (m_info)
-	{
-		return m_info->get_traits() & info::type_trait::destructible;
-	}
-
-	return false;
+	return m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible);
 }
 
 bool type::is_copy_assignable() const
 {
-	if (m_info)
-	{
-		return m_info->get_traits() & info::type_trait::copy_assignable;
-	}
-
-	return false;
+	return m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::copy_assignable);
 }
 
 bool type::is_move_assignable() const
 {
-	if (m_info)
-	{
-		return m_info->get_traits() & info::type_trait::move_assignable;
-	}
-
-	return false;
+	return m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::move_assignable);
 }
 
 void* type::create(default_initialization_tag) const
 {
-	if (m_info && m_info->get_traits().has_all(info::type_trait::destructible | info::type_trait::default_constructible))
+	if (m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::default_constructible))
 	{
 		void* const new_object = type_helpers::allocate(*m_info);
 		if (new_object)
@@ -273,7 +248,7 @@ void* type::create(default_initialization_tag) const
 
 void* type::create(value_initialization_tag) const
 {
-	if (m_info && m_info->get_traits().has_all(info::type_trait::destructible | info::type_trait::default_constructible))
+	if (m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::default_constructible))
 	{
 		void* const new_object = type_helpers::allocate(*m_info);
 		if (new_object)
@@ -298,7 +273,7 @@ void* type::create(value_initialization_tag) const
 
 void* type::create(copy_initialization_tag, void const* t_other) const
 {
-	if (m_info && m_info->get_traits().has_all(info::type_trait::destructible | info::type_trait::copy_constructible))
+	if (m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::copy_constructible))
 	{
 		void* const new_object = type_helpers::allocate(*m_info);
 		if (new_object)
@@ -323,7 +298,7 @@ void* type::create(copy_initialization_tag, void const* t_other) const
 
 void* type::create(move_initialization_tag, void* t_other) const
 {
-	if (m_info && m_info->get_traits().has_all(info::type_trait::destructible | info::type_trait::move_constructible))
+	if (m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::move_constructible))
 	{
 		void* const new_object = type_helpers::allocate(*m_info);
 		if (new_object)
@@ -348,7 +323,7 @@ void* type::create(move_initialization_tag, void* t_other) const
 
 void* type::create(custom_initialization_tag, span<object const> t_args) const
 {
-	if (is_class() && is_destructible())
+	if (is_destructible())
 	{
 		// Search for a constructor function compatible with the arguments types.
 		std::vector<cvr_type> argument_types;
@@ -500,7 +475,7 @@ std::size_t type::get_enumerators_count() const
 	if (is_enum() && m_info->get_enumerator_properties_function())
 	{
 		std::size_t size{};
-		if (m_info->get_enumerator_properties_function()(*m_info, &size, operations::enum_property::count, 0))
+		if (m_info->get_enumerator_properties_function()(*m_info, operations::enum_property::count, 0, &size))
 		{
 			return size;
 		}
@@ -517,7 +492,7 @@ object type::get_enumerator_value(std::size_t t_index) const
 		if (value.create(default_initialization, *this))
 		{
 			void* const value_data = value.cast(*this);
-			if (value_data && m_info->get_enumerator_properties_function()(*m_info, value_data, operations::enum_property::value, t_index))
+			if (value_data && m_info->get_enumerator_properties_function()(*m_info, operations::enum_property::value, t_index, value_data))
 			{
 				return value;
 			}
@@ -532,7 +507,7 @@ const_string_view type::get_enumerator_name(std::size_t t_index) const
 	if (is_enum() && m_info->get_enumerator_properties_function())
 	{
 		const_string_view name;
-		if (m_info->get_enumerator_properties_function()(*m_info, &name, operations::enum_property::name, t_index))
+		if (m_info->get_enumerator_properties_function()(*m_info, operations::enum_property::name, t_index, &name))
 		{
 			return name;
 		}
@@ -622,7 +597,7 @@ bool type::_upcast(void const volatile*& t_result, type t_type, void const volat
 			{
 				if (type_cast)
 				{
-					t_result = type_cast(*m_info, t_type, true, t_object);
+					t_result = type_cast(*m_info, t_type, false, t_object);
 				}
 				return true;
 			}
@@ -635,7 +610,7 @@ bool type::_upcast(void const volatile*& t_result, type t_type, void const volat
 			{
 				if (type_cast)
 				{
-					if (base_class._upcast(t_result, t_type, type_cast(*m_info, base_class, true, t_object), true))
+					if (base_class._upcast(t_result, t_type, type_cast(*m_info, base_class, false, t_object), true))
 					{
 						return true;
 					}
@@ -686,7 +661,7 @@ bool type::_downcast(void const volatile*& t_result, type t_type, void const vol
 			{
 				if (type_cast)
 				{
-					t_result = type_cast(*t_type.m_info, *this, false, t_object);
+					t_result = type_cast(*t_type.m_info, *this, true, t_object);
 				}
 				return true;
 			}
@@ -701,7 +676,7 @@ bool type::_downcast(void const volatile*& t_result, type t_type, void const vol
 				{
 					if (base_class._upcast(t_result, *this, t_object, true))
 					{
-						t_result = type_cast(*t_type.m_info, base_class, false, t_result);
+						t_result = type_cast(*t_type.m_info, base_class, true, t_result);
 						return true;
 					}
 				}

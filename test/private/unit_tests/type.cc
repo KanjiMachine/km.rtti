@@ -238,6 +238,16 @@ KM_TYPED_TEST(km_rtti_type_native_types_properties, "km/rtti/type/native_types_p
 	KM_TEST_REQUIRED(test_type.is_void() == std::is_void_v<T>);
 	KM_TEST_REQUIRED(test_type.is_arithmetic() == std::is_arithmetic_v<T>);
 	KM_TEST_REQUIRED(test_type.is_pointer() == std::is_pointer_v<T>);
+	if constexpr (std::is_pointer_v<T>)
+	{
+		KM_TEST_REQUIRED(test_type.is_object_pointer() == !std::is_function_v<std::remove_pointer_t<T>>);
+		KM_TEST_REQUIRED(test_type.is_function_pointer() == std::is_function_v<std::remove_pointer_t<T>>);
+	}
+	else
+	{
+		KM_TEST_REQUIRED(!test_type.is_object_pointer());
+		KM_TEST_REQUIRED(!test_type.is_function_pointer());
+	}
 	KM_TEST_REQUIRED(test_type.is_enum() == std::is_enum_v<T>);
 	KM_TEST_REQUIRED(test_type.is_class() == std::is_class_v<T>);
 	KM_TEST_REQUIRED(test_type.is_union() == std::is_union_v<T>);
@@ -245,6 +255,7 @@ KM_TYPED_TEST(km_rtti_type_native_types_properties, "km/rtti/type/native_types_p
 	KM_TEST_REQUIRED(test_type.is_member_pointer() == std::is_member_pointer_v<T>);
 	KM_TEST_REQUIRED(test_type.is_member_object_pointer() == std::is_member_object_pointer_v<T>);
 	KM_TEST_REQUIRED(test_type.is_member_function_pointer() == std::is_member_function_pointer_v<T>);
+	KM_TEST_REQUIRED(test_type.is_object() == std::is_object_v<T>);
 	KM_TEST_REQUIRED(test_type.is_default_constructible() == std::is_default_constructible_v<T>);
 	KM_TEST_REQUIRED(test_type.is_copy_constructible() == std::is_copy_constructible_v<T>);
 	KM_TEST_REQUIRED(test_type.is_move_constructible() == std::is_move_constructible_v<T>);

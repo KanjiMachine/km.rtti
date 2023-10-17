@@ -125,12 +125,12 @@ static bool can_store_locally(info::type_info const& t_info)
 		// An object can be stored in local storage if the following conditions are met:
 		// - The type doesn't have the always_allocated trait (it disables the use of local storage for the type);
 		// - The storage satisfies the size and alignment requirements of the type;
-		// - The type is move-constructible (moving object via std::move() requires local values to be move-constructed into the new object).
+		// - The type is a move-constructible object type (moving object via std::move() requires local values to be move-constructed into the new object).
 		return
-			!t_info.get_traits().has_any(info::type_trait::always_allocated) &&
+			!t_info.get_traits().has(info::type_trait::always_allocated) &&
 			(t_info.get_size() <= object::local_storage_size) &&
 			(t_info.get_alignment() <= object::local_storage_alignment) &&
-			t_info.get_traits().has_any(info::type_trait::move_constructible);
+			t_info.get_traits().has_all(info::type_trait::object_type | info::type_trait::move_constructible);
 	}
 	else
 	{
@@ -150,7 +150,7 @@ bool object::create(default_initialization_tag, type t_type)
 	}
 
 	info::type_info const& info = *(t_type.m_info);
-	if (!info.get_traits().has_all(info::type_trait::default_constructible | info::type_trait::destructible))
+	if (!info.get_traits().has_all(info::type_trait::object_type | info::type_trait::default_constructible | info::type_trait::destructible))
 	{
 		// The type is not default constructible or not destructible.
 		return false;
@@ -181,7 +181,7 @@ bool object::create(value_initialization_tag, type t_type)
 	}
 
 	info::type_info const& info = *(t_type.m_info);
-	if (!info.get_traits().has_all(info::type_trait::default_constructible | info::type_trait::destructible))
+	if (!info.get_traits().has_all(info::type_trait::object_type | info::type_trait::default_constructible | info::type_trait::destructible))
 	{
 		// The type is not default constructible or not destructible.
 		return false;
@@ -217,7 +217,7 @@ bool object::create(copy_initialization_tag, type t_type, void const* t_other)
 	}
 
 	info::type_info const& info = *(t_type.m_info);
-	if (!info.get_traits().has_all(info::type_trait::copy_constructible | info::type_trait::destructible))
+	if (!info.get_traits().has_all(info::type_trait::object_type | info::type_trait::copy_constructible | info::type_trait::destructible))
 	{
 		// The type is not copy constructible or not destructible.
 		return false;
@@ -253,7 +253,7 @@ bool object::create(move_initialization_tag, type t_type, void* t_other)
 	}
 
 	info::type_info const& info = *(t_type.m_info);
-	if (!info.get_traits().has_all(info::type_trait::move_constructible | info::type_trait::destructible))
+	if (!info.get_traits().has_all(info::type_trait::object_type | info::type_trait::move_constructible | info::type_trait::destructible))
 	{
 		// The type is not move constructible or not destructible.
 		return false;
@@ -283,15 +283,8 @@ bool object::create(move_initialization_tag, type t_type, void* t_other)
 bool object::create(custom_initialization_tag, type t_type, span<object const> t_args)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.is_valid() || !t_type.is_valid())
+	if (m_type.is_valid() || !t_type.is_object())
 	{
-		return false;
-	}
-
-	info::type_info const& info = *(t_type.m_info);
-	if (!info.get_traits().has_any(info::type_trait::destructible))
-	{
-		// The type is not destructible.
 		return false;
 	}
 
@@ -320,7 +313,7 @@ bool object::create(custom_initialization_tag, type t_type, span<object const> t
 bool object::create(reference_initialization_tag, type t_type, void* t_object)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.is_valid() || !t_type.is_valid() || (t_object == nullptr))
+	if (m_type.is_valid() || !t_type.is_object() || (t_object == nullptr))
 	{
 		return false;
 	}
@@ -334,7 +327,7 @@ bool object::create(reference_initialization_tag, type t_type, void* t_object)
 bool object::create(const_reference_initialization_tag, type t_type, void const* t_object)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.is_valid() || !t_type.is_valid() || (t_object == nullptr))
+	if (m_type.is_valid() || !t_type.is_object() || (t_object == nullptr))
 	{
 		return false;
 	}
@@ -348,7 +341,7 @@ bool object::create(const_reference_initialization_tag, type t_type, void const*
 bool object::create(volatile_reference_initialization_tag, type t_type, void volatile* t_object)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.is_valid() || !t_type.is_valid() || (t_object == nullptr))
+	if (m_type.is_valid() || !t_type.is_object() || (t_object == nullptr))
 	{
 		return false;
 	}
@@ -362,7 +355,7 @@ bool object::create(volatile_reference_initialization_tag, type t_type, void vol
 bool object::create(const_volatile_reference_initialization_tag, type t_type, void const volatile* t_object)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.is_valid() || !t_type.is_valid() || (t_object == nullptr))
+	if (m_type.is_valid() || !t_type.is_object() || (t_object == nullptr))
 	{
 		return false;
 	}
@@ -376,15 +369,8 @@ bool object::create(const_volatile_reference_initialization_tag, type t_type, vo
 bool object::create(no_initialization_tag, type t_type)
 {
 	// Cannot create another value if there's one already.
-	if (m_type.is_valid() || !t_type.is_valid())
+	if (m_type.is_valid() || !t_type.is_destructible())
 	{
-		return false;
-	}
-
-	info::type_info const& info = *(t_type.m_info);
-	if (!info.get_traits().has_any(info::type_trait::destructible))
-	{
-		// The type is not destructible.
 		return false;
 	}
 

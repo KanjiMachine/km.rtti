@@ -106,17 +106,17 @@ cpp_type_info_extender<T>& cpp_type_info_extender<T>::operator=(cpp_type_info_ex
 
 template<typename T>
 template<typename BaseClass, typename, typename>
-void const volatile* cpp_type_info_extender<T>::type_cast(info::type_info const&, type, bool t_upcast, void const volatile* t_object)
+void const volatile* cpp_type_info_extender<T>::type_cast(info::type_info const&, type, bool t_downcast, void const volatile* t_object)
 {
 	static_assert(std::is_base_of_v<BaseClass, T>, "BaseClass must be a (public) base class of type T. Make sure T is a complete type.");
 
-	if (t_upcast)
+	if (t_downcast)
 	{
-		return static_cast<BaseClass const volatile*>(reinterpret_cast<T const volatile*>(t_object));
+		return static_cast<T const volatile*>(reinterpret_cast<BaseClass const volatile*>(t_object));
 	}
 	else
 	{
-		return static_cast<T const volatile*>(reinterpret_cast<BaseClass const volatile*>(t_object));
+		return static_cast<BaseClass const volatile*>(reinterpret_cast<T const volatile*>(t_object));
 	}
 }
 

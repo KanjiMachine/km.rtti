@@ -62,30 +62,36 @@ enum class type_trait : std::size_t
 {
 	//! @brief No traits.
 	none = 0,
+	//! @brief The type is an object type.
+	//! Object types can be stored inside an RTTI object.
+	//! This trait cannot be modified via type_info::set_traits(); it's set automatically by the type info if the info satisfies specific requirements.
+	object_type = bit_sz(0),
+	//! @brief Bit 1 is currently reserved.
+	_reserved_bit_1 = bit_sz(1),
 	//! @brief The storage used by km::rtti::object for instances of this type must be always allocated, regardless of the type's size and alignment requirements.
 	//! It effectively disables use of km::rtti::object's local storage for this type.
 	//! It's typically used in combination with a custom allocator/deallocator.
-	always_allocated = bit_sz(0),
+	always_allocated = bit_sz(2),
 	//! @brief The type is default constructible.
 	//! If the type has no custom default constructor, then it's trivially default constructible.
-	default_constructible = bit_sz(1),
+	default_constructible = bit_sz(3),
 	//! @brief The type is copy constructible.
 	//! If the type has no custom copy constructor, then it's trivially copy constructible.
-	copy_constructible = bit_sz(2),
+	copy_constructible = bit_sz(4),
 	//! @brief The type is move constructible.
 	//! If the type has no custom move constructor, then it's trivially move constructible.
-	move_constructible = bit_sz(3),
+	move_constructible = bit_sz(5),
 	//! @brief The type is destructible.
 	//! If the type has no custom destructor, then it's trivially destructible.
 	//! Non-destructible types cannot be created via the RTTI API, although it's possible to create references to such types.
 	//! Although C++ abstract types are destructible, they are not as far as RTTI is concerned, so this trait must be omitted in such case.
-	destructible = bit_sz(4),
+	destructible = bit_sz(6),
 	//! @brief The type is copy assignable.
 	//! If the type has no custom copy assignment operator, then it's trivially copy assignable.
-	copy_assignable = bit_sz(5),
+	copy_assignable = bit_sz(7),
 	//! @brief The type is move assignable.
 	//! If the type has no custom move assignment operator, then it's trivially move assignable.
-	move_assignable = bit_sz(6)
+	move_assignable = bit_sz(8)
 };
 KM_DEFINE_BIT_MASK_TYPE(type_traits, type_trait)
 
@@ -152,7 +158,7 @@ public:
 	std::size_t const& get_alignment() const { return m_alignment; }
 
 	//! @brief Set the type's alignment property.
-	//! @param t_alignment The new alignment.
+	//! @param t_alignment The new alignment; it must be either 0 or a power of 2.
 	//! @return true on success; false otherwise.
 	bool set_alignment(std::size_t t_alignment);
 
@@ -182,6 +188,7 @@ public:
 	operations::default_constructor const& get_default_constructor() const { return m_default_constructor; }
 
 	//! @brief Set the default constructor function for the type.
+	//! Setting a valid function will also set the default constructible trait.
 	//! @param t_default_constructor The new default constructor function.
 	//! @return true on success; false otherwise.
 	bool set_default_constructor(operations::default_constructor t_default_constructor);
@@ -192,6 +199,7 @@ public:
 	operations::copy_constructor const& get_copy_constructor() const { return m_copy_constructor; }
 
 	//! @brief Set the copy constructor function for the type.
+	//! Setting a valid function will also set the copy constructible trait.
 	//! @param t_copy_constructor The new copy constructor function.
 	//! @return true on success; false otherwise.
 	bool set_copy_constructor(operations::copy_constructor t_copy_constructor);
@@ -202,6 +210,7 @@ public:
 	operations::move_constructor const& get_move_constructor() const { return m_move_constructor; }
 
 	//! @brief Set the move constructor function for the type.
+	//! Setting a valid function will also set the move constructible trait.
 	//! @param t_move_constructor The new move constructor function.
 	//! @return true on success; false otherwise.
 	bool set_move_constructor(operations::move_constructor t_move_constructor);
@@ -212,6 +221,7 @@ public:
 	operations::destructor const& get_destructor() const { return m_destructor; }
 
 	//! @brief Set the destructor function for the type.
+	//! Setting a valid function will also set the destructible trait.
 	//! @param t_destructor The new destructor function.
 	//! @return true on success; false otherwise.
 	bool set_destructor(operations::destructor t_destructor);
@@ -222,6 +232,7 @@ public:
 	operations::copy_assignment_operator const& get_copy_assignment_operator() const { return m_copy_assignment_operator; }
 
 	//! @brief Set the copy assignment operator function for the type.
+	//! Setting a valid function will also set the copy assignable trait.
 	//! @param t_copy_assignment_operator The new copy assignment operator function.
 	//! @return true on success; false otherwise.
 	bool set_copy_assignment_operator(operations::copy_assignment_operator t_copy_assignment_operator);
@@ -232,24 +243,26 @@ public:
 	operations::move_assignment_operator const& get_move_assignment_operator() const { return m_move_assignment_operator; }
 
 	//! @brief Set the move assignment operator function for the type.
+	//! Setting a valid function will also set the move assignable trait.
 	//! @param t_move_assignment_operator The new move assignment operator function.
 	//! @return true on success; false otherwise.
 	bool set_move_assignment_operator(operations::move_assignment_operator t_move_assignment_operator);
 
 	//! @brief Get the type's functions.
-	//! Default/copy/move constructors, destructors and copy/move assignment operators are not in the list unless explicitly added.
+	//! Default/copy/move constructors, destructors and copy/move assignment operators are not in the list unless explicitly added with add_functions().
 	//! @return A vector containing this type's functions.
 	std::vector<function_data> const& get_functions() const { return m_functions; }
 
-	//! @brief Add functions to this type.
+	//! @brief Add member functions to this type.
 	//! On success, the function pointers will be moved into the functions vector, so they won't be valid anymore; on failure, the pointers will be left untouched.
+	//! Void and function types cannot have member functions.
 	//! @param t_functions A span containing the functions to add; the functions must be member functions of this type.
 	//! @param t_token The extension token that owns the new functions.
 	//! @param t_begin_index Where to insert the new functions; if the value exceeds the current function count then the functions will be added at the end.
 	//! @return true on success; false otherwise.
 	bool add_functions(span<std::unique_ptr<function_info>> t_functions, extensions::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
 
-	//! @brief Remove functions from this type.
+	//! @brief Remove member functions from this type.
 	//! @param t_begin_index Low end of the range of functions to remove.
 	//! @param t_count How many functions to remove.
 	//! @return true if at least one function has been removed; false otherwise.
@@ -357,6 +370,7 @@ public:
 	type_info& operator=(type_info&&) = delete;
 
 private:
+	void _update_size_alignment_traits();
 	void on_token_removed(extensions::token const* t_token);
 
 private:
