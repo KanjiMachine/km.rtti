@@ -103,8 +103,6 @@ list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 set(
 	PRIVATE_SOURCES
 	"assert.cc"
-	"assert_helper.cc"
-	"assert_helper.h"
 	"formal_argument.cc"
 	"function.cc"
 	"object.cc"

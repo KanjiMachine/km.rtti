@@ -17,7 +17,7 @@
 #include <km/span_utils.h>
 
 #include "allocation.h"
-#include "assert_helper.h"
+#include "assert.h"
 #include "object.h"
 #include "type.h"
 #include "info/formal_argument_info.h"

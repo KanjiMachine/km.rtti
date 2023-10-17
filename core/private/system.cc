@@ -10,7 +10,7 @@
 #include <vector>
 #include <iostream>
 
-#include "assert_helper.h"
+#include "assert.h"
 #include "system_private.h"
 
 namespace km::rtti

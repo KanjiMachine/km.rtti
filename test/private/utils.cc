@@ -18,7 +18,6 @@
 #include <km/test/framework.h>
 
 // km.rtti
-#include <km/rtti/assert.h>
 #include <km/rtti/default_data.h>
 #include <km/rtti/formal_argument.h>
 #include <km/rtti/function.h>
@@ -45,28 +44,22 @@ public:
 	}
 };
 
-class _assert_handler : public assert_handler
+void _assert_handler(assert_info const& t_info)
 {
-public:
-	// assert_handler
-	virtual void assert_callback(assert_info const& t_info) override
+	// Print the assert's details.
+	log() << "An assert has been triggered inside km.rtti! Here are the details:";
+	log() << "  File:      " << t_info.file_name;
+	log() << "  Line:      " << t_info.line_number;
+	log() << "  Condition: " << t_info.condition;
+	if (!t_info.message.empty())
 	{
-		// Print the assert's details.
-		log() << "An assert has been triggered inside km.rtti! Here are the details:";
-		log() << "  File:      " << t_info.file_name;
-		log() << "  Line:      " << t_info.line_number;
-		log() << "  Condition: " << t_info.condition;
-		if (!t_info.message.empty())
-		{
-			log() << "  Message:   " << t_info.message;
-		}
-
-		// km.rtti is transparent for exceptions, which means it doesn't use them, but the code is exception-safe (so they can pass through the library).
-		// An uncaught exception in a test will cause the test to fail.
-		throw assert_handler_exception{};
+		log() << "  Message:   " << t_info.message;
 	}
-	// ~assert_handler
-};
+
+	// km.rtti is transparent for exceptions, which means it doesn't use them, but the code is exception-safe (so they can pass through the library).
+	// An uncaught exception in a test will cause the test to fail.
+	throw assert_handler_exception{};
+}
 
 //! Extract the type's name.
 //! @param t_type The type from which to extract the name.
@@ -212,13 +205,13 @@ std::string get_argument_types(type t_type, bool t_inline = false)
 }
 
 scoped_assert_handler::scoped_assert_handler() :
-	m_previous_handler{ install_assert_handler(new _assert_handler) }
+	m_previous_handler{ install_assert_handler(&_assert_handler) }
 {
 }
 
 scoped_assert_handler::~scoped_assert_handler()
 {
-	delete install_assert_handler(m_previous_handler);
+	install_assert_handler(std::move(m_previous_handler));
 }
 
 bool is_assert_exception()

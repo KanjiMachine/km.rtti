@@ -14,7 +14,7 @@
 // km.common
 #include <km/span_utils.h>
 
-#include "assert_helper.h"
+#include "assert.h"
 #include "variable.h"
 #include "details/allocation.h"
 #include "details/function_invocation.h"

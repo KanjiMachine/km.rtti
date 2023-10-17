@@ -14,13 +14,13 @@
 #include <km/span.h>
 #include <km/traits.h>
 
-namespace km::test
-{
-}
+// km.rtti
+#include <km/rtti/assert.h>
+
+namespace km::test {}
 
 namespace km::rtti
 {
-class assert_handler;
 class cvr_type;
 class function;
 class object;
@@ -44,7 +44,7 @@ public:
 	~scoped_assert_handler();
 
 private:
-	assert_handler* m_previous_handler;
+	assert_handler m_previous_handler;
 };
 
 //! @brief Check if the current exception has been thrown by the assert handler (that is, an assert has been triggered).

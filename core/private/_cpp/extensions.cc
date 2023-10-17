@@ -6,7 +6,7 @@
 
 #include "_cpp/extensions.h"
 
-#include "assert_helper.h"
+#include "assert.h"
 #include "system.h"
 
 namespace km::rtti::_cpp

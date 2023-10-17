@@ -15,7 +15,7 @@
 #include <km/format_string.h>
 #include <km/string_view_utils.h>
 
-#include "assert_helper.h"
+#include "assert.h"
 #include "info/type_info.h"
 #include "system.h"
 

@@ -6,7 +6,7 @@
 
 #include "info/variable_info.h"
 
-#include "assert_helper.h"
+#include "assert.h"
 #include "registry.h"
 #include "system_private.h"
 #include "variable.h"

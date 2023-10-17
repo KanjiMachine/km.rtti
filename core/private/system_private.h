@@ -17,9 +17,6 @@ class system;
 namespace km::rtti::detail_rtti
 {
 
-//! @brief The global assert handler.
-inline rtti::assert_handler* assert_handler = nullptr;
-
 //! @brief The RTTI system object.
 inline rtti::system* system = nullptr;
 

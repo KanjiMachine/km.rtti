@@ -13,7 +13,7 @@
 // km.common
 #include <km/span_utils.h>
 
-#include "assert_helper.h"
+#include "assert.h"
 #include "function.h"
 #include "system_private.h"
 #include "type.h"

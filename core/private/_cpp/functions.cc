@@ -14,7 +14,7 @@
 // km.common
 #include <km/hashed_string.h>
 
-#include "assert_helper.h"
+#include "assert.h"
 #include "info/function_info.h"
 
 namespace km::rtti

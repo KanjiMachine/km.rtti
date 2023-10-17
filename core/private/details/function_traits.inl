@@ -8,7 +8,7 @@
 
 #include "function_traits.h"
 
-#include "assert_helper.h"
+#include "assert.h"
 #include "type.h"
 #include "info/formal_argument_info.h"
 #include "info/function_info.h"

@@ -12,7 +12,7 @@
 // km.common
 #include <km/math_utils.h>
 
-#include "assert_helper.h"
+#include "assert.h"
 #include "extensions/token.h"
 #include "function.h"
 #include "registry.h"

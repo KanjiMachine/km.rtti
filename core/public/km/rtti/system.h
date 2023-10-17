@@ -17,11 +17,6 @@
 
 namespace km::rtti
 {
-class assert_handler;
-}
-
-namespace km::rtti
-{
 
 //! @brief RTTI system class.
 //! A single instance of this class must be created at the beginning of program execution
