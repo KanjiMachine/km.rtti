@@ -49,7 +49,7 @@ KM_TEST("km/rtti/interface/same_class")
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
-	interface<simple_struct> const interface{ object::make_default<simple_struct>() };
+	interface<simple_struct> const interface{ object::make<simple_struct>(default_initialization) };
 	KM_TEST_REQUIRED(interface.is_valid());
 	KM_TEST_REQUIRED(interface);
 	KM_TEST_REQUIRED(interface.get_type() == query_type<simple_struct>());
@@ -70,7 +70,7 @@ KM_TEST("km/rtti/interface/unrelated_types")
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
-	interface<simple_struct> const interface{ object::make_default<another_struct>() };
+	interface<simple_struct> const interface{ object::make<another_struct>(default_initialization) };
 	KM_TEST_REQUIRED(!interface.is_valid());
 	KM_TEST_REQUIRED(!interface);
 	KM_TEST_REQUIRED(!interface.get_type().is_valid());
@@ -128,7 +128,7 @@ KM_TEST("km/rtti/interface/derived_class")
 	system const rtti_system;
 
 	{
-		interface<simple_interface> const interface{ object::make_default<simple_implementation_a>() };
+		interface<simple_interface> const interface{ object::make<simple_implementation_a>(default_initialization) };
 		KM_TEST_REQUIRED(interface.is_valid());
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface.get_type() == query_type<simple_implementation_a>());
@@ -143,7 +143,7 @@ KM_TEST("km/rtti/interface/derived_class")
 	}
 
 	{
-		interface<simple_interface> const interface{ object::make_default<simple_implementation_b>() };
+		interface<simple_interface> const interface{ object::make<simple_implementation_b>(default_initialization) };
 		KM_TEST_REQUIRED(interface.is_valid());
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface.get_type() == query_type<simple_implementation_b>());
@@ -167,7 +167,7 @@ KM_TEST("km/rtti/interface/reset")
 
 	{
 		// Calling Reset() should give us the object that was owned by the interface.
-		interface<simple_struct> interface { object::make_copy<simple_struct>({ 68 }) };
+		interface<simple_struct> interface { object::make<simple_struct>(copy_initialization, { 68 }) };
 		KM_TEST_REQUIRED(interface);
 
 		object const old_object = interface.reset();
@@ -179,10 +179,10 @@ KM_TEST("km/rtti/interface/reset")
 
 	{
 		// Calling Reset(object const&) should replace the object owned by the interface with the new one.
-		interface<simple_struct> interface { object::make_copy<simple_struct>({ 33 }) };
+		interface<simple_struct> interface { object::make<simple_struct>(copy_initialization, { 33 }) };
 		KM_TEST_REQUIRED(interface);
 
-		object const new_object = object::make_copy<simple_struct>({ 50 });
+		object const new_object = object::make<simple_struct>(copy_initialization, { 50 });
 		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
 		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == 50);
 
@@ -197,10 +197,10 @@ KM_TEST("km/rtti/interface/reset")
 
 	{
 		// Calling Reset(object&&) should replace the object owned by the interface with the new one.
-		interface<simple_struct> interface { object::make_copy<simple_struct>({ 326 }) };
+		interface<simple_struct> interface { object::make<simple_struct>(copy_initialization, { 326 }) };
 		KM_TEST_REQUIRED(interface);
 
-		object new_object = object::make_copy<simple_struct>({ 9 });
+		object new_object = object::make<simple_struct>(copy_initialization, { 9 });
 		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
 		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == 9);
 
@@ -221,11 +221,11 @@ KM_TEST("km/rtti/interface/assignment_operator")
 
 	{
 		// operator=(object const&).
-		interface<simple_struct> interface{ object::make_copy<simple_struct>({ 24 }) };
+		interface<simple_struct> interface{ object::make<simple_struct>(copy_initialization, { 24 }) };
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface->a == 24);
 
-		object const new_object = object::make_copy<simple_struct>({ 90 });
+		object const new_object = object::make<simple_struct>(copy_initialization, { 90 });
 		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
 		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == 90);
 
@@ -238,11 +238,11 @@ KM_TEST("km/rtti/interface/assignment_operator")
 
 	{
 		// operator=(object&&).
-		interface<simple_struct> interface{ object::make_copy<simple_struct>({ 70 }) };
+		interface<simple_struct> interface{ object::make<simple_struct>(copy_initialization, { 70 }) };
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface->a == 70);
 
-		object new_object = object::make_copy<simple_struct>({ -1 });
+		object new_object = object::make<simple_struct>(copy_initialization, { -1 });
 		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
 		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == -1);
 
@@ -254,11 +254,11 @@ KM_TEST("km/rtti/interface/assignment_operator")
 
 	{
 		// operator=(interface const&).
-		interface<simple_struct> interface_a{ object::make_copy<simple_struct>({ 22 }) };
+		interface<simple_struct> interface_a{ object::make<simple_struct>(copy_initialization, { 22 }) };
 		KM_TEST_REQUIRED(interface_a);
 		KM_TEST_REQUIRED(interface_a->a == 22);
 
-		interface<simple_struct> interface_b{ object::make_copy<simple_struct>({ 21 }) };
+		interface<simple_struct> interface_b{ object::make<simple_struct>(copy_initialization, { 21 }) };
 		KM_TEST_REQUIRED(interface_b);
 		KM_TEST_REQUIRED(interface_b->a == 21);
 
@@ -271,11 +271,11 @@ KM_TEST("km/rtti/interface/assignment_operator")
 
 	{
 		// operator=(interface&&).
-		interface<simple_struct> interface_a{ object::make_copy<simple_struct>({ 7 }) };
+		interface<simple_struct> interface_a{ object::make<simple_struct>(copy_initialization, { 7 }) };
 		KM_TEST_REQUIRED(interface_a);
 		KM_TEST_REQUIRED(interface_a->a == 7);
 
-		interface<simple_struct> interface_b{ object::make_copy<simple_struct>({ 1001 }) };
+		interface<simple_struct> interface_b{ object::make<simple_struct>(copy_initialization, { 1001 }) };
 		KM_TEST_REQUIRED(interface_b);
 		KM_TEST_REQUIRED(interface_b->a == 1001);
 

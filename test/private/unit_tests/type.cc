@@ -1455,7 +1455,7 @@ KM_TEST("km/rtti/type/conversion_operators")
 	std::vector<function> const converters = type_constructors_converters.get_conversion_operators();
 	KM_TEST_REQUIRED(converters.size() == 2);
 
-	object const this_object = object::make_copy(constructors_converters{ 1, 3.f });
+	object const this_object = object::make(copy_initialization, constructors_converters{ 1, 3.f });
 
 	{
 		// operator bool() const

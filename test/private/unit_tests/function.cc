@@ -373,7 +373,7 @@ KM_TEST("km/rtti/function/invoke")
 
 	// Type with member functions.
 	type const type_member_functions = query_type<member_functions>();
-	object const this_object = object::make_default<member_functions>();
+	object const this_object = object::make<member_functions>(default_initialization);
 	KM_TEST_REQUIRED(!this_object.is_empty());
 	member_functions* const this_object_pointer = this_object.cast<member_functions>();
 	KM_TEST_REQUIRED(this_object_pointer != nullptr);
@@ -545,7 +545,7 @@ KM_TEST("km/rtti/function/invoke_wrong_arguments")
 		function const function_get_value = query_type<member_functions>().get_function(1);
 		KM_TEST_REQUIRED(function_get_value.is_invocable());
 
-		object const this_object = object::make_default<int>();
+		object const this_object = object::make<int>(default_initialization);
 		std::optional<object> const result = function_get_value.invoke(this_object, {});
 		KM_TEST_REQUIRED(!result.has_value());
 	}

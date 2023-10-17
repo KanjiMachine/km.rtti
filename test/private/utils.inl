@@ -75,7 +75,7 @@ namespace detail_test
 template<typename T, std::size_t N, std::size_t ...Indices>
 auto _copy_array_to_object_array(T(&t_array)[N], std::index_sequence<Indices...>)
 {
-	return std::array<object, N>{ object::make_copy(t_array[Indices])...};
+	return std::array<object, N>{ object::make(copy_initialization, t_array[Indices])...};
 }
 
 }
@@ -89,7 +89,7 @@ auto copy_array_to_object_array(T(&t_array)[N])
 template<typename ...Objects>
 auto make_object_array_by_copy(Objects&& ...t_objects)
 {
-	return std::array<object, sizeof...(Objects)>{ object::make_copy(std::forward<Objects>(t_objects))... };
+	return std::array<object, sizeof...(Objects)>{ object::make(copy_initialization, std::forward<Objects>(t_objects))... };
 }
 
 template<typename Identifier>

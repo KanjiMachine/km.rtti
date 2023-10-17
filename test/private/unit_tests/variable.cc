@@ -217,10 +217,10 @@ KM_TEST("km/rtti/variable/access")
 	type const type_member_variables = query_type<member_variables>();
 	member_variables value;
 
-	object const value_object = object::make_reference(value);
+	object const value_object = object::make(reference_initialization, value);
 	KM_TEST_REQUIRED(value_object.cast<member_variables>() == &value);
 
-	object const value_const_object = object::make_const_reference(value);
+	object const value_const_object = object::make(const_reference_initialization, value);
 	KM_TEST_REQUIRED(value_const_object.cast<member_variables const>() == &value);
 
 	object member_object;

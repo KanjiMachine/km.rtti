@@ -25,7 +25,7 @@ namespace km::rtti
 
 object::object() :
 	m_type{},
-	m_traits{ trait::none }
+	m_traits{ value_trait::none }
 {
 	m_storage.pointer_data = nullptr;
 }
@@ -326,7 +326,7 @@ bool object::create(reference_initialization_tag, type t_type, void* t_object)
 	}
 
 	m_storage.pointer_data = t_object;
-	m_traits = trait::is_reference;
+	m_traits = value_trait::is_reference;
 	m_type = t_type;
 	return true;
 }
@@ -340,7 +340,7 @@ bool object::create(const_reference_initialization_tag, type t_type, void const*
 	}
 
 	m_storage.pointer_data = const_cast<void*>(t_object);
-	m_traits = trait::is_const | trait::is_reference;
+	m_traits = value_trait::is_const | value_trait::is_reference;
 	m_type = t_type;
 	return true;
 }
@@ -354,7 +354,7 @@ bool object::create(volatile_reference_initialization_tag, type t_type, void vol
 	}
 
 	m_storage.pointer_data = const_cast<void*>(t_object);
-	m_traits = trait::is_volatile | trait::is_reference;
+	m_traits = value_trait::is_volatile | value_trait::is_reference;
 	m_type = t_type;
 	return true;
 }
@@ -368,7 +368,7 @@ bool object::create(const_volatile_reference_initialization_tag, type t_type, vo
 	}
 
 	m_storage.pointer_data = const_cast<void*>(t_object);
-	m_traits = trait::is_const | trait::is_volatile | trait::is_reference;
+	m_traits = value_trait::is_const | value_trait::is_volatile | value_trait::is_reference;
 	m_type = t_type;
 	return true;
 }
@@ -395,7 +395,7 @@ bool object::create(no_initialization_tag, type t_type)
 	}
 
 	// The object is considered uninitialized until set_initialized() is called.
-	m_traits.add(trait::uninitialized);
+	m_traits.add(value_trait::uninitialized);
 
 	return true;
 }
@@ -428,7 +428,7 @@ bool object::destroy()
 
 	m_type = {};
 	m_storage.pointer_data = nullptr;
-	m_traits = trait::none;
+	m_traits = value_trait::none;
 
 	return true;
 }
@@ -737,12 +737,12 @@ std::optional<object> object::invoke(const_string_view t_member_function_name, s
 
 void object::set_const()
 {
-	m_traits.add(trait::is_const);
+	m_traits.add(value_trait::is_const);
 }
 
 void object::set_initialized()
 {
-	m_traits.remove(trait::uninitialized);
+	m_traits.remove(value_trait::uninitialized);
 }
 
 void* object::get_data() const
@@ -763,7 +763,7 @@ bool object::allocate(type t_type)
 	if (detail_object::can_store_locally(info))
 	{
 		// Use local storage.
-		m_traits.add(trait::local);
+		m_traits.add(value_trait::local);
 	}
 	else
 	{
@@ -845,7 +845,7 @@ void object::move_from(object&& t_other)
 	}
 
 	m_type = std::move(t_other.m_type);
-	m_traits = std::exchange(t_other.m_traits, trait::none);
+	m_traits = std::exchange(t_other.m_traits, value_trait::none);
 }
 
 }

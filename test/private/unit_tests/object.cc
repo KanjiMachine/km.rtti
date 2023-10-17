@@ -153,7 +153,7 @@ KM_TEST("km/rtti/object/default_initialization")
 	system const rtti_system;
 
 	{
-		object const object = object::make_default<int>();
+		object const object = object::make<int>(default_initialization);
 		KM_TEST_REQUIRED(!object.is_empty());
 		KM_TEST_REQUIRED(object.get_type() == query_type<int>());
 		KM_TEST_REQUIRED(!object.is_const());
@@ -172,7 +172,7 @@ KM_TEST("km/rtti/object/default_initialization")
 	// - Abstract type (which is non-destructible in RTTI).
 	KM_TEST_REQUIRED(!object{}.create(default_initialization, query_type<abstract>()));
 	// - Already created.
-	KM_TEST_REQUIRED(!object::make_default<float>().create(default_initialization, query_type<int>()));
+	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(default_initialization, query_type<int>()));
 }
 
 // Test that an object created with value initialization of type T holds
@@ -184,7 +184,7 @@ KM_TEST("km/rtti/object/value_initialization")
 	system const rtti_system;
 
 	{
-		object const object = object::make_value<int>();
+		object const object = object::make<int>(value_initialization);
 		KM_TEST_REQUIRED(!object.is_empty());
 		KM_TEST_REQUIRED(object.get_type() == query_type<int>());
 		KM_TEST_REQUIRED(!object.is_const());
@@ -205,7 +205,7 @@ KM_TEST("km/rtti/object/value_initialization")
 	// - Abstract type (which is non-destructible in RTTI).
 	KM_TEST_REQUIRED(!object{}.create(value_initialization, query_type<abstract>()));
 	// - Already created.
-	KM_TEST_REQUIRED(!object::make_default<float>().create(value_initialization, query_type<int>()));
+	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(value_initialization, query_type<int>()));
 }
 
 // Test that an object created with copy initialization of type T holds
@@ -218,7 +218,7 @@ KM_TEST("km/rtti/object/copy_initialization")
 
 	float source = 42.f;
 	{
-		object const object = object::make_copy(source);
+		object const object = object::make(copy_initialization, source);
 		KM_TEST_REQUIRED(!object.is_empty());
 		KM_TEST_REQUIRED(object.get_type() == query_type<decltype(source)>());
 		KM_TEST_REQUIRED(!object.is_const());
@@ -247,7 +247,7 @@ KM_TEST("km/rtti/object/copy_initialization")
 		KM_TEST_REQUIRED(!object{}.create(copy_initialization, query_type<abstract>(), abstract_value.get()));
 	}
 	// - Already created.
-	KM_TEST_REQUIRED(!object::make_default<float>().create(copy_initialization, source));
+	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(copy_initialization, source));
 }
 
 // Test that an object created with move initialization of type T holds
@@ -261,7 +261,7 @@ KM_TEST("km/rtti/object/move_initialization")
 	char source = 'Z';
 	{
 		decltype(source) const check_value = source;
-		object const object = object::make_move(std::move(source));
+		object const object = object::make(move_initialization, std::move(source));
 		KM_TEST_REQUIRED(!object.is_empty());
 		KM_TEST_REQUIRED(object.get_type() == query_type<decltype(source)>());
 		KM_TEST_REQUIRED(!object.is_const());
@@ -291,7 +291,7 @@ KM_TEST("km/rtti/object/move_initialization")
 		KM_TEST_REQUIRED(!object{}.create(move_initialization, query_type<abstract>(), abstract_value.get()));
 	}
 	// - Already created.
-	KM_TEST_REQUIRED(!object::make_default<float>().create(move_initialization, std::move(another_source)));
+	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(move_initialization, std::move(another_source)));
 }
 
 // @todo Tests for custom_construct.
@@ -307,7 +307,7 @@ KM_TEST("km/rtti/object/reference")
 	bool source = true;
 	{
 		// Reference to non-const object is non-const.
-		object const object = object::make_reference(source);
+		object const object = object::make(reference_initialization, source);
 		KM_TEST_REQUIRED(!object.is_empty());
 		KM_TEST_REQUIRED(object.get_type() == query_type<decltype(source)>());
 		KM_TEST_REQUIRED(!object.is_const());
@@ -319,7 +319,7 @@ KM_TEST("km/rtti/object/reference")
 	double const const_source = 3.14;
 	{
 		// Reference to const object is const.
-		object const const_object = object::make_reference(const_source);
+		object const const_object = object::make(reference_initialization, const_source);
 		KM_TEST_REQUIRED(!const_object.is_empty());
 		KM_TEST_REQUIRED(const_object.get_type() == query_type<decltype(const_source)>());
 		KM_TEST_REQUIRED(const_object.is_const());
@@ -358,7 +358,7 @@ KM_TEST("km/rtti/object/reference")
 	// - Invalid pointer.
 	KM_TEST_REQUIRED(!object{}.create(reference_initialization, query_type<int>(), nullptr));
 	// - Already created.
-	KM_TEST_REQUIRED(!object::make_default<float>().create(reference_initialization, source));
+	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(reference_initialization, source));
 }
 
 // Test that an object created as a const reference to an existing value of
@@ -371,7 +371,7 @@ KM_TEST("km/rtti/object/const_reference")
 	float source{};
 	{
 		// Const reference to object is const.
-		object const object = object::make_const_reference(source);
+		object const object = object::make(const_reference_initialization, source);
 		KM_TEST_REQUIRED(!object.is_empty());
 		KM_TEST_REQUIRED(object.get_type() == query_type<decltype(source)>());
 		KM_TEST_REQUIRED(object.is_const());
@@ -412,7 +412,7 @@ KM_TEST("km/rtti/object/const_reference")
 	// - Invalid pointer.
 	KM_TEST_REQUIRED(!object{}.create(const_reference_initialization, query_type<int>(), nullptr));
 	// - Already created.
-	KM_TEST_REQUIRED(!object::make_default<float>().create(const_reference_initialization, source));
+	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(const_reference_initialization, source));
 }
 
 // Test that an object created with no initialization of type T holds
@@ -441,7 +441,7 @@ KM_TEST("km/rtti/object/UninitializedConstruct")
 	// - Abstract type (which is non-destructible in RTTI).
 	KM_TEST_REQUIRED(!object{}.create(no_initialization, query_type<abstract>()));
 	// - Already created.
-	KM_TEST_REQUIRED(!object::make_default<float>().create(no_initialization, query_type<int>()));
+	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(no_initialization, query_type<int>()));
 }
 
 static bool custom_operations_default_constructor_invoked = false;
@@ -608,7 +608,7 @@ KM_TEST("km/rtti/object/set_const")
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
-	object object = object::make_default<int>();
+	object object = object::make<int>(default_initialization);
 	KM_TEST_REQUIRED(!object.is_const());
 	KM_TEST_REQUIRED(!object.is_reference());
 	KM_TEST_REQUIRED(object.cast<int>() != nullptr);
@@ -722,17 +722,17 @@ KM_TEST("km/rtti/object/copy_assign")
 
 	KM_TEST_REQUIRED(query_type<copy_assignable>().is_copy_assignable());
 
-	object const test_object = object::make_default<copy_assignable>();
+	object const test_object = object::make<copy_assignable>(default_initialization);
 	KM_TEST_REQUIRED(check_object_value(test_object, copy_assignable()));
 
-	object const another_object = object::make_copy(copy_assignable{ 42 });
+	object const another_object = object::make(copy_initialization, copy_assignable{ 42 });
 	KM_TEST_REQUIRED(check_object_value(another_object, copy_assignable{ 42 }));
 
 	KM_TEST_REQUIRED(test_object.assign(copy_initialization, another_object));
 	KM_TEST_REQUIRED(check_object_value(test_object, copy_assignable{ 42 }));
 	KM_TEST_REQUIRED(check_object_value(another_object, copy_assignable{ 42 }));
 
-	object another_const_object = object::make_copy(copy_assignable{ 7 });
+	object another_const_object = object::make(copy_initialization, copy_assignable{ 7 });
 	another_const_object.set_const();
 	KM_TEST_REQUIRED(check_object_value(another_const_object, copy_assignable{ 7 }));
 
@@ -741,7 +741,7 @@ KM_TEST("km/rtti/object/copy_assign")
 	KM_TEST_REQUIRED(check_object_value(another_const_object, copy_assignable{ 7 }));
 
 	// Assignment to object with const value should not be possible.
-	object const_object = object::make_copy(copy_assignable{ 2 });
+	object const_object = object::make(copy_initialization, copy_assignable{ 2 });
 	const_object.set_const();
 	KM_TEST_REQUIRED(check_object_value(const_object, copy_assignable{ 2 }));
 
@@ -754,7 +754,7 @@ KM_TEST("km/rtti/object/copy_assign")
 	KM_TEST_REQUIRED(check_object_value(another_const_object, copy_assignable{ 7 }));
 
 	// Assignment from object with value of different type should not be possible.
-	object const object_with_different_type = object::make_copy(int(3));
+	object const object_with_different_type = object::make(copy_initialization, int(3));
 	KM_TEST_REQUIRED(check_object_value(object_with_different_type, int(3)));
 
 	KM_TEST_REQUIRED(!test_object.assign(copy_initialization, object_with_different_type));
@@ -763,8 +763,8 @@ KM_TEST("km/rtti/object/copy_assign")
 
 	// Assignment for objects with non-copy-assignable types should fail.
 	KM_TEST_REQUIRED(!query_type<non_copy_assignable>().is_copy_assignable());
-	object const non_copy_assignable_object = object::make_default<non_copy_assignable>();
-	object const other_non_copy_assignable_object = object::make_default<non_copy_assignable>();
+	object const non_copy_assignable_object = object::make<non_copy_assignable>(default_initialization);
+	object const other_non_copy_assignable_object = object::make<non_copy_assignable>(default_initialization);
 	KM_TEST_REQUIRED(non_copy_assignable_object.get_type() == query_type<non_copy_assignable>());
 	KM_TEST_REQUIRED(other_non_copy_assignable_object.get_type() == query_type<non_copy_assignable>());
 	KM_TEST_REQUIRED(!non_copy_assignable_object.assign(copy_initialization, other_non_copy_assignable_object));
@@ -779,10 +779,10 @@ KM_TEST("km/rtti/object/move_assign")
 
 	KM_TEST_REQUIRED(query_type<move_assignable>().is_move_assignable());
 
-	object const test_object = object::make_default<move_assignable>();
+	object const test_object = object::make<move_assignable>(default_initialization);
 	KM_TEST_REQUIRED(check_object_value(test_object, move_assignable()));
 
-	object const another_object = object::make_move(move_assignable{ 42.f });
+	object const another_object = object::make(move_initialization, move_assignable{ 42.f });
 	KM_TEST_REQUIRED(check_object_value(another_object, move_assignable{ 42.f }));
 
 	KM_TEST_REQUIRED(test_object.assign(move_initialization, another_object));
@@ -790,7 +790,7 @@ KM_TEST("km/rtti/object/move_assign")
 	KM_TEST_REQUIRED(check_object_value(another_object, move_assignable(move_assignable::value_after_move)));
 
 	// Assignment from object with const value should not be possible.
-	object another_const_object = object::make_move(move_assignable{ 7.f });
+	object another_const_object = object::make(move_initialization, move_assignable{ 7.f });
 	another_const_object.set_const();
 	KM_TEST_REQUIRED(check_object_value(another_const_object, move_assignable{ 7.f }));
 
@@ -799,11 +799,11 @@ KM_TEST("km/rtti/object/move_assign")
 	KM_TEST_REQUIRED(check_object_value(another_const_object, move_assignable{ 7.f }));
 
 	// Assignment to object with const value should not be possible.
-	object const_object = object::make_move(move_assignable{ 5.f });
+	object const_object = object::make(move_initialization, move_assignable{ 5.f });
 	const_object.set_const();
 	KM_TEST_REQUIRED(check_object_value(const_object, move_assignable{ 5.f }));
 
-	object const another_object_2 = object::make_move(move_assignable{ 77.f });
+	object const another_object_2 = object::make(move_initialization, move_assignable{ 77.f });
 	KM_TEST_REQUIRED(check_object_value(another_object_2, move_assignable{ 77.f }));
 
 	KM_TEST_REQUIRED(!const_object.assign(move_initialization, another_object_2));
@@ -815,7 +815,7 @@ KM_TEST("km/rtti/object/move_assign")
 	KM_TEST_REQUIRED(check_object_value(another_const_object, move_assignable{ 7.f }));
 
 	// Assignment from object with value of different type should not be possible.
-	object const object_with_different_type = object::make_move(char('c'));
+	object const object_with_different_type = object::make(move_initialization, char('c'));
 	KM_TEST_REQUIRED(check_object_value(object_with_different_type, char('c')));
 
 	KM_TEST_REQUIRED(!test_object.assign(move_initialization, object_with_different_type));
@@ -824,8 +824,8 @@ KM_TEST("km/rtti/object/move_assign")
 
 	// Assignment for objects with non-move-assignable types should fail.
 	KM_TEST_REQUIRED(!query_type<non_move_assignable>().is_move_assignable());
-	object const non_move_assignable_object = object::make_default<non_move_assignable>();
-	object const other_non_move_assignable_object = object::make_default<non_move_assignable>();
+	object const non_move_assignable_object = object::make<non_move_assignable>(default_initialization);
+	object const other_non_move_assignable_object = object::make<non_move_assignable>(default_initialization);
 	KM_TEST_REQUIRED(non_move_assignable_object.get_type() == query_type<non_move_assignable>());
 	KM_TEST_REQUIRED(other_non_move_assignable_object.get_type() == query_type<non_move_assignable>());
 	KM_TEST_REQUIRED(!non_move_assignable_object.assign(move_initialization, other_non_move_assignable_object));
@@ -909,7 +909,7 @@ KM_TEST("km/rtti/object/access")
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
-	object test_object = object::make_default<access_invoke_derived>();
+	object test_object = object::make<access_invoke_derived>(default_initialization);
 	access_invoke_derived const* const object_value = test_object.cast<access_invoke_derived>();
 	KM_TEST_REQUIRED(object_value != nullptr);
 
@@ -968,7 +968,7 @@ KM_TEST("km/rtti/object/invoke")
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
-	object test_object = object::make_default<access_invoke_derived>();
+	object test_object = object::make<access_invoke_derived>(default_initialization);
 	access_invoke_derived* const object_value = test_object.cast<access_invoke_derived>();
 	KM_TEST_REQUIRED(object_value != nullptr);
 
