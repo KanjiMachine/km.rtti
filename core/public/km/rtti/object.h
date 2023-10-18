@@ -1,7 +1,7 @@
 //!
 //! @file   km/rtti/object.h
 //! @author KanjiMachine
-//! @brief  Type-erased object container.
+//! @brief  Type-erased object container (RTTI object).
 //!
 
 #pragma once
@@ -45,11 +45,12 @@ constexpr bool can_store_in_object_v = can_store_in_object<T>::value;
 
 }
 
-//! @brief Type-erased object container.
-//! An object can store a single value of any type (with a few exceptions) or references to them, with the benefit of type erasure and other RTTI features.
-//! Stored values have an identity (object semantics) and a state (value semantics); object and value semantics play different roles in the object API.
+//! @brief Type-erased object container (RTTI object).
+//! An RTTI object can store a single value of any object type or references to them, with the benefit of type erasure and other RTTI-enabled features.
+//! The stored values have an identity (object semantics) and a state (value semantics); object and value semantics play different roles in the RTTI object API.
 //! Constness of methods applies to object semantics: const methods CANNOT change the value's identity, but they MAY change the value's state if the value itself is not const.
-//! Support for volatile is limited to references.
+//! RTTI objects increase the usage count of the value's type when they hold a valid value, and decrease it upon destruction; destroying an object's value type before destroying its value will result in an error.
+//! Support for 'volatile' is limited to references.
 class KM_RTTI_API object
 {
 public:

@@ -319,6 +319,7 @@ bool object::create(reference_initialization_tag, type t_type, void* t_object)
 	m_storage.pointer_data = t_object;
 	m_traits = value_trait::is_reference;
 	m_type = t_type;
+	m_type.up();
 	return true;
 }
 
@@ -333,6 +334,7 @@ bool object::create(const_reference_initialization_tag, type t_type, void const*
 	m_storage.pointer_data = const_cast<void*>(t_object);
 	m_traits = value_trait::is_const | value_trait::is_reference;
 	m_type = t_type;
+	m_type.up();
 	return true;
 }
 
@@ -347,6 +349,7 @@ bool object::create(volatile_reference_initialization_tag, type t_type, void vol
 	m_storage.pointer_data = const_cast<void*>(t_object);
 	m_traits = value_trait::is_volatile | value_trait::is_reference;
 	m_type = t_type;
+	m_type.up();
 	return true;
 }
 
@@ -361,6 +364,7 @@ bool object::create(const_volatile_reference_initialization_tag, type t_type, vo
 	m_storage.pointer_data = const_cast<void*>(t_object);
 	m_traits = value_trait::is_const | value_trait::is_volatile | value_trait::is_reference;
 	m_type = t_type;
+	m_type.up();
 	return true;
 }
 
@@ -410,6 +414,7 @@ bool object::destroy()
 		}
 	}
 
+	m_type.down();
 	m_type = {};
 	m_storage.pointer_data = nullptr;
 	m_traits = value_trait::none;
@@ -774,6 +779,7 @@ bool object::allocate(type t_type)
 	}
 
 	m_type = t_type;
+	m_type.up();
 	return true;
 }
 
@@ -790,6 +796,7 @@ void object::copy_from(object const& t_other)
 			m_storage.pointer_data = t_other.m_storage.pointer_data;
 			m_type = t_other.m_type;
 			m_traits = t_other.m_traits;
+			m_type.up();
 		}
 		else if (!t_other.is_volatile()) // Only references can be volatile so this should not happen.
 		{

@@ -1420,6 +1420,22 @@ object type::get_data(km::uuid t_uuid) const
 	return {};
 }
 
+void type::up() const noexcept
+{
+	if (m_info)
+	{
+		m_info->up();
+	}
+}
+
+void type::down() const noexcept
+{
+	if (m_info)
+	{
+		m_info->down();
+	}
+}
+
 cvr_type::cvr_type() :
 	m_unqualified_type{},
 	m_traits{ trait::none }

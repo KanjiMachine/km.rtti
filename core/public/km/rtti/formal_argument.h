@@ -62,6 +62,16 @@ public:
 	//! @return A const reference to the data; an empty object if no data with the given UUID was found.
 	object get_data(km::uuid t_uuid) const;
 
+	//! @brief Increase the usage counter of the formal argument info object.
+	//! Formal argument info objects with non-zero usage counter cannot be safely deleted, and an error will occur if it happens.
+	//! @note This operation is thread-safe.
+	void up() const noexcept;
+
+	//! @brief Decrease the usage counter of the formal argument info object.
+	//! Calling down() more times than up() is undefined behavior.
+	//! @note This operation is thread-safe.
+	void down() const noexcept;
+
 	//! @brief Compute the hash for this identifier object.
 	//! @param t_hash The hash object to use.
 	template<typename Hash, typename = std::enable_if_t<hashing::traits::is_hash_v<Hash>>>

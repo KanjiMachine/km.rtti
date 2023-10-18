@@ -22,6 +22,7 @@ namespace km::rtti::info
 struct basic_info::info_data : extension<object> {};
 
 basic_info::basic_info() :
+	m_usage_counter{ 0 },
 	m_data{}
 {
 	// Every info object requires the RTTI system in order to function.
@@ -33,6 +34,24 @@ basic_info::basic_info() :
 
 basic_info::~basic_info()
 {
+	KM_RTTI_ASSERT(get_usage_counter() == 0, "km::rtti::info::basic_info: Cannot destroy an info object that is still in use.");
+}
+
+std::size_t basic_info::get_usage_counter() const noexcept
+{
+	return m_usage_counter.load(std::memory_order_relaxed);
+}
+
+void basic_info::up() noexcept
+{
+	// We're not entering a critical section.
+	// The only important thing here is the atomicity and inter-thread visibility of the changes, so we use std::memory_order_relaxed.
+	m_usage_counter.fetch_add(1, std::memory_order_relaxed);
+}
+
+void basic_info::down() noexcept
+{
+	m_usage_counter.fetch_sub(1, std::memory_order_relaxed);
 }
 
 object basic_info::get_data(uuid t_uuid) const

@@ -267,4 +267,20 @@ object function::get_data(km::uuid t_uuid) const
 	return {};
 }
 
+void function::up() const noexcept
+{
+	if (m_info)
+	{
+		m_info->up();
+	}
+}
+
+void function::down() const noexcept
+{
+	if (m_info)
+	{
+		m_info->down();
+	}
+}
+
 }

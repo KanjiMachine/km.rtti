@@ -79,4 +79,20 @@ object formal_argument::get_data(km::uuid t_uuid) const
 	return {};
 }
 
+void formal_argument::up() const noexcept
+{
+	if (m_info)
+	{
+		m_info->up();
+	}
+}
+
+void formal_argument::down() const noexcept
+{
+	if (m_info)
+	{
+		m_info->down();
+	}
+}
+
 }

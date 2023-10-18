@@ -210,4 +210,20 @@ object variable::get_data(km::uuid t_uuid) const
 	return {};
 }
 
+void variable::up() const noexcept
+{
+	if (m_info)
+	{
+		m_info->up();
+	}
+}
+
+void variable::down() const noexcept
+{
+	if (m_info)
+	{
+		m_info->down();
+	}
+}
+
 }
