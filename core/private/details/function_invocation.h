@@ -68,12 +68,12 @@ private:
 	bool m_destroy_on_destructor;
 };
 
-//! @brief Implementation of the "Return Value Storage" concept that uses an allocated memory block.
-class allocating_return_value
+//! @brief Implementation of the "Return Value Storage" concept that uses a pre-allocated memory block.
+//! It requires the function to return-by-value.
+class non_allocating_return_value
 {
 public:
-	allocating_return_value(info::type_info const& t_type_info);
-	~allocating_return_value();
+	non_allocating_return_value(void* t_value);
 
 	void* get_pointer() const;
 	bool init_as_reference(void* t_value);
@@ -81,16 +81,8 @@ public:
 	void finalize_value();
 
 private:
-	//! @brief Pointer to the allocated memory block or to the referenced object.
+	//! @brief Pointer to the pre-allocated memory block.
 	void* m_value;
-
-	//! @brief Type of the return value.
-	//! The type info is used to allocated an appropriate memory block that will store the return value.
-	info::type_info const& m_type_info;
-
-	//! @brief If true, then the memory block previously allocated needs to be deallocated when the destructor of this class is called.
-	//! This happens in case of failed function invocation.
-	bool m_deallocate_on_destructor;
 };
 
 }

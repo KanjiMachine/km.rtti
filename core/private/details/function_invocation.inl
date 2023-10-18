@@ -292,53 +292,28 @@ inline void object_return_value::finalize_value()
 	}
 }
 
-inline allocating_return_value::allocating_return_value(info::type_info const& t_typeInfo) :
-	m_value{},
-	m_type_info{ t_typeInfo },
-	m_deallocate_on_destructor{ true }
+inline non_allocating_return_value::non_allocating_return_value(void* t_value) :
+	m_value{ t_value }
 {
 }
 
-inline allocating_return_value::~allocating_return_value()
-{
-	if (m_value && m_deallocate_on_destructor)
-	{
-		type_helpers::deallocate(m_type_info, m_value);
-	}
-}
-
-inline void* allocating_return_value::get_pointer() const
+inline void* non_allocating_return_value::get_pointer() const
 {
 	return m_value;
 }
 
-inline bool allocating_return_value::init_as_reference(void* t_value)
+inline bool non_allocating_return_value::init_as_reference(void* t_value)
 {
-	if (m_value)
-	{
-		return false;
-	}
+	KM_RTTI_ASSERT(false, "km::rtti::function_helpers::non_allocating_return_value: The function unexpectedly returns by reference.");
+}
 
-	m_value = t_value;
-	m_deallocate_on_destructor = false;
+inline bool non_allocating_return_value::init_as_value()
+{
 	return true;
 }
 
-inline bool allocating_return_value::init_as_value()
+inline void non_allocating_return_value::finalize_value()
 {
-	if (m_value)
-	{
-		return false;
-	}
-
-	m_value = type_helpers::allocate(m_type_info);
-	m_deallocate_on_destructor = true;
-	return (m_value != nullptr);
-}
-
-inline void allocating_return_value::finalize_value()
-{
-	m_deallocate_on_destructor = false;
 }
 
 }

@@ -62,8 +62,6 @@ KM_DEFINE_BIT_MASK_TYPE(lookup_options, lookup_option)
 //! @brief RTTI type identifier.
 class KM_RTTI_API type
 {
-	friend class object;
-
 public:
 	//! @brief Create a type identifier.
 	//! @param t_info The type info object that the identifier refers to.
@@ -139,6 +137,10 @@ public:
 	//! @return true if it represents an aligned type; false otherwise (e.g. invalid identifier).
 	bool is_aligned() const;
 
+	//! @brief Check whether RTTI objects can use the local storage for objects of this type.
+	//! @return true if it's allowed; false otherwise.
+	bool can_use_object_local_storage() const;
+
 	//! @brief Get the type's name.
 	//! @return The type's name; an empty string if this is an invalid identifier.
 	const_string_view get_name() const;
@@ -176,34 +178,93 @@ public:
 	//! @return true if it's move assignable; false otherwise.
 	bool is_move_assignable() const;
 
-	//! @brief Allocate an object of this type and perform default initialization.
-	//! The created object MUST be destroyed later with destroy().
-	//! @return A pointer to the created object, or nullptr if this type is not an object type or not default constructible or not destructible.
-	void* create(default_initialization_tag) const;
+	//! @brief Allocate memory for a single object of this type.
+	//! This method only allocates memory; the object must be initialized later with create().
+	//! The allocated memory must be freed with deallocate().
+	//! This method is supported only for object types.
+	//! @return A pointer to an allocated memory block suitable for creating an object of this type on success; nullptr otherwise.
+	void* allocate() const;
 
-	//! @brief Allocate an object of this type and perform value initialization.
-	//! The created object MUST be destroyed later with destroy().
-	//! @return A pointer to the created object, or nullptr if this type is not an object type or not default constructible or not destructible.
-	void* create(value_initialization_tag) const;
+	//! @brief Allocate memory for a contiguous sequence of objects of this type.
+	//! This method only allocates memory; the objects must be initialized later with create().
+	//! The allocated memory must be freed with deallocate(t_count) by providing the same value of t_count.
+	//! This method is supported only for object types; non-aligned types support only t_count == 1.
+	//! @param t_count How many objects to allocate memory for. Using a value of 1 is equivalent to calling the overloaded version without arguments.
+	//! @return A pointer to an allocated memory block suitable for creating t_count contiguous objects of this type on success; nullptr otherwise.
+	void* allocate(std::size_t t_count) const;
 
-	//! @brief Allocate an object of this type and perform copy initialization from another object of the same type.
-	//! The created object MUST be destroyed later with destroy().
-	//! @return A pointer to the created object, or nullptr if this type is not an object type or not copy constructible or not destructible.
-	void* create(copy_initialization_tag, void const* t_other) const;
+	//! @brief Deallocate a memory block previously allocated by allocate().
+	//! This method is supported only for object types.
+	//! @param t_memory_block A pointer obtained by a previous call to allocate() or allocate(1).
+	//! @return true on success; false otherwise.
+	bool deallocate(void* t_memory_block) const;
 
-	//! @brief Allocate an object of this type and perform move initialization from another object of the same type.
-	//! The created object MUST be destroyed later with destroy().
-	//! @return A pointer to the created object, or nullptr if this type is not an object type or not move constructible or not destructible.
-	void* create(move_initialization_tag, void* t_other) const;
+	//! @brief Deallocate a memory block previously allocated by allocate().
+	//! This method is supported only for object types; non-aligned types support only t_count == 1.
+	//! @param t_memory_block A pointer obtained by a previous call to allocate(t_count) (or allocate() if t_count == 1).
+	//! @param t_count How many objects the memory was allocated for. Using a value of 1 is equivalent to calling the overloaded version without arguments.
+	//! @return true on success; false otherwise.
+	bool deallocate(void* t_memory_block, std::size_t t_count) const;
+
+	//! @brief Construct an object of this type and perform default initialization.
+	//! In order to support this function, the type must be default constructible and destructible.
+	//! On success, the created object MUST be destroyed later with destroy().
+	//! @param t_memory_block Pointer to a suitable block of memory where the object will be constructed.
+	//! @return true on success; false otherwise (e.g. not supported).
+	bool create(void* t_memory_block, default_initialization_tag) const;
+
+	//! @brief Construct an object of this type and perform value initialization.
+	//! In order to support this function, the type must be default constructible and destructible.
+	//! On success, the created object MUST be destroyed later with destroy().
+	//! @param t_memory_block Pointer to a suitable block of memory where the object will be constructed.
+	//! @return true on success; false otherwise (e.g. not supported).
+	bool create(void* t_memory_block, value_initialization_tag) const;
+
+	//! @brief Construct an object of this type and perform copy initialization from another object of the same type.
+	//! In order to support this function, the type must be copy constructible and destructible.
+	//! On success, the created object MUST be destroyed later with destroy().
+	//! @param t_memory_block Pointer to a suitable block of memory where the object will be constructed.
+	//! @param t_other Pointer to an object of this type from which copy initialization will be performed.
+	//! @return true on success; false otherwise (e.g. not supported).
+	bool create(void* t_memory_block, copy_initialization_tag, void const* t_other) const;
+
+	//! @brief Construct an object of this type and perform move initialization from another object of the same type.
+	//! In order to support this function, the type must be move constructible and destructible.
+	//! On success, the created object MUST be destroyed later with destroy().
+	//! @param t_memory_block Pointer to a suitable block of memory where the object will be constructed.
+	//! @param t_other Pointer to an object of this type from which move initialization will be performed.
+	//! @return true on success; false otherwise (e.g. not supported).
+	bool create(void* t_memory_block, move_initialization_tag, void* t_other) const;
 
 	//! @brief Allocate an object of this type and initialize it using a custom constructor.
 	//! The created object MUST be destroyed later with destroy().
 	//! @return A pointer to the created object, or nullptr if this type is not an object type or not constructible with the given arguments or not destructible.
-	void* create(custom_initialization_tag, span<object const> t_args) const;
+	//! In order to support this function, the type must be destructible and have a custom constructor function that accepts the given arguments.
+	//! On success, the created object MUST be destroyed later with destroy().
+	//! @param t_memory_block Pointer to a suitable block of memory where the object will be constructed.
+	//! @param t_args Arguments to forward to the custom constructor.
+	//! @return true on success; false otherwise (e.g. not supported).
+	bool create(void* t_memory_block, custom_initialization_tag, span<object const> t_args) const;
 
-	//! @brief Destroy an object of this type that was created with create().
+	//! @brief Destroy an object of this type previously created with create().
+	//! This function doesn't free the object's memory.
 	//! @param t_object A pointer to the object to destroy.
-	void destroy(void* t_object) const;
+	//! @return true on success; false otherwise (e.g. not supported).
+	bool destroy(void* t_object) const;
+
+	//! @brief Perform copy assignment of an object of this type from another object of the same type.
+	//! In order to support this function, the type must be copy assignable.
+	//! @param t_object Pointer to the object to assign to.
+	//! @param t_other Pointer to the object to assign from.
+	//! @return true on success; false otherwise (e.g. not supported).
+	bool assign(copy_initialization_tag, void* t_object, void const* t_other) const;
+
+	//! @brief Perform move assignment of an object of this type from another object of the same type.
+	//! In order to support this function, the type must be move assignable.
+	//! @param t_object Pointer to the object to assign to.
+	//! @param t_other Pointer to the object to assign from.
+	//! @return true on success; false otherwise (e.g. not supported).
+	bool assign(move_initialization_tag, void* t_object, void* t_other) const;
 
 	//! @brief Get the pointee type for this pointer type.
 	//! @return The pointee type if this type is a pointer type; an invalid type otherwise.

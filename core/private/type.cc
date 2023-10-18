@@ -170,6 +170,28 @@ bool type::is_aligned() const
 	return m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::aligned_type);
 }
 
+bool type::can_use_object_local_storage() const
+{
+	if constexpr (object::has_local_storage())
+	{
+		// An object can be stored in local storage if the following conditions are met:
+		// - The type doesn't have the trait always_allocated_in_objects set (it disables the use of local storage for the type);
+		// - The storage satisfies the size and alignment requirements of the type;
+		// - The type is a destructible and move-constructible object type (moving object via std::move() requires local values to be move-constructed into the new object).
+		return
+			m_info &&
+			m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::move_constructible) &&
+			!m_info->get_traits().has(info::type_trait::always_allocated_in_objects) &&
+			(m_info->get_size() <= object::local_storage_size) &&
+			(m_info->get_alignment() <= object::local_storage_alignment);
+	}
+	else
+	{
+		// Local storage is disabled.
+		return false;
+	}
+}
+
 const_string_view type::get_name() const
 {
 	if (m_info)
@@ -230,105 +252,133 @@ bool type::is_move_assignable() const
 	return m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::move_assignable);
 }
 
-void* type::create(default_initialization_tag) const
-{
-	if (m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::default_constructible))
-	{
-		void* const new_object = type_helpers::allocate(*m_info);
-		if (new_object)
-		{
-			// Invoke the custom default constructor if available.
-			// Nothing to do for trivially default constructible types.
-			if (m_info->get_default_constructor())
-			{
-				m_info->get_default_constructor()(*m_info, new_object, false);
-			}
-
-			return new_object;
-		}
-	}
-
-	return nullptr;
-}
-
-void* type::create(value_initialization_tag) const
-{
-	if (m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::default_constructible))
-	{
-		void* const new_object = type_helpers::allocate(*m_info);
-		if (new_object)
-		{
-			// Invoke the custom default constructor if available.
-			if (m_info->get_default_constructor())
-			{
-				m_info->get_default_constructor()(*m_info, new_object, true);
-			}
-			else
-			{
-				// Use std::memset() for trivially default constructible types.
-				std::memset(new_object, 0, m_info->get_size());
-			}
-
-			return new_object;
-		}
-	}
-
-	return nullptr;
-}
-
-void* type::create(copy_initialization_tag, void const* t_other) const
-{
-	if (m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::copy_constructible))
-	{
-		void* const new_object = type_helpers::allocate(*m_info);
-		if (new_object)
-		{
-			// Invoke the custom copy constructor if available.
-			if (m_info->get_copy_constructor())
-			{
-				m_info->get_copy_constructor()(*m_info, new_object, t_other);
-			}
-			else
-			{
-				// Use std::memcpy() for trivially copy constructible types.
-				std::memcpy(new_object, t_other, m_info->get_size());
-			}
-
-			return new_object;
-		}
-	}
-
-	return nullptr;
-}
-
-void* type::create(move_initialization_tag, void* t_other) const
-{
-	if (m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::move_constructible))
-	{
-		void* const new_object = type_helpers::allocate(*m_info);
-		if (new_object)
-		{
-			// Invoke the custom move constructor if available.
-			if (m_info->get_move_constructor())
-			{
-				m_info->get_move_constructor()(*m_info, new_object, t_other);
-			}
-			else
-			{
-				// Use std::memcpy() for trivially move constructible types.
-				std::memcpy(new_object, t_other, m_info->get_size());
-			}
-
-			return new_object;
-		}
-	}
-
-	return nullptr;
-}
-
-void* type::create(custom_initialization_tag, span<object const> t_args) const
+void* type::allocate() const
 {
 	if (is_destructible())
+	{
+		return type_helpers::allocate(*m_info, 1);
+	}
+	return nullptr;
+}
+
+void* type::allocate(std::size_t t_count) const
+{
+	if (t_count > 0)
+	{
+		info::type_traits const required_traits =
+			info::type_trait::object_type |
+			info::type_trait::destructible |
+			(info::type_trait::aligned_type * (t_count > 1));
+		if (m_info && m_info->get_traits().has_all(required_traits))
+		{
+			return type_helpers::allocate(*m_info, t_count);
+		}
+	}
+	return nullptr;
+}
+
+bool type::deallocate(void* t_memory_block) const
+{
+	if (t_memory_block && is_destructible())
+	{
+		type_helpers::deallocate(*m_info, t_memory_block, 1);
+		return true;
+	}
+	return false;
+}
+
+bool type::deallocate(void* t_memory_block, std::size_t t_count) const
+{
+	if (t_memory_block && (t_count > 0))
+	{
+		info::type_traits const required_traits =
+			info::type_trait::object_type |
+			info::type_trait::destructible |
+			(info::type_trait::aligned_type * (t_count > 1));
+		if (m_info && m_info->get_traits().has_all(required_traits))
+		{
+			type_helpers::deallocate(*m_info, t_memory_block, t_count);
+			return true;
+		}
+	}
+	return false;
+}
+
+bool type::create(void* t_memory_block, default_initialization_tag) const
+{
+	if (t_memory_block && m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::default_constructible))
+	{
+		// Invoke the custom default constructor if available.
+		if (operations::default_constructor const constructor = m_info->get_default_constructor())
+		{
+			constructor(*m_info, t_memory_block, false);
+		}
+		// Nothing to do for trivially default constructible types.
+		return true;
+	}
+	return false;
+}
+
+bool type::create(void* t_memory_block, value_initialization_tag) const
+{
+	if (t_memory_block && m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::default_constructible))
+	{
+		// Invoke the custom default constructor if available.
+		if (operations::default_constructor const constructor = m_info->get_default_constructor())
+		{
+			constructor(*m_info, t_memory_block, true);
+		}
+		else
+		{
+			// Use std::memset() for trivially default constructible types.
+			std::memset(t_memory_block, 0, m_info->get_size());
+		}
+		return true;
+	}
+	return false;
+}
+
+bool type::create(void* t_memory_block, copy_initialization_tag, void const* t_other) const
+{
+	if (t_memory_block && t_other && m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::copy_constructible))
+	{
+		// Invoke the custom copy constructor if available.
+		if (operations::copy_constructor const constructor = m_info->get_copy_constructor())
+		{
+			constructor(*m_info, t_memory_block, t_other);
+		}
+		else
+		{
+			// Use std::memcpy() for trivially copy constructible types.
+			std::memcpy(t_memory_block, t_other, m_info->get_size());
+		}
+		return true;
+	}
+	return false;
+}
+
+bool type::create(void* t_memory_block, move_initialization_tag, void* t_other) const
+{
+	if (t_memory_block && t_other && m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::move_constructible))
+	{
+		// Invoke the custom move constructor if available.
+		if (operations::move_constructor const constructor = m_info->get_move_constructor())
+		{
+			constructor(*m_info, t_memory_block, t_other);
+		}
+		else
+		{
+			// Use std::memcpy() for trivially move constructible types.
+			std::memcpy(t_memory_block, t_other, m_info->get_size());
+		}
+		return true;
+	}
+	return false;
+}
+
+bool type::create(void* t_memory_block, custom_initialization_tag, span<object const> t_args) const
+{
+	if (t_memory_block && is_destructible())
 	{
 		// Search for a constructor function compatible with the arguments types.
 		std::vector<cvr_type> argument_types;
@@ -344,30 +394,77 @@ void* type::create(custom_initialization_tag, span<object const> t_args) const
 		if (constructor)
 		{
 			// Invoke the constructor.
-			function_helpers::allocating_return_value return_value(*m_info);
-			if (function_helpers::invoke(*constructor.m_info, return_value, nullptr, t_args))
-			{
-				return return_value.get_pointer();
-			}
+			return function_helpers::invoke(
+				*constructor.m_info,
+				function_helpers::non_allocating_return_value{ t_memory_block },
+				nullptr,
+				t_args
+			);
 		}
+		// A suitable constructor was not found.
 	}
-
-	return nullptr;
+	return false;
 }
 
-void type::destroy(void* t_object) const
+bool type::destroy(void* t_object) const
 {
 	if (t_object && is_destructible())
 	{
 		// Invoke the custom destructor if available.
-		// Nothing to do for trivially destructible types.
-		if (m_info->get_destructor())
+		if (operations::destructor const destructor = m_info->get_destructor())
 		{
-			m_info->get_destructor()(*m_info, t_object);
+			destructor(*m_info, t_object);
 		}
-
-		type_helpers::deallocate(*m_info, t_object);
+		// Nothing to do for trivially destructible types.
+		return true;
 	}
+	return false;
+}
+
+bool type::assign(copy_initialization_tag, void* t_object, void const* t_other) const
+{
+	if (t_object && t_other && is_copy_assignable())
+	{
+		if (operations::copy_assignment_operator assignment_operator = m_info->get_copy_assignment_operator())
+		{
+			// Use copy assignment operator.
+			assignment_operator(*m_info, t_object, t_other);
+		}
+		else
+		{
+			// The type is trivially copy assignable; use std::memcpy.
+			// Guard against self-assignment.
+			if (t_object != t_other)
+			{
+				std::memcpy(t_object, t_other, m_info->get_size());
+			}
+		}
+		return true;
+	}
+	return false;
+}
+
+bool type::assign(move_initialization_tag, void* t_object, void* t_other) const
+{
+	if (t_object && t_other && is_move_assignable())
+	{
+		if (operations::move_assignment_operator assignment_operator = m_info->get_move_assignment_operator())
+		{
+			// Use move assignment operator.
+			assignment_operator(*m_info, t_object, t_other);
+		}
+		else
+		{
+			// The type is trivially move assignable; use std::memcpy.
+			// Guard against self-assignment.
+			if (t_object != t_other)
+			{
+				std::memcpy(t_object, t_other, m_info->get_size());
+			}
+		}
+		return true;
+	}
+	return false;
 }
 
 cvr_type type::get_pointee_type() const

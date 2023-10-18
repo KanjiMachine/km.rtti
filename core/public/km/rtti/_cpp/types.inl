@@ -140,66 +140,70 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			t_info.set_alignment(alignof(T));
 		}
 
-		if constexpr (traits::has_member_operator_new_v<T, std::align_val_t>)
+		// Custom allocators and deallocators are useless if the type is not destructible, since they will never be used.
+		if constexpr (std::is_destructible_v<T>)
 		{
-			t_info.set_allocator(
-				[](info::type_info const&, std::size_t t_size, std::size_t t_alignment) -> void*
-				{
-					return T::operator new(t_size, std::align_val_t{ t_alignment });
-				}
-			);
-		}
-		else if constexpr (traits::has_member_operator_new_v<T>)
-		{
-			// The class-specific allocator function has higher precedence than the alignment-aware global allocator function,
-			// even if there's no version accepting std::align_val_t. The reason is that the class-specific allocator is
-			// considered more "knowledgeable" about the type than the alignment-aware global allocator. This matches the
-			// resolution rules for operator new, and it basically means we're still providing the custom allocator function.
-			t_info.set_allocator(
-				[](info::type_info const&, std::size_t t_size, std::size_t /*t_alignment*/) -> void*
-				{
-					return T::operator new(t_size);
-				}
-			);
-		}
+			if constexpr (traits::has_member_operator_new_v<T, std::align_val_t>)
+			{
+				t_info.set_allocator(
+					[](info::type_info const&, std::size_t t_size, std::size_t t_alignment) -> void*
+					{
+						return T::operator new(t_size, std::align_val_t{ t_alignment });
+					}
+				);
+			}
+			else if constexpr (traits::has_member_operator_new_v<T>)
+			{
+				// The class-specific allocator function has higher precedence than the alignment-aware global allocator function,
+				// even if there's no version accepting std::align_val_t. The reason is that the class-specific allocator is
+				// considered more "knowledgeable" about the type than the alignment-aware global allocator. This matches the
+				// resolution rules for operator new, and it basically means we're still providing the custom allocator function.
+				t_info.set_allocator(
+					[](info::type_info const&, std::size_t t_size, std::size_t /*t_alignment*/) -> void*
+					{
+						return T::operator new(t_size);
+					}
+				);
+			}
 
-		if constexpr (traits::has_member_operator_delete_v<T, std::align_val_t>)
-		{
-			t_info.set_deallocator(
-				[](info::type_info const&, void* t_memory, std::size_t t_alignment) -> void*
-				{
-					return T::operator delete(t_memory, std::align_val_t{ t_alignment });
-				}
-			);
-		}
-		else if constexpr (traits::has_member_operator_delete_v<T>)
-		{
-			// See the comment about the alignment-unaware class-specific allocator.
-			t_info.set_deallocator(
-				[](info::type_info const&, void* t_memory, std::size_t /*t_alignment*/)
-				{
-					return T::operator delete(t_memory);
-				}
-			);
-		}
-		else if constexpr (traits::has_member_operator_delete_v<T, std::size_t, std::align_val_t>)
-		{
-			// The size-aware deallocator function has less precedence over the size-unaware one if both are defined, matching the resolution rules for operator delete.
-			t_info.set_deallocator(
-				[](info::type_info const&, void* t_memory, std::size_t t_alignment) -> void*
-				{
-					return T::operator delete(t_memory, sizeof(T), std::align_val_t{ t_alignment });
-				}
-			);
-		}
-		else if constexpr (traits::has_member_operator_delete_v<T, std::size_t>)
-		{
-			t_info.set_deallocator(
-				[](info::type_info const&, void* t_memory, std::size_t /*t_alignment*/)
-				{
-					return T::operator delete(t_memory, sizeof(T));
-				}
-			);
+			if constexpr (traits::has_member_operator_delete_v<T, std::align_val_t>)
+			{
+				t_info.set_deallocator(
+					[](info::type_info const&, void* t_data, std::size_t /*t_size*/, std::size_t t_alignment) -> void*
+					{
+						return T::operator delete(t_data, std::align_val_t{ t_alignment });
+					}
+				);
+			}
+			else if constexpr (traits::has_member_operator_delete_v<T>)
+			{
+				// See the comment about the alignment-unaware class-specific allocator.
+				t_info.set_deallocator(
+					[](info::type_info const&, void* t_data, std::size_t /*t_size*/, std::size_t /*t_alignment*/)
+					{
+						return T::operator delete(t_data);
+					}
+				);
+			}
+			else if constexpr (traits::has_member_operator_delete_v<T, std::size_t, std::align_val_t>)
+			{
+				// The size-aware deallocator function has less precedence over the size-unaware one if both are defined, matching the resolution rules for operator delete.
+				t_info.set_deallocator(
+					[](info::type_info const&, void* t_data, std::size_t t_size, std::size_t t_alignment) -> void*
+					{
+						return T::operator delete(t_data, t_size, std::align_val_t{ t_alignment });
+					}
+				);
+			}
+			else if constexpr (traits::has_member_operator_delete_v<T, std::size_t>)
+			{
+				t_info.set_deallocator(
+					[](info::type_info const&, void* t_data, std::size_t t_size, std::size_t /*t_alignment*/)
+					{
+						return T::operator delete(t_data, t_size);
+					}
+				);
+			}
 		}
 
 		if constexpr (std::is_default_constructible_v<T> && !std::is_trivially_default_constructible_v<T>)

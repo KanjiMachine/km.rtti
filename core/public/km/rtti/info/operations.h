@@ -30,15 +30,17 @@ namespace km::rtti::operations
 
 //! @brief Signature of a type's allocator function.
 //! @param t_info The type info object.
-//! @param t_size The amount of memory to allocate.
+//! @param t_size The amount of memory to allocate, in bytes.
 //! @param t_alignment The minimum memory alignment requested.
+//! @return A pointer to the allocated memory block.
 using allocator = void*(*)(info::type_info const& t_info, std::size_t t_size, std::size_t t_alignment);
 
 //! @brief Signature of a type's deallocator function.
 //! @param t_info The type info object.
-//! @param t_data The memory to free.
+//! @param t_data Pointer to the memory block to free.
+//! @param t_size The size of the memory block to free, in bytes.
 //! @param t_alignment The minimum memory alignment that was requested during allocation.
-using deallocator = void(*)(info::type_info const& t_info, void* t_data, std::size_t t_alignment);
+using deallocator = void(*)(info::type_info const& t_info, void* t_data, std::size_t t_size, std::size_t t_alignment);
 
 //! @brief Signature of a type's default constructor function.
 //! @param t_info The type info object.

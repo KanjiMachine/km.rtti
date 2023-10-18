@@ -72,8 +72,7 @@ enum class type_trait : std::size_t
 	aligned_type = bit_sz(1),
 	//! @brief The storage used by km::rtti::object for instances of this type must be always allocated, regardless of the type's size and alignment requirements.
 	//! It effectively disables use of km::rtti::object's local storage for this type.
-	//! It's typically used in combination with a custom allocator/deallocator.
-	always_allocated = bit_sz(2),
+	always_allocated_in_objects = bit_sz(2),
 	//! @brief The type is default constructible.
 	//! If the type has no custom default constructor, then it's trivially default constructible.
 	default_constructible = bit_sz(3),

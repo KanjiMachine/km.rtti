@@ -439,10 +439,15 @@ public:
 private:
 	bool is_local() const;
 	bool is_uninitialized() const;
-	void* get_data() const;
-	bool allocate(type t_type);
-	void copy_from(object const& t_object);
-	void move_from(object&& t_object);
+	void* _get_data() const;
+	bool _allocate(type t_type);
+	void _deallocate();
+	template<typename InitializationTag, typename ...Args>
+	bool _create_value(InitializationTag, type t_type, Args&&... t_args);
+	template<typename InitializationTag>
+	bool _create_reference(InitializationTag, type t_type, value_traits t_traits, void* t_object);
+	void _copy_from(object const& t_object);
+	void _move_from(object&& t_object);
 
 private:
 	storage<local_storage_size, local_storage_alignment> m_storage;
