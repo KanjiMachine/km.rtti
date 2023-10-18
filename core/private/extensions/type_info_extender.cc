@@ -31,6 +31,16 @@ type_info_extender::~type_info_extender()
 {
 }
 
+bool type_info_extender::force_allocation_in_objects()
+{
+	if (is_valid())
+	{
+		get_info().set_traits(get_info().get_traits() | info::type_trait::always_allocated_in_objects);
+		return true;
+	}
+	return false;
+}
+
 bool type_info_extender::set_enumerators_properties_function(operations::enumerator_properties t_enumerator_properties)
 {
 	if (is_valid())

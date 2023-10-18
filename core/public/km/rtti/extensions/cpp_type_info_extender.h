@@ -245,6 +245,7 @@ public:
 	template<typename ...Args, typename U = T, typename = std::enable_if_t<traits::can_add_constructor_v<U, Args...>>>
 	function_info_extender add_constructor(const_string_view t_name);
 
+	using type_info_extender::force_allocation_in_objects;
 	using type_info_extender::is_valid;
 	using type_info_extender::add_data;
 	using type_info_extender::add_custom_data;
