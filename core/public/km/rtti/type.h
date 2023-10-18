@@ -61,65 +61,116 @@ enum class lookup_option
 };
 KM_DEFINE_BIT_MASK_TYPE(lookup_options, lookup_option)
 
+//! @brief RTTI type identifier.
 class KM_RTTI_API type
 {
 	friend class object;
 
 public:
+	//! @brief Create a type identifier.
+	//! @param t_info The type info object that the identifier refers to.
 	type(info::type_info* t_info = nullptr) noexcept;
+
 	type(type const&) noexcept = default;
 	type(type&&) noexcept;
 	~type() noexcept = default;
 
+	//! @brief Get an invalid identifier.
+	//! @return An invalid identifier.
 	static type invalid() noexcept { return type(); }
 
+	//! @brief Check whether this identifier is valid or not.
+	//! @return true if it's valid; false otherwise.
 	bool is_valid() const noexcept { return m_info != nullptr; }
 
+	//! @brief Check whether this identifier represents a void type or not.
+	//! @return true if it represents a void type; false otherwise (e.g. invalid identifier).
 	bool is_void() const;
 
+	//! @brief Check whether this identifier represents an arithmethic type or not.
+	//! @return true if it represents an arithmethic type; false otherwise (e.g. invalid identifier).
 	bool is_arithmetic() const;
 
+	//! @brief Check whether this identifier represents a pointer type or not.
+	//! @return true if it represents a pointer type; false otherwise (e.g. invalid identifier).
 	bool is_pointer() const;
 
+	//! @brief Check whether this identifier represents a pointer-to-object type or not.
+	//! @return true if it represents a pointer-to-object type; false otherwise (e.g. invalid identifier).
 	bool is_object_pointer() const;
 
+	//! @brief Check whether this identifier represents a pointer-to-function type or not.
+	//! @return true if it represents a pointer-to-function type; false otherwise (e.g. invalid identifier).
 	bool is_function_pointer() const;
 
+	//! @brief Check whether this identifier represents an enumeration type or not.
+	//! @return true if it represents an enumeration type; false otherwise (e.g. invalid identifier).
 	bool is_enum() const;
 
+	//! @brief Check whether this identifier represents a class or struct type or not.
+	//! @return true if it represents a class or struct type; false otherwise (e.g. invalid identifier).
 	bool is_class() const;
 
+	//! @brief Check whether this identifier represents an union type or not.
+	//! @return true if it represents an union type; false otherwise (e.g. invalid identifier).
 	bool is_union() const;
 
+	//! @brief Check whether this identifier represents a function type or not.
+	//! @return true if it represents a function type; false otherwise (e.g. invalid identifier).
 	bool is_function() const;
 
+	//! @brief Check whether this identifier represents a pointer-to-member type or not.
+	//! @return true if it represents a pointer-to-member type; false otherwise (e.g. invalid identifier).
 	bool is_member_pointer() const;
 
+	//! @brief Check whether this identifier represents a pointer-to-member-object type or not.
+	//! @return true if it represents a pointer-to-member-object type; false otherwise (e.g. invalid identifier).
 	bool is_member_object_pointer() const;
 
+	//! @brief Check whether this identifier represents a pointer-to-member-function type or not.
+	//! @return true if it represents a pointer-to-member-function type; false otherwise (e.g. invalid identifier).
 	bool is_member_function_pointer() const;
 
-	//! @brief Check if this type is an object type (any type with non-zero size and alignment).
-	//! Object types can be stored in RTTI objects.
-	//! @return true if this type is an object type; false otherwise.
+	//! @brief Check whether this identifier represents an object type or not.
+	//! Object types have non-zero size and alignment, and can be stored in RTTI objects.
+	//! @return true if it represents an object type; false otherwise (e.g. invalid identifier).
 	bool is_object() const;
 
+	//! @brief Get the type's name.
+	//! @return The type's name; an empty string if this is an invalid identifier.
 	const_string_view get_name() const;
 
+	//! @brief Get the type's size.
+	//! @return The type's size; 0 if this is an invalid identifier.
 	std::size_t get_size() const;
 
+	//! @brief Get the type's alignment.
+	//! Alignment values are guaranteed to be either 0 or a power of 2.
+	//! @return The type's alignment; 0 if this is an invalid identifier.
 	std::size_t get_alignment() const;
 
+	//! @brief Check whether this identifier's type is default constructible.
+	//! @return true if it's default constructible; false otherwise.
 	bool is_default_constructible() const;
 
+	//! @brief Check whether this identifier's type is copy constructible.
+	//! @return true if it's copy constructible; false otherwise.
 	bool is_copy_constructible() const;
 
+	//! @brief Check whether this identifier's type is move constructible.
+	//! @return true if it's move constructible; false otherwise.
 	bool is_move_constructible() const;
 
+	//! @brief Check whether this identifier's type is destructible.
+	//! @return true if it's destructible; false otherwise.
 	bool is_destructible() const;
 
+	//! @brief Check whether this identifier's type is copy assignable.
+	//! @return true if it's copy assignable; false otherwise.
 	bool is_copy_assignable() const;
 
+	//! @brief Check whether this identifier's type is move assignable.
+	//! @return true if it's move assignable; false otherwise.
 	bool is_move_assignable() const;
 
 	//! @brief Allocate an object of this type and perform default initialization.
@@ -401,6 +452,7 @@ protected:
 	info::type_info* m_info;
 };
 
+//! @brief RTTI type identifier enriched with cvr-qualifiers (const, volatile, reference).
 class KM_RTTI_API cvr_type
 {
 	enum class trait : size_t
@@ -414,37 +466,77 @@ class KM_RTTI_API cvr_type
 	KM_DEFINE_CLASS_BIT_MASK_TYPE(traits, trait)
 
 public:
+	//! @brief Create an invalid identifier.
 	cvr_type();
+
+	//! @brief Create an identifier.
+	//! @param t_type Identifier of the unqualified type.
+	//! @param t_is_const If true, then this identifier will be const-qualified.
+	//! @param t_is_volatile If true, then this identifier will be volatile-qualified.
+	//! @param t_is_reference If true and t_type is an object type, then this identifier will be a reference type (either lvalue-reference or rvalue-reference).
+	//! @param t_is_rvalue_reference If true and t_is_reference is true and t_type is an object type, then this identifier will be an rvalue-reference type.
 	explicit cvr_type(type t_type, bool t_is_const = false, bool t_is_volatile = false, bool t_is_reference = false, bool t_is_rvalue_reference = false);
 
+	//! @brief Create an invalid identifier.
+	//! @return An invalid identifier.
 	static cvr_type invalid() { return {}; }
 
+	//! @brief Check whether this identifier is valid or not.
+	//! @return true if it's valid; false otherwise.
 	bool is_valid() const { return m_unqualified_type.is_valid(); }
 
+	//! @brief Check the unqualified version of this type identifier.
+	//! @return The unqualified type identifier.
 	type get_unqualified_type() const { return m_unqualified_type; }
 
+	//! @brief Check whether this identifier is const-qualified.
+	//! @return true if it's const-qualified; false otherwise.
 	bool is_const() const { return m_traits.has_any(trait::is_const); }
 
+	//! @brief Check whether this identifier is volatile-qualified.
+	//! @return true if it's volatile-qualified; false otherwise.
 	bool is_volatile() const { return m_traits.has_any(trait::is_volatile); }
 
+	//! @brief Check whether this identifier is a reference type.
+	//! @return true if it's a reference type; false otherwise.
 	bool is_reference() const { return m_traits.has_any(trait::is_reference); }
 
+	//! @brief Check whether this identifier is a lvalue-reference type.
+	//! @return true if it's a lvalue-reference type; false otherwise.
 	bool is_lvalue_reference() const { return (m_traits & (trait::is_reference | trait::is_rvalue_reference)) == trait::is_reference; }
 
+	//! @brief Check whether this identifier is a rvalue-reference type.
+	//! @return true if it's a rvalue-reference type; false otherwise.
 	bool is_rvalue_reference() const { return m_traits.has_all(trait::is_reference | trait::is_rvalue_reference); }
 
+	//! @brief Get a copy of this identifier with the const qualifier added to it.
+	//! @return *this with const qualifier.
 	[[nodiscard]] cvr_type with_const() const;
 
+	//! @brief Get a copy of this identifier with the volatile qualifier added to it.
+	//! @return *this with volatile qualifier.
 	[[nodiscard]] cvr_type with_volatile() const;
 
+	//! @brief Get a copy of this identifier as lvalue-reference type.
+	//! Reference types to non-object types are not allowed; the returned type will be the same as the original one.
+	//! @return *this as lvalue-reference type if it's an object type; *this otherwise.
 	[[nodiscard]] cvr_type with_lvalue_reference() const;
 
+	//! @brief Get a copy of this identifier as rvalue-reference type.
+	//! Reference types to non-object types are not allowed; the returned type will be the same as the original one.
+	//! @return *this as rvalue-reference type if it's an object type; *this otherwise.
 	[[nodiscard]] cvr_type with_rvalue_reference() const;
 
+	//! @brief Get a copy of this identifier without the const qualifier added to it.
+	//! @return *this without const qualifier.
 	[[nodiscard]] cvr_type without_const() const;
 
+	//! @brief Get a copy of this identifier without the volatile qualifier added to it.
+	//! @return *this without volatile qualifier.
 	[[nodiscard]] cvr_type without_volatile() const;
 
+	//! @brief Get a copy of this identifier as non-reference type.
+	//! @return *this as non-reference type.
 	[[nodiscard]] cvr_type without_reference() const;
 
 	//! @brief Compute the hash for this identifier object.

@@ -1447,11 +1447,12 @@ cvr_type::cvr_type(type t_type, bool t_is_const, bool t_is_volatile, bool t_is_r
 {
 	if (m_unqualified_type.is_valid())
 	{
+		bool const can_be_reference = m_unqualified_type.is_object();
 		m_traits =
 			(trait::is_const * t_is_const) |
 			(trait::is_volatile * t_is_volatile) |
-			(trait::is_reference * t_is_reference) |
-			(trait::is_rvalue_reference * (t_is_reference && t_is_rvalue_reference));
+			(trait::is_reference * (can_be_reference && t_is_reference)) |
+			(trait::is_rvalue_reference * (can_be_reference && t_is_reference && t_is_rvalue_reference));
 	}
 	else
 	{
@@ -1471,12 +1472,14 @@ cvr_type cvr_type::with_volatile() const
 
 cvr_type cvr_type::with_lvalue_reference() const
 {
-	return cvr_type{ m_unqualified_type, is_const(), is_volatile(), true, false };
+	bool const can_be_reference = m_unqualified_type.is_object();
+	return cvr_type{ m_unqualified_type, is_const(), is_volatile(), can_be_reference, false };
 }
 
 cvr_type cvr_type::with_rvalue_reference() const
 {
-	return cvr_type{ m_unqualified_type, is_const(), is_volatile(), true, true };
+	bool const can_be_reference = m_unqualified_type.is_object();
+	return cvr_type{ m_unqualified_type, is_const(), is_volatile(), can_be_reference, can_be_reference };
 }
 
 cvr_type cvr_type::without_const() const
