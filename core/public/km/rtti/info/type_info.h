@@ -66,8 +66,10 @@ enum class type_trait : std::size_t
 	//! Object types can be stored inside an RTTI object.
 	//! This trait cannot be modified via type_info::set_traits(); it's set automatically by the type info if the info satisfies specific requirements.
 	object_type = bit_sz(0),
-	//! @brief Bit 1 is currently reserved.
-	_reserved_bit_1 = bit_sz(1),
+	//! @brief The type is an aligned type.
+	//! Array allocation is possible only for aligned types, because they can be allocated contiguously.
+	//! This trait cannot be modified via type_info::set_traits(); it's set automatically by the type info if the info satisfies specific requirements.
+	aligned_type = bit_sz(1),
 	//! @brief The storage used by km::rtti::object for instances of this type must be always allocated, regardless of the type's size and alignment requirements.
 	//! It effectively disables use of km::rtti::object's local storage for this type.
 	//! It's typically used in combination with a custom allocator/deallocator.

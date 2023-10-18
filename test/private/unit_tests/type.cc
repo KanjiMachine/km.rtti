@@ -256,6 +256,15 @@ KM_TYPED_TEST(km_rtti_type_native_types_properties, "km/rtti/type/native_types_p
 	KM_TEST_REQUIRED(test_type.is_member_object_pointer() == std::is_member_object_pointer_v<T>);
 	KM_TEST_REQUIRED(test_type.is_member_function_pointer() == std::is_member_function_pointer_v<T>);
 	KM_TEST_REQUIRED(test_type.is_object() == std::is_object_v<T>);
+	if constexpr (std::is_object_v<T>)
+	{
+		constexpr bool is_aligned = ((sizeof(T) % alignof(T)) == 0);
+		KM_TEST_REQUIRED(test_type.is_aligned() == is_aligned);
+	}
+	else
+	{
+		KM_TEST_REQUIRED(!test_type.is_aligned());
+	}
 	KM_TEST_REQUIRED(test_type.is_default_constructible() == std::is_default_constructible_v<T>);
 	KM_TEST_REQUIRED(test_type.is_copy_constructible() == std::is_copy_constructible_v<T>);
 	KM_TEST_REQUIRED(test_type.is_move_constructible() == std::is_move_constructible_v<T>);

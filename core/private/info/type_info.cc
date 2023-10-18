@@ -90,7 +90,8 @@ bool type_info::set_traits(type_traits t_traits)
 	// Non-object types have no custom traits.
 	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
-		m_traits = (m_traits & type_trait::object_type) | t_traits.without(type_trait::object_type | type_trait::_reserved_bit_1);
+		constexpr type_traits preserved_traits = type_trait::object_type | type_trait::aligned_type;
+		m_traits = (m_traits & preserved_traits) | t_traits.without(preserved_traits);
 		return true;
 	}
 	return false;
@@ -483,13 +484,15 @@ bool type_info::set_argument_types(span<cvr_type const> t_argument_types)
 
 void type_info::_update_size_alignment_traits()
 {
+	m_traits.remove(type_trait::object_type | type_trait::aligned_type);
 	if ((m_size > 0) && (m_alignment > 0))
 	{
 		m_traits.add(type_trait::object_type);
-	}
-	else
-	{
-		m_traits.remove(type_trait::object_type);
+		// An object type is an aligned type if its size is a multiple of its alignment.
+		if ((m_size % m_alignment) == 0)
+		{
+			m_traits.add(type_trait::aligned_type);
+		}
 	}
 }
 

@@ -289,6 +289,7 @@ void dump_type(type t_type)
 	log() << "Is member object pointer? " << yes_or_no(t_type.is_member_object_pointer());
 	log() << "Is member function pointer? " << yes_or_no(t_type.is_member_function_pointer());
 	log() << "Is object? " << yes_or_no(t_type.is_object());
+	log() << "Is aligned? " << yes_or_no(t_type.is_aligned());
 	log() << "Is default constructible? " << yes_or_no(t_type.is_default_constructible());
 	log() << "Is copy constructible? " << yes_or_no(t_type.is_copy_constructible());
 	log() << "Is move constructible? " << yes_or_no(t_type.is_move_constructible());

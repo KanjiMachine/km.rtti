@@ -165,6 +165,11 @@ bool type::is_object() const
 	return m_info && m_info->get_traits().has(info::type_trait::object_type);
 }
 
+bool type::is_aligned() const
+{
+	return m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::aligned_type);
+}
+
 const_string_view type::get_name() const
 {
 	if (m_info)

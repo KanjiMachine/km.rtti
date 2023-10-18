@@ -33,8 +33,6 @@ class variable;
 
 namespace km::rtti::info
 {
-class basic_info;
-class formal_argument_info;
 class type_info;
 }
 
@@ -135,6 +133,11 @@ public:
 	//! Object types have non-zero size and alignment, and can be stored in RTTI objects.
 	//! @return true if it represents an object type; false otherwise (e.g. invalid identifier).
 	bool is_object() const;
+
+	//! @brief Check whether this identifier represents an aligned type or not.
+	//! Aligned types are object types whose size is multiple of its alignment; such types can be allocated contiguously in an array.
+	//! @return true if it represents an aligned type; false otherwise (e.g. invalid identifier).
+	bool is_aligned() const;
 
 	//! @brief Get the type's name.
 	//! @return The type's name; an empty string if this is an invalid identifier.
