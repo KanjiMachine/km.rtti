@@ -64,9 +64,6 @@ KM_DEFINE_BIT_MASK_TYPE(lookup_options, lookup_option)
 class KM_RTTI_API type
 {
 	friend class object;
-	friend class registry;
-	friend class info::formal_argument_info;
-	friend class info::basic_info;
 
 public:
 	type(info::type_info* t_info = nullptr) noexcept;

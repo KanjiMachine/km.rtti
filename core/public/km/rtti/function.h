@@ -40,8 +40,6 @@ namespace km::rtti
 //! and provides a read-only API to access the information stored within.
 class KM_RTTI_API function final
 {
-	friend class object;
-	friend class registry;
 	friend class type;
 
 public:
@@ -101,13 +99,30 @@ public:
 	formal_argument get_formal_argument(std::size_t t_index) const;
 
 	//! @brief Invoke this global or static member function with the given arguments.
-	//! @return An optional containing the function's return value as object (if applicable) on success; an empty optional otherwise.
+	//! @param t_arguments The function's arguments.
+	//! @return An optional containing the function's return value as object (an empty object if this function's return type is void) on success; an empty optional otherwise.
 	std::optional<object> invoke(span<object const> t_arguments) const;
+
+	//! @brief Invoke this global or static member function with the given arguments.
+	//! @param t_arguments The function's arguments.
+	//! @param t_return_value Object that will receive the function's return value on success if the function's return type is non-void; it doesn't have to be empty.
+	//! @return true on success; false otherwise (t_return_value is left in unspecified but valid state).
+	bool invoke(span<object const> t_arguments, object& t_return_value) const;
 
 	//! @brief Invoke this function with the given arguments.
 	//! If the function is a non-static member, then t_this must contain a value that can be casted to this function's object type.
-	//! @return An optional containing the function's return value as object (if applicable) on success, an empty optional otherwise.
+	//! @param t_this The object on which member methods will be invoked; it's ignored for static member methods and global functions.
+	//! @param t_arguments The function's arguments.
+	//! @return An optional containing the function's return value as object (an empty object if this function's return type is void) on success, an empty optional otherwise.
 	std::optional<object> invoke(object const& t_this, span<object const> t_arguments) const;
+
+	//! @brief Invoke this function with the given arguments.
+	//! If the function is a non-static member, then t_this must contain a value that can be casted to this function's object type.
+	//! @param t_this The object on which member methods will be invoked; it's ignored for static member methods and global functions.
+	//! @param t_arguments The function's arguments.
+	//! @param t_return_value Object that will receive the function's return value on success if the function's return type is non-void; it doesn't have to be empty.
+	//! @return true on success; false otherwise (t_return_value is left in unspecified but valid state).
+	bool invoke(object const& t_this, span<object const> t_arguments, object& t_return_value) const;
 
 	//! @brief Get custom data attached to this function.
 	//! @param t_uuid The UUID of the data object to retrieve.

@@ -102,7 +102,7 @@ private:
 //! @param t_arguments span of arguments to pass to the function.
 //! @return true if the function was invoked successfully; false otherwise.
 template<typename ReturnValueStorage>
-static bool invoke(info::function_info const& t_function_info, ReturnValueStorage& t_return_value, void* t_this, span<object const> t_arguments);
+static bool invoke(info::function_info const& t_function_info, ReturnValueStorage&& t_return_value, void* t_this, span<object const> t_arguments);
 
 }
 

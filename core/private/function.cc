@@ -172,27 +172,47 @@ formal_argument function::get_formal_argument(std::size_t t_index) const
 
 std::optional<object> function::invoke(span<object const> t_arguments) const
 {
-	if ((is_global() || is_static_member()) && is_invocable())
+	auto result = std::make_optional<object>();
+	if (invoke(t_arguments, result.value()))
 	{
-		auto result = std::make_optional<object>();
-		function_helpers::object_return_value return_value(result.value(), m_info->get_return_type());
-		if (function_helpers::invoke(*m_info, return_value, nullptr, t_arguments))
-		{
-			// Function call succeeded.
-			return result;
-		}
-		// Function call failed.
+		return result;
 	}
 
 	return std::nullopt;
 }
 
+bool function::invoke(span<object const> t_arguments, object& t_return_value) const
+{
+	if ((is_global() || is_static_member()) && is_invocable())
+	{
+		return function_helpers::invoke(
+			*m_info,
+			function_helpers::object_return_value{ t_return_value, m_info->get_return_type() },
+			nullptr,
+			t_arguments
+		);
+	}
+
+	return false;
+}
+
 std::optional<object> function::invoke(object const& t_this, span<object const> t_arguments) const
+{
+	auto result = std::make_optional<object>();
+	if (invoke(t_this, t_arguments, result.value()))
+	{
+		return result;
+	}
+
+	return std::nullopt;
+}
+
+bool function::invoke(object const& t_this, span<object const> t_arguments, object& t_return_value) const
 {
 	if (!is_non_static_member())
 	{
 		// t_this doesn't matter.
-		return invoke(t_arguments);
+		return invoke(t_arguments, t_return_value);
 	}
 
 	if (is_invocable())
@@ -224,19 +244,17 @@ std::optional<object> function::invoke(object const& t_this, span<object const> 
 
 		if (this_value)
 		{
-			// 'this' is compatible.
-			auto result = std::make_optional<object>();
-			function_helpers::object_return_value return_value(result.value(), m_info->get_return_type());
-			if (function_helpers::invoke(*m_info, return_value, const_cast<void*>(this_value), t_arguments))
-			{
-				// Function call succeeded.
-				return result;
-			}
-			// Function call failed.
+			return function_helpers::invoke(
+				*m_info,
+				function_helpers::object_return_value{ t_return_value, m_info->get_return_type() },
+				const_cast<void*>(this_value),
+				t_arguments
+			);
 		}
+		// 'this' is incompatible.
 	}
 
-	return std::nullopt;
+	return false;
 }
 
 object function::get_data(km::uuid t_uuid) const

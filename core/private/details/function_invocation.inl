@@ -200,7 +200,7 @@ bool _get_arguments_span(OutVector& t_out_arguments, ValuesVector& t_out_argumen
 //! @param t_arguments Span of type-erased arguments.
 //! @return true if the function call succeeded; false otherwise.
 template<typename ReturnValueStorage>
-bool _invoke(info::function_info const& t_info, ReturnValueStorage& t_return_value, void* t_this, span<void* const> t_arguments)
+bool _invoke(info::function_info const& t_info, ReturnValueStorage&& t_return_value, void* t_this, span<void* const> t_arguments)
 {
 	// How we call the function proxy depends on whether the function returns by value or reference.
 	if (t_info.get_return_type().get_unqualified_type().is_void())
@@ -239,6 +239,8 @@ inline object_return_value::object_return_value(object& t_object, cvr_type t_typ
 	m_type{ t_type },
 	m_destroy_on_destructor{ true }
 {
+	// The object might be non-empty.
+	m_object.destroy();
 }
 
 inline object_return_value::~object_return_value()
@@ -342,7 +344,7 @@ inline void allocating_return_value::finalize_value()
 }
 
 template<typename ReturnValueStorage>
-bool invoke(info::function_info const& t_function_info, ReturnValueStorage& t_return_value, void* t_this, span<object const> t_arguments)
+bool invoke(info::function_info const& t_function_info, ReturnValueStorage&& t_return_value, void* t_this, span<object const> t_arguments)
 {
 #if KM_RTTI_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION
 	// The purpose of this function is to optimize function calls by avoiding dynamic allocations when possible.
@@ -362,7 +364,7 @@ bool invoke(info::function_info const& t_function_info, ReturnValueStorage& t_re
 		if (_get_arguments_span(arguments, arguments_by_value, t_function_info, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return _invoke(t_function_info, t_return_value, t_this, to_span(arguments));
+			return _invoke(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
 		}
 	}
 
@@ -374,7 +376,7 @@ bool invoke(info::function_info const& t_function_info, ReturnValueStorage& t_re
 		if (_get_arguments_span(arguments, arguments_by_value, t_function_info, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return _invoke(t_function_info, t_return_value, t_this, to_span(arguments));
+			return _invoke(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
 		}
 	}
 
@@ -386,7 +388,7 @@ bool invoke(info::function_info const& t_function_info, ReturnValueStorage& t_re
 		if (_get_arguments_span(arguments, arguments_by_value, t_function_info, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return _invoke(t_function_info, t_return_value, t_this, to_span(arguments));
+			return _invoke(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
 		}
 	}
 
@@ -398,7 +400,7 @@ bool invoke(info::function_info const& t_function_info, ReturnValueStorage& t_re
 		if (_get_arguments_span(arguments, arguments_by_value, t_function_info, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return _invoke(t_function_info, t_return_value, t_this, to_span(arguments));
+			return _invoke(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
 		}
 	}
 
@@ -411,7 +413,7 @@ bool invoke(info::function_info const& t_function_info, ReturnValueStorage& t_re
 		if (_get_arguments_span(arguments, arguments_by_value, t_function_info, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return _invoke(t_function_info, t_return_value, t_this, to_span(arguments));
+			return _invoke(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
 		}
 #if KM_RTTI_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION
 		break;

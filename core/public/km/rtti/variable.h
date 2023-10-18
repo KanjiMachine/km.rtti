@@ -34,9 +34,6 @@ namespace km::rtti
 
 class KM_RTTI_API variable
 {
-	friend class object;
-	friend class registry;
-
 public:
 	variable(info::variable_info* t_info = nullptr) noexcept;
 	variable(variable const&) noexcept = default;

@@ -17,7 +17,6 @@
 #include "assert.h"
 #include "variable.h"
 #include "details/allocation.h"
-#include "details/function_invocation.h"
 #include "info/type_info.h"
 
 namespace km::rtti
@@ -306,8 +305,7 @@ bool object::create(custom_initialization_tag, type t_type, span<object const> t
 	}
 
 	// Invoke the constructor.
-	function_helpers::object_return_value return_value(*this, cvr_type{ t_type });
-	return function_helpers::invoke(*constructor.m_info, return_value, nullptr, t_args);
+	return constructor.invoke(t_args, *this);
 }
 
 bool object::create(reference_initialization_tag, type t_type, void* t_object)
@@ -443,11 +441,12 @@ object object::convert(type t_type) const
 	if (converter.is_valid())
 	{
 		// Invoke the constructor.
-		// If the invocation fails then result object will remain empty.
 		object result;
-		function_helpers::object_return_value return_value(result, cvr_type{ t_type });
-		function_helpers::invoke(*converter.m_info, return_value, nullptr, { this, 1 });
-		return result;
+		if (converter.invoke({ this, 1 }, result))
+		{
+			return result;
+		}
+		return {};
 	}
 
 	// Try with conversion operators.
@@ -455,11 +454,12 @@ object object::convert(type t_type) const
 	if (converter.is_valid())
 	{
 		// Invoke the conversion operator.
-		// If the invocation fails then result object will remain empty.
 		object result;
-		function_helpers::object_return_value return_value(result, cvr_type{ t_type });
-		function_helpers::invoke(*converter.m_info, return_value, get_data(), {});
-		return result;
+		if (converter.invoke(*this, {}, result))
+		{
+			return result;
+		}
+		return {};
 	}
 
 	// No conversion path to the destination type.
@@ -695,30 +695,41 @@ object object::access(const_string_view t_member_variable_name) const
 
 std::optional<object> object::invoke(const_string_view t_member_function_name, span<object const> t_arguments) const
 {
-	if (is_empty())
+	auto result = std::make_optional<object>();
+	if (invoke(t_member_function_name, t_arguments, result.value()))
 	{
-		return std::nullopt;
+		return result;
 	}
 
-	// Find a suitable function by checking against the arguments types.
-	std::vector<cvr_type> argument_types;
-	argument_types.reserve(t_arguments.get_size());
-	std::transform(
-		t_arguments.cbegin(),
-		t_arguments.cend(),
-		std::back_inserter(argument_types),
-		[](object const& t_object) { return t_object.get_cvr_type(); });
+	return std::nullopt;
+}
 
-	lookup_options const options =
-		lookup_option::base_classes |
-		lookup_option::actual_arguments |
-		lookup_option::default_arguments |
-		(lookup_option::const_this * is_const()) |
-		(lookup_option::volatile_this * is_volatile());
+bool object::invoke(const_string_view t_member_function_name, span<object const> t_arguments, object& t_return_value) const
+{
+	if (!is_empty())
+	{
+		// Find a suitable function by checking against the arguments types.
+		std::vector<cvr_type> argument_types;
+		argument_types.reserve(t_arguments.get_size());
+		std::transform(
+			t_arguments.cbegin(),
+			t_arguments.cend(),
+			std::back_inserter(argument_types),
+			[](object const& t_object) { return t_object.get_cvr_type(); });
 
-	return m_type
-		.find_function(t_member_function_name, to_span(argument_types), options)
-		.invoke(*this, t_arguments);
+		lookup_options const options =
+			lookup_option::base_classes |
+			lookup_option::actual_arguments |
+			lookup_option::default_arguments |
+			(lookup_option::const_this * is_const()) |
+			(lookup_option::volatile_this * is_volatile());
+
+		return m_type
+			.find_function(t_member_function_name, to_span(argument_types), options)
+			.invoke(*this, t_arguments, t_return_value);
+	}
+
+	return false;
 }
 
 void object::set_const()

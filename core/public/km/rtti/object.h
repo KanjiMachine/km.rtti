@@ -415,9 +415,15 @@ public:
 	//! @brief Invoke a member function on this object's value.
 	//! @param t_member_function_name The member function's name.
 	//! @param t_arguments The function arguments.
-	//! @return An optional containing the return value of the function as object on success; an empty optional otherwise.
-	//! If the function is actually a method (with a void return value) then the object stored in the optional will be invalid on success, but the optional itself will be non-empty.
+	//! @return An optional containing the return value of the function as object (an empty object if the function's return type is void) on success; an empty optional otherwise.
 	std::optional<object> invoke(const_string_view t_member_function_name, span<object const> t_arguments) const;
+
+	//! @brief Invoke a member function on this object's value.
+	//! @param t_member_function_name The member function's name.
+	//! @param t_arguments The function arguments.
+	//! @param t_return_value Object that will receive the function's return value on success if the function's return type is non-void; it doesn't have to be empty.
+	//! @return true if the function is invoked successfully; false otherwise (t_return_value is left in unspecified but valid state).
+	bool invoke(const_string_view t_member_function_name, span<object const> t_arguments, object& t_return_value) const;
 
 	//! @brief Set this object's value as const.
 	void set_const();
