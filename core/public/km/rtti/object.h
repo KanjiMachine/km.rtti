@@ -29,16 +29,16 @@ namespace traits
 using namespace km::traits;
 
 //! @brief Trait class that determines if a type can be the type of a km::rtti::object's value.
-//! All object types except arrays can be stored in a km::rtti::object.
+//! All object types except unbounded arrays can be stored in a km::rtti::object (unbounded arrays are always incomplete types).
 //! @tparam T The type to check.
 template<typename T>
 struct can_store_in_object : std::conjunction<
 	std::is_object<T>,
-	std::negation<std::is_array<T>>
+	std::negation<traits::is_unbounded_array<T>>
 > {};
 
 //! @brief Compule-time constant equal to true iff a type can be the type of a km::rtti::object's value.
-//! All object types except arrays can be stored in a km::rtti::object.
+//! All object types except unbounded arrays can be stored in a km::rtti::object (unbounded arrays are always incomplete types).
 //! @tparam T The type to check.
 template<typename T>
 constexpr bool can_store_in_object_v = can_store_in_object<T>::value;

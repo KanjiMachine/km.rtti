@@ -113,9 +113,8 @@ KM_TEST("km/rtti/type/query_different")
 	KM_TEST_REQUIRED(type_simple_enum != type_simple_struct_type);
 }
 
-// Test that proper type decay applies to query_type().
-// That is, cvr qualifiers don't matter and arrays decay to pointers.
-KM_TEST("km/rtti/type/query_type_cvr_decay")
+// Test that cvr qualifiers are dropped when using query_type().
+KM_TEST("km/rtti/type/query_type_drops_cvr")
 {
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
@@ -136,20 +135,21 @@ KM_TEST("km/rtti/type/query_type_cvr_decay")
 	type const type_int_const_volatile_rvalue_reference = query_type<int const volatile&&>();
 
 	type const type_int_pointer = query_type<int*>();
-	type const type_int_array_unbound = query_type<int[]>();
-	type const type_int_array_4 = query_type<int[4]>();
-
 	type const type_int_const_pointer = query_type<int const*>();
-	type const type_int_const_array_unbound = query_type<int const []>();
-	type const type_int_const_array_7 = query_type<int const [7]>();
-
 	type const type_int_volatile_pointer = query_type<int volatile*>();
-	type const type_int_volatile_array_unbound = query_type<int volatile[]>();
-	type const type_int_volatile_array_3 = query_type<int volatile[3]>();
-
 	type const type_int_const_volatile_pointer = query_type<int const volatile*>();
+
+	type const type_int_array_4 = query_type<int[4]>();
+	type const type_int_const_array_4 = query_type<int const [4]>();
+	type const type_int_volatile_array_4 = query_type<int volatile[4]>();
+	type const type_int_const_volatile_array_4 = query_type<int const volatile[4]>();
+
+	type const type_int_array_3 = query_type<int[3]>();
+
+	type const type_int_array_unbound = query_type<int[]>();
+	type const type_int_const_array_unbound = query_type<int const []>();
+	type const type_int_volatile_array_unbound = query_type<int volatile[]>();
 	type const type_int_const_volatile_array_unbound = query_type<int const volatile[]>();
-	type const type_int_const_volatile_array_2 = query_type<int const volatile[2]>();
 
 	KM_TEST_REQUIRED(type_int.is_valid());
 	KM_TEST_REQUIRED(type_int_const.is_valid());
@@ -167,20 +167,21 @@ KM_TEST("km/rtti/type/query_type_cvr_decay")
 	KM_TEST_REQUIRED(type_int_const_volatile_rvalue_reference.is_valid());
 
 	KM_TEST_REQUIRED(type_int_pointer.is_valid());
-	KM_TEST_REQUIRED(type_int_array_unbound.is_valid());
-	KM_TEST_REQUIRED(type_int_array_4.is_valid());
-
 	KM_TEST_REQUIRED(type_int_const_pointer.is_valid());
-	KM_TEST_REQUIRED(type_int_const_array_unbound.is_valid());
-	KM_TEST_REQUIRED(type_int_const_array_7.is_valid());
-
 	KM_TEST_REQUIRED(type_int_volatile_pointer.is_valid());
-	KM_TEST_REQUIRED(type_int_volatile_array_unbound.is_valid());
-	KM_TEST_REQUIRED(type_int_volatile_array_3.is_valid());
-
 	KM_TEST_REQUIRED(type_int_const_volatile_pointer.is_valid());
+
+	KM_TEST_REQUIRED(type_int_array_4.is_valid());
+	KM_TEST_REQUIRED(type_int_const_array_4.is_valid());
+	KM_TEST_REQUIRED(type_int_volatile_array_4.is_valid());
+	KM_TEST_REQUIRED(type_int_const_volatile_array_4.is_valid());
+
+	KM_TEST_REQUIRED(type_int_array_3.is_valid());
+
+	KM_TEST_REQUIRED(type_int_array_unbound.is_valid());
+	KM_TEST_REQUIRED(type_int_const_array_unbound.is_valid());
+	KM_TEST_REQUIRED(type_int_volatile_array_unbound.is_valid());
 	KM_TEST_REQUIRED(type_int_const_volatile_array_unbound.is_valid());
-	KM_TEST_REQUIRED(type_int_const_volatile_array_2.is_valid());
 
 	KM_TEST_REQUIRED(type_int == type_int_const);
 	KM_TEST_REQUIRED(type_int == type_int_volatile);
@@ -198,23 +199,32 @@ KM_TEST("km/rtti/type/query_type_cvr_decay")
 	KM_TEST_REQUIRED(type_int != type_int_volatile_pointer);
 	KM_TEST_REQUIRED(type_int != type_int_const_volatile_pointer);
 
-	KM_TEST_REQUIRED(type_int_pointer == type_int_array_unbound);
-	KM_TEST_REQUIRED(type_int_pointer == type_int_array_4);
+	KM_TEST_REQUIRED(type_int_pointer != type_int_array_unbound);
+	KM_TEST_REQUIRED(type_int_pointer != type_int_array_4);
 	KM_TEST_REQUIRED(type_int_pointer != type_int_const_pointer);
 	KM_TEST_REQUIRED(type_int_pointer != type_int_volatile_pointer);
 	KM_TEST_REQUIRED(type_int_pointer != type_int_const_volatile_pointer);
 
-	KM_TEST_REQUIRED(type_int_const_pointer == type_int_const_array_unbound);
-	KM_TEST_REQUIRED(type_int_const_pointer == type_int_const_array_7);
+	KM_TEST_REQUIRED(type_int_const_pointer != type_int_const_array_unbound);
+	KM_TEST_REQUIRED(type_int_const_pointer != type_int_const_array_4);
 	KM_TEST_REQUIRED(type_int_const_pointer != type_int_volatile_pointer);
 	KM_TEST_REQUIRED(type_int_const_pointer != type_int_const_volatile_pointer);
 
-	KM_TEST_REQUIRED(type_int_volatile_pointer == type_int_volatile_array_unbound);
-	KM_TEST_REQUIRED(type_int_volatile_pointer == type_int_volatile_array_3);
+	KM_TEST_REQUIRED(type_int_volatile_pointer != type_int_volatile_array_unbound);
+	KM_TEST_REQUIRED(type_int_volatile_pointer != type_int_volatile_array_4);
 	KM_TEST_REQUIRED(type_int_volatile_pointer != type_int_const_volatile_pointer);
 
-	KM_TEST_REQUIRED(type_int_const_volatile_pointer == type_int_const_volatile_array_unbound);
-	KM_TEST_REQUIRED(type_int_const_volatile_pointer == type_int_const_volatile_array_2);
+	KM_TEST_REQUIRED(type_int_const_volatile_pointer != type_int_const_volatile_array_unbound);
+	KM_TEST_REQUIRED(type_int_const_volatile_pointer != type_int_const_volatile_array_4);
+
+	KM_TEST_REQUIRED(type_int_array_4 == type_int_const_array_4);
+	KM_TEST_REQUIRED(type_int_array_4 == type_int_volatile_array_4);
+	KM_TEST_REQUIRED(type_int_array_4 == type_int_const_volatile_array_4);
+	KM_TEST_REQUIRED(type_int_array_4 != type_int_array_3);
+
+	KM_TEST_REQUIRED(type_int_array_unbound == type_int_const_array_unbound);
+	KM_TEST_REQUIRED(type_int_array_unbound == type_int_volatile_array_unbound);
+	KM_TEST_REQUIRED(type_int_array_unbound == type_int_const_volatile_array_unbound);
 }
 
 //! @brief Union type for RTTI unit tests.
@@ -224,110 +234,399 @@ union simple_union
 	float float_field;
 };
 
-// Test that the info provided by query_type<T>() is correct for various native C++ types.
-KM_TYPED_TEST(km_rtti_type_native_types_properties, "km/rtti/type/native_types_properties", Type)
+// Test that the info provided by query_type<void>() is correct.
+KM_TEST("km/rtti/type/cpp_types_properties/void")
 {
-	using T = std::remove_cv_t<std::remove_reference_t<Type>>;
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
 
+	type const test_type = query_type<void>();
+
+	KM_TEST_REQUIRED(test_type.is_valid());
+	KM_TEST_REQUIRED(test_type.is_void());
+	KM_TEST_REQUIRED(!test_type.is_arithmetic());
+	KM_TEST_REQUIRED(!test_type.is_pointer());
+	KM_TEST_REQUIRED(!test_type.is_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_function_pointer());
+	KM_TEST_REQUIRED(!test_type.is_enum());
+	KM_TEST_REQUIRED(!test_type.is_class());
+	KM_TEST_REQUIRED(!test_type.is_union());
+	KM_TEST_REQUIRED(!test_type.is_function());
+	KM_TEST_REQUIRED(!test_type.is_array());
+	KM_TEST_REQUIRED(!test_type.is_bounded_array());
+	KM_TEST_REQUIRED(!test_type.is_unbounded_array());
+	KM_TEST_REQUIRED(!test_type.is_member_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_function_pointer());
+	KM_TEST_REQUIRED(!test_type.is_object());
+	KM_TEST_REQUIRED(!test_type.is_aligned());
+	KM_TEST_REQUIRED(!test_type.is_default_constructible());
+	KM_TEST_REQUIRED(!test_type.is_copy_constructible());
+	KM_TEST_REQUIRED(!test_type.is_move_constructible());
+	KM_TEST_REQUIRED(!test_type.is_destructible());
+	KM_TEST_REQUIRED(!test_type.is_copy_assignable());
+	KM_TEST_REQUIRED(!test_type.is_move_assignable());
+	KM_TEST_REQUIRED(test_type.get_size() == 0);
+	KM_TEST_REQUIRED(test_type.get_alignment() == 0);
+	KM_TEST_REQUIRED(!test_type.get_pointee_type().is_valid());
+	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
+	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
+	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
+	KM_TEST_REQUIRED(!test_type.get_element_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_rank() == 0);
+	KM_TEST_REQUIRED(!test_type.can_access_elements());
+}
+
+// Test that the info provided by query_type<T>() for arithmetic types is correct.
+KM_TYPED_TEST(km_rtti_type_cpp_types_properties_arithmetic, "km/rtti/type/cpp_types_properties/arithmetic", Type)
+{
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
 	type const test_type = query_type<Type>();
 
 	KM_TEST_REQUIRED(test_type.is_valid());
-	KM_TEST_REQUIRED(test_type.is_void() == std::is_void_v<T>);
-	KM_TEST_REQUIRED(test_type.is_arithmetic() == std::is_arithmetic_v<T>);
-	KM_TEST_REQUIRED(test_type.is_pointer() == std::is_pointer_v<T>);
-	if constexpr (std::is_pointer_v<T>)
-	{
-		KM_TEST_REQUIRED(test_type.is_object_pointer() == !std::is_function_v<std::remove_pointer_t<T>>);
-		KM_TEST_REQUIRED(test_type.is_function_pointer() == std::is_function_v<std::remove_pointer_t<T>>);
-	}
-	else
-	{
-		KM_TEST_REQUIRED(!test_type.is_object_pointer());
-		KM_TEST_REQUIRED(!test_type.is_function_pointer());
-	}
-	KM_TEST_REQUIRED(test_type.is_enum() == std::is_enum_v<T>);
-	KM_TEST_REQUIRED(test_type.is_class() == std::is_class_v<T>);
-	KM_TEST_REQUIRED(test_type.is_union() == std::is_union_v<T>);
-	KM_TEST_REQUIRED(test_type.is_function() == std::is_function_v<T>);
-	KM_TEST_REQUIRED(test_type.is_member_pointer() == std::is_member_pointer_v<T>);
-	KM_TEST_REQUIRED(test_type.is_member_object_pointer() == std::is_member_object_pointer_v<T>);
-	KM_TEST_REQUIRED(test_type.is_member_function_pointer() == std::is_member_function_pointer_v<T>);
-	KM_TEST_REQUIRED(test_type.is_object() == std::is_object_v<T>);
-	if constexpr (std::is_object_v<T>)
-	{
-		constexpr bool is_aligned = ((sizeof(T) % alignof(T)) == 0);
-		KM_TEST_REQUIRED(test_type.is_aligned() == is_aligned);
-	}
-	else
-	{
-		KM_TEST_REQUIRED(!test_type.is_aligned());
-	}
-	KM_TEST_REQUIRED(test_type.is_default_constructible() == std::is_default_constructible_v<T>);
-	KM_TEST_REQUIRED(test_type.is_copy_constructible() == std::is_copy_constructible_v<T>);
-	KM_TEST_REQUIRED(test_type.is_move_constructible() == std::is_move_constructible_v<T>);
-	KM_TEST_REQUIRED(test_type.is_destructible() == (std::is_destructible_v<T> && !std::is_abstract_v<T>)); // Native abstract types are non-destructible in RTTI, which also prevents them from being created.
-	KM_TEST_REQUIRED(test_type.is_copy_assignable() == std::is_copy_assignable_v<T>);
-	KM_TEST_REQUIRED(test_type.is_move_assignable() == std::is_move_assignable_v<T>);
-
-	size_t expected_size = 0;
-	size_t expected_alignment = 0;
-	if constexpr (!std::is_void_v<T> && !std::is_function_v<T>)
-	{
-		expected_size = sizeof(T);
-		expected_alignment = alignof(T);
-	}
-	KM_TEST_REQUIRED(test_type.get_size() == expected_size);
-	KM_TEST_REQUIRED(test_type.get_alignment() == expected_alignment);
-
-	cvr_type expected_pointee_type;
-	if constexpr (std::is_pointer_v<T>)
-	{
-		expected_pointee_type = query_cvr_type<std::remove_pointer_t<T>>();
-	}
-	KM_TEST_REQUIRED(test_type.get_pointee_type() == expected_pointee_type);
-
-	type expected_underlying_type;
-	if constexpr (std::is_enum_v<T>)
-	{
-		expected_underlying_type = query_type<std::underlying_type_t<T>>();
-	}
-	KM_TEST_REQUIRED(test_type.get_underlying_type() == expected_underlying_type);
-
-	cvr_type expected_return_type;
-	std::vector<cvr_type> expected_argument_types;
-	if constexpr (std::is_function_v<T>)
-	{
-		using function_traits = traits::function_traits<std::decay_t<T>>;
-		expected_return_type = query_cvr_type<typename function_traits::return_type>();
-		expected_argument_types = type_list_to_cvr_type_vector(typename function_traits::argument_types{});
-	}
-	KM_TEST_REQUIRED(test_type.get_return_type() == expected_return_type);
-	KM_TEST_REQUIRED(are_spans_equal(test_type.get_argument_types(), to_const_span(expected_argument_types)));
+	KM_TEST_REQUIRED(!test_type.is_void());
+	KM_TEST_REQUIRED(test_type.is_arithmetic());
+	KM_TEST_REQUIRED(!test_type.is_pointer());
+	KM_TEST_REQUIRED(!test_type.is_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_function_pointer());
+	KM_TEST_REQUIRED(!test_type.is_enum());
+	KM_TEST_REQUIRED(!test_type.is_class());
+	KM_TEST_REQUIRED(!test_type.is_union());
+	KM_TEST_REQUIRED(!test_type.is_function());
+	KM_TEST_REQUIRED(!test_type.is_array());
+	KM_TEST_REQUIRED(!test_type.is_bounded_array());
+	KM_TEST_REQUIRED(!test_type.is_unbounded_array());
+	KM_TEST_REQUIRED(!test_type.is_member_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_function_pointer());
+	KM_TEST_REQUIRED(test_type.is_object());
+	KM_TEST_REQUIRED(test_type.is_aligned());
+	KM_TEST_REQUIRED(test_type.is_default_constructible());
+	KM_TEST_REQUIRED(test_type.is_copy_constructible());
+	KM_TEST_REQUIRED(test_type.is_move_constructible());
+	KM_TEST_REQUIRED(test_type.is_destructible());
+	KM_TEST_REQUIRED(test_type.is_copy_assignable());
+	KM_TEST_REQUIRED(test_type.is_move_assignable());
+	KM_TEST_REQUIRED(test_type.get_size() == sizeof(Type));
+	KM_TEST_REQUIRED(test_type.get_alignment() == alignof(Type));
+	KM_TEST_REQUIRED(!test_type.get_pointee_type().is_valid());
+	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
+	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
+	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
+	KM_TEST_REQUIRED(!test_type.get_element_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_rank() == 0);
+	KM_TEST_REQUIRED(!test_type.can_access_elements());
 }
-// Test with all the fundamental types.
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, void)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, char)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, signed int)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, signed short int)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, signed long int)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, signed long long int)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, signed char)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, unsigned int)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, unsigned short int)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, unsigned long int)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, unsigned long long int)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, unsigned char)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, float)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, double)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, long double)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, void*)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, bool(int))
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, simple_enum)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, simple_struct_type)
-KM_TYPED_TEST_INSTANCE(km_rtti_type_native_types_properties, simple_union)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, char)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, signed int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, signed short int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, signed long int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, signed long long int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, signed char)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, unsigned int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, unsigned short int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, unsigned long int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, unsigned long long int)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, unsigned char)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, float)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, double)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, long double)
+
+// Test that the info provided by query_type<T>() for class and union types is correct.
+KM_TYPED_TEST(km_rtti_type_cpp_types_properties_class_union, "km/rtti/type/cpp_types_properties/class_union", Type)
+{
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
+
+	type const test_type = query_type<Type>();
+
+	KM_TEST_REQUIRED(test_type.is_valid());
+	KM_TEST_REQUIRED(!test_type.is_void());
+	KM_TEST_REQUIRED(!test_type.is_arithmetic());
+	KM_TEST_REQUIRED(!test_type.is_pointer());
+	KM_TEST_REQUIRED(!test_type.is_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_function_pointer());
+	KM_TEST_REQUIRED(!test_type.is_enum());
+	KM_TEST_REQUIRED(test_type.is_class() == std::is_class_v<Type>);
+	KM_TEST_REQUIRED(test_type.is_union() == std::is_union_v<Type>);
+	KM_TEST_REQUIRED(!test_type.is_function());
+	KM_TEST_REQUIRED(!test_type.is_array());
+	KM_TEST_REQUIRED(!test_type.is_bounded_array());
+	KM_TEST_REQUIRED(!test_type.is_unbounded_array());
+	KM_TEST_REQUIRED(!test_type.is_member_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_function_pointer());
+	KM_TEST_REQUIRED(test_type.is_object());
+	// Some compilers allow defining "packed" types. This test won't work with them.
+	KM_TEST_REQUIRED(test_type.is_aligned());
+	KM_TEST_REQUIRED(test_type.is_default_constructible() == std::is_default_constructible_v<Type>);
+	KM_TEST_REQUIRED(test_type.is_copy_constructible() == std::is_copy_constructible_v<Type>);
+	KM_TEST_REQUIRED(test_type.is_move_constructible() == std::is_move_constructible_v<Type>);
+	// Abstract types are not destructible in RTTI.
+	KM_TEST_REQUIRED(test_type.is_destructible() == (std::is_destructible_v<Type> && !std::is_abstract_v<Type>));
+	KM_TEST_REQUIRED(test_type.is_copy_assignable() == std::is_copy_assignable_v<Type>);
+	KM_TEST_REQUIRED(test_type.is_move_assignable() == std::is_move_assignable_v<Type>);
+	KM_TEST_REQUIRED(test_type.get_size() == sizeof(Type));
+	KM_TEST_REQUIRED(test_type.get_alignment() == alignof(Type));
+	KM_TEST_REQUIRED(!test_type.get_pointee_type().is_valid());
+	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
+	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
+	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
+	KM_TEST_REQUIRED(!test_type.get_element_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_rank() == 0);
+	KM_TEST_REQUIRED(!test_type.can_access_elements());
+}
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_class_union, simple_struct_type)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_class_union, simple_union)
+
+// Test that the info provided by query_type<T>() for pointer types is correct.
+KM_TYPED_TEST(km_rtti_type_cpp_types_properties_pointer, "km/rtti/type/cpp_types_properties/pointer", Type)
+{
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
+
+	type const test_type = query_type<Type>();
+
+	KM_TEST_REQUIRED(test_type.is_valid());
+	KM_TEST_REQUIRED(!test_type.is_void());
+	KM_TEST_REQUIRED(!test_type.is_arithmetic());
+	KM_TEST_REQUIRED(test_type.is_pointer());
+	KM_TEST_REQUIRED(test_type.is_object_pointer() == traits::is_object_pointer_v<Type>);
+	KM_TEST_REQUIRED(test_type.is_function_pointer() == traits::is_function_pointer_v<Type>);
+	KM_TEST_REQUIRED(!test_type.is_enum());
+	KM_TEST_REQUIRED(!test_type.is_class());
+	KM_TEST_REQUIRED(!test_type.is_union());
+	KM_TEST_REQUIRED(!test_type.is_function());
+	KM_TEST_REQUIRED(!test_type.is_array());
+	KM_TEST_REQUIRED(!test_type.is_bounded_array());
+	KM_TEST_REQUIRED(!test_type.is_unbounded_array());
+	KM_TEST_REQUIRED(!test_type.is_member_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_function_pointer());
+	KM_TEST_REQUIRED(test_type.is_object());
+	KM_TEST_REQUIRED(test_type.is_aligned());
+	KM_TEST_REQUIRED(test_type.is_default_constructible());
+	KM_TEST_REQUIRED(test_type.is_copy_constructible());
+	KM_TEST_REQUIRED(test_type.is_move_constructible());
+	KM_TEST_REQUIRED(test_type.is_destructible());
+	KM_TEST_REQUIRED(test_type.is_copy_assignable());
+	KM_TEST_REQUIRED(test_type.is_move_assignable());
+	KM_TEST_REQUIRED(test_type.get_size() == sizeof(Type));
+	KM_TEST_REQUIRED(test_type.get_alignment() == alignof(Type));
+	KM_TEST_REQUIRED(test_type.get_pointee_type() == query_cvr_type<std::remove_pointer_t<Type>>());
+	KM_TEST_REQUIRED(test_type.can_be_dereferenced() == (traits::is_object_pointer_v<Type> && !std::is_void_v<std::remove_pointer_t<Type>>));
+	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
+	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
+	KM_TEST_REQUIRED(!test_type.get_element_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_rank() == 0);
+	KM_TEST_REQUIRED(!test_type.can_access_elements());
+}
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_pointer, int*)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_pointer, void*)
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_pointer, bool(*)(int))
+
+// Test that the info provided by query_type<T>() for enum types is correct.
+KM_TYPED_TEST(km_rtti_type_cpp_types_properties_enum, "km/rtti/type/cpp_types_properties/enum", Type)
+{
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
+
+	type const test_type = query_type<Type>();
+
+	KM_TEST_REQUIRED(test_type.is_valid());
+	KM_TEST_REQUIRED(!test_type.is_void());
+	KM_TEST_REQUIRED(!test_type.is_arithmetic());
+	KM_TEST_REQUIRED(!test_type.is_pointer());
+	KM_TEST_REQUIRED(!test_type.is_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_function_pointer());
+	KM_TEST_REQUIRED(test_type.is_enum());
+	KM_TEST_REQUIRED(!test_type.is_class());
+	KM_TEST_REQUIRED(!test_type.is_union());
+	KM_TEST_REQUIRED(!test_type.is_function());
+	KM_TEST_REQUIRED(!test_type.is_array());
+	KM_TEST_REQUIRED(!test_type.is_bounded_array());
+	KM_TEST_REQUIRED(!test_type.is_unbounded_array());
+	KM_TEST_REQUIRED(!test_type.is_member_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_function_pointer());
+	KM_TEST_REQUIRED(test_type.is_object());
+	KM_TEST_REQUIRED(test_type.is_aligned());
+	KM_TEST_REQUIRED(test_type.is_default_constructible());
+	KM_TEST_REQUIRED(test_type.is_copy_constructible());
+	KM_TEST_REQUIRED(test_type.is_move_constructible());
+	KM_TEST_REQUIRED(test_type.is_destructible());
+	KM_TEST_REQUIRED(test_type.is_copy_assignable());
+	KM_TEST_REQUIRED(test_type.is_move_assignable());
+	KM_TEST_REQUIRED(test_type.get_size() == sizeof(Type));
+	KM_TEST_REQUIRED(test_type.get_alignment() == alignof(Type));
+	KM_TEST_REQUIRED(!test_type.get_pointee_type().is_valid());
+	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
+	KM_TEST_REQUIRED(test_type.get_underlying_type() == query_type<std::underlying_type_t<Type>>());
+	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
+	KM_TEST_REQUIRED(!test_type.get_element_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_rank() == 0);
+	KM_TEST_REQUIRED(!test_type.can_access_elements());
+}
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_enum, simple_enum)
+
+// Test that the info provided by query_type<T>() for function types is correct.
+KM_TYPED_TEST(km_rtti_type_cpp_types_properties_function, "km/rtti/type/cpp_types_properties/function", Type)
+{
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
+
+	type const test_type = query_type<Type>();
+
+	KM_TEST_REQUIRED(test_type.is_valid());
+	KM_TEST_REQUIRED(!test_type.is_void());
+	KM_TEST_REQUIRED(!test_type.is_arithmetic());
+	KM_TEST_REQUIRED(!test_type.is_pointer());
+	KM_TEST_REQUIRED(!test_type.is_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_function_pointer());
+	KM_TEST_REQUIRED(!test_type.is_enum());
+	KM_TEST_REQUIRED(!test_type.is_class());
+	KM_TEST_REQUIRED(!test_type.is_union());
+	KM_TEST_REQUIRED(test_type.is_function());
+	KM_TEST_REQUIRED(!test_type.is_array());
+	KM_TEST_REQUIRED(!test_type.is_bounded_array());
+	KM_TEST_REQUIRED(!test_type.is_unbounded_array());
+	KM_TEST_REQUIRED(!test_type.is_member_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_function_pointer());
+	KM_TEST_REQUIRED(!test_type.is_object());
+	KM_TEST_REQUIRED(!test_type.is_aligned());
+	KM_TEST_REQUIRED(!test_type.is_default_constructible());
+	KM_TEST_REQUIRED(!test_type.is_copy_constructible());
+	KM_TEST_REQUIRED(!test_type.is_move_constructible());
+	KM_TEST_REQUIRED(!test_type.is_destructible());
+	KM_TEST_REQUIRED(!test_type.is_copy_assignable());
+	KM_TEST_REQUIRED(!test_type.is_move_assignable());
+	KM_TEST_REQUIRED(test_type.get_size() == 0);
+	KM_TEST_REQUIRED(test_type.get_alignment() == 0);
+	KM_TEST_REQUIRED(!test_type.get_pointee_type().is_valid());
+	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
+	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
+	using function_traits = traits::function_traits<std::decay_t<Type>>;
+	KM_TEST_REQUIRED(test_type.get_return_type() == query_cvr_type<typename function_traits::return_type>());
+	KM_TEST_REQUIRED(are_spans_equal(test_type.get_argument_types(), to_const_span(type_list_to_cvr_type_vector(typename function_traits::argument_types{}))));
+	KM_TEST_REQUIRED(!test_type.get_element_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_rank() == 0);
+	KM_TEST_REQUIRED(!test_type.can_access_elements());
+}
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_function, bool(int))
+
+// Test that the info provided by query_type<T>() for array types is correct.
+KM_TYPED_TEST(km_rtti_type_cpp_types_properties_bounded_array, "km/rtti/type/cpp_types_properties/bounded_array", Type)
+{
+	static_assert(traits::is_bounded_array_v<Type>);
+	using element_type = std::remove_all_extents_t<Type>;
+
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
+
+	type const test_type = query_type<Type>();
+	KM_TEST_REQUIRED(test_type.is_valid());
+	KM_TEST_REQUIRED(!test_type.is_void());
+	KM_TEST_REQUIRED(!test_type.is_arithmetic());
+	KM_TEST_REQUIRED(!test_type.is_pointer());
+	KM_TEST_REQUIRED(!test_type.is_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_function_pointer());
+	KM_TEST_REQUIRED(!test_type.is_enum());
+	KM_TEST_REQUIRED(!test_type.is_class());
+	KM_TEST_REQUIRED(!test_type.is_union());
+	KM_TEST_REQUIRED(!test_type.is_function());
+	KM_TEST_REQUIRED(test_type.is_array());
+	KM_TEST_REQUIRED(test_type.is_bounded_array());
+	KM_TEST_REQUIRED(!test_type.is_unbounded_array());
+	KM_TEST_REQUIRED(!test_type.is_member_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_function_pointer());
+	KM_TEST_REQUIRED(test_type.is_object());
+	KM_TEST_REQUIRED(test_type.is_aligned());
+	// In C++, array types aren't copy/move constructible/assignable; however, RTTI ties them to the element type.
+	KM_TEST_REQUIRED(test_type.is_default_constructible() == std::is_default_constructible_v<element_type>);
+	KM_TEST_REQUIRED(test_type.is_copy_constructible() == std::is_copy_constructible_v<element_type>);
+	KM_TEST_REQUIRED(test_type.is_move_constructible() == std::is_move_constructible_v<element_type>);
+	// Native abstract types are non-destructible in RTTI, which also prevents them from being created.
+	KM_TEST_REQUIRED(test_type.is_destructible() == std::is_destructible_v<element_type> && !std::is_abstract_v<element_type>);
+	KM_TEST_REQUIRED(test_type.is_copy_assignable() == std::is_copy_assignable_v<element_type>);
+	KM_TEST_REQUIRED(test_type.is_move_assignable() == std::is_move_assignable_v<element_type>);
+	KM_TEST_REQUIRED(test_type.get_size() == sizeof(Type));
+	KM_TEST_REQUIRED(test_type.get_alignment() == alignof(Type));
+	KM_TEST_REQUIRED(!test_type.get_pointee_type().is_valid());
+	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
+	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
+	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
+	KM_TEST_REQUIRED(test_type.get_element_type() == query_type<std::remove_extent_t<Type>>());
+	KM_TEST_REQUIRED(test_type.get_extent() == std::extent_v<Type>);
+	KM_TEST_REQUIRED(test_type.get_rank() == std::rank_v<Type>);
+	KM_TEST_REQUIRED(test_type.can_access_elements());
+}
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_bounded_array, int[3])
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_bounded_array, float[5][4])
+
+// Test that the info provided by query_type<T>() for array types is correct.
+KM_TYPED_TEST(km_rtti_type_cpp_types_properties_unbounded_array, "km/rtti/type/cpp_types_properties/unbounded_array", Type)
+{
+	static_assert(traits::is_unbounded_array_v<Type>);
+
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
+
+	type const test_type = query_type<Type>();
+	KM_TEST_REQUIRED(test_type.is_valid());
+	KM_TEST_REQUIRED(!test_type.is_void());
+	KM_TEST_REQUIRED(!test_type.is_arithmetic());
+	KM_TEST_REQUIRED(!test_type.is_pointer());
+	KM_TEST_REQUIRED(!test_type.is_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_function_pointer());
+	KM_TEST_REQUIRED(!test_type.is_enum());
+	KM_TEST_REQUIRED(!test_type.is_class());
+	KM_TEST_REQUIRED(!test_type.is_union());
+	KM_TEST_REQUIRED(!test_type.is_function());
+	KM_TEST_REQUIRED(test_type.is_array());
+	KM_TEST_REQUIRED(!test_type.is_bounded_array());
+	KM_TEST_REQUIRED(test_type.is_unbounded_array());
+	KM_TEST_REQUIRED(!test_type.is_member_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_object_pointer());
+	KM_TEST_REQUIRED(!test_type.is_member_function_pointer());
+	// Due to being incomplete types, RTTI treats them as non-object types, which means non-constructible, non-destructible and non-assignable as well.
+	KM_TEST_REQUIRED(!test_type.is_object());
+	KM_TEST_REQUIRED(!test_type.is_aligned());
+	KM_TEST_REQUIRED(!test_type.is_default_constructible());
+	KM_TEST_REQUIRED(!test_type.is_copy_constructible());
+	KM_TEST_REQUIRED(!test_type.is_move_constructible());
+	KM_TEST_REQUIRED(!test_type.is_destructible());
+	KM_TEST_REQUIRED(!test_type.is_copy_assignable());
+	KM_TEST_REQUIRED(!test_type.is_move_assignable());
+	KM_TEST_REQUIRED(test_type.get_size() == 0);
+	KM_TEST_REQUIRED(test_type.get_alignment() == alignof(Type));
+	KM_TEST_REQUIRED(!test_type.get_pointee_type().is_valid());
+	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
+	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
+	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
+	KM_TEST_REQUIRED(test_type.get_element_type() == query_type<std::remove_extent_t<Type>>());
+	KM_TEST_REQUIRED(test_type.get_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_rank() == std::rank_v<Type>);
+	KM_TEST_REQUIRED(!test_type.can_access_elements());
+}
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_unbounded_array, int[])
+KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_unbounded_array, float[][4])
 
 //! @brief Struct used as base class for RTTI unit tests.
 class base_class_a

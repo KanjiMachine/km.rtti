@@ -112,6 +112,9 @@ private:
 		//! @param t_info The type info object to initialize.
 		static void init_info(info::type_info& t_info);
 
+		template<typename Visitor, typename U = T, typename = std::enable_if_t<traits::is_bounded_array_v<U>>>
+		static void for_each_array_element(void* t_array, Visitor&& t_visitor);
+
 	private:
 		//! @brief Static variable that enforces the creation of the type info object during static initialization.
 		//! The initialization of this variable ensures that the type will be available in the global registry without having to call query_type() first,

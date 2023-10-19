@@ -51,6 +51,8 @@ enum class type_category : std::size_t
 	union_type,
 	//! @brief The type is a function.
 	function_type,
+	//! @brief The type is an array.
+	array_type,
 	//! @brief The type is a pointer to non-static member object.
 	member_object_pointer_type,
 	//! @brief The type is a pointer to non-static member function.
@@ -345,7 +347,7 @@ public:
 	//! @return true if at least one variable has been removed; false otherwise.
 	bool remove_variables(std::size_t t_begin_index = 0, std::size_t t_count = std::numeric_limits<std::size_t>::max());
 
-	// function-specific methods.
+	// Function-specific methods.
 
 	//! @brief Get the return type of this function type.
 	//! Access to this property is not guarded; call this method only if this type is a function type.
@@ -366,6 +368,18 @@ public:
 	//! @param t_argument_types The new arguments types.
 	//! @return true on success; false otherwise.
 	bool set_argument_types(span<cvr_type const> t_argument_types);
+
+	// Array-specific methods.
+
+	//! @brief Get the element type of this array type.
+	//! Access to this property is not guarded; call this method only if this type is an array type.
+	//! @return The element type of this array type.
+	type const& get_element_type() const { return m_category_specific_info.array_specific.element_type; }
+
+	//! @brief Set the element type of this array type.
+	//! @param t_element_type The new element type.
+	//! @return true on success; false otherwise.
+	bool set_element_type(type t_element_type);
 
 	type_info& operator=(type_info const&) = delete;
 	type_info& operator=(type_info&&) = delete;
@@ -405,11 +419,17 @@ private:
 				cvr_type return_type;
 				std::vector<cvr_type> argument_types;
 			} function_specific;
+
+			struct
+			{
+				type element_type;
+			} array_specific;
 		};
 
 		_category_specific_info(type_category t_category);
 		~_category_specific_info();
 	} m_category_specific_info;
+
 	type_traits m_traits;
 	const_string_view m_name;
 	std::size_t m_size;

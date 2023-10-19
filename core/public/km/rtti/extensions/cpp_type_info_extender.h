@@ -182,8 +182,8 @@ template<typename T>
 class cpp_type_info_extender final : protected type_info_extender
 {
 	static_assert(
-		std::is_same_v<T, std::conditional_t<std::is_function_v<T>, T, std::decay_t<T>>>,
-		"km::rtti::extensions::cpp_type_info_extender requires a decayed type (except for functions).");
+		std::is_same_v<T, traits::remove_cvref_t<T>>,
+		"km::rtti::extensions::cpp_type_info_extender requires a non-cvr-qualified type.");
 
 public:
 	//! @brief Create a native type info extender.

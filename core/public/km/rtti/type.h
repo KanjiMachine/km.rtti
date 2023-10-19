@@ -115,6 +115,20 @@ public:
 	//! @return true if it represents a function type; false otherwise (e.g. invalid identifier).
 	bool is_function() const;
 
+	//! @brief Check whether this identifier represents an array type or not.
+	//! @return true if it represents an array type; false otherwise (e.g. invalid identifier).
+	bool is_array() const;
+
+	//! @brief Check whether this identifier represents a bounded array type or not.
+	//! Bounded array types always have size > 0.
+	//! @return true if it represents a bounded array type; false otherwise (e.g. invalid identifier).
+	bool is_bounded_array() const;
+
+	//! @brief Check whether this identifier represents an unbounded array type or not.
+	//! Unbounded array types always have a size of 0.
+	//! @return true if it represents an unbounded array type; false otherwise (e.g. invalid identifier).
+	bool is_unbounded_array() const;
+
 	//! @brief Check whether this identifier represents a pointer-to-member type or not.
 	//! @return true if it represents a pointer-to-member type; false otherwise (e.g. invalid identifier).
 	bool is_member_pointer() const;
@@ -129,6 +143,7 @@ public:
 
 	//! @brief Check whether this identifier represents an object type or not.
 	//! Object types have non-zero size and alignment, and can be stored in RTTI objects.
+	//! Contrary to C++, unbounded array types are not considered object types because their size is 0.
 	//! @return true if it represents an object type; false otherwise (e.g. invalid identifier).
 	bool is_object() const;
 
@@ -474,6 +489,33 @@ public:
 	//! @return A span with the argument types if this type is a function type; an empty span otherwise.
 	span<cvr_type const> get_argument_types() const;
 
+	//! @brief Get the element type for this array type.
+	//! @return The element type if this type is an array type; an invalid type otherwise.
+	type get_element_type() const;
+
+	//! @brief Get the extent (the number of elements) of this array type.
+	//! Unbound array types have an extent of 0.
+	//! @return The extent if this type is an array type; 0 otherwise.
+	std::size_t get_extent() const;
+
+	//! @brief Get the rank (the number of dimensions) of this array type.
+	//! @return The rank if this type is an array type; 0 otherwise.
+	std::size_t get_rank() const;
+
+	//! @brief Check whether this array type supports accessing its elements.
+	//! Some array types (e.g. unbounded arrays) don't support this operation.
+	//! @return true if dereferencing is supported; false otherwise.
+	bool can_access_elements() const;
+
+	//! @brief Access an element of this array type.
+	//! @param t_array Pointer to the object of this array type to access.
+	//! @param t_index Index of the element to access.
+	//! @return A pointer to the object at index t_index in the array on success; nullptr otherwise (e.g. index out of range).
+	void* access_element(void* t_array, std::size_t t_index) const;
+	void const* access_element(void const* t_array, std::size_t t_index) const;
+	void volatile* access_element(void volatile* t_array, std::size_t t_index) const;
+	void const volatile* access_element(void const volatile* t_array, std::size_t t_index) const;
+
 	//! @brief Get custom data attached to this type.
 	//! @param t_uuid The UUID of the data object to retrieve.
 	//! @return A const reference to the data on success; an empty object if no data with the given UUID was found.
@@ -511,6 +553,7 @@ private:
 	void const volatile* _dereference_const_volatile(void const* t_pointer, void const volatile* t_volatile_pointer) const;
 	bool _upcast(void const volatile*& t_result, type t_type, void const volatile* t_object, bool t_direct_cast_only) const;
 	bool _downcast(void const volatile*& t_result, type t_type, void const volatile* t_object, bool t_direct_cast_only) const;
+	std::uintptr_t _access_element(std::uintptr_t t_first_element_address, std::size_t t_index) const;
 
 protected:
 	info::type_info* m_info;

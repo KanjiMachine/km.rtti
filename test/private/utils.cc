@@ -285,6 +285,9 @@ void dump_type(type t_type)
 	log() << "Is class? " << yes_or_no(t_type.is_class());
 	log() << "Is union? " << yes_or_no(t_type.is_union());
 	log() << "Is function? " << yes_or_no(t_type.is_function());
+	log() << "Is array? " << yes_or_no(t_type.is_array());
+	log() << "Is bounded array? " << yes_or_no(t_type.is_bounded_array());
+	log() << "Is unbounded array? " << yes_or_no(t_type.is_unbounded_array());
 	log() << "Is member pointer? " << yes_or_no(t_type.is_member_pointer());
 	log() << "Is member object pointer? " << yes_or_no(t_type.is_member_object_pointer());
 	log() << "Is member function pointer? " << yes_or_no(t_type.is_member_function_pointer());
@@ -333,6 +336,13 @@ void dump_type(type t_type)
 	{
 		log() << "Return type: " << get_type_name(t_type.get_return_type());
 		log() << "Argument types: " << get_argument_types(t_type);
+	}
+	if (t_type.is_array())
+	{
+		log() << "Element type: " << get_type_name(t_type.get_element_type());
+		log() << "Can access elements? " << yes_or_no(t_type.can_access_elements());
+		log() << "Extent: " << t_type.get_extent();
+		log() << "Rank: " << t_type.get_rank();
 	}
 
 	size_t const functions_count = t_type.get_functions_count();

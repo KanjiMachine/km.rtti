@@ -482,6 +482,17 @@ bool type_info::set_argument_types(span<cvr_type const> t_argument_types)
 	return true;
 }
 
+bool type_info::set_element_type(type t_element_type)
+{
+	// Arrays only.
+	if (m_category_specific_info.category == type_category::array_type)
+	{
+		m_category_specific_info.array_specific.element_type = t_element_type;
+		return true;
+	}
+	return false;
+}
+
 void type_info::_update_size_alignment_traits()
 {
 	m_traits.remove(type_trait::object_type | type_trait::aligned_type);

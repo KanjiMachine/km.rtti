@@ -167,7 +167,7 @@ KM_TEST("km/rtti/system/dump_global_registry")
 	dump_registry(global_registry::get());
 
 	// These numbers must be updated every time a new type, variable or function is queried, either directly or via extension macros.
-	constexpr std::size_t test_types_count = 54;
+	constexpr std::size_t test_types_count = 60;
 	constexpr std::size_t test_variables_count = 3;
 	constexpr std::size_t test_functions_count = 4;
 	KM_TEST_REQUIRED(global_registry::get_types().get_size() == test_types_count);

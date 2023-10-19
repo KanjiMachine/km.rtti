@@ -46,38 +46,22 @@ type& type::operator=(type&& t_other) noexcept
 	{
 		m_info = std::exchange(t_other.m_info, nullptr);
 	}
-
 	return *this;
 }
 
 bool type::is_void() const
 {
-	if (m_info)
-	{
-		return (m_info->get_category() == info::type_category::void_type);
-	}
-
-	return false;
+	return m_info && (m_info->get_category() == info::type_category::void_type);
 }
 
 bool type::is_arithmetic() const
 {
-	if (m_info)
-	{
-		return (m_info->get_category() == info::type_category::arithmetic_type);
-	}
-
-	return false;
+	return m_info && (m_info->get_category() == info::type_category::arithmetic_type);
 }
 
 bool type::is_pointer() const
 {
-	if (m_info)
-	{
-		return (m_info->get_category() == info::type_category::pointer_type);
-	}
-
-	return false;
+	return m_info && (m_info->get_category() == info::type_category::pointer_type);
 }
 
 bool type::is_object_pointer() const
@@ -92,72 +76,52 @@ bool type::is_function_pointer() const
 
 bool type::is_enum() const
 {
-	if (m_info)
-	{
-		return (m_info->get_category() == info::type_category::enumeration_type);
-	}
-
-	return false;
+	return m_info && (m_info->get_category() == info::type_category::enumeration_type);
 }
 
 bool type::is_class() const
 {
-	if (m_info)
-	{
-		return (m_info->get_category() == info::type_category::class_type);
-	}
-
-	return false;
+	return m_info && (m_info->get_category() == info::type_category::class_type);
 }
 
 bool type::is_union() const
 {
-	if (m_info)
-	{
-		return (m_info->get_category() == info::type_category::union_type);
-	}
-
-	return false;
+	return m_info && (m_info->get_category() == info::type_category::union_type);
 }
 
 bool type::is_function() const
 {
-	if (m_info)
-	{
-		return (m_info->get_category() == info::type_category::function_type);
-	}
+	return m_info && (m_info->get_category() == info::type_category::function_type);
+}
 
-	return false;
+bool type::is_array() const
+{
+	return m_info && (m_info->get_category() == info::type_category::array_type);
+}
+
+bool type::is_bounded_array() const
+{
+	return m_info && (m_info->get_category() == info::type_category::array_type) && (m_info->get_size() > 0);
+}
+
+bool type::is_unbounded_array() const
+{
+	return m_info && (m_info->get_category() == info::type_category::array_type) && (m_info->get_size() == 0);
 }
 
 bool type::is_member_pointer() const
 {
-	if (m_info)
-	{
-		return ((m_info->get_category() == info::type_category::member_object_pointer_type) || (m_info->get_category() == info::type_category::member_function_pointer_type));
-	}
-
-	return false;
+	return m_info && ((m_info->get_category() == info::type_category::member_object_pointer_type) || (m_info->get_category() == info::type_category::member_function_pointer_type));
 }
 
 bool type::is_member_object_pointer() const
 {
-	if (m_info)
-	{
-		return (m_info->get_category() == info::type_category::member_object_pointer_type);
-	}
-
-	return false;
+	return m_info && (m_info->get_category() == info::type_category::member_object_pointer_type);
 }
 
 bool type::is_member_function_pointer() const
 {
-	if (m_info)
-	{
-		return (m_info->get_category() == info::type_category::member_function_pointer_type);
-	}
-
-	return false;
+	return m_info && (m_info->get_category() == info::type_category::member_function_pointer_type);
 }
 
 bool type::is_object() const
@@ -1509,6 +1473,67 @@ span<cvr_type const> type::get_argument_types() const
 		return to_span(m_info->get_argument_types());
 	}
 
+	return {};
+}
+
+type type::get_element_type() const
+{
+	if (is_array())
+	{
+		return m_info->get_element_type();
+	}
+	return {};
+}
+
+std::size_t type::get_extent() const
+{
+	if (is_array() && (m_info->get_element_type().get_size() > 0))
+	{
+		return m_info->get_size() / m_info->get_element_type().get_size();
+	}
+	return 0;
+}
+
+std::size_t type::get_rank() const
+{
+	if (is_array())
+	{
+		return 1 + m_info->get_element_type().get_rank();
+	}
+	return 0;
+}
+
+bool type::can_access_elements() const
+{
+	return is_bounded_array() && m_info->get_element_type().is_object();
+}
+
+void* type::access_element(void* t_array, std::size_t t_index) const
+{
+	return reinterpret_cast<void*>(_access_element(reinterpret_cast<std::uintptr_t>(t_array), t_index));
+}
+
+void const* type::access_element(void const* t_array, std::size_t t_index) const
+{
+	return reinterpret_cast<void const*>(_access_element(reinterpret_cast<std::uintptr_t>(t_array), t_index));
+}
+
+void volatile* type::access_element(void volatile* t_array, std::size_t t_index) const
+{
+	return reinterpret_cast<void volatile*>(_access_element(reinterpret_cast<std::uintptr_t>(t_array), t_index));
+}
+
+void const volatile* type::access_element(void const volatile* t_array, std::size_t t_index) const
+{
+	return reinterpret_cast<void const volatile*>(_access_element(reinterpret_cast<std::uintptr_t>(t_array), t_index));
+}
+
+std::uintptr_t type::_access_element(std::uintptr_t t_first_element_address, std::size_t t_index) const
+{
+	if (can_access_elements() && (t_index < get_extent()))
+	{
+		return t_first_element_address + (t_index * m_info->get_element_type().get_size());
+	}
 	return {};
 }
 

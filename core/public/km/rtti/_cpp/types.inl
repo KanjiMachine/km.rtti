@@ -23,9 +23,8 @@ namespace km::rtti
 template<typename T>
 type _cpp_type::get()
 {
-	// Function types decay to function pointers, which would cause an infinite recursion when determing the pointee's type.
-	using decay_type = std::conditional_t<std::is_function_v<T>, T, std::decay_t<T>>;
-	return { get_info<decay_type>() };
+	using pure_type = traits::remove_cvref_t<T>;
+	return { get_info<pure_type>() };
 }
 
 template<typename T>
@@ -103,6 +102,10 @@ info::type_category _cpp_type::node<T>::get_category()
 	{
 		return info::type_category::function_type;
 	}
+	else if constexpr (std::is_array_v<T>)
+	{
+		return info::type_category::array_type;
+	}
 	else if constexpr (std::is_member_object_pointer_v<T>)
 	{
 		return info::type_category::member_object_pointer_type;
@@ -124,24 +127,53 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 
 	if constexpr (!std::is_void_v<T>)
 	{
-		// Native abstract types can have virtual destructors, but they're useless for RTTI so we don't reflect them.
-		// In addition, omitting the destructor makes them non-creatable in the RTTI API, which is intended.
+		// check_type is the type we use for traits test here, in order to determine what information to add.
+		// - For non-array types, check_type is T itself.
+		// - For bounded array types, check_type is the "true" element type, obtained by removing all the extents.
+		// - For unbounded array types, check_type is void; unbounded array types are incomplete types.
+		// Operations for array types are done differently than the native C++ way, which gives us support for stuff that otherwise wouldn't be allowed, like copy/move constructor/assignment.
+		using check_type =
+			std::conditional_t<
+				std::is_array_v<T>,
+				std::conditional_t<
+					traits::is_bounded_array_v<T>,
+					std::remove_all_extents_t<T>,
+					void
+				>,
+				T
+			>;
+		bool constexpr is_default_constructible = std::is_default_constructible_v<check_type>;
+		bool constexpr is_copy_constructible = std::is_copy_constructible_v<check_type>;
+		bool constexpr is_move_constructible = std::is_move_constructible_v<check_type>;
+		bool constexpr is_destructible = std::is_destructible_v<check_type> && !std::is_abstract_v<check_type>;
+		bool constexpr is_copy_assignable = std::is_copy_assignable_v<check_type>;
+		bool constexpr is_move_assignable = std::is_move_assignable_v<check_type>;
+		bool constexpr is_nontrivially_default_constructible = is_default_constructible && !std::is_trivially_default_constructible_v<check_type>;
+		bool constexpr is_nontrivially_copy_constructible = is_copy_constructible && !std::is_trivially_copy_constructible_v<check_type>;
+		bool constexpr is_nontrivially_move_constructible = is_move_constructible && !std::is_trivially_move_constructible_v<check_type>;
+		bool constexpr is_nontrivially_destructible = is_destructible && !std::is_trivially_destructible_v<check_type>;
+		bool constexpr is_nontrivially_copy_assignable = is_copy_assignable && !std::is_trivially_copy_assignable_v<check_type>;
+		bool constexpr is_nontrivially_move_assignable = is_move_assignable && !std::is_trivially_move_assignable_v<check_type>;
+
 		t_info.set_traits(
-			(info::type_trait::default_constructible * std::is_default_constructible_v<T>) |
-			(info::type_trait::copy_constructible * std::is_copy_constructible_v<T>) |
-			(info::type_trait::move_constructible * std::is_move_constructible_v<T>) |
-			(info::type_trait::destructible * std::is_destructible_v<T> *!std::is_abstract_v<T>) |
-			(info::type_trait::copy_assignable * std::is_copy_assignable_v<T>) |
-			(info::type_trait::move_assignable * std::is_move_assignable_v<T>));
+			(info::type_trait::default_constructible * is_default_constructible) |
+			(info::type_trait::copy_constructible * is_copy_constructible) |
+			(info::type_trait::move_constructible * is_move_constructible) |
+			(info::type_trait::destructible * is_destructible) |
+			(info::type_trait::copy_assignable * is_copy_assignable) |
+			(info::type_trait::move_assignable * is_move_assignable));
 
 		if constexpr (!std::is_function_v<T>)
 		{
-			t_info.set_size(sizeof(T));
+			if constexpr (!traits::is_unbounded_array_v<T>)
+			{
+				t_info.set_size(sizeof(T));
+			}
 			t_info.set_alignment(alignof(T));
 		}
 
 		// Custom allocators and deallocators are useless if the type is not destructible, since they will never be used.
-		if constexpr (std::is_destructible_v<T>)
+		if constexpr (is_destructible)
 		{
 			if constexpr (traits::has_member_operator_new_v<T, std::align_val_t>)
 			{
@@ -206,69 +238,146 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			}
 		}
 
-		if constexpr (std::is_default_constructible_v<T> && !std::is_trivially_default_constructible_v<T>)
+		if constexpr (std::is_array_v<T>)
 		{
-			// Perform non-allocating construction.
-			t_info.set_default_constructor(
-				[](info::type_info const&, void* t_pAddress, bool t_valueInitialize)
-				{
-					t_valueInitialize ? ::new (t_pAddress) T{} : ::new (t_pAddress) T;
-				}
-			);
-		}
+			if constexpr (is_nontrivially_default_constructible)
+			{
+				t_info.set_default_constructor(
+					[](info::type_info const&, void* t_address, bool t_value_initialize)
+					{
+						using element_type = std::remove_all_extents_t<T>;
+						if (t_value_initialize)
+						{
+							for_each_array_element(t_address, [](element_type* element) { ::new (element) element_type{}; });
+						}
+						else
+						{
+							for_each_array_element(t_address, [](element_type* element) { ::new (element) element_type; });
+						}
+					}
+				);
+			}
 
-		if constexpr (std::is_copy_constructible_v<T> && !std::is_trivially_copy_constructible_v<T>)
-		{
-			// Perform non-allocating construction.
-			t_info.set_copy_constructor(
-				[](info::type_info const&, void* t_pAddress, void const* t_other)
-				{
-					::new (t_pAddress) T(*static_cast<T const*>(t_other));
-				}
-			);
-		}
+			if constexpr (is_nontrivially_copy_constructible)
+			{
+				t_info.set_copy_constructor(
+					[](info::type_info const&, void* t_address, void const* t_other)
+					{
+						using element_type = std::remove_all_extents_t<T>;
+						element_type const* other_element = static_cast<element_type const*>(t_other);
+						for_each_array_element(t_address, [&](element_type* element) { ::new (element) element_type{ *(other_element++) }; });
+					}
+				);
+			}
 
-		if constexpr (std::is_move_constructible_v<T> && !std::is_trivially_move_constructible_v<T>)
-		{
-			// Perform non-allocating construction.
-			t_info.set_move_constructor(
-				[](info::type_info const&, void* t_pAddress, void* t_other)
-				{
-					::new (t_pAddress) T(std::move(*static_cast<T*>(t_other)));
-				}
-			);
-		}
+			if constexpr (is_nontrivially_move_constructible)
+			{
+				t_info.set_move_constructor(
+					[](info::type_info const&, void* t_address, void* t_other)
+					{
+						using element_type = std::remove_all_extents_t<T>;
+						element_type* other_element = static_cast<element_type*>(t_other);
+						for_each_array_element(t_address, [&](element_type* element) { ::new (element) element_type{ std::move(*(other_element++)) }; });
+					}
+				);
+			}
 
-		if constexpr (std::is_destructible_v<T> && !std::is_trivially_destructible_v<T> && !std::is_abstract_v<T>)
-		{
-			// Perform non-allocating destruction.
-			// The destructor is omitted for abstract types.
-			t_info.set_destructor(
-				[](info::type_info const&, void* t_object)
-				{
-					static_cast<T*>(t_object)->~T();
-				}
-			);
-		}
+			if constexpr (is_nontrivially_destructible)
+			{
+				t_info.set_destructor(
+					[](info::type_info const&, void* t_object)
+					{
+						using element_type = std::remove_all_extents_t<T>;
+						for_each_array_element(t_object, [](element_type* element) { element->~element_type(); });
+					}
+				);
+			}
 
-		if constexpr (std::is_copy_assignable_v<T> && !std::is_trivially_copy_assignable_v<T>)
-		{
-			t_info.set_copy_assignment_operator(
-				[](info::type_info const&, void* t_object, void const* t_other)
-				{
-					*static_cast<T*>(t_object) = *static_cast<T const*>(t_other);
-				}
-			);
-		}
+			if constexpr (is_nontrivially_copy_assignable)
+			{
+				t_info.set_copy_assignment_operator(
+					[](info::type_info const&, void* t_object, void const* t_other)
+					{
+						using element_type = std::remove_all_extents_t<T>;
+						element_type const* other_element = static_cast<element_type const*>(t_other);
+						for_each_array_element(t_object, [&](element_type* element) { *element = *(other_element++); });
+					}
+				);
+			}
 
-		if constexpr (std::is_move_assignable_v<T> && !std::is_trivially_move_assignable_v<T>)
+			if constexpr (is_nontrivially_move_assignable)
+			{
+				t_info.set_move_assignment_operator(
+					[](info::type_info const&, void* t_object, void* t_other)
+					{
+						using element_type = std::remove_all_extents_t<T>;
+						element_type* other_element = static_cast<element_type*>(t_other);
+						for_each_array_element(t_object, [&](element_type* element) { *element = std::move(*(other_element++)); });
+					}
+				);
+			}
+		}
+		else // Non-array types.
 		{
-			t_info.set_move_assignment_operator(
-				[](info::type_info const&, void* t_object, void* t_other)
-				{
-					*static_cast<T*>(t_object) = std::move(*static_cast<T*>(t_other));
-				}
-			);
+			if constexpr (is_nontrivially_default_constructible)
+			{
+				t_info.set_default_constructor(
+					[](info::type_info const&, void* t_address, bool t_value_initialize)
+					{
+						t_value_initialize ? ::new (t_address) T{} : ::new (t_address) T;
+					}
+				);
+			}
+
+			if constexpr (is_nontrivially_copy_constructible)
+			{
+				t_info.set_copy_constructor(
+					[](info::type_info const&, void* t_address, void const* t_other)
+					{
+						::new (t_address) T{ *static_cast<T const*>(t_other) };
+					}
+				);
+			}
+
+			if constexpr (is_nontrivially_move_constructible)
+			{
+				t_info.set_move_constructor(
+					[](info::type_info const&, void* t_address, void* t_other)
+					{
+						::new (t_address) T{ std::move(*static_cast<T*>(t_other)) };
+					}
+				);
+			}
+
+			if constexpr (is_nontrivially_destructible)
+			{
+				t_info.set_destructor(
+					[](info::type_info const&, void* t_object)
+					{
+						static_cast<T*>(t_object)->~T();
+					}
+				);
+			}
+
+			if constexpr (is_nontrivially_copy_assignable)
+			{
+				t_info.set_copy_assignment_operator(
+					[](info::type_info const&, void* t_object, void const* t_other)
+					{
+						*static_cast<T*>(t_object) = *static_cast<T const*>(t_other);
+					}
+				);
+			}
+
+			if constexpr (is_nontrivially_move_assignable)
+			{
+				t_info.set_move_assignment_operator(
+					[](info::type_info const&, void* t_object, void* t_other)
+					{
+						*static_cast<T*>(t_object) = std::move(*static_cast<T*>(t_other));
+					}
+				);
+			}
 		}
 
 		// Category-specific properties.
@@ -297,6 +406,24 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			t_info.set_return_type(query_cvr_type<typename function_traits::return_type>());
 			t_info.set_argument_types(to_span(type_list_to_cvr_type_array(typename function_traits::argument_types{})));
 		}
+		else if constexpr (std::is_array_v<T>)
+		{
+			using element_type = std::remove_extent_t<T>;
+			t_info.set_element_type(query_type<element_type>());
+		}
+	}
+}
+
+template<typename T>
+template<typename Visitor, typename, typename>
+void _cpp_type::node<T>::for_each_array_element(void* t_array, Visitor&& t_visitor)
+{
+	using element_type = std::remove_all_extents_t<T>;
+	std::size_t constexpr elements_count = sizeof(T) / sizeof(element_type);
+	element_type* element = static_cast<element_type*>(t_array);
+	for (std::size_t i = 0; i < elements_count; ++i, ++element)
+	{
+		t_visitor(element);
 	}
 }
 
