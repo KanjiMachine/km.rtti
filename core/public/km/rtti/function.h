@@ -124,6 +124,21 @@ public:
 	//! @return true on success; false otherwise (t_return_value is left in unspecified but valid state).
 	bool invoke(object const& t_this, span<object const> t_arguments, object& t_return_value) const;
 
+	//! @brief Invoke this function with the given arguments.
+	//! This function is more low-level and faster compared to invoke(), because it doesn't take care of converting arguments to the formal argument type, nor creating the object for the return value.
+	//! @param t_arguments Span of pointers to the function's arguments; they must be valid pointers to objects of the same type as the corresponding formal argument.
+	//! @param t_return_value Pointer to storage to be initialized with the function's return value; if the function returns by reference, then it must pointer to a "pointer" to initialize with the referenced object's address; if the function has void return type, then it can be nullptr.
+	//! @return true on success; false otherwise.
+	bool invoke_raw(span<void* const> t_arguments, void* t_return_value) const;
+
+	//! @brief Invoke this function with the given arguments.
+	//! This function is more low-level and faster compared to invoke(), because it doesn't take care of converting arguments to the formal argument type, nor creating the object for the return value.
+	//! @param t_this Pointer to an object of the same type as the function's object type, on which the member method will be invoked; it can be nullptr for static member methods and global functions.
+	//! @param t_arguments Span of pointers to the function's arguments; they must be valid pointers to objects of the same type as the corresponding formal argument.
+	//! @param t_return_value Pointer to storage to be initialized with the function's return value; if the function returns by reference, then it must pointer to a "pointer" to initialize with the referenced object's address; if the function has void return type, then it can be nullptr.
+	//! @return true on success; false otherwise.
+	bool invoke_raw(void* t_this, span<void* const> t_arguments, void* t_return_value) const;
+
 	//! @brief Get custom data attached to this function.
 	//! @param t_uuid The UUID of the data object to retrieve.
 	//! @return A const reference to the data; an empty object if no data with the given UUID was found.

@@ -44,6 +44,7 @@ function_info::function_info(type t_object_type) :
 	}
 
 	extensions::signal_token_removed.connect(*this, &function_info::on_token_removed);
+	_update_traits();
 }
 
 function_info::~function_info()
@@ -61,6 +62,11 @@ function_info::~function_info()
 bool function_info::set_traits(function_traits t_traits)
 {
 	m_traits = t_traits;
+	if (!m_object_type.is_valid())
+	{
+		m_traits.remove(function_trait::is_static | function_trait::is_const | function_trait::is_volatile | function_trait::is_converter);
+	}
+	_update_traits();
 	return true;
 }
 
@@ -73,6 +79,7 @@ bool function_info::set_name(const_string_view t_name)
 bool function_info::set_return_type(cvr_type t_return_type)
 {
 	m_return_type = t_return_type;
+	_update_traits();
 	return true;
 }
 
@@ -132,7 +139,25 @@ bool function_info::remove_formal_arguments(std::size_t t_begin_index, std::size
 bool function_info::set_invoke_proxy(operations::function_invoke t_invoke_proxy)
 {
 	m_invoke_proxy = t_invoke_proxy;
+	_update_traits();
 	return true;
+}
+
+void function_info::_update_traits()
+{
+	m_traits.remove(function_trait::is_invocable | function_trait::is_member | function_trait::is_constructor);
+	if (m_invoke_proxy)
+	{
+		m_traits.add(function_trait::is_invocable);
+	}
+	if (m_object_type.is_valid())
+	{
+		m_traits.add(function_trait::is_member);
+		if (m_traits.has(function_trait::is_static) && (m_return_type == m_object_type))
+		{
+			m_traits.add(function_trait::is_constructor);
+		}
+	}
 }
 
 void function_info::on_token_removed(extensions::token const* t_token)

@@ -200,7 +200,7 @@ bool _get_arguments_span(OutVector& t_out_arguments, ValuesVector& t_out_argumen
 //! @param t_arguments Span of type-erased arguments.
 //! @return true if the function call succeeded; false otherwise.
 template<typename ReturnValueStorage>
-bool _invoke(info::function_info const& t_info, ReturnValueStorage&& t_return_value, void* t_this, span<void* const> t_arguments)
+bool invoke_raw(info::function_info const& t_info, ReturnValueStorage&& t_return_value, void* t_this, span<void* const> t_arguments)
 {
 	// How we call the function proxy depends on whether the function returns by value or reference.
 	if (t_info.get_return_type().get_unqualified_type().is_void())
@@ -209,7 +209,8 @@ bool _invoke(info::function_info const& t_info, ReturnValueStorage&& t_return_va
 		t_info.get_invoke_proxy()(t_info, nullptr, t_this, t_arguments);
 		return true;
 	}
-	else if (t_info.get_return_type().is_lvalue_reference())
+
+	if (t_info.get_return_type().is_lvalue_reference())
 	{
 		// Function returns by reference.
 		void const volatile* const result_reference = t_info.get_invoke_proxy()(t_info, nullptr, t_this, t_arguments);
@@ -304,7 +305,8 @@ inline void* non_allocating_return_value::get_pointer() const
 
 inline bool non_allocating_return_value::init_as_reference(void* t_value)
 {
-	KM_RTTI_ASSERT(false, "km::rtti::function_helpers::non_allocating_return_value: The function unexpectedly returns by reference.");
+	*static_cast<void**>(m_value) = t_value;
+	return true;
 }
 
 inline bool non_allocating_return_value::init_as_value()
@@ -339,7 +341,7 @@ bool invoke(info::function_info const& t_function_info, ReturnValueStorage&& t_r
 		if (_get_arguments_span(arguments, arguments_by_value, t_function_info, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return _invoke(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
+			return invoke_raw(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
 		}
 	}
 
@@ -351,7 +353,7 @@ bool invoke(info::function_info const& t_function_info, ReturnValueStorage&& t_r
 		if (_get_arguments_span(arguments, arguments_by_value, t_function_info, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return _invoke(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
+			return invoke_raw(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
 		}
 	}
 
@@ -363,7 +365,7 @@ bool invoke(info::function_info const& t_function_info, ReturnValueStorage&& t_r
 		if (_get_arguments_span(arguments, arguments_by_value, t_function_info, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return _invoke(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
+			return invoke_raw(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
 		}
 	}
 
@@ -375,7 +377,7 @@ bool invoke(info::function_info const& t_function_info, ReturnValueStorage&& t_r
 		if (_get_arguments_span(arguments, arguments_by_value, t_function_info, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return _invoke(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
+			return invoke_raw(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
 		}
 	}
 
@@ -388,7 +390,7 @@ bool invoke(info::function_info const& t_function_info, ReturnValueStorage&& t_r
 		if (_get_arguments_span(arguments, arguments_by_value, t_function_info, t_arguments))
 		{
 			// The actual arguments are compatible with the formal arguments.
-			return _invoke(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
+			return invoke_raw(t_function_info, std::forward<ReturnValueStorage>(t_return_value), t_this, to_span(arguments));
 		}
 #if KM_RTTI_FUNCTION_LOW_ARGUMENT_COUNT_INVOKE_OPTIMIZATION
 		break;

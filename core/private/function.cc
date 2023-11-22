@@ -48,59 +48,52 @@ function& function::operator=(function&& t_other) noexcept
 
 bool function::is_invocable() const
 {
-	return is_valid() &&
-		m_info->get_invoke_proxy() &&
-		m_info->get_return_type().is_valid() &&
-		// All the formal arguments must be valid.
-		std::all_of(
-			m_info->get_formal_arguments().cbegin(),
-			m_info->get_formal_arguments().cend(),
-			[](info::function_info::formal_argument_data const& t_data) -> bool { return t_data.data->get_type().is_valid(); });
+	return is_valid() && m_info->get_traits().has(info::function_trait::is_invocable);
 }
 
 bool function::is_global() const
 {
-	return m_info && function_helpers::is_global(*m_info);
+	return is_valid() && !m_info->get_traits().has(info::function_trait::is_member);
 }
 
 bool function::is_member() const
 {
-	return m_info && function_helpers::is_member(*m_info);
+	return is_valid() && m_info->get_traits().has(info::function_trait::is_member);
 }
 
 bool function::is_static_member() const
 {
-	return m_info && function_helpers::is_static_member(*m_info);
+	return is_valid() && m_info->get_traits().has_all(info::function_trait::is_member | info::function_trait::is_static);
 }
 
 bool function::is_non_static_member() const
 {
-	return m_info && function_helpers::is_non_static_member(*m_info);
+	return is_valid() && ((m_info->get_traits() & (info::function_trait::is_member | info::function_trait::is_static)) == info::function_trait::is_member);
 }
 
 bool function::is_const() const
 {
-	return m_info && function_helpers::is_const_member(*m_info);
+	return is_valid() && ((m_info->get_traits() & (info::function_trait::is_member | info::function_trait::is_static | info::function_trait::is_const)) == (info::function_trait::is_member | info::function_trait::is_const));
 }
 
 bool function::is_volatile() const
 {
-	return m_info && function_helpers::is_volatile_member(*m_info);
+	return is_valid() && ((m_info->get_traits() & (info::function_trait::is_member | info::function_trait::is_static | info::function_trait::is_volatile)) == (info::function_trait::is_member | info::function_trait::is_volatile));
 }
 
 bool function::is_constructor() const
 {
-	return m_info && function_helpers::is_constructor(*m_info);
+	return is_valid() && m_info->get_traits().has_all(info::function_trait::is_member | info::function_trait::is_constructor | info::function_trait::is_static);
 }
 
 bool function::is_converting_constructor() const
 {
-	return m_info && function_helpers::is_converting_constructor(*m_info);
+	return is_valid() && m_info->get_traits().has_all(info::function_trait::is_member | info::function_trait::is_constructor | info::function_trait::is_static | info::function_trait::is_converter);
 }
 
 bool function::is_conversion_operator() const
 {
-	return m_info && function_helpers::is_conversion_operator(*m_info);
+	return is_valid() && ((m_info->get_traits() & (info::function_trait::is_member | info::function_trait::is_constructor | info::function_trait::is_static | info::function_trait::is_converter)) == (info::function_trait::is_member | info::function_trait::is_converter));
 }
 
 const_string_view function::get_name() const
@@ -183,7 +176,7 @@ std::optional<object> function::invoke(span<object const> t_arguments) const
 
 bool function::invoke(span<object const> t_arguments, object& t_return_value) const
 {
-	if ((is_global() || is_static_member()) && is_invocable())
+	if (is_invocable() && (is_global() || is_static_member()))
 	{
 		return function_helpers::invoke(
 			*m_info,
@@ -252,6 +245,42 @@ bool function::invoke(object const& t_this, span<object const> t_arguments, obje
 			);
 		}
 		// 'this' is incompatible.
+	}
+
+	return false;
+}
+
+bool function::invoke_raw(span<void* const> t_arguments, void* t_return_value) const
+{
+	if (is_invocable() && (is_global() || is_static_member()))
+	{
+		return function_helpers::invoke_raw(
+			*m_info,
+			function_helpers::non_allocating_return_value{ t_return_value },
+			nullptr,
+			t_arguments
+		);
+	}
+
+	return false;
+}
+
+bool function::invoke_raw(void* t_this, span<void* const> t_arguments, void* t_return_value) const
+{
+	if (!is_non_static_member())
+	{
+		// t_this doesn't matter.
+		return invoke_raw(t_arguments, t_return_value);
+	}
+
+	if (t_this && is_invocable())
+	{
+		return function_helpers::invoke_raw(
+			*m_info,
+			function_helpers::non_allocating_return_value{ t_return_value },
+			t_this,
+			t_arguments
+		);
 	}
 
 	return false;

@@ -51,6 +51,8 @@ object& object::operator=(object const& t_other)
 {
 	if (this != &t_other)
 	{
+		// destroy this object first.
+		destroy();
 		_copy_from(t_other);
 	}
 
@@ -61,6 +63,8 @@ object& object::operator=(object&& t_other)
 {
 	if (this != &t_other)
 	{
+		// Destroy this object first.
+		destroy();
 		_move_from(std::move(t_other));
 	}
 
@@ -582,9 +586,6 @@ bool object::_create_reference(InitializationTag, type t_type, value_traits t_tr
 
 void object::_copy_from(object const& t_other)
 {
-	// destroy this object first.
-	destroy();
-
 	if (!t_other.is_empty())
 	{
 		if (t_other.is_reference())
@@ -605,11 +606,7 @@ void object::_copy_from(object const& t_other)
 
 void object::_move_from(object&& t_other)
 {
-	// Destroy this object first.
-	destroy();
-
 	// If the object is not stored in local storage, then we "steal" the pointer instead of invoking the move constructor, even if the object's value is not a reference.
-
 	if (t_other.is_local())
 	{
 		KM_RTTI_ASSERT(!t_other.is_volatile(), "Found km::rtti::object with unexpected local volatile value!");

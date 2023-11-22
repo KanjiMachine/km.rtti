@@ -39,14 +39,27 @@ enum class function_trait : std::size_t
 {
 	//! @brief No traits.
 	none = 0,
+	//! @brief The function is invocable (it has a valid invoke proxy).
+	//! This trait cannot be modified via function_info::set_traits(); it's set automatically if the function info satisfies specific requirements.
+	is_invocable = bit_sz(0),
+	//! @brief The function is a member function (it has a valid object type).
+	//! This trait cannot be modified via function_info::set_traits(); it's set automatically if the function info satisfies specific requirements.
+	is_member = bit_sz(1),
+	//! @brief The function is a constructor (it's a static member function whose return type is exactly the object type).
+	//! This trait cannot be modified via function_info::set_traits(); it's set automatically if the function info satisfies specific requirements.
+	is_constructor = bit_sz(2),
 	//! @brief The function is a static member function.
-	is_static = bit_sz(0),
+	//! This trait can be set only on member functions.
+	is_static = bit_sz(3),
 	//! @brief The function is a non-static const member function.
-	is_const = bit_sz(1),
+	//! This trait can be set only on member functions.
+	is_const = bit_sz(4),
 	//! @brief The function is a non-static volatile member function.
-	is_volatile = bit_sz(2),
+	//! This trait can be set only on member functions.
+	is_volatile = bit_sz(5),
 	//! @brief The function is a conversion function (either a converting constructor or a conversion operator).
-	is_converter = bit_sz(3)
+	//! This trait can be set only on member functions.
+	is_converter = bit_sz(6)
 };
 KM_DEFINE_BIT_MASK_TYPE(function_traits, function_trait)
 
@@ -134,6 +147,7 @@ public:
 	function_info& operator=(function_info&&) = delete;
 
 private:
+	void _update_traits();
 	void on_token_removed(extensions::token const* t_token);
 
 private:
