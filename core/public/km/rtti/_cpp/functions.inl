@@ -141,7 +141,7 @@ void _cpp_fun::init_formal_arguments_info(info::function_info& t_info, traits::t
 		std::unique_ptr<info::formal_argument_info> arguments[arguments_count];
 		for (std::size_t i = 0; i < arguments_count; ++i)
 		{
-			arguments[i] = std::make_unique<info::formal_argument_info>();
+			arguments[i] = std::make_unique<info::formal_argument_info>(&t_info);
 		}
 		t_info.add_formal_argument(arguments);
 

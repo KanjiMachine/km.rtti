@@ -6,7 +6,7 @@
 
 #include "extensions/function_info_extender.h"
 
-#include "details/function_traits.h"
+#include "details/function_info_helpers.h"
 #include "extensions/formal_argument_info_extender.h"
 #include "info/formal_argument_info.h"
 #include "info/function_info.h"
@@ -37,10 +37,7 @@ bool function_info_extender::mark_as_converter()
 	if (is_valid())
 	{
 		info::function_info& info = get_info();
-		if (function_helpers::may_be_converting_constructor(info) || function_helpers::may_be_conversion_operator(info))
-		{
-			return info.set_traits(info.get_traits() | info::function_trait::is_converter);
-		}
+		return info.set_traits(info.get_traits() | info::function_trait::should_be_converter);
 	}
 	return false;
 }

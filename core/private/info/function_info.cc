@@ -64,7 +64,7 @@ bool function_info::set_traits(function_traits t_traits)
 	m_traits = t_traits;
 	if (!m_object_type.is_valid())
 	{
-		m_traits.remove(function_trait::is_static | function_trait::is_const | function_trait::is_volatile | function_trait::is_converter);
+		m_traits.remove(function_trait::is_static | function_trait::is_const | function_trait::is_volatile | function_trait::should_be_converter);
 	}
 	_update_traits();
 	return true;
@@ -88,7 +88,7 @@ bool function_info::add_formal_argument(span<std::unique_ptr<formal_argument_inf
 	// Check that all the formal arguments to add are valid.
 	for (std::unique_ptr<formal_argument_info> const& argument_info : t_formal_arguments)
 	{
-		if (argument_info == nullptr)
+		if ((argument_info == nullptr) || (argument_info->get_function() != this))
 		{
 			return false;
 		}
@@ -119,6 +119,7 @@ bool function_info::add_formal_argument(span<std::unique_ptr<formal_argument_inf
 			std::inserter(m_formal_arguments, m_formal_arguments.begin() + t_begin_index),
 			insert);
 	}
+	_update_traits();
 	return true;
 }
 
@@ -133,6 +134,7 @@ bool function_info::remove_formal_arguments(std::size_t t_begin_index, std::size
 	}
 
 	m_formal_arguments.erase(m_formal_arguments.cbegin() + begin_index, m_formal_arguments.cbegin() + end_index);
+	_update_traits();
 	return true;
 }
 
@@ -143,19 +145,63 @@ bool function_info::set_invoke_proxy(operations::function_invoke t_invoke_proxy)
 	return true;
 }
 
+namespace detail_function_info
+{
+
+//! @brief Check if a type represents an argument/return value passed/returned by value or not.
+//! @param t_argument_type The formal argument's type.
+//! @return true if it's passed by value; false otherwise.
+static bool is_by_value(cvr_type t_argument_type)
+{
+	return t_argument_type == t_argument_type.get_unqualified_type();
+}
+
+//! @brief Check if a type represents an argument/return value passed/returned by const lvalue reference or not.
+//! @param t_argument_type The formal argument's type.
+//! @return true if it's passed by const lvalue reference; false otherwise.
+static bool is_by_const_lvalue_reference(cvr_type t_argument_type)
+{
+	return t_argument_type == cvr_type{ t_argument_type.get_unqualified_type(), true, false, true, false };
+}
+
+}
+
 void function_info::_update_traits()
 {
-	m_traits.remove(function_trait::is_invocable | function_trait::is_member | function_trait::is_constructor);
+	m_traits.remove(function_trait::is_invocable | function_trait::is_member | function_trait::is_constructor | function_trait::can_be_converter);
+
 	if (m_invoke_proxy)
 	{
 		m_traits.add(function_trait::is_invocable);
 	}
+
 	if (m_object_type.is_valid())
 	{
 		m_traits.add(function_trait::is_member);
 		if (m_traits.has(function_trait::is_static) && (m_return_type == m_object_type))
 		{
 			m_traits.add(function_trait::is_constructor);
+		}
+	}
+
+	if (m_traits.has_all(function_trait::is_member | function_trait::is_static | function_trait::is_constructor))
+	{
+		// The function might be a converting constructor.
+		if (m_formal_arguments.size() == 1)
+		{
+			cvr_type const argument_type = m_formal_arguments[0].data->get_type();
+			if (argument_type.is_valid() && (argument_type.get_unqualified_type() != m_object_type) && (detail_function_info::is_by_value(argument_type) || detail_function_info::is_by_const_lvalue_reference(argument_type)))
+			{
+				m_traits.add(function_trait::can_be_converter);
+			}
+		}
+	}
+	else if ((m_traits & (function_trait::is_member | function_trait::is_static | function_trait::is_constructor | function_trait::is_const | function_trait::is_volatile)) == (function_trait::is_member | function_trait::is_const))
+	{
+		// The function might be a conversion operator.
+		if (m_formal_arguments.empty() && m_return_type.is_valid() && (m_return_type.get_unqualified_type() != m_object_type) && (detail_function_info::is_by_value(m_return_type) || detail_function_info::is_by_const_lvalue_reference(m_return_type)))
+		{
+			m_traits.add(function_trait::can_be_converter);
 		}
 	}
 }
@@ -166,6 +212,7 @@ void function_info::on_token_removed(extensions::token const* t_token)
 
 	auto const it = std::remove_if(m_formal_arguments.begin(), m_formal_arguments.end(), filter);
 	m_formal_arguments.erase(it, m_formal_arguments.end());
+	_update_traits();
 }
 
 }

@@ -29,6 +29,7 @@ class type;
 
 namespace km::rtti::info
 {
+class formal_argument_info;
 class function_info;
 }
 
@@ -40,6 +41,7 @@ namespace km::rtti
 //! and provides a read-only API to access the information stored within.
 class KM_RTTI_API function final
 {
+	friend class info::formal_argument_info;
 	friend class type;
 
 public:
@@ -52,25 +54,27 @@ public:
 
 	bool is_valid() const noexcept { return (m_info != nullptr); }
 
-	bool is_invocable() const;
+	bool is_invocable() const noexcept;
 
-	bool is_global() const;
+	bool is_global() const noexcept;
 
-	bool is_member() const;
+	bool is_member() const noexcept;
 
-	bool is_static_member() const;
+	bool is_static_member() const noexcept;
 
-	bool is_non_static_member() const;
+	bool is_non_static_member() const noexcept;
 
-	bool is_const() const;
+	bool is_const() const noexcept;
 
-	bool is_volatile() const;
+	bool is_volatile() const noexcept;
 
-	bool is_constructor() const;
+	bool is_constructor() const noexcept;
 
-	bool is_converting_constructor() const;
+	bool is_converter() const noexcept;
 
-	bool is_conversion_operator() const;
+	bool is_converting_constructor() const noexcept;
+
+	bool is_conversion_operator() const noexcept;
 
 	//! @brief Get the function's name.
 	//! @return The function's name.

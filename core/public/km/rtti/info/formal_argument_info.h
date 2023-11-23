@@ -14,6 +14,7 @@
 
 #include "basic_info.h"
 #include "extension.h"
+#include "../function.h"
 #include "../type.h"
 
 namespace km::rtti
@@ -38,10 +39,12 @@ namespace km::rtti::info
 class KM_RTTI_API formal_argument_info : public basic_info
 {
 public:
-	formal_argument_info();
-	formal_argument_info(formal_argument_info const&) = delete;
-	formal_argument_info(formal_argument_info&&) = delete;
+	explicit formal_argument_info(function t_function);
 	~formal_argument_info();
+
+	//! @brief Get the function owning this formal argument.
+	//! @return The function that owns this formal argument.
+	function const& get_function() const { return m_function; }
 
 	//! @brief Get the formal argument's type.
 	//! @return The formal argument's type.
@@ -76,14 +79,13 @@ public:
 	//! @brief Clear the formal argument's default value.
 	void clear_default_value();
 
-	formal_argument_info& operator=(formal_argument_info const&) = delete;
-	formal_argument_info& operator=(formal_argument_info&&) = delete;
-
 private:
+	void _update_function_traits();
 	void on_type_removed(type t_type);
 	void on_token_removed(extensions::token const* t_token);
 
 private:
+	function m_function;
 	cvr_type m_type;
 	const_string_view m_name;
 	extension<std::unique_ptr<object>> m_default_value;

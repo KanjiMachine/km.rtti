@@ -255,9 +255,9 @@ bool type_info::add_functions(span<std::unique_ptr<function_info>> t_functions, 
 	}
 
 	// Check that all the functions to add are valid member functions for this type.
-	for (auto const& function_info : t_functions)
+	for (std::unique_ptr<function_info> const& function_info : t_functions)
 	{
-		if (!function_info || (this != function_info->get_object_type()))
+		if ((function_info == nullptr) || (function_info->get_object_type() != this))
 		{
 			return false;
 		}
@@ -391,9 +391,9 @@ bool type_info::add_variables(span<std::unique_ptr<variable_info>> t_variables, 
 	}
 
 	// Check that all the variables to add are valid member variables for this type.
-	for (auto const& variable_info : t_variables)
+	for (std::unique_ptr<variable_info> const& variable_info : t_variables)
 	{
-		if (!variable_info || (this != variable_info->get_object_type()))
+		if ((variable_info == nullptr) || (variable_info->get_object_type() != this))
 		{
 			return false;
 		}

@@ -60,8 +60,9 @@ static bool is_default_value_compatible(object const& t_default_value, cvr_type 
 
 }
 
-formal_argument_info::formal_argument_info() :
+formal_argument_info::formal_argument_info(function t_function) :
 	basic_info{},
+	m_function{ t_function },
 	m_type{},
 	m_name{},
 	m_default_value{ std::make_unique<object>() }
@@ -85,6 +86,7 @@ bool formal_argument_info::set_type(cvr_type t_type)
 		{
 			m_default_value.data->destroy();
 		}
+		_update_function_traits();
 	}
 
 	return true;
@@ -113,6 +115,14 @@ void formal_argument_info::clear_default_value()
 {
 	m_default_value.data->destroy();
 	m_default_value.owner = nullptr;
+}
+
+void formal_argument_info::_update_function_traits()
+{
+	if (m_function.is_valid())
+	{
+		m_function.m_info->_update_traits();
+	}
 }
 
 void formal_argument_info::on_type_removed(type t_type)

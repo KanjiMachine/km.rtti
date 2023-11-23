@@ -14,8 +14,8 @@
 // km.common
 #include <km/span_utils.h>
 
+#include "details/function_info_helpers.h"
 #include "details/function_invocation.h"
-#include "details/function_traits.h"
 #include "formal_argument.h"
 #include "info/function_info.h"
 #include "object.h"
@@ -46,54 +46,59 @@ function& function::operator=(function&& t_other) noexcept
 	return *this;
 }
 
-bool function::is_invocable() const
+bool function::is_invocable() const noexcept
 {
-	return is_valid() && m_info->get_traits().has(info::function_trait::is_invocable);
+	return is_valid() && function_info_helpers::is_invocable(*m_info);
 }
 
-bool function::is_global() const
+bool function::is_global() const noexcept
 {
-	return is_valid() && !m_info->get_traits().has(info::function_trait::is_member);
+	return is_valid() && function_info_helpers::is_global(*m_info);
 }
 
-bool function::is_member() const
+bool function::is_member() const noexcept
 {
-	return is_valid() && m_info->get_traits().has(info::function_trait::is_member);
+	return is_valid() && function_info_helpers::is_member(*m_info);
 }
 
-bool function::is_static_member() const
+bool function::is_static_member() const noexcept
 {
-	return is_valid() && m_info->get_traits().has_all(info::function_trait::is_member | info::function_trait::is_static);
+	return is_valid() && function_info_helpers::is_static_member(*m_info);
 }
 
-bool function::is_non_static_member() const
+bool function::is_non_static_member() const noexcept
 {
-	return is_valid() && ((m_info->get_traits() & (info::function_trait::is_member | info::function_trait::is_static)) == info::function_trait::is_member);
+	return is_valid() && function_info_helpers::is_non_static_member(*m_info);
 }
 
-bool function::is_const() const
+bool function::is_const() const noexcept
 {
-	return is_valid() && ((m_info->get_traits() & (info::function_trait::is_member | info::function_trait::is_static | info::function_trait::is_const)) == (info::function_trait::is_member | info::function_trait::is_const));
+	return is_valid() && function_info_helpers::is_const(*m_info);
 }
 
-bool function::is_volatile() const
+bool function::is_volatile() const noexcept
 {
-	return is_valid() && ((m_info->get_traits() & (info::function_trait::is_member | info::function_trait::is_static | info::function_trait::is_volatile)) == (info::function_trait::is_member | info::function_trait::is_volatile));
+	return is_valid() && function_info_helpers::is_volatile(*m_info);
 }
 
-bool function::is_constructor() const
+bool function::is_constructor() const noexcept
 {
-	return is_valid() && m_info->get_traits().has_all(info::function_trait::is_member | info::function_trait::is_constructor | info::function_trait::is_static);
+	return is_valid() && function_info_helpers::is_constructor(*m_info);
 }
 
-bool function::is_converting_constructor() const
+bool function::is_converter() const noexcept
 {
-	return is_valid() && m_info->get_traits().has_all(info::function_trait::is_member | info::function_trait::is_constructor | info::function_trait::is_static | info::function_trait::is_converter);
+	return is_valid() && function_info_helpers::is_converter(*m_info);
 }
 
-bool function::is_conversion_operator() const
+bool function::is_converting_constructor() const noexcept
 {
-	return is_valid() && ((m_info->get_traits() & (info::function_trait::is_member | info::function_trait::is_constructor | info::function_trait::is_static | info::function_trait::is_converter)) == (info::function_trait::is_member | info::function_trait::is_converter));
+	return is_valid() && function_info_helpers::is_converting_constructor(*m_info);
+}
+
+bool function::is_conversion_operator() const noexcept
+{
+	return is_valid() && function_info_helpers::is_conversion_operator(*m_info);
 }
 
 const_string_view function::get_name() const
@@ -120,14 +125,7 @@ cvr_type function::get_object_cv_type() const
 {
 	if (m_info)
 	{
-		if (function_helpers::is_non_static_member(*m_info))
-		{
-			return cvr_type{ m_info->get_object_type(), m_info->get_traits() & info::function_trait::is_const, m_info->get_traits() & info::function_trait::is_volatile };
-		}
-		else
-		{
-			return cvr_type{ m_info->get_object_type() };
-		}
+		return cvr_type{ m_info->get_object_type(), m_info->get_traits() & info::function_trait::is_const, m_info->get_traits() & info::function_trait::is_volatile };
 	}
 
 	return {};
@@ -176,7 +174,7 @@ std::optional<object> function::invoke(span<object const> t_arguments) const
 
 bool function::invoke(span<object const> t_arguments, object& t_return_value) const
 {
-	if (is_invocable() && (is_global() || is_static_member()))
+	if (is_invocable() && !function_info_helpers::is_non_static_member(*m_info))
 	{
 		return function_helpers::invoke(
 			*m_info,
@@ -252,7 +250,7 @@ bool function::invoke(object const& t_this, span<object const> t_arguments, obje
 
 bool function::invoke_raw(span<void* const> t_arguments, void* t_return_value) const
 {
-	if (is_invocable() && (is_global() || is_static_member()))
+	if (is_invocable() && !function_info_helpers::is_non_static_member(*m_info))
 	{
 		return function_helpers::invoke_raw(
 			*m_info,

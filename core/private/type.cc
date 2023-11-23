@@ -18,8 +18,8 @@
 #include "object.h"
 #include "variable.h"
 #include "details/allocation.h"
+#include "details/function_info_helpers.h"
 #include "details/function_invocation.h"
-#include "details/function_traits.h"
 #include "info/formal_argument_info.h"
 #include "info/function_info.h"
 #include "info/type_info.h"
@@ -964,7 +964,7 @@ class lookup_constructor
 public:
 	bool is_ok(info::function_info const& t_info, lookup_options /*t_lookup_options*/) const
 	{
-		return function_helpers::is_constructor(t_info);
+		return function_info_helpers::is_constructor(t_info);
 	}
 };
 
@@ -974,7 +974,7 @@ class lookup_converting_constructor
 public:
 	bool is_ok(info::function_info const& t_info, lookup_options /*t_lookup_options*/) const
 	{
-		return function_helpers::is_converting_constructor(t_info);
+		return function_info_helpers::is_converting_constructor(t_info);
 	}
 };
 
@@ -984,7 +984,7 @@ class lookup_conversion_operator
 public:
 	bool is_ok(info::function_info const& t_info, lookup_options /*t_lookup_options*/) const
 	{
-		return function_helpers::is_conversion_operator(t_info);
+		return function_info_helpers::is_conversion_operator(t_info);
 	}
 };
 

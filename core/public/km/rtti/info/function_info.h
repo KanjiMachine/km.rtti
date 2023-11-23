@@ -57,9 +57,14 @@ enum class function_trait : std::size_t
 	//! @brief The function is a non-static volatile member function.
 	//! This trait can be set only on member functions.
 	is_volatile = bit_sz(5),
-	//! @brief The function is a conversion function (either a converting constructor or a conversion operator).
+	//! @brief The function satisfies the requirements of a conversion function (it could be either a converting constructor or a conversion operator).
+	//! In order for the function to be recognized as a conversion function, the trait 'should_be_converter' must be set as well.
+	//! This trait cannot be modified via function_info::set_traits(); it's set automatically if the function info satisfies specific requirements.
+	can_be_converter = bit_sz(6),
+	//! @brief The function should be treated as a conversion function (either a converting constructor or a conversion operator) if it qualifies for being one.
+	//! In order for the function to be recognized as a conversion function, the trait 'can_be_converter' must be set as well.
 	//! This trait can be set only on member functions.
-	is_converter = bit_sz(6)
+	should_be_converter = bit_sz(7)
 };
 KM_DEFINE_BIT_MASK_TYPE(function_traits, function_trait)
 
@@ -68,6 +73,8 @@ KM_DEFINE_BIT_MASK_TYPE(function_traits, function_trait)
 //! The getters provide direct access to the class members, in order to be equivalent to a direct member access.
 class KM_RTTI_API function_info : public basic_info
 {
+	friend class formal_argument_info;
+
 public:
 	struct formal_argument_data : extension<std::unique_ptr<formal_argument_info>> {};
 
@@ -80,8 +87,6 @@ public:
 	//! @param t_object_type The owning object's type.
 	explicit function_info(type t_object_type);
 
-	function_info(function_info const&) = delete;
-	function_info(function_info&&) = delete;
 	virtual ~function_info();
 
 	//! @brief Get the type owning this function.
@@ -142,9 +147,6 @@ public:
 	//! @return The new invocation proxy.
 	//! @return true on success; false otherwise.
 	bool set_invoke_proxy(operations::function_invoke t_invoke_proxy);
-
-	function_info& operator=(function_info const&) = delete;
-	function_info& operator=(function_info&&) = delete;
 
 private:
 	void _update_traits();

@@ -466,8 +466,9 @@ void dump_function(function t_function)
 	log() << "Is non-static member? " << yes_or_no(t_function.is_non_static_member());
 	log() << "Is const? " << yes_or_no(t_function.is_const());
 	log() << "Is volatile? " << yes_or_no(t_function.is_volatile());
-	log() << "Is invokable? " << yes_or_no(t_function.is_invocable());
+	log() << "Is invocable? " << yes_or_no(t_function.is_invocable());
 	log() << "Is constructor? " << yes_or_no(t_function.is_constructor());
+	log() << "Is converter? " << yes_or_no(t_function.is_converter());
 	log() << "Is converting constructor? " << yes_or_no(t_function.is_converting_constructor());
 	log() << "Is conversion operator? " << yes_or_no(t_function.is_conversion_operator());
 	dump_data(t_function);
