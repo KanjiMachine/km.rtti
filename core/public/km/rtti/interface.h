@@ -18,7 +18,7 @@ namespace km::rtti
 template<typename T>
 class interface
 {
-	static_assert(std::is_class_v<T>, "T must be a (non-reference) class type.");
+	static_assert(!std::is_reference_v<T> && traits::object_can_hold_reference_v<T>, "T must be a (non-reference) object type.");
 
 public:
 	//! @brief Create an empty interface.
