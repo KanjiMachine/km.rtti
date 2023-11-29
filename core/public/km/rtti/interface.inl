@@ -171,7 +171,29 @@ interface<T>& interface<T>::operator=(interface<U>&& t_other)
 template<typename T>
 void interface<T>::update()
 {
-	m_value = m_object.cast<T>();
+	object const interface_reference = m_object.upcast<T&>();
+	if constexpr (std::is_volatile_v<T>)
+	{
+		if constexpr (std::is_const_v<T>)
+		{
+			m_value = static_cast<T*>(interface_reference.get_raw_const_volatile_pointer());
+		}
+		else
+		{
+			m_value = static_cast<T*>(interface_reference.get_raw_volatile_pointer());
+		}
+	}
+	else
+	{
+		if constexpr (std::is_const_v<T>)
+		{
+			m_value = static_cast<T*>(interface_reference.get_raw_const_pointer());
+		}
+		else
+		{
+			m_value = static_cast<T*>(interface_reference.get_raw_pointer());
+		}
+	}
 }
 
 }

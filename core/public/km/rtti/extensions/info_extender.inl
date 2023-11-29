@@ -34,7 +34,7 @@ bool info_extender::add_data(Args&& ...t_args)
 		return false;
 	}
 
-	void* const data_object = object.cast(data_object_type);
+	void* const data_object = object.get_raw_pointer();
 	if (data_object == nullptr)
 	{
 		return false;

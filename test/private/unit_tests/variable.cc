@@ -132,7 +132,7 @@ KM_TEST("km/rtti/variable/member")
 	variable const variable_non_static_member = type_member_variables.get_variable(0);
 	KM_TEST_REQUIRED(variable_non_static_member.is_valid());
 	KM_TEST_REQUIRED(variable_non_static_member.get_name() == "non_static_member"_sv);
-	KM_TEST_REQUIRED(variable_non_static_member.get_type() == query_cvr_type<decltype(member_variables::non_static_member)>());
+	KM_TEST_REQUIRED(variable_non_static_member.get_type() == query_cvr_type<int>());
 	KM_TEST_REQUIRED(variable_non_static_member.get_object_type() == query_type<member_variables>());
 	KM_TEST_REQUIRED(!variable_non_static_member.is_global());
 	KM_TEST_REQUIRED(variable_non_static_member.is_member());
@@ -142,7 +142,7 @@ KM_TEST("km/rtti/variable/member")
 	variable const variable_non_static_const_member = type_member_variables.get_variable(1);
 	KM_TEST_REQUIRED(variable_non_static_const_member.is_valid());
 	KM_TEST_REQUIRED(variable_non_static_const_member.get_name() == "non_static_const_member"_sv);
-	KM_TEST_REQUIRED(variable_non_static_const_member.get_type() == query_cvr_type<decltype(member_variables::non_static_const_member)>());
+	KM_TEST_REQUIRED(variable_non_static_const_member.get_type() == query_cvr_type<float const>());
 	KM_TEST_REQUIRED(variable_non_static_const_member.get_object_type() == query_type<member_variables>());
 	KM_TEST_REQUIRED(!variable_non_static_const_member.is_global());
 	KM_TEST_REQUIRED(variable_non_static_const_member.is_member());
@@ -152,7 +152,7 @@ KM_TEST("km/rtti/variable/member")
 	variable const variable_static_member = type_member_variables.get_variable(2);
 	KM_TEST_REQUIRED(variable_static_member.is_valid());
 	KM_TEST_REQUIRED(variable_static_member.get_name() == "static_member"_sv);
-	KM_TEST_REQUIRED(variable_static_member.get_type() == query_type<decltype(member_variables::static_member)>());
+	KM_TEST_REQUIRED(variable_static_member.get_type() == query_cvr_type<bool>());
 	KM_TEST_REQUIRED(variable_static_member.get_object_type() == query_type<member_variables>());
 	KM_TEST_REQUIRED(!variable_static_member.is_global());
 	KM_TEST_REQUIRED(variable_static_member.is_member());
@@ -162,7 +162,7 @@ KM_TEST("km/rtti/variable/member")
 	variable const variable_static_const_member = type_member_variables.get_variable(3);
 	KM_TEST_REQUIRED(variable_static_const_member.is_valid());
 	KM_TEST_REQUIRED(variable_static_const_member.get_name() == "static_const_member"_sv);
-	KM_TEST_REQUIRED(variable_static_const_member.get_type() == query_type<decltype(member_variables::static_const_member)>());
+	KM_TEST_REQUIRED(variable_static_const_member.get_type() == query_cvr_type<char const>());
 	KM_TEST_REQUIRED(variable_static_const_member.get_object_type() == query_type<member_variables>());
 	KM_TEST_REQUIRED(!variable_static_const_member.is_global());
 	KM_TEST_REQUIRED(variable_static_const_member.is_member());
@@ -193,11 +193,8 @@ KM_TEST("km/rtti/variable/access")
 
 		// access to a non-const global variable must yield a non-const reference to the variable.
 		object const result = variable_global_variable.access();
-		KM_TEST_REQUIRED(!result.is_empty());
-		KM_TEST_REQUIRED(result.get_type() == query_type<decltype(global_variable)>());
-		KM_TEST_REQUIRED(!result.is_const());
-		KM_TEST_REQUIRED(result.is_reference());
-		KM_TEST_REQUIRED(result.cast<decltype(global_variable)>() == std::addressof(global_variable));
+		KM_TEST_REQUIRED(result.get_cvr_type() == query_cvr_type<int&>());
+		KM_TEST_REQUIRED(result.get_raw_pointer() == std::addressof(global_variable));
 	}
 
 	{
@@ -206,11 +203,8 @@ KM_TEST("km/rtti/variable/access")
 
 		// access to a const global variable must yield a const reference to the variable.
 		object const result = variable_global_const_variable.access();
-		KM_TEST_REQUIRED(!result.is_empty());
-		KM_TEST_REQUIRED(result.get_type() == query_type<decltype(global_const_variable)>());
-		KM_TEST_REQUIRED(result.is_const());
-		KM_TEST_REQUIRED(result.is_reference());
-		KM_TEST_REQUIRED(result.cast<decltype(global_const_variable)>() == std::addressof(global_const_variable));
+		KM_TEST_REQUIRED(result.get_cvr_type() == query_cvr_type<int const&>());
+		KM_TEST_REQUIRED(result.get_raw_const_pointer() == std::addressof(global_const_variable));
 	}
 
 	// Member variables.
@@ -218,10 +212,12 @@ KM_TEST("km/rtti/variable/access")
 	member_variables value;
 
 	object const value_object = object::make(reference_initialization, value);
-	KM_TEST_REQUIRED(value_object.cast<member_variables>() == &value);
+	KM_TEST_REQUIRED(value_object.get_cvr_type() == query_cvr_type<member_variables&>());
+	KM_TEST_REQUIRED(value_object.get_raw_pointer() == &value);
 
 	object const value_const_object = object::make(const_reference_initialization, value);
-	KM_TEST_REQUIRED(value_const_object.cast<member_variables const>() == &value);
+	KM_TEST_REQUIRED(value_const_object.get_cvr_type() == query_cvr_type<member_variables const&>());
+	KM_TEST_REQUIRED(value_const_object.get_raw_const_pointer() == &value);
 
 	object member_object;
 
@@ -232,19 +228,14 @@ KM_TEST("km/rtti/variable/access")
 
 		// access the non-const member variable of a non-const object must yield a non-const reference to the member.
 		member_object = non_static_member.access(value_object);
-		KM_TEST_REQUIRED(!member_object.is_empty());
-		KM_TEST_REQUIRED(member_object.get_type() == query_type<decltype(member_variables::non_static_member)>());
-		KM_TEST_REQUIRED(!member_object.is_const());
-		KM_TEST_REQUIRED(member_object.is_reference());
-		KM_TEST_REQUIRED(member_object.cast<decltype(member_variables::non_static_member)>() == std::addressof(value.non_static_member));
+		KM_TEST_REQUIRED(member_object.get_cvr_type() == query_cvr_type<int&>());
+		KM_TEST_REQUIRED(member_object.get_raw_pointer() == std::addressof(value.non_static_member));
 
 		// access the non-const member variable of a const object must yield a const reference to the member.
 		member_object = non_static_member.access(value_const_object);
 		KM_TEST_REQUIRED(!member_object.is_empty());
-		KM_TEST_REQUIRED(member_object.get_type() == query_type<decltype(member_variables::non_static_member)>());
-		KM_TEST_REQUIRED(member_object.is_const());
-		KM_TEST_REQUIRED(member_object.is_reference());
-		KM_TEST_REQUIRED(member_object.cast<decltype(member_variables::non_static_member) const>() == std::addressof(value.non_static_member));
+		KM_TEST_REQUIRED(member_object.get_cvr_type() == query_cvr_type<int const&>());
+		KM_TEST_REQUIRED(member_object.get_raw_const_pointer() == std::addressof(value.non_static_member));
 	}
 
 	{
@@ -254,19 +245,13 @@ KM_TEST("km/rtti/variable/access")
 
 		// access the const member variable of a non-const object must yield a const reference to the member.
 		member_object = non_static_const_member.access(value_object);
-		KM_TEST_REQUIRED(!member_object.is_empty());
-		KM_TEST_REQUIRED(member_object.get_type() == query_type<decltype(member_variables::non_static_const_member)>());
-		KM_TEST_REQUIRED(member_object.is_const());
-		KM_TEST_REQUIRED(member_object.is_reference());
-		KM_TEST_REQUIRED(member_object.cast<decltype(member_variables::non_static_const_member)>() == std::addressof(value.non_static_const_member));
+		KM_TEST_REQUIRED(member_object.get_cvr_type() == query_cvr_type<float const&>());
+		KM_TEST_REQUIRED(member_object.get_raw_const_pointer() == std::addressof(value.non_static_const_member));
 
 		// access the const member variable of a const object must yield a const reference to the member.
 		member_object = non_static_const_member.access(value_const_object);
-		KM_TEST_REQUIRED(!member_object.is_empty());
-		KM_TEST_REQUIRED(member_object.get_type() == query_type<decltype(member_variables::non_static_const_member)>());
-		KM_TEST_REQUIRED(member_object.is_const());
-		KM_TEST_REQUIRED(member_object.is_reference());
-		KM_TEST_REQUIRED(member_object.cast<decltype(member_variables::non_static_const_member)>() == std::addressof(value.non_static_const_member));
+		KM_TEST_REQUIRED(member_object.get_cvr_type() == query_cvr_type<float const&>());
+		KM_TEST_REQUIRED(member_object.get_raw_const_pointer() == std::addressof(value.non_static_const_member));
 	}
 
 	{
@@ -276,25 +261,16 @@ KM_TEST("km/rtti/variable/access")
 
 		// access the non-const static member variable must yield a non-const reference to the member, regardless of the object.
 		member_object = variable_static_member.access();
-		KM_TEST_REQUIRED(!member_object.is_empty());
-		KM_TEST_REQUIRED(member_object.get_type() == query_type<decltype(member_variables::static_member)>());
-		KM_TEST_REQUIRED(!member_object.is_const());
-		KM_TEST_REQUIRED(member_object.is_reference());
-		KM_TEST_REQUIRED(member_object.cast<decltype(member_variables::static_member)>() == std::addressof(member_variables::static_member));
+		KM_TEST_REQUIRED(member_object.get_cvr_type() == query_cvr_type<bool&>());
+		KM_TEST_REQUIRED(member_object.get_raw_pointer() == std::addressof(member_variables::static_member));
 
 		member_object = variable_static_member.access(value_object);
-		KM_TEST_REQUIRED(!member_object.is_empty());
-		KM_TEST_REQUIRED(member_object.get_type() == query_type<decltype(member_variables::static_member)>());
-		KM_TEST_REQUIRED(!member_object.is_const());
-		KM_TEST_REQUIRED(member_object.is_reference());
-		KM_TEST_REQUIRED(member_object.cast<decltype(member_variables::static_member)>() == std::addressof(member_variables::static_member));
+		KM_TEST_REQUIRED(member_object.get_cvr_type() == query_cvr_type<bool&>());
+		KM_TEST_REQUIRED(member_object.get_raw_pointer() == std::addressof(member_variables::static_member));
 
 		member_object = variable_static_member.access(value_const_object);
-		KM_TEST_REQUIRED(!member_object.is_empty());
-		KM_TEST_REQUIRED(member_object.get_type() == query_type<decltype(member_variables::static_member)>());
-		KM_TEST_REQUIRED(!member_object.is_const());
-		KM_TEST_REQUIRED(member_object.is_reference());
-		KM_TEST_REQUIRED(member_object.cast<decltype(member_variables::static_member)>() == std::addressof(member_variables::static_member));
+		KM_TEST_REQUIRED(member_object.get_cvr_type() == query_cvr_type<bool&>());
+		KM_TEST_REQUIRED(member_object.get_raw_pointer() == std::addressof(member_variables::static_member));
 	}
 
 	{
@@ -304,25 +280,16 @@ KM_TEST("km/rtti/variable/access")
 
 		// access the const static member variable must yield a const reference to the member, regardless of the object.
 		member_object = variable_static_const_member.access();
-		KM_TEST_REQUIRED(!member_object.is_empty());
-		KM_TEST_REQUIRED(member_object.get_type() == query_type<decltype(member_variables::static_const_member)>());
-		KM_TEST_REQUIRED(member_object.is_const());
-		KM_TEST_REQUIRED(member_object.is_reference());
-		KM_TEST_REQUIRED(member_object.cast<decltype(member_variables::static_const_member)>() == std::addressof(member_variables::static_const_member));
+		KM_TEST_REQUIRED(member_object.get_cvr_type() == query_cvr_type<char const&>());
+		KM_TEST_REQUIRED(member_object.get_raw_const_pointer() == std::addressof(member_variables::static_const_member));
 
 		member_object = variable_static_const_member.access(value_object);
-		KM_TEST_REQUIRED(!member_object.is_empty());
-		KM_TEST_REQUIRED(member_object.get_type() == query_type<decltype(member_variables::static_const_member)>());
-		KM_TEST_REQUIRED(member_object.is_const());
-		KM_TEST_REQUIRED(member_object.is_reference());
-		KM_TEST_REQUIRED(member_object.cast<decltype(member_variables::static_const_member)>() == std::addressof(member_variables::static_const_member));
+		KM_TEST_REQUIRED(member_object.get_cvr_type() == query_cvr_type<char const&>());
+		KM_TEST_REQUIRED(member_object.get_raw_const_pointer() == std::addressof(member_variables::static_const_member));
 
 		member_object = variable_static_const_member.access(value_const_object);
-		KM_TEST_REQUIRED(!member_object.is_empty());
-		KM_TEST_REQUIRED(member_object.get_type() == query_type<decltype(member_variables::static_const_member)>());
-		KM_TEST_REQUIRED(member_object.is_const());
-		KM_TEST_REQUIRED(member_object.is_reference());
-		KM_TEST_REQUIRED(member_object.cast<decltype(member_variables::static_const_member)>() == std::addressof(member_variables::static_const_member));
+		KM_TEST_REQUIRED(member_object.get_cvr_type() == query_cvr_type<char const&>());
+		KM_TEST_REQUIRED(member_object.get_raw_const_pointer() == std::addressof(member_variables::static_const_member));
 	}
 }
 

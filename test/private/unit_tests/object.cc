@@ -156,10 +156,10 @@ KM_TEST("km/rtti/object/default_initialization")
 		object const object = object::make<int>(default_initialization);
 		KM_TEST_REQUIRED(!object.is_empty());
 		KM_TEST_REQUIRED(object.get_type() == query_type<int>());
+		KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<int>());
 		KM_TEST_REQUIRED(!object.is_const());
 		KM_TEST_REQUIRED(!object.is_reference());
-		KM_TEST_REQUIRED(object.cast<int>() != nullptr);
-		KM_TEST_REQUIRED(object.cast<int const>() != nullptr);
+		KM_TEST_REQUIRED(object.get_raw_pointer() != nullptr);
 	}
 
 	// The following should fail:
@@ -187,12 +187,12 @@ KM_TEST("km/rtti/object/value_initialization")
 		object const object = object::make<int>(value_initialization);
 		KM_TEST_REQUIRED(!object.is_empty());
 		KM_TEST_REQUIRED(object.get_type() == query_type<int>());
+		KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<int>());
 		KM_TEST_REQUIRED(!object.is_const());
 		KM_TEST_REQUIRED(!object.is_reference());
-		KM_TEST_REQUIRED(object.cast<int>() != nullptr);
-		KM_TEST_REQUIRED(object.cast<int const>() != nullptr);
+		KM_TEST_REQUIRED(object.get_raw_pointer() != nullptr);
 		// Value initialization check.
-		KM_TEST_REQUIRED(*object.cast<int const>() == int{});
+		KM_TEST_REQUIRED(*static_cast<int*>(object.get_raw_pointer()) == int{});
 	}
 
 	// The following should fail:
@@ -220,13 +220,13 @@ KM_TEST("km/rtti/object/copy_initialization")
 	{
 		object const object = object::make(copy_initialization, source);
 		KM_TEST_REQUIRED(!object.is_empty());
-		KM_TEST_REQUIRED(object.get_type() == query_type<decltype(source)>());
+		KM_TEST_REQUIRED(object.get_type() == query_type<float>());
+		KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<float>());
 		KM_TEST_REQUIRED(!object.is_const());
 		KM_TEST_REQUIRED(!object.is_reference());
-		KM_TEST_REQUIRED(object.cast<decltype(source)>() != nullptr);
-		KM_TEST_REQUIRED(object.cast<decltype(source) const>() != nullptr);
+		KM_TEST_REQUIRED(object.get_raw_pointer() != nullptr);
 		// Copy initialization check.
-		KM_TEST_REQUIRED(*object.cast<decltype(source) const>() == source);
+		KM_TEST_REQUIRED(*static_cast<float*>(object.get_raw_pointer()) == source);
 	}
 
 	// The following should fail:
@@ -260,16 +260,16 @@ KM_TEST("km/rtti/object/move_initialization")
 
 	char source = 'Z';
 	{
-		decltype(source) const check_value = source;
+		char const check_value = source;
 		object const object = object::make(move_initialization, std::move(source));
 		KM_TEST_REQUIRED(!object.is_empty());
-		KM_TEST_REQUIRED(object.get_type() == query_type<decltype(source)>());
+		KM_TEST_REQUIRED(object.get_type() == query_type<char>());
+		KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<char>());
 		KM_TEST_REQUIRED(!object.is_const());
 		KM_TEST_REQUIRED(!object.is_reference());
-		KM_TEST_REQUIRED(object.cast<decltype(source)>() != nullptr);
-		KM_TEST_REQUIRED(object.cast<decltype(source) const>() != nullptr);
+		KM_TEST_REQUIRED(object.get_raw_pointer() != nullptr);
 		// Move initialization check.
-		KM_TEST_REQUIRED(*object.cast<decltype(source) const>() == check_value);
+		KM_TEST_REQUIRED(*static_cast<char*>(object.get_raw_pointer()) == check_value);
 	}
 
 	// The following should fail:
@@ -309,11 +309,11 @@ KM_TEST("km/rtti/object/reference")
 		// Reference to non-const object is non-const.
 		object const object = object::make(reference_initialization, source);
 		KM_TEST_REQUIRED(!object.is_empty());
-		KM_TEST_REQUIRED(object.get_type() == query_type<decltype(source)>());
+		KM_TEST_REQUIRED(object.get_type() == query_type<bool>());
+		KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<bool&>());
 		KM_TEST_REQUIRED(!object.is_const());
 		KM_TEST_REQUIRED(object.is_reference());
-		KM_TEST_REQUIRED(object.cast<decltype(source)>() == &source);
-		KM_TEST_REQUIRED(object.cast<decltype(source) const>() == &source);
+		KM_TEST_REQUIRED(object.get_raw_pointer() == &source);
 	}
 
 	double const const_source = 3.14;
@@ -321,11 +321,12 @@ KM_TEST("km/rtti/object/reference")
 		// Reference to const object is const.
 		object const const_object = object::make(reference_initialization, const_source);
 		KM_TEST_REQUIRED(!const_object.is_empty());
-		KM_TEST_REQUIRED(const_object.get_type() == query_type<decltype(const_source)>());
+		KM_TEST_REQUIRED(const_object.get_type() == query_type<double>());
+		KM_TEST_REQUIRED(const_object.get_cvr_type() == query_cvr_type<double const&>());
 		KM_TEST_REQUIRED(const_object.is_const());
 		KM_TEST_REQUIRED(const_object.is_reference());
-		KM_TEST_REQUIRED(const_object.cast<std::remove_const_t<decltype(const_source)>>() == nullptr);
-		KM_TEST_REQUIRED(const_object.cast<decltype(const_source)>() == &const_source);
+		KM_TEST_REQUIRED(const_object.get_raw_pointer() == nullptr);
+		KM_TEST_REQUIRED(const_object.get_raw_const_pointer() == &const_source);
 	}
 
 	// Reference to non-destructible type is allowed.
@@ -335,9 +336,10 @@ KM_TEST("km/rtti/object/reference")
 		KM_TEST_REQUIRED(non_destructible_object.create(reference_initialization, query_type<non_destructible>(), non_destructible_value.get()));
 		KM_TEST_REQUIRED(!non_destructible_object.is_empty());
 		KM_TEST_REQUIRED(non_destructible_object.get_type() == query_type<non_destructible>());
+		KM_TEST_REQUIRED(non_destructible_object.get_cvr_type() == query_cvr_type<non_destructible&>());
 		KM_TEST_REQUIRED(!non_destructible_object.is_const());
 		KM_TEST_REQUIRED(non_destructible_object.is_reference());
-		KM_TEST_REQUIRED(non_destructible_object.cast<non_destructible>() == non_destructible_value.get());
+		KM_TEST_REQUIRED(non_destructible_object.get_raw_pointer() == non_destructible_value.get());
 	}
 
 	// Reference to abstract type (which is non-destructible in RTTI) is allowed.
@@ -347,9 +349,10 @@ KM_TEST("km/rtti/object/reference")
 		KM_TEST_REQUIRED(abstract_object.create(reference_initialization, query_type<abstract>(), abstract_value.get()));
 		KM_TEST_REQUIRED(!abstract_object.is_empty());
 		KM_TEST_REQUIRED(abstract_object.get_type() == query_type<abstract>());
+		KM_TEST_REQUIRED(abstract_object.get_cvr_type() == query_cvr_type<abstract&>());
 		KM_TEST_REQUIRED(!abstract_object.is_const());
 		KM_TEST_REQUIRED(abstract_object.is_reference());
-		KM_TEST_REQUIRED(abstract_object.cast<abstract>() == abstract_value.get());
+		KM_TEST_REQUIRED(abstract_object.get_raw_pointer() == abstract_value.get());
 	}
 
 	// The following should fail:
@@ -373,11 +376,12 @@ KM_TEST("km/rtti/object/const_reference")
 		// Const reference to object is const.
 		object const object = object::make(const_reference_initialization, source);
 		KM_TEST_REQUIRED(!object.is_empty());
-		KM_TEST_REQUIRED(object.get_type() == query_type<decltype(source)>());
+		KM_TEST_REQUIRED(object.get_type() == query_type<float>());
+		KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<float const&>());
 		KM_TEST_REQUIRED(object.is_const());
 		KM_TEST_REQUIRED(object.is_reference());
-		KM_TEST_REQUIRED(object.cast<decltype(source)>() == nullptr);
-		KM_TEST_REQUIRED(object.cast<decltype(source) const>() == &source);
+		KM_TEST_REQUIRED(object.get_raw_pointer() == nullptr);
+		KM_TEST_REQUIRED(object.get_raw_const_volatile_pointer() == &source);
 	}
 
 	// Const reference to non-destructible type is allowed.
@@ -387,10 +391,11 @@ KM_TEST("km/rtti/object/const_reference")
 		KM_TEST_REQUIRED(non_destructible_object.create(const_reference_initialization, query_type<non_destructible>(), non_destructible_value.get()));
 		KM_TEST_REQUIRED(!non_destructible_object.is_empty());
 		KM_TEST_REQUIRED(non_destructible_object.get_type() == query_type<non_destructible>());
+		KM_TEST_REQUIRED(non_destructible_object.get_cvr_type() == query_cvr_type<non_destructible const&>());
 		KM_TEST_REQUIRED(non_destructible_object.is_const());
 		KM_TEST_REQUIRED(non_destructible_object.is_reference());
-		KM_TEST_REQUIRED(non_destructible_object.cast<non_destructible>() == nullptr);
-		KM_TEST_REQUIRED(non_destructible_object.cast<non_destructible const>() == non_destructible_value.get());
+		KM_TEST_REQUIRED(non_destructible_object.get_raw_pointer() == nullptr);
+		KM_TEST_REQUIRED(non_destructible_object.get_raw_const_pointer() == non_destructible_value.get());
 	}
 
 	// Const reference to abstract type (which is non-destructible in RTTI) is allowed.
@@ -400,10 +405,11 @@ KM_TEST("km/rtti/object/const_reference")
 		KM_TEST_REQUIRED(abstract_object.create(const_reference_initialization, query_type<abstract>(), abstract_value.get()));
 		KM_TEST_REQUIRED(!abstract_object.is_empty());
 		KM_TEST_REQUIRED(abstract_object.get_type() == query_type<abstract>());
+		KM_TEST_REQUIRED(abstract_object.get_cvr_type() == query_cvr_type<abstract const&>());
 		KM_TEST_REQUIRED(abstract_object.is_const());
 		KM_TEST_REQUIRED(abstract_object.is_reference());
-		KM_TEST_REQUIRED(abstract_object.cast<abstract>() == nullptr);
-		KM_TEST_REQUIRED(abstract_object.cast<abstract const>() == abstract_value.get());
+		KM_TEST_REQUIRED(abstract_object.get_raw_pointer() == nullptr);
+		KM_TEST_REQUIRED(abstract_object.get_raw_const_pointer() == abstract_value.get());
 	}
 
 	// The following should fail:
@@ -427,10 +433,10 @@ KM_TEST("km/rtti/object/no_initialization")
 		KM_TEST_REQUIRED(object.create(no_initialization, query_type<double>()));
 		KM_TEST_REQUIRED(!object.is_empty());
 		KM_TEST_REQUIRED(object.get_type() == query_type<double>());
+		KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<double>());
 		KM_TEST_REQUIRED(!object.is_const());
 		KM_TEST_REQUIRED(!object.is_reference());
-		KM_TEST_REQUIRED(object.cast<double>() != nullptr);
-		KM_TEST_REQUIRED(object.cast<double const>() != nullptr);
+		KM_TEST_REQUIRED(object.get_raw_pointer() != nullptr);
 	}
 
 	// The following should fail:
@@ -576,7 +582,7 @@ KM_TEST("km/rtti/object/custom_destructor_initialized")
 		object.create(no_initialization, query_type<custom_operations>());
 
 		// Initialize the object by manually invoking its default constructor.
-		void* const object_value = object.cast<custom_operations>();
+		void* const object_value = object.get_raw_pointer();
 		KM_TEST_REQUIRED(object_value);
 		::new (object_value) custom_operations{};
 
@@ -611,21 +617,27 @@ KM_TEST("km/rtti/object/set_const")
 	object object = object::make<int>(default_initialization);
 	KM_TEST_REQUIRED(!object.is_const());
 	KM_TEST_REQUIRED(!object.is_reference());
-	KM_TEST_REQUIRED(object.cast<int>() != nullptr);
-	KM_TEST_REQUIRED(object.cast<int const>() != nullptr);
+	KM_TEST_REQUIRED(object.get_type() == query_type<int>());
+	KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<int>());
+	KM_TEST_REQUIRED(object.get_raw_pointer() != nullptr);
+	KM_TEST_REQUIRED(object.get_raw_const_pointer() != nullptr);
 
 	object.set_const();
 	KM_TEST_REQUIRED(object.is_const());
 	KM_TEST_REQUIRED(!object.is_reference());
-	KM_TEST_REQUIRED(object.cast<int>() == nullptr);
-	KM_TEST_REQUIRED(object.cast<int const>() != nullptr);
+	KM_TEST_REQUIRED(object.get_type() == query_type<int>());
+	KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<int const>());
+	KM_TEST_REQUIRED(object.get_raw_pointer() == nullptr);
+	KM_TEST_REQUIRED(object.get_raw_const_pointer() != nullptr);
 
 	// Calling set_const() twice should have no effect.
 	object.set_const();
 	KM_TEST_REQUIRED(object.is_const());
 	KM_TEST_REQUIRED(!object.is_reference());
-	KM_TEST_REQUIRED(object.cast<int>() == nullptr);
-	KM_TEST_REQUIRED(object.cast<int const>() != nullptr);
+	KM_TEST_REQUIRED(object.get_type() == query_type<int>());
+	KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<int const>());
+	KM_TEST_REQUIRED(object.get_raw_pointer() == nullptr);
+	KM_TEST_REQUIRED(object.get_raw_const_pointer() != nullptr);
 }
 
 template<typename T>
@@ -637,7 +649,7 @@ static bool check_object_value(object const& t_object, T const& t_value)
 		return false;
 	}
 
-	auto const object_value = t_object.cast<T const>();
+	auto const object_value = static_cast<T const*>(t_object.get_raw_const_pointer());
 	if (object_value == nullptr)
 	{
 		return false;
@@ -910,7 +922,8 @@ KM_TEST("km/rtti/object/access")
 	system const rtti_system;
 
 	object test_object = object::make<access_invoke_derived>(default_initialization);
-	access_invoke_derived const* const object_value = test_object.cast<access_invoke_derived>();
+	KM_TEST_REQUIRED(test_object.get_cvr_type() == query_cvr_type<access_invoke_derived>());
+	access_invoke_derived const* const object_value = static_cast<access_invoke_derived*>(test_object.get_raw_pointer());
 	KM_TEST_REQUIRED(object_value != nullptr);
 
 	// Access member variable 'b'.
@@ -918,21 +931,24 @@ KM_TEST("km/rtti/object/access")
 	KM_TEST_REQUIRED(!member.is_empty());
 	KM_TEST_REQUIRED(member.is_reference());
 	KM_TEST_REQUIRED(!member.is_const());
-	KM_TEST_REQUIRED(member.cast<bool>() == &object_value->b());
+	KM_TEST_REQUIRED(member.get_cvr_type() == query_cvr_type<bool&>());
+	KM_TEST_REQUIRED(member.get_raw_pointer() == &object_value->b());
 
 	// Access const member variable 'c'.
 	member = test_object.access("c"_sv);
 	KM_TEST_REQUIRED(!member.is_empty());
 	KM_TEST_REQUIRED(member.is_reference());
 	KM_TEST_REQUIRED(member.is_const());
-	KM_TEST_REQUIRED(member.cast<char const>() == &object_value->c());
+	KM_TEST_REQUIRED(member.get_cvr_type() == query_cvr_type<char const&>());
+	KM_TEST_REQUIRED(member.get_raw_const_pointer() == &object_value->c());
 
 	// Access base member variable 'i'.
 	member = test_object.access("i"_sv);
 	KM_TEST_REQUIRED(!member.is_empty());
 	KM_TEST_REQUIRED(member.is_reference());
 	KM_TEST_REQUIRED(!member.is_const());
-	KM_TEST_REQUIRED(member.cast<int>() == &object_value->i());
+	KM_TEST_REQUIRED(member.get_cvr_type() == query_cvr_type<int&>());
+	KM_TEST_REQUIRED(member.get_raw_pointer() == &object_value->i());
 
 	// No member variable named 'm'.
 	member = test_object.access("m"_sv);
@@ -945,21 +961,24 @@ KM_TEST("km/rtti/object/access")
 	KM_TEST_REQUIRED(!member.is_empty());
 	KM_TEST_REQUIRED(member.is_reference());
 	KM_TEST_REQUIRED(member.is_const());
-	KM_TEST_REQUIRED(member.cast<bool const>() == &object_value->b());
+	KM_TEST_REQUIRED(member.get_cvr_type() == query_cvr_type<bool const&>());
+	KM_TEST_REQUIRED(member.get_raw_const_pointer() == &object_value->b());
 
 	// Access const member variable 'c' on const object should still give a const reference.
 	member = test_object.access("c"_sv);
 	KM_TEST_REQUIRED(!member.is_empty());
 	KM_TEST_REQUIRED(member.is_reference());
 	KM_TEST_REQUIRED(member.is_const());
-	KM_TEST_REQUIRED(member.cast<char const>() == &object_value->c());
+	KM_TEST_REQUIRED(member.get_cvr_type() == query_cvr_type<char const&>());
+	KM_TEST_REQUIRED(member.get_raw_const_pointer() == &object_value->c());
 
 	// Access base member variable 'i' on const object should give a const reference.
 	member = test_object.access("i"_sv);
 	KM_TEST_REQUIRED(!member.is_empty());
 	KM_TEST_REQUIRED(member.is_reference());
 	KM_TEST_REQUIRED(member.is_const());
-	KM_TEST_REQUIRED(member.cast<int const>() == &object_value->i());
+	KM_TEST_REQUIRED(member.get_cvr_type() == query_cvr_type<int const&>());
+	KM_TEST_REQUIRED(member.get_raw_const_pointer() == &object_value->i());
 }
 
 // Test that reflected member functions of an object's value type can be invoked with object::invoke().
@@ -969,8 +988,8 @@ KM_TEST("km/rtti/object/invoke")
 	system const rtti_system;
 
 	object test_object = object::make<access_invoke_derived>(default_initialization);
-	access_invoke_derived* const object_value = test_object.cast<access_invoke_derived>();
-	KM_TEST_REQUIRED(object_value != nullptr);
+	KM_TEST_REQUIRED(test_object.get_cvr_type() == query_cvr_type<access_invoke_derived>());
+	access_invoke_derived* const object_value = static_cast<access_invoke_derived*>(test_object.get_raw_pointer());
 
 	{
 		// Invoke member method 'void access_invoke_derived::Reset()'.
@@ -986,8 +1005,8 @@ KM_TEST("km/rtti/object/invoke")
 		int const args[] = { 55, 321 };
 		std::optional<object> const result = test_object.invoke("function"_sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
-		KM_TEST_REQUIRED(result.value().cast<int const>() != nullptr);
-		KM_TEST_REQUIRED(*result.value().cast<int const>() == object_value->function(args[0], args[1]));
+		KM_TEST_REQUIRED(result.value().get_cvr_type() == query_cvr_type<int>());
+		KM_TEST_REQUIRED(*static_cast<int*>(result.value().get_raw_pointer()) == object_value->function(args[0], args[1]));
 	}
 
 	{
@@ -1005,8 +1024,8 @@ KM_TEST("km/rtti/object/invoke")
 		int const args[] = { 25 };
 		std::optional<object> const result = test_object.invoke("function"_sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
-		KM_TEST_REQUIRED(result.value().cast<int const>() != nullptr);
-		KM_TEST_REQUIRED(*result.value().cast<int const>() == object_value->access_invoke_base::function(args[0]));
+		KM_TEST_REQUIRED(result.value().get_cvr_type() == query_cvr_type<int>());
+		KM_TEST_REQUIRED(*static_cast<int*>(result.value().get_raw_pointer()) == object_value->access_invoke_base::function(args[0]));
 	}
 
 	// Try to invoke functions/methods on a const object.
@@ -1023,8 +1042,8 @@ KM_TEST("km/rtti/object/invoke")
 		int const args[] = { 88, 77 };
 		std::optional<object> const result = test_object.invoke("function"_sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
-		KM_TEST_REQUIRED(result.value().cast<int const>() != nullptr);
-		KM_TEST_REQUIRED(*result.value().cast<int const>() == object_value->function(args[0], args[1]));
+		KM_TEST_REQUIRED(result.value().get_cvr_type() == query_cvr_type<int>());
+		KM_TEST_REQUIRED(*static_cast<int*>(result.value().get_raw_pointer()) == object_value->function(args[0], args[1]));
 	}
 
 	{
@@ -1039,8 +1058,8 @@ KM_TEST("km/rtti/object/invoke")
 		int const args[] = { 99 };
 		std::optional<object> const result = test_object.invoke("function"_sv, to_span(copy_array_to_object_array(args)));
 		KM_TEST_REQUIRED(result.has_value());
-		KM_TEST_REQUIRED(result.value().cast<int const>() != nullptr);
-		KM_TEST_REQUIRED(*result.value().cast<int const>() == object_value->access_invoke_base::function(args[0]));
+		KM_TEST_REQUIRED(result.value().get_cvr_type() == query_cvr_type<int>());
+		KM_TEST_REQUIRED(*static_cast<int*>(result.value().get_raw_pointer()) == object_value->access_invoke_base::function(args[0]));
 	}
 }
 

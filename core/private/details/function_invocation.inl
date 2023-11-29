@@ -149,6 +149,7 @@ bool _get_arguments_span(OutVector& t_out_arguments, ValuesVector& t_out_argumen
 			// Not enough arguments for this function call.
 			return false;
 		}
+		object const formal_argument_value = argument_value.upcast(formal_argument_unqualified_type);
 
 		void* argument = nullptr;
 		if (formal_argument_type.is_reference())
@@ -156,19 +157,19 @@ bool _get_arguments_span(OutVector& t_out_arguments, ValuesVector& t_out_argumen
 			// Argument passed by reference.
 			if (formal_argument_type.is_const())
 			{
-				argument = const_cast<void*>(argument_value.cast_const(formal_argument_unqualified_type));
+				argument = const_cast<void*>(formal_argument_value.get_raw_const_pointer());
 			}
 			else
 			{
 				// The object must be non-const too.
-				argument = argument_value.cast(formal_argument_unqualified_type);
+				argument = formal_argument_value.get_raw_pointer();
 			}
 		}
 		else
 		{
 			// Argument passed by value.
 			// Create a copy of the object and pass the copy to the function.
-			void const* const value_to_copy = argument_value.cast_const(formal_argument_unqualified_type);
+			void const* const value_to_copy = formal_argument_value.get_raw_const_pointer();
 			if (value_to_copy == nullptr)
 			{
 				// Not compatible.
@@ -177,7 +178,7 @@ bool _get_arguments_span(OutVector& t_out_arguments, ValuesVector& t_out_argumen
 
 			object& argument_by_value = out_arguments_passed_by_value.emplace_back();
 			argument_by_value.create(copy_initialization, formal_argument_unqualified_type, value_to_copy);
-			argument = argument_by_value.cast(formal_argument_unqualified_type);
+			argument = argument_by_value.get_raw_pointer();
 		}
 
 		if (argument == nullptr)
@@ -254,7 +255,7 @@ inline object_return_value::~object_return_value()
 
 inline void* object_return_value::get_pointer() const
 {
-	return m_object.cast(m_type.get_unqualified_type());
+	return m_object.get_raw_pointer();
 }
 
 inline bool object_return_value::init_as_reference(void* t_value)

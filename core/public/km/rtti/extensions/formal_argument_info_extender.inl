@@ -29,7 +29,7 @@ bool formal_argument_info_extender::set_default_value(std::in_place_type_t<T>, A
 		return false;
 	}
 
-	void* const value = default_value.cast(default_value_type);
+	void* const value = default_value.get_raw_pointer();
 	if (value == nullptr)
 	{
 		return false;

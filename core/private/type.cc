@@ -14,6 +14,7 @@
 #include <km/span_utils.h>
 
 #include "assert.h"
+#include "formal_argument.h"
 #include "function.h"
 #include "object.h"
 #include "variable.h"
@@ -557,7 +558,7 @@ object type::get_enumerator_value(std::size_t t_index) const
 		object value;
 		if (value.create(default_initialization, *this))
 		{
-			void* const value_data = value.cast(*this);
+			void* const value_data = value.get_raw_pointer();
 			if (value_data && m_info->get_enumerator_properties_function()(*m_info, operations::enum_property::value, t_index, value_data))
 			{
 				return value;
@@ -654,37 +655,46 @@ void const volatile* type::upcast(type t_type, void const volatile* t_object, bo
 
 bool type::_upcast(void const volatile*& t_result, type t_type, void const volatile* t_object, bool t_direct_cast_only) const
 {
-	if (is_class() && t_type.is_class())
+	if (is_object())
 	{
-		// Try with direct base classes.
-		for (auto const& [base_class, type_cast] : m_info->get_base_classes())
+		if (*this == t_type)
 		{
-			if (t_type == base_class)
-			{
-				if (type_cast)
-				{
-					t_result = type_cast(*m_info, t_type, false, t_object);
-				}
-				return true;
-			}
+			// Upcast to same type is supported for any object type.
+			t_result = t_object;
+			return true;
 		}
-
-		if (!t_direct_cast_only)
+		if (is_class() && t_type.is_class())
 		{
-			// Try also with non-direct base classes.
+			// Try with direct base classes.
 			for (auto const& [base_class, type_cast] : m_info->get_base_classes())
 			{
-				if (type_cast)
+				if (t_type == base_class)
 				{
-					if (base_class._upcast(t_result, t_type, type_cast(*m_info, base_class, false, t_object), true))
+					if (type_cast)
 					{
-						return true;
+						t_result = type_cast(*m_info, t_type, false, t_object);
+					}
+					return true;
+				}
+			}
+
+			if (!t_direct_cast_only)
+			{
+				// Try also with non-direct base classes.
+				for (auto const& [base_class, type_cast] : m_info->get_base_classes())
+				{
+					if (type_cast)
+					{
+						if (base_class._upcast(t_result, t_type, type_cast(*m_info, base_class, false, t_object), true))
+						{
+							return true;
+						}
 					}
 				}
 			}
-		}
 
-		// Not a base class.
+			// Not a base class.
+		}
 	}
 
 	return false;
@@ -718,38 +728,47 @@ void const volatile* type::downcast(type t_type, void const volatile* t_object, 
 
 bool type::_downcast(void const volatile*& t_result, type t_type, void const volatile* t_object, bool t_direct_cast_only) const
 {
-	if (is_class() && t_type.is_class())
+	if (is_object())
 	{
-		// Try with direct base classes of the derived type.
-		for (auto const& [base_class, type_cast] : t_type.m_info->get_base_classes())
+		if (*this == t_type)
 		{
-			if (*this == base_class)
-			{
-				if (type_cast)
-				{
-					t_result = type_cast(*t_type.m_info, *this, true, t_object);
-				}
-				return true;
-			}
+			// Downcast to same type is supported for any object type.
+			t_result = t_object;
+			return true;
 		}
-
-		if (!t_direct_cast_only)
+		else if (is_class() && t_type.is_class())
 		{
-			// Try also with non-direct base classes of the derived type.
+			// Try with direct base classes of the derived type.
 			for (auto const& [base_class, type_cast] : t_type.m_info->get_base_classes())
 			{
-				if (type_cast)
+				if (*this == base_class)
 				{
-					if (base_class._upcast(t_result, *this, t_object, true))
+					if (type_cast)
 					{
-						t_result = type_cast(*t_type.m_info, base_class, true, t_result);
-						return true;
+						t_result = type_cast(*t_type.m_info, *this, true, t_object);
+					}
+					return true;
+				}
+			}
+
+			if (!t_direct_cast_only)
+			{
+				// Try also with non-direct base classes of the derived type.
+				for (auto const& [base_class, type_cast] : t_type.m_info->get_base_classes())
+				{
+					if (type_cast)
+					{
+						if (base_class._upcast(t_result, *this, t_object, true))
+						{
+							t_result = type_cast(*t_type.m_info, base_class, true, t_result);
+							return true;
+						}
 					}
 				}
 			}
-		}
 
-		// Not a derived class.
+			// Not a derived class.
+		}
 	}
 
 	return false;
@@ -795,6 +814,36 @@ private:
 	bool m_has_value;
 };
 
+//! @brief Implementation of the "Search Result" concept that accepts the best value according to a Comparator functor.
+template<typename Comparator, typename T>
+class best_result : private Comparator
+{
+public:
+	template<typename ...Args>
+	best_result(T& t_value, Args&& ...t_comparator_args) :
+		Comparator{ std::forward<Args>(t_comparator_args)... },
+		m_value{ t_value },
+		m_has_value{ false }
+	{
+	}
+
+	void process(T const& t_value)
+	{
+		if (!m_has_value || Comparator::operator()(m_value, t_value))
+		{
+			m_value = t_value;
+			m_has_value = true;
+		}
+	}
+
+	// Never stop the seach.
+	constexpr bool should_stop() const { return false; }
+
+private:
+	T& m_value;
+	bool m_has_value;
+};
+
 //! @brief Implementation of the "Search Result" concept that can accept multiple values and stores them all.
 //! The search is never interrupted.
 template<typename T>
@@ -816,6 +865,58 @@ public:
 
 private:
 	std::vector<T>& m_values;
+};
+
+static bool has_less_cvr_qualifiers(cvr_type t_left, cvr_type t_right) noexcept
+{
+	// Non-reference types are always considered to be better than the other type.
+	if (t_left.is_reference())
+	{
+		if (t_right.is_reference())
+		{
+			auto const count_qualifiers =
+				[](cvr_type const& t_type) noexcept
+				{
+					return static_cast<std::size_t>(t_type.is_const()) + static_cast<std::size_t>(t_type.is_volatile());
+				};
+
+			return count_qualifiers(t_left) < count_qualifiers(t_right);
+		}
+
+		return true;
+	}
+
+	return false;
+}
+
+//! @brief Comparator class to be used with best_result that selects the converting constructor with the least cvr-qualified argument.
+class converting_constructor_with_least_cvr_qualifiers
+{
+public:
+	converting_constructor_with_least_cvr_qualifiers() {}
+
+	bool operator()(function const& t_best, function const& t_candidate) const noexcept
+	{
+		return has_less_cvr_qualifiers(t_candidate.get_formal_argument(0).get_type(), t_best.get_formal_argument(0).get_type());
+	}
+};
+
+//! @brief Comparator class to be used with best_result that selects the conversion operator with the least cvr-qualified function type and return value type.
+class conversion_operator_with_least_cvr_qualifiers
+{
+public:
+	conversion_operator_with_least_cvr_qualifiers() {}
+
+	bool operator()(function const& t_best, function const& t_candidate) const noexcept
+	{
+		// Give priority to the cv-qualifiers on the function itself, then the cvr-qualifiers of the return type.
+		return
+			has_less_cvr_qualifiers(t_candidate.get_object_cv_type(), t_best.get_object_cv_type()) ||
+			(
+				!has_less_cvr_qualifiers(t_best.get_object_cv_type(), t_candidate.get_object_cv_type()) &&
+				has_less_cvr_qualifiers(t_candidate.get_return_type(), t_best.get_return_type())
+			);
+	}
 };
 
 // The function search_functions() accepts a "Function Lookup Policy" argument (template parameter FunctionLookupPolicy).
@@ -951,10 +1052,12 @@ public:
 		return
 			// Static member functions ignore const_this and volatile_this.
 			(t_info.get_traits() & info::function_trait::is_static) ||
-			// If const_this is set, then the method must be const.
-			((!(t_lookup_options & lookup_option::const_this) || (t_info.get_traits() & info::function_trait::is_const)) &&
-			// If volatile_this is set, then the method must be volatile.
-			(!(t_lookup_options & lookup_option::volatile_this) || (t_info.get_traits() & info::function_trait::is_volatile)));
+			(
+				// If const_this is set, then the method must be const.
+				(!(t_lookup_options & lookup_option::const_this) || (t_info.get_traits() & info::function_trait::is_const)) &&
+				// If volatile_this is set, then the method must be volatile.
+				(!(t_lookup_options & lookup_option::volatile_this) || (t_info.get_traits() & info::function_trait::is_volatile))
+			);
 	}
 };
 
@@ -1041,11 +1144,39 @@ public:
 	}
 };
 
-//! @brief Implementation of the "Function Lookup Policy" concept that accepts only converting constructor functions that convert from a specific type.
+//! @brief Check if a value of a given type (the actual type) can bind to a value or reference of another type (the static type) without casting (upcasting or conversion).
+//! @todo This could be a public method of 'cvr_type' (e.g. can_bind_without_cast_to()).
+//! @param t_static_type The static type.
+//! @param t_actual_type The actual type.
+//! @return true if it can bind; false otherwise.
+static bool can_bind_without_cast(cvr_type t_static_type, cvr_type t_actual_type) noexcept
+{
+	if (t_static_type.get_unqualified_type() == t_actual_type.get_unqualified_type())
+	{
+		if (t_static_type.is_reference())
+		{
+			// Binding to reference requires compatible cv-qualifiers.
+			// In addition, non-const lvalue reference requires the actual type to be a lvalue reference as well.
+			return
+				(t_static_type.is_const() || (!t_actual_type.is_const() && (!t_static_type.is_lvalue_reference() || t_actual_type.is_lvalue_reference()))) &&
+				(t_static_type.is_volatile() || !t_actual_type.is_volatile());
+		}
+		else
+		{
+			// Binding to value requires a copy or move.
+			// This is supported only for non-volatile values (both static and actual).
+			return !t_static_type.is_volatile() && !t_actual_type.is_volatile();
+		}
+	}
+
+	return false;
+}
+
+//! @brief Implementation of the "Function Lookup Policy" concept that accepts only converting constructor functions that convert from a specific cvr-qualified type.
 class lookup_converting_constructor_by_type : private lookup_converting_constructor
 {
 public:
-	explicit lookup_converting_constructor_by_type(type t_type) :
+	explicit lookup_converting_constructor_by_type(cvr_type t_type) :
 		lookup_converting_constructor{},
 		m_source_type{ t_type }
 	{
@@ -1053,32 +1184,23 @@ public:
 
 	bool is_ok(info::function_info const& t_info, lookup_options t_lookup_options) const
 	{
-		if (!lookup_converting_constructor::is_ok(t_info, t_lookup_options))
-		{
-			return false;
-		}
-
-		info::formal_argument_info const* const argument_info = t_info.get_formal_arguments()[0].data.get();
-		KM_RTTI_ASSERT(argument_info);
-
-		cvr_type const source_type = argument_info->get_type();
 		return
-			(source_type.get_unqualified_type() == m_source_type) &&
-			// If const_this is set, then the argument must be passed either by value or const reference.
-			(!(t_lookup_options & lookup_option::const_this) || (!source_type.is_reference() || source_type.is_const())) &&
-			// If volatile_this is set, then the argument must be passed as volatile reference (passing by value implies a copy which we don't support with volatile).
-			(!(t_lookup_options & lookup_option::volatile_this) || (source_type.is_reference() && source_type.is_volatile()));
+			lookup_converting_constructor::is_ok(t_info, t_lookup_options) &&
+			can_bind_without_cast(
+				t_info.get_formal_arguments()[0].data->get_type(),
+				m_source_type
+			);
 	}
 
 private:
-	type m_source_type;
+	cvr_type m_source_type;
 };
 
-//! @brief Implementation of the "Function Lookup Policy" concept that accepts only conversion operator functions that are cv-compatible with 'this' and convert to a specific type.
+//! @brief Implementation of the "Function Lookup Policy" concept that accepts only conversion operator functions that are cv-compatible with 'this' and convert to a specific cvr-qualified type.
 class lookup_conversion_operator_by_type : private lookup_this, private lookup_conversion_operator
 {
 public:
-	explicit lookup_conversion_operator_by_type(type t_type) :
+	explicit lookup_conversion_operator_by_type(cvr_type t_type) :
 		lookup_this{},
 		lookup_conversion_operator{},
 		m_destination_type{ t_type }
@@ -1090,11 +1212,11 @@ public:
 		return
 			lookup_this::is_ok(t_info, t_lookup_options) &&
 			lookup_conversion_operator::is_ok(t_info, t_lookup_options) &&
-			(t_info.get_return_type().get_unqualified_type() == m_destination_type);
+			can_bind_without_cast(m_destination_type, t_info.get_return_type());
 	}
 
 private:
-	type m_destination_type;
+	cvr_type m_destination_type;
 };
 
 //! @brief Signature of a function that extracts the type_info object from a type.
@@ -1271,7 +1393,8 @@ std::vector<function> type::get_constructors() const
 			*m_info,
 			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_constructor{},
-			lookup_option::none);
+			lookup_option::none
+		);
 	}
 	return result;
 }
@@ -1286,7 +1409,8 @@ std::vector<function> type::get_converting_constructors() const
 			*m_info,
 			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_converting_constructor{},
-			lookup_option::none);
+			lookup_option::none
+		);
 	}
 	return result;
 }
@@ -1301,7 +1425,8 @@ std::vector<function> type::get_conversion_operators() const
 			*m_info,
 			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_conversion_operator{},
-			lookup_option::none);
+			lookup_option::none
+		);
 	}
 	return result;
 }
@@ -1316,7 +1441,8 @@ function type::find_function(const_string_view t_member_function_name, lookup_op
 			*m_info,
 			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_this_by_name{ t_member_function_name },
-			t_lookup_options);
+			t_lookup_options
+		);
 	}
 	return result;
 }
@@ -1331,7 +1457,8 @@ function type::find_function(const_string_view t_member_function_name, span<cvr_
 			*m_info,
 			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_this_by_name_and_arguments{ t_member_function_name, t_argument_types },
-			t_lookup_options);
+			t_lookup_options
+		);
 	}
 	return result;
 }
@@ -1346,7 +1473,8 @@ std::vector<function> type::find_functions(const_string_view t_member_function_n
 			*m_info,
 			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_this_by_name{ t_member_function_name },
-			t_lookup_options);
+			t_lookup_options
+		);
 	}
 	return result;
 }
@@ -1361,7 +1489,8 @@ std::vector<function> type::find_functions(const_string_view t_member_function_n
 			*m_info,
 			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_this_by_name_and_arguments{ t_member_function_name, t_argument_types },
-			t_lookup_options);
+			t_lookup_options
+		);
 	}
 	return result;
 }
@@ -1376,7 +1505,8 @@ function type::find_constructor(span<cvr_type const> t_argument_types, lookup_op
 			*m_info,
 			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_constructor_by_arguments{ t_argument_types },
-			t_lookup_options & ~lookup_option::base_classes);
+			t_lookup_options.without(lookup_option::base_classes)
+		);
 	}
 	return result;
 }
@@ -1391,27 +1521,29 @@ std::vector<function> type::find_constructors(span<cvr_type const> t_argument_ty
 			*m_info,
 			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_constructor_by_arguments{ t_argument_types },
-			t_lookup_options & ~lookup_option::base_classes);
+			t_lookup_options.without(lookup_option::base_classes)
+		);
 	}
 	return result;
 }
 
-function type::find_converting_constructor(type t_type, lookup_options t_lookup_options) const
+function type::find_converting_constructor(cvr_type t_type, lookup_options t_lookup_options) const
 {
 	function result;
 	if (t_type.is_valid() && is_valid())
 	{
 		detail_type::search_functions(
-			detail_type::first_result{ result },
+			detail_type::best_result<detail_type::converting_constructor_with_least_cvr_qualifiers, function>{ result },
 			*m_info,
 			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_converting_constructor_by_type{ t_type },
-			t_lookup_options & ~lookup_option::base_classes);
+			t_lookup_options.without(lookup_option::base_classes)
+		);
 	}
 	return result;
 }
 
-std::vector<function> type::find_converting_constructors(type t_type, lookup_options t_lookup_options) const
+std::vector<function> type::find_converting_constructors(cvr_type t_type, lookup_options t_lookup_options) const
 {
 	std::vector<function> result;
 	if (t_type.is_valid() && is_valid())
@@ -1421,27 +1553,29 @@ std::vector<function> type::find_converting_constructors(type t_type, lookup_opt
 			*m_info,
 			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_converting_constructor_by_type{ t_type },
-			t_lookup_options & ~lookup_option::base_classes);
+			t_lookup_options.without(lookup_option::base_classes)
+		);
 	}
 	return result;
 }
 
-function type::find_conversion_operator(type t_type, lookup_options t_lookup_options) const
+function type::find_conversion_operator(cvr_type t_type, lookup_options t_lookup_options) const
 {
 	function result;
 	if (t_type.is_valid() && is_valid())
 	{
 		detail_type::search_functions(
-			detail_type::first_result{ result },
+			detail_type::best_result<detail_type::conversion_operator_with_least_cvr_qualifiers, function>{ result },
 			*m_info,
 			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_conversion_operator_by_type{ t_type },
-			t_lookup_options & ~lookup_option::base_classes);
+			t_lookup_options.without(lookup_option::base_classes)
+		);
 	}
 	return result;
 }
 
-std::vector<function> type::find_conversion_operators(type t_type, lookup_options t_lookup_options) const
+std::vector<function> type::find_conversion_operators(cvr_type t_type, lookup_options t_lookup_options) const
 {
 	std::vector<function> result;
 	if (t_type.is_valid() && is_valid())
@@ -1451,7 +1585,8 @@ std::vector<function> type::find_conversion_operators(type t_type, lookup_option
 			*m_info,
 			[](type t_type) -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_conversion_operator_by_type{ t_type },
-			t_lookup_options & ~lookup_option::base_classes);
+			t_lookup_options.without(lookup_option::base_classes)
+		);
 	}
 	return result;
 }

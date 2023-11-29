@@ -456,30 +456,30 @@ public:
 	//! @brief Find a converting constructor function from a specific type to this type.
 	//! The option const_this and volatile_this apply to the source type instead of this type.
 	//! @param t_type The type to convert from.
-	//! @param t_lookup_options Options that affect the lookup process; options except const_this and volatile_this are ignored.
+	//! @param t_lookup_options Options that affect the lookup process; all the options are currently ignored.
 	//! @return The first converting constructor function that converts from t_type on success; an invalid function otherwise.
-	function find_converting_constructor(type t_type, lookup_options t_lookup_options = lookup_option::none) const;
+	function find_converting_constructor(cvr_type t_type, lookup_options t_lookup_options = lookup_option::none) const;
 
 	//! @brief Find converting constructor functions from a specific type to this type.
 	//! The option const_this and volatile_this apply to the source type instead of this type.
 	//! This method returns a set of overloaded functions.
 	//! @param t_type The type to convert from.
-	//! @param t_lookup_options Options that affect the lookup process; options except const_this and volatile_this are ignored.
+	//! @param t_lookup_options Options that affect the lookup process; all the options are currently ignored.
 	//! @return A vector containing all the converting constructor functions that convert from t_type on success; an empty vector otherwise.
-	std::vector<function> find_converting_constructors(type t_type, lookup_options t_lookup_options = lookup_option::none) const;
+	std::vector<function> find_converting_constructors(cvr_type t_type, lookup_options t_lookup_options = lookup_option::none) const;
 
 	//! @brief Find a conversion operator function from this type to a specific type.
 	//! @param t_type The type to convert to.
 	//! @param t_lookup_options Options that affect the lookup process; options except const_this and volatile_this are ignored.
 	//! @return The first conversion operator function that converts to t_type on success; an invalid function otherwise.
-	function find_conversion_operator(type t_type, lookup_options t_lookup_options = lookup_option::none) const;
+	function find_conversion_operator(cvr_type t_type, lookup_options t_lookup_options = lookup_option::none) const;
 
 	//! @brief Find conversion operator functions from this type to a specific type.
 	//! This method returns a set of overloaded functions.
 	//! @param t_type The type to convert to.
 	//! @param t_lookup_options Options that affect the lookup process; options except const_this and volatile_this are ignored.
 	//! @return A vector containing all the conversion operator functions that converts to t_type on success; an empty vector otherwise.
-	std::vector<function> find_conversion_operators(type t_type, lookup_options t_lookup_options = lookup_option::none) const;
+	std::vector<function> find_conversion_operators(cvr_type t_type, lookup_options t_lookup_options = lookup_option::none) const;
 
 	//! @brief Get the return type for this function type.
 	//! @return The return type if this type is a function type; an invalid type otherwise.
@@ -582,7 +582,7 @@ public:
 	//! @param t_is_volatile If true, then this identifier will be volatile-qualified.
 	//! @param t_is_reference If true and t_type is an object type, then this identifier will be a reference type (either lvalue-reference or rvalue-reference).
 	//! @param t_is_rvalue_reference If true and t_is_reference is true and t_type is an object type, then this identifier will be an rvalue-reference type.
-	explicit cvr_type(type t_type, bool t_is_const = false, bool t_is_volatile = false, bool t_is_reference = false, bool t_is_rvalue_reference = false);
+	cvr_type(type t_type, bool t_is_const = false, bool t_is_volatile = false, bool t_is_reference = false, bool t_is_rvalue_reference = false);
 
 	//! @brief Create an invalid identifier.
 	//! @return An invalid identifier.

@@ -113,34 +113,6 @@ inline bool object::is_reference() const
 }
 
 template<typename T, typename>
-T* object::cast() const
-{
-	type const object_type = query_type<T>();
-	if constexpr (std::is_volatile_v<T>)
-	{
-		if constexpr (std::is_const_v<T>)
-		{
-			return static_cast<T*>(cast_const_volatile(object_type));
-		}
-		else
-		{
-			return static_cast<T*>(cast_volatile(object_type));
-		}
-	}
-	else
-	{
-		if constexpr (std::is_const_v<T>)
-		{
-			return static_cast<T*>(cast_const(object_type));
-		}
-		else
-		{
-			return static_cast<T*>(cast(object_type));
-		}
-	}
-}
-
-template<typename T, typename>
 bool object::create(default_initialization_tag)
 {
 	return create(default_initialization, query_type<T>());
@@ -227,9 +199,21 @@ bool object::create(const_volatile_reference_initialization_tag, T const volatil
 }
 
 template<typename T, typename>
+object object::upcast() const
+{
+	return upcast(query_cvr_type<T>());
+}
+
+template<typename T, typename>
 object object::convert() const
 {
-	return convert(query_type<T>());
+	return convert(query_cvr_type<T>());
+}
+
+template<typename T, typename>
+object object::cast() const
+{
+	return cast(query_cvr_type<T>());
 }
 
 inline bool object::is_local() const

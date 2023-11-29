@@ -58,8 +58,8 @@ KM_TEST("km/rtti/interface/same_class")
 	KM_TEST_REQUIRED(interface.operator->() == interface.get_pointer());
 	KM_TEST_REQUIRED(&interface.get_value() == interface.get_pointer());
 	KM_TEST_REQUIRED(&interface.operator*() == interface.get_pointer());
-	KM_TEST_REQUIRED(interface.get_object().get_type() == interface.get_type());
-	KM_TEST_REQUIRED(interface.get_object().cast(interface.get_type()) == interface.get_pointer());
+	KM_TEST_REQUIRED(interface.get_object().get_cvr_type() == interface.get_cvr_type());
+	KM_TEST_REQUIRED(interface.get_object().get_raw_pointer() == interface.get_pointer());
 	KM_TEST_REQUIRED(interface->a == 0);
 }
 
@@ -77,9 +77,8 @@ KM_TEST("km/rtti/interface/unrelated_types")
 	KM_TEST_REQUIRED(!interface.get_cvr_type().is_valid());
 	KM_TEST_REQUIRED(interface.get_pointer() == nullptr);
 	KM_TEST_REQUIRED(interface.operator->() == nullptr);
-	KM_TEST_REQUIRED(interface.get_object().get_type() == query_type<another_struct>());
-	KM_TEST_REQUIRED(interface.get_object().cast(interface.get_type()) == nullptr);
-	KM_TEST_REQUIRED(interface.get_object().cast(interface.get_object().get_type()) != nullptr);
+	KM_TEST_REQUIRED(interface.get_object().get_cvr_type() == query_cvr_type<another_struct>());
+	KM_TEST_REQUIRED(interface.get_object().upcast(query_cvr_type<simple_struct&>()).is_empty());
 }
 
 //! @brief Test interface class with a single pure virtual function.
@@ -137,8 +136,8 @@ KM_TEST("km/rtti/interface/derived_class")
 		KM_TEST_REQUIRED(interface.operator->() == interface.get_pointer());
 		KM_TEST_REQUIRED(&interface.get_value() == interface.get_pointer());
 		KM_TEST_REQUIRED(&interface.operator*() == interface.get_pointer());
-		KM_TEST_REQUIRED(interface.get_object().get_type() == interface.get_type());
-		KM_TEST_REQUIRED(interface.get_object().cast(interface.get_type()) == interface.get_pointer());
+		KM_TEST_REQUIRED(interface.get_object().get_cvr_type() == query_cvr_type<simple_implementation_a>());
+		KM_TEST_REQUIRED(interface.get_object().upcast(query_cvr_type<simple_interface&>()).get_raw_pointer() == interface.get_pointer());
 		KM_TEST_REQUIRED(interface->function(51.f, 4.f) == simple_implementation_a{}.function(51.f, 4.f));
 	}
 
@@ -152,8 +151,8 @@ KM_TEST("km/rtti/interface/derived_class")
 		KM_TEST_REQUIRED(interface.operator->() == interface.get_pointer());
 		KM_TEST_REQUIRED(&interface.get_value() == interface.get_pointer());
 		KM_TEST_REQUIRED(&interface.operator*() == interface.get_pointer());
-		KM_TEST_REQUIRED(interface.get_object().get_type() == interface.get_type());
-		KM_TEST_REQUIRED(interface.get_object().cast(interface.get_type()) == interface.get_pointer());
+		KM_TEST_REQUIRED(interface.get_object().get_cvr_type() == query_cvr_type<simple_implementation_b>());
+		KM_TEST_REQUIRED(interface.get_object().upcast(query_cvr_type<simple_interface&>()).get_raw_pointer() == interface.get_pointer());
 		KM_TEST_REQUIRED(interface->function(77.f, 3.f) == simple_implementation_b{}.function(77.f, 3.f));
 	}
 }
@@ -173,8 +172,8 @@ KM_TEST("km/rtti/interface/reset")
 		object const old_object = interface.reset();
 		KM_TEST_REQUIRED(!interface);
 		KM_TEST_REQUIRED(interface.get_object().is_empty());
-		KM_TEST_REQUIRED(old_object.cast<simple_struct const>() != nullptr);
-		KM_TEST_REQUIRED(old_object.cast<simple_struct const>()->a == 68);
+		KM_TEST_REQUIRED(old_object.get_cvr_type() == query_cvr_type<simple_struct>());
+		KM_TEST_REQUIRED(static_cast<simple_struct*>(old_object.get_raw_pointer())->a == 68);
 	}
 
 	{
@@ -183,16 +182,16 @@ KM_TEST("km/rtti/interface/reset")
 		KM_TEST_REQUIRED(interface);
 
 		object const new_object = object::make<simple_struct>(copy_initialization, { 50 });
-		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
-		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == 50);
+		KM_TEST_REQUIRED(new_object.get_cvr_type() == query_cvr_type<simple_struct>());
+		KM_TEST_REQUIRED(static_cast<simple_struct*>(new_object.get_raw_pointer())->a == 50);
 
 		object const old_object = interface.reset(new_object);
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface->a == 50);
-		KM_TEST_REQUIRED(old_object.cast<simple_struct const>() != nullptr);
-		KM_TEST_REQUIRED(old_object.cast<simple_struct const>()->a == 33);
-		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
-		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == 50);
+		KM_TEST_REQUIRED(old_object.get_cvr_type() == query_cvr_type<simple_struct>());
+		KM_TEST_REQUIRED(static_cast<simple_struct*>(old_object.get_raw_pointer())->a == 33);
+		KM_TEST_REQUIRED(new_object.get_cvr_type() == query_cvr_type<simple_struct>());
+		KM_TEST_REQUIRED(static_cast<simple_struct*>(new_object.get_raw_pointer())->a == 50);
 	}
 
 	{
@@ -201,14 +200,14 @@ KM_TEST("km/rtti/interface/reset")
 		KM_TEST_REQUIRED(interface);
 
 		object new_object = object::make<simple_struct>(copy_initialization, { 9 });
-		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
-		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == 9);
+		KM_TEST_REQUIRED(new_object.get_cvr_type() == query_cvr_type<simple_struct>());
+		KM_TEST_REQUIRED(static_cast<simple_struct*>(new_object.get_raw_pointer())->a == 9);
 
 		object const old_object = interface.reset(std::move(new_object));
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface->a == 9);
-		KM_TEST_REQUIRED(old_object.cast<simple_struct const>() != nullptr);
-		KM_TEST_REQUIRED(old_object.cast<simple_struct const>()->a == 326);
+		KM_TEST_REQUIRED(old_object.get_cvr_type() == query_cvr_type<simple_struct>());
+		KM_TEST_REQUIRED(static_cast<simple_struct*>(old_object.get_raw_pointer())->a == 326);
 		KM_TEST_REQUIRED(new_object.is_empty());
 	}
 }
@@ -226,14 +225,14 @@ KM_TEST("km/rtti/interface/assignment_operator")
 		KM_TEST_REQUIRED(interface->a == 24);
 
 		object const new_object = object::make<simple_struct>(copy_initialization, { 90 });
-		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
-		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == 90);
+		KM_TEST_REQUIRED(new_object.get_cvr_type() == query_cvr_type<simple_struct>());
+		KM_TEST_REQUIRED(static_cast<simple_struct*>(new_object.get_raw_pointer())->a == 90);
 
 		interface = new_object;
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface->a == 90);
-		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
-		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == 90);
+		KM_TEST_REQUIRED(new_object.get_cvr_type() == query_cvr_type<simple_struct>());
+		KM_TEST_REQUIRED(static_cast<simple_struct*>(new_object.get_raw_pointer())->a == 90);
 	}
 
 	{
@@ -243,8 +242,8 @@ KM_TEST("km/rtti/interface/assignment_operator")
 		KM_TEST_REQUIRED(interface->a == 70);
 
 		object new_object = object::make<simple_struct>(copy_initialization, { -1 });
-		KM_TEST_REQUIRED(new_object.cast<simple_struct const>() != nullptr);
-		KM_TEST_REQUIRED(new_object.cast<simple_struct const>()->a == -1);
+		KM_TEST_REQUIRED(new_object.get_cvr_type() == query_cvr_type<simple_struct>());
+		KM_TEST_REQUIRED(static_cast<simple_struct*>(new_object.get_raw_pointer())->a == -1);
 
 		interface = std::move(new_object);
 		KM_TEST_REQUIRED(interface);

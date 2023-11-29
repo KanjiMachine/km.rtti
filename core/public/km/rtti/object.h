@@ -30,29 +30,31 @@ using namespace km::traits;
 
 //! @brief Trait class that determines if a reference to an object of a specific type can be stored in an RTTI object (km::rtti::object).
 //! Any object type can be stored as reference inside an RTTI object.
-//! @tparam T The type to check.
+//! @tparam T The type to check; reference qualifiers are ignored.
 template<typename T>
-struct object_can_hold_reference : std::is_object<T> {};
+struct object_can_hold_reference : std::is_object<std::remove_reference_t<T>> {};
 
 //! @brief Compile-time constant equal to true iff a reference to an object of a specific type can be stored in an RTTI object (km::rtti::object).
 //! Any object type can be stored as reference inside an RTTI object.
-//! @tparam T The type to check.
+//! @tparam T The type to check; reference qualifiers are ignored.
 template<typename T>
 constexpr bool object_can_hold_reference_v = object_can_hold_reference<T>::value;
 
 //! @brief Trait class that determines if an object of a specific type can be stored in a km::rtti::object.
-//! @tparam T The type to check.
+//! @tparam T The type to check; reference qualifiers are ignored.
 template<typename T>
-struct object_can_hold_value : std::conjunction<
+struct object_can_hold_value : std::conjunction <
 	object_can_hold_reference<T>,
+	// Volatile values can be stored in an RTTI object only by reference.
+	std::negation<std::is_volatile<std::remove_reference_t<T>>>,
 	// Unbounded array types are always incomplete types.
-	std::negation<traits::is_unbounded_array<T>>,
+	std::negation<traits::is_unbounded_array<std::remove_reference_t<T>>>,
 	// An RTTI object must be able to destroy its value.
-	std::is_destructible<T>
+	std::is_destructible<std::remove_reference_t<T>>
 > {};
 
 //! @brief Compile-time constant equal to true iff an object of a specific type can be stored in a km::rtti::object.
-//! @tparam T The type to check.
+//! @tparam T The type to check; reference qualifiers are ignored.
 template<typename T>
 constexpr bool object_can_hold_value_v = object_can_hold_value<T>::value;
 
@@ -231,36 +233,6 @@ public:
 	//! @return true if it's a reference; false otherwise.
 	bool is_reference() const;
 
-	//! @brief Get a non-const non-volatile pointer to this object's value, casted to a specific type (upcasting only).
-	//! If this object's value is const or volatile, then the cast fails.
-	//! @param t_type The type to cast this object's value to.
-	//! @return A pointer to the sub-object of the given type if the cast is successful; nullptr otherwise.
-	void* cast(type t_type) const;
-
-	//! @brief Get a const non-volatile pointer to this object's value, casted to a specific type (upcasting only).
-	//! If this object's value is volatile, then the cast fails.
-	//! @param t_type The type to cast this object's value to.
-	//! @return A const pointer to the sub-object of the given type if the cast is successful; nullptr otherwise.
-	void const* cast_const(type t_type) const;
-
-	//! @brief Get a non-const volatile pointer to this object's value, casted to a specific type (upcasting only).
-	//! If this object's value is const, then the cast fails.
-	//! @param t_type The type to cast this object's value to.
-	//! @return A volatile pointer to the sub-object of the given type if the cast is successful; nullptr otherwise.
-	void volatile* cast_volatile(type t_type) const;
-
-	//! @brief Get a const volatile pointer to this object's value, casted to a specific type (upcasting only).
-	//! @param t_type The type to cast this object's value to.
-	//! @return A const volatile pointer to the sub-object of the given type if the cast is successful; nullptr otherwise.
-	void const volatile* cast_const_volatile(type t_type) const;
-
-	//! @brief Get a pointer to this object's value, casted to a specific type (upcasting only).
-	//! If the target type's cv-qualifiers are not compatible with this object, then the cast fails.
-	//! @tparam T The type to cast this object to; cv-qualifiers matter.
-	//! @return A (potentially cv-qualified) pointer to the sub-object of the given type if the cast is successful; nullptr otherwise.
-	template<typename T, typename = std::enable_if_t<traits::object_can_hold_reference_v<T>>>
-	T* cast() const;
-
 	//! @brief Construct an object of the given type with default-initialization.
 	//! @return true if the object was successfully created, false otherwise.
 	bool create(default_initialization_tag, type t_type);
@@ -282,20 +254,55 @@ public:
 	bool create(custom_initialization_tag, type t_type, span<object const> t_args);
 
 	//! @brief Construct a non-const non-volatile reference to an object of the given type.
+	//! @param t_type The reference's type.
+	//! @param t_object Pointer to the object of type t_type to reference.
 	//! @return true if the object was successfully created, false otherwise.
 	bool create(reference_initialization_tag, type t_type, void* t_object);
 
+	//! @brief Construct a reference to an object of the given type.
+	//! If the type has cv-qualifiers, then those qualifiers will be applied as well.
+	//! @param t_type The reference's type; reference qualifiers are ignored.
+	//! @param t_object Pointer to the object of type t_type to reference.
+	//! @return true if the object was successfully created, false otherwise.
+	bool create(reference_initialization_tag, cvr_type t_type, void* t_object);
+
 	//! @brief Construct a const non-volatile reference to an object of the given type.
+	//! @param t_type The reference's type.
+	//! @param t_object Pointer to the object of type t_type to reference.
 	//! @return true if the object was successfully created, false otherwise.
 	bool create(const_reference_initialization_tag, type t_type, void const* t_object);
 
+	//! @brief Construct a const reference to an object of the given type.
+	//! If the type is volatile-qualified, then the qualifier will be applied as well.
+	//! @param t_type The reference's type; const and reference qualifiers are ignored.
+	//! @param t_object Pointer to the object of type t_type to reference.
+	//! @return true if the object was successfully created, false otherwise.
+	bool create(const_reference_initialization_tag, cvr_type t_type, void const* t_object);
+
 	//! @brief Construct a non-const volatile reference to an object of the given type.
+	//! @param t_type The reference's type.
+	//! @param t_object Pointer to the object of type t_type to reference.
 	//! @return true if the object was successfully created, false otherwise.
 	bool create(volatile_reference_initialization_tag, type t_type, void volatile* t_object);
 
+	//! @brief Construct a volatile reference to an object of the given type.
+	//! If the type is const-qualified, then the qualifier will be applied as well.
+	//! @param t_type The reference's type; volatile and reference qualifiers are ignored.
+	//! @param t_object Pointer to the object of type t_type to reference.
+	//! @return true if the object was successfully created, false otherwise.
+	bool create(volatile_reference_initialization_tag, cvr_type t_type, void volatile* t_object);
+
 	//! @brief Construct a const volatile reference to an object of the given type.
+	//! @param t_type The reference's type.
+	//! @param t_object Pointer to the object of type t_type to reference.
 	//! @return true if the object was successfully created, false otherwise.
 	bool create(const_volatile_reference_initialization_tag, type t_type, void const volatile* t_object);
+
+	//! @brief Construct a const volatile reference to an object of the given type.
+	//! @param t_type The reference's type; cvr-qualifiers are ignored.
+	//! @param t_object Pointer to the object of type t_type to reference.
+	//! @return true if the object was successfully created, false otherwise.
+	bool create(const_volatile_reference_initialization_tag, cvr_type t_type, void const volatile* t_object);
 
 	//! @brief Allocate storage for a value of the given type, but don't initialize it.
 	//! If the call succeeds, then it's the responsibility of the caller to construct a value of the correct type
@@ -354,25 +361,6 @@ public:
 	//! @return true if the object's value was successfully destroyed; false otherwise.
 	bool destroy();
 
-	//! @brief Convert this object to another object of a specific type.
-	//! Converting constructors and conversion operators will be used to perform the conversion,
-	//! with the former taking precedence over the latter in case of multiple conversion paths.
-	//! Converting to the same type as the source object's actual type produces a copy of the source object.
-	//! @param t_type The type to convert this object to.
-	//! @return An object of type t_type if there is a conversion path
-	//! to t_type and the conversion was successful; an empty object otherwise.
-	object convert(type t_type) const;
-
-	//! @brief Convert this object to another object of a specific type.
-	//! Converting constructors and conversion operators will be used to perform the conversion,
-	//! with the former taking precedence over the latter in case of multiple conversion paths.
-	//! Converting to the same type as the source object's actual type produces a copy of the source object.
-	//! @tparam T The type to convert this object to.
-	//! @return An object of type t_type if there is a conversion path
-	//! to t_type and the conversion was successful; an empty object otherwise.
-	template<typename T, typename = std::enable_if_t<traits::object_can_hold_value_v<T>>>
-	object convert() const;
-
 	//! @brief Perform copy assignment onto this object's value from another object.
 	//! Both values MUST have the same type and the type must be copy assignable.
 	//! This value MUST be non-const. Assigning to and from volatile values is NOT supported.
@@ -415,6 +403,51 @@ public:
 	//! @return A const volatile reference to this object on success; an empty object otherwise.
 	object const_volatile_reference() const;
 
+	//! @brief Upcast this object's value to the provided target type.
+	//! If the target type's cv-qualifiers are incompatible with this object's qualifiers, then the cast will fail.
+	//! Upcasting to a different type than this object's type is supported only for class types.
+	//! @param t_type The type to upcast this object's value to; reference qualifiers are ignored.
+	//! @return A (potentially cv-qualified) reference object to this object's value upcasted to t_type on success; an empty object otherwise.
+	object upcast(cvr_type t_type) const;
+
+	//! @brief Upcast this object's value to the provided target type.
+	//! If the target type's cv-qualifiers are incompatible with this object's qualifiers, then the cast will fail.
+	//! Upcasting to a different type than this object's type is supported only for class types.
+	//! @tparam T The type to upcast this object's value to; reference qualifiers are ignored.
+	//! @return A (potentially cv-qualified) reference object to this object's value upcasted to t_type on success; an empty object otherwise.
+	template<typename T, typename = std::enable_if_t<traits::object_can_hold_reference_v<T>>>
+	object upcast() const;
+
+	//! @brief Convert this object's value to a different type.
+	//! Converting constructors and conversion operators will be used to perform the conversion,
+	//! with the former taking precedence over the latter in case of multiple conversion paths.
+	//! Conversion to the same type as the object itself yields an empty object.
+	//! @param t_type The type to convert this object to; cv-qualifiers are applied to the result, if possible (e.g. volatile can't be applied to non-references).
+	//! @return A (potentially cvr-qualified) object of type t_type if there is a conversion path from the object's type to t_type and the conversion was successful; an empty object otherwise.
+	object convert(cvr_type t_type) const;
+
+	//! @brief Convert this object's value to another type.
+	//! Converting constructors and conversion operators will be used to perform the conversion,
+	//! with the former taking precedence over the latter in case of multiple conversion paths.
+	//! Conversion to the same type as the object itself yields an empty object.
+	//! @tparam T The type to convert this object to; cv-qualifiers are applied to the result, if possible (e.g. volatile can't be applied to non-references).
+	//! @return A (potentially cvr-qualified) object of type t_type if there is a conversion path from the object's type to t_type and the conversion was successful; an empty object otherwise.
+	template<typename T, typename = std::enable_if_t<traits::object_can_hold_value_v<T>>>
+	object convert() const;
+
+	//! @brief Cast this object's value to the provided target type.
+	//! The cast operation is similar to C++ implicit cast, where upcasting or conversion is used, depending on the target type.
+	//! @param t_type The type to cast this object to.
+	//! @return An object of type t_type (including cvr-qualifiers) containing the result of the cast operation on success; an empty object otherwise.
+	object cast(cvr_type t_type) const;
+
+	//! @brief Cast this object's value to the provided target type.
+	//! The cast operation is similar to C++ implicit cast, where upcasting or conversion is used, depending on the target type.
+	//! @tparam T The type to cast this object to.
+	//! @return An object of type T (including cvr-qualifiers) containing the result of the cast operation on success; an empty object otherwise.
+	template<typename T, typename = std::enable_if_t<std::conditional_t<std::is_reference_v<T>, traits::object_can_hold_reference<T>, traits::object_can_hold_value<T>>::value>>
+	object cast() const;
+
 	//! @brief Dereference this pointer object.
 	//! Some pointer types might not support dereferencing.
 	//! @return A (potentially cv-qualified) reference to the pointee on success; an empty object otherwise.
@@ -442,9 +475,32 @@ public:
 	//! @brief Set this object's value as const.
 	void set_const();
 
+	//! @brief Set this object's value as volatile.
+	//! Only reference objects can be marked as volatile.
+	void set_volatile();
+
 	//! @brief Set this object's value storage as initialized.
 	//! This method must be called after create(no_initialization_tag, ...) to complete the construction of the object's value.
 	void set_initialized();
+
+	//! @brief Get a raw pointer to the value stored inside this object.
+	//! This method will fail if the object is cv-qualified.
+	//! @return A pointer to the value stored inside this object on success; nullptr otherwise.
+	void* get_raw_pointer() const;
+
+	//! @brief Get a raw pointer to the value stored inside this object.
+	//! This method will fail if the object is volatile-qualified.
+	//! @return A pointer to the value stored inside this object on success; nullptr otherwise.
+	void const* get_raw_const_pointer() const;
+
+	//! @brief Get a raw pointer to the value stored inside this object.
+	//! This method will fail if the object is const-qualified.
+	//! @return A pointer to the value stored inside this object on success; nullptr otherwise.
+	void volatile* get_raw_volatile_pointer() const;
+
+	//! @brief Get a raw pointer to the value stored inside this object.
+	//! @return A pointer to the value stored inside this object on success; nullptr otherwise.
+	void const volatile* get_raw_const_volatile_pointer() const;
 
 	object& operator=(object const&);
 	object& operator=(object&&);
@@ -457,8 +513,7 @@ private:
 	void _deallocate();
 	template<typename InitializationTag, typename ...Args>
 	bool _create_value(InitializationTag, type t_type, Args&&... t_args);
-	template<typename InitializationTag>
-	bool _create_reference(InitializationTag, type t_type, value_traits t_traits, void* t_object);
+	bool _create_reference(type t_type, value_traits t_reference_traits, void* t_object);
 	void _copy_from(object const& t_object);
 	void _move_from(object&& t_object);
 

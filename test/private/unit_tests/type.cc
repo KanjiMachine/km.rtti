@@ -1420,9 +1420,8 @@ KM_TEST("km/rtti/type/constructors")
 		// Try invoking the constructor.
 		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(67, 8.15f)));
 		KM_TEST_REQUIRED(result.has_value());
-
-		constructors_converters const* const result_value = result->cast<constructors_converters>();
-		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result->get_cvr_type() == query_cvr_type<constructors_converters>());
+		constructors_converters const* const result_value = static_cast<constructors_converters*>(result->get_raw_pointer());
 		KM_TEST_REQUIRED(result_value->get_a() == 67);
 		KM_TEST_REQUIRED(result_value->get_b() == 8.15f);
 	}
@@ -1451,9 +1450,8 @@ KM_TEST("km/rtti/type/constructors")
 		// Try invoking the constructor.
 		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(20)));
 		KM_TEST_REQUIRED(result.has_value());
-
-		constructors_converters const* const result_value = result->cast<constructors_converters>();
-		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result->get_cvr_type() == query_cvr_type<constructors_converters>());
+		constructors_converters const* const result_value = static_cast<constructors_converters*>(result->get_raw_pointer());
 		KM_TEST_REQUIRED(result_value->get_a() == 20);
 		KM_TEST_REQUIRED(result_value->get_b() == 0.f);
 	}
@@ -1482,9 +1480,8 @@ KM_TEST("km/rtti/type/constructors")
 		// Try invoking the constructor.
 		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(3.f)));
 		KM_TEST_REQUIRED(result.has_value());
-
-		constructors_converters const* const result_value = result->cast<constructors_converters>();
-		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result->get_cvr_type() == query_cvr_type<constructors_converters>());
+		constructors_converters const* const result_value = static_cast<constructors_converters*>(result->get_raw_pointer());
 		KM_TEST_REQUIRED(result_value->get_a() == 0);
 		KM_TEST_REQUIRED(result_value->get_b() == 3.f);
 	}
@@ -1513,9 +1510,8 @@ KM_TEST("km/rtti/type/constructors")
 		// Try invoking the constructor.
 		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(88.f)));
 		KM_TEST_REQUIRED(result.has_value());
-
-		constructors_converters const* const result_value = result->cast<constructors_converters>();
-		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result->get_cvr_type() == query_cvr_type<constructors_converters>());
+		constructors_converters const* const result_value = static_cast<constructors_converters*>(result->get_raw_pointer());
 		KM_TEST_REQUIRED(result_value->get_a() == 0);
 		KM_TEST_REQUIRED(result_value->get_b() == 44.f);
 	}
@@ -1544,9 +1540,8 @@ KM_TEST("km/rtti/type/constructors")
 		// Try invoking the constructor.
 		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(15.f)));
 		KM_TEST_REQUIRED(result.has_value());
-
-		constructors_converters const* const result_value = result->cast<constructors_converters>();
-		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result->get_cvr_type() == query_cvr_type<constructors_converters>());
+		constructors_converters const* const result_value = static_cast<constructors_converters*>(result->get_raw_pointer());
 		KM_TEST_REQUIRED(result_value->get_a() == 0);
 		KM_TEST_REQUIRED(result_value->get_b() == 30.f);
 	}
@@ -1671,9 +1666,8 @@ KM_TEST("km/rtti/type/converting_constructors")
 		// Try invoking the constructor.
 		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(9.f)));
 		KM_TEST_REQUIRED(result.has_value());
-
-		constructors_converters const* const result_value = result->cast<constructors_converters>();
-		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result->get_cvr_type() == query_cvr_type<constructors_converters>());
+		constructors_converters const* const result_value = static_cast<constructors_converters*>(result->get_raw_pointer());
 		KM_TEST_REQUIRED(result_value->get_a() == 0);
 		KM_TEST_REQUIRED(result_value->get_b() == 9.f);
 	}
@@ -1702,9 +1696,8 @@ KM_TEST("km/rtti/type/converting_constructors")
 		// Try invoking the constructor.
 		std::optional<object> const result = constructor.invoke(to_span(make_object_array_by_copy(2.f)));
 		KM_TEST_REQUIRED(result.has_value());
-
-		constructors_converters const* const result_value = result->cast<constructors_converters>();
-		KM_TEST_REQUIRED(result_value != nullptr);
+		KM_TEST_REQUIRED(result->get_cvr_type() == query_cvr_type<constructors_converters>());
+		constructors_converters const* const result_value = static_cast<constructors_converters*>(result->get_raw_pointer());
 		KM_TEST_REQUIRED(result_value->get_a() == 0);
 		KM_TEST_REQUIRED(result_value->get_b() == 4.f);
 	}
@@ -1798,8 +1791,7 @@ KM_TEST("km/rtti/type/conversion_operators")
 		std::optional<object> const result = converter.invoke(this_object, {});
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result->get_cvr_type() == query_cvr_type<bool>());
-		KM_TEST_REQUIRED(result->cast<bool const>() != nullptr);
-		KM_TEST_REQUIRED(*result->cast<bool const>() == true);
+		KM_TEST_REQUIRED(*static_cast<bool*>(result->get_raw_pointer()) == true);
 	}
 
 	{
@@ -1824,8 +1816,7 @@ KM_TEST("km/rtti/type/conversion_operators")
 		std::optional<object> const result = converter.invoke(this_object, {});
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result->get_cvr_type() == query_cvr_type<bool>());
-		KM_TEST_REQUIRED(result->cast<bool const>() != nullptr);
-		KM_TEST_REQUIRED(*result->cast<bool const>() == false);
+		KM_TEST_REQUIRED(*static_cast<bool*>(result->get_raw_pointer()) == false);
 	}
 }
 
@@ -1912,7 +1903,7 @@ bool check_enumerator_value(type t_type, size_t t_enumerator_index, T t_expected
 		return false;
 	}
 
-	auto const enumerator_value = enumerator.cast<T const>();
+	auto const enumerator_value = static_cast<T const*>(enumerator.get_raw_const_pointer());
 	return (enumerator_value && (*enumerator_value == t_expected_value));
 }
 

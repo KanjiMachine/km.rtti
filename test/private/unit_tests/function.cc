@@ -159,8 +159,8 @@ KM_TEST("km/rtti/function/global")
 	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(0).get_default_value().is_empty());
 	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(1).get_name() == "t_b"_sv);
 	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(1).get_type() == query_cvr_type<int>());
-	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(1).get_default_value().cast<int const>() != nullptr);
-	KM_TEST_REQUIRED(*function_global_function_return_by_value.get_formal_argument(1).get_default_value().cast<int const>() == 3);
+	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(1).get_default_value().get_cvr_type() == query_cvr_type<int const&>());
+	KM_TEST_REQUIRED(*static_cast<int const*>(function_global_function_return_by_value.get_formal_argument(1).get_default_value().get_raw_const_pointer()) == 3);
 	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(2).get_name().empty());
 	KM_TEST_REQUIRED(!function_global_function_return_by_value.get_formal_argument(2).get_type().is_valid());
 	KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(2).get_default_value().is_empty());
@@ -176,7 +176,7 @@ KM_TEST("km/rtti/function/global")
 	KM_TEST_REQUIRED(!function_global_function_return_by_reference.is_const());
 	KM_TEST_REQUIRED(!function_global_function_return_by_reference.get_object_type().is_valid());
 	KM_TEST_REQUIRED(!function_global_function_return_by_reference.get_object_cv_type().is_valid());
-	KM_TEST_REQUIRED(function_global_function_return_by_reference.get_return_type() == query_type<bool&>());
+	KM_TEST_REQUIRED(function_global_function_return_by_reference.get_return_type() == query_cvr_type<bool&>());
 	KM_TEST_REQUIRED(function_global_function_return_by_reference.get_formal_arguments_count() == 0);
 	KM_TEST_REQUIRED(function_global_function_return_by_reference.get_formal_argument(0).get_name().empty());
 	KM_TEST_REQUIRED(!function_global_function_return_by_reference.get_formal_argument(0).get_type().is_valid());
@@ -310,8 +310,8 @@ KM_TEST("km/rtti/function/member")
 	KM_TEST_REQUIRED(function_random.get_formal_arguments_count() == 1);
 	KM_TEST_REQUIRED(function_random.get_formal_argument(0).get_name() == "even"_sv);
 	KM_TEST_REQUIRED(function_random.get_formal_argument(0).get_type() == query_cvr_type<bool>());
-	KM_TEST_REQUIRED(function_random.get_formal_argument(0).get_default_value().cast<bool const>() != nullptr);
-	KM_TEST_REQUIRED(*function_random.get_formal_argument(0).get_default_value().cast<bool const>() == false);
+	KM_TEST_REQUIRED(function_random.get_formal_argument(0).get_default_value().get_cvr_type() == query_cvr_type<bool const&>());
+	KM_TEST_REQUIRED(*static_cast<bool const*>(function_random.get_formal_argument(0).get_default_value().get_raw_const_pointer()) == false);
 	KM_TEST_REQUIRED(function_random.get_formal_argument(1).get_name().empty());
 	KM_TEST_REQUIRED(!function_random.get_formal_argument(1).get_type().is_valid());
 	KM_TEST_REQUIRED(function_random.get_formal_argument(1).get_default_value().is_empty());
@@ -356,7 +356,7 @@ KM_TEST("km/rtti/function/invoke")
 
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().get_cvr_type() == query_cvr_type<int>());
-		KM_TEST_REQUIRED(*result.value().cast<int const>() == global_function_return_by_value(params[0], params[1]));
+		KM_TEST_REQUIRED(*static_cast<int*>(result.value().get_raw_pointer()) == global_function_return_by_value(params[0], params[1]));
 	}
 
 	{
@@ -368,14 +368,14 @@ KM_TEST("km/rtti/function/invoke")
 
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().get_cvr_type() == query_cvr_type<bool&>());
-		KM_TEST_REQUIRED(result.value().cast<bool>() == std::addressof(global_function_return_by_reference()));
+		KM_TEST_REQUIRED(result.value().get_raw_pointer() == std::addressof(global_function_return_by_reference()));
 	}
 
 	// Type with member functions.
 	type const type_member_functions = query_type<member_functions>();
 	object const this_object = object::make<member_functions>(default_initialization);
 	KM_TEST_REQUIRED(!this_object.is_empty());
-	member_functions* const this_object_pointer = this_object.cast<member_functions>();
+	member_functions* const this_object_pointer = static_cast<member_functions*>(this_object.get_raw_pointer());
 	KM_TEST_REQUIRED(this_object_pointer != nullptr);
 
 	{
@@ -403,7 +403,7 @@ KM_TEST("km/rtti/function/invoke")
 
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().get_cvr_type() == query_cvr_type<int const&>());
-		KM_TEST_REQUIRED(result.value().cast<int const>() == &this_object_pointer->get_value());
+		KM_TEST_REQUIRED(result.value().get_raw_const_pointer() == &this_object_pointer->get_value());
 	}
 
 	{
@@ -417,7 +417,7 @@ KM_TEST("km/rtti/function/invoke")
 
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().get_cvr_type() == query_cvr_type<float>());
-		KM_TEST_REQUIRED(*result.value().cast<float const>() == member_functions::random(params[0]));
+		KM_TEST_REQUIRED(*static_cast<float const*>(result.value().get_raw_const_pointer()) == member_functions::random(params[0]));
 	}
 }
 
@@ -454,7 +454,7 @@ KM_TEST("km/rtti/function/invoke_static_global_with_this")
 
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().get_cvr_type() == query_cvr_type<int>());
-		KM_TEST_REQUIRED(*result.value().cast<int const>() == global_function_return_by_value(params[0], params[1]));
+		KM_TEST_REQUIRED(*static_cast<int*>(result.value().get_raw_pointer()) == global_function_return_by_value(params[0], params[1]));
 	}
 
 	{
@@ -467,7 +467,7 @@ KM_TEST("km/rtti/function/invoke_static_global_with_this")
 
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().get_cvr_type() == query_cvr_type<bool&>());
-		KM_TEST_REQUIRED(result.value().cast<bool>() == std::addressof(global_function_return_by_reference()));
+		KM_TEST_REQUIRED(result.value().get_raw_pointer() == std::addressof(global_function_return_by_reference()));
 	}
 
 	{
@@ -481,7 +481,7 @@ KM_TEST("km/rtti/function/invoke_static_global_with_this")
 
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().get_cvr_type() == query_cvr_type<float>());
-		KM_TEST_REQUIRED(*result.value().cast<float const>() == member_functions::random(params[0]));
+		KM_TEST_REQUIRED(*static_cast<float*>(result.value().get_raw_pointer()) == member_functions::random(params[0]));
 	}
 }
 
@@ -560,15 +560,15 @@ KM_TEST("km/rtti/function/invoke_default_arguments")
 		function const function_global_function_return_by_value = query_function<std::addressof(global_function_return_by_value)>();
 		KM_TEST_REQUIRED(function_global_function_return_by_value.is_invocable());
 		// Sanity check to make sure the default value stored in the function's info is correct.
-		KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(1).get_default_value().cast<int const>() != nullptr);
-		KM_TEST_REQUIRED(global_function_return_by_value(8) == global_function_return_by_value(8, *function_global_function_return_by_value.get_formal_argument(1).get_default_value().cast<int const>()));
+		KM_TEST_REQUIRED(function_global_function_return_by_value.get_formal_argument(1).get_default_value().get_cvr_type() == query_cvr_type<int const&>());
+		KM_TEST_REQUIRED(global_function_return_by_value(8) == global_function_return_by_value(8, *static_cast<int const*>(function_global_function_return_by_value.get_formal_argument(1).get_default_value().get_raw_const_pointer())));
 
 		constexpr int params[] = { 17 };
 		std::optional<object> const result = function_global_function_return_by_value.invoke(to_span(copy_array_to_object_array(params)));
 
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().get_cvr_type() == query_cvr_type<int>());
-		KM_TEST_REQUIRED(*result.value().cast<int const>() == global_function_return_by_value(params[0]));
+		KM_TEST_REQUIRED(*static_cast<int*>(result.value().get_raw_pointer()) == global_function_return_by_value(params[0]));
 	}
 
 	{
@@ -576,15 +576,16 @@ KM_TEST("km/rtti/function/invoke_default_arguments")
 		function const function_random = query_type<member_functions>().get_function(2);
 		KM_TEST_REQUIRED(function_random.is_invocable());
 		// Sanity check to make sure the default value stored in the function's info is correct.
-		KM_TEST_REQUIRED(function_random.get_formal_argument(0).get_default_value().cast<bool const>() != nullptr);
-		KM_TEST_REQUIRED(member_functions::random() == member_functions::random(*function_random.get_formal_argument(0).get_default_value().cast<bool const>()));
+		// get_default_value() always returns a const reference.
+		KM_TEST_REQUIRED(function_random.get_formal_argument(0).get_default_value().get_cvr_type() == query_cvr_type<bool const&>());
+		KM_TEST_REQUIRED(member_functions::random() == member_functions::random(*static_cast<bool const*>(function_random.get_formal_argument(0).get_default_value().get_raw_const_pointer())));
 
 		// Static methods can be invoked without an object.
 		std::optional<object> const result = function_random.invoke({});
 
 		KM_TEST_REQUIRED(result.has_value());
 		KM_TEST_REQUIRED(result.value().get_cvr_type() == query_cvr_type<float>());
-		KM_TEST_REQUIRED(*result.value().cast<float const>() == member_functions::random());
+		KM_TEST_REQUIRED(*static_cast<float*>(result.value().get_raw_pointer()) == member_functions::random());
 	}
 }
 

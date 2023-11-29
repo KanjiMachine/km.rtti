@@ -209,30 +209,12 @@ bool function::invoke(object const& t_this, span<object const> t_arguments, obje
 	if (is_invocable())
 	{
 		// Extract 'this' from t_this, matching also the cv-qualifiers.
-		void const volatile* this_value = nullptr;
-		if (m_info->get_traits() & info::function_trait::is_volatile)
-		{
-			if (m_info->get_traits() & info::function_trait::is_const)
-			{
-				this_value = t_this.cast_const_volatile(m_info->get_object_type());
-			}
-			else
-			{
-				this_value = t_this.cast_volatile(m_info->get_object_type());
-			}
-		}
-		else
-		{
-			if (m_info->get_traits() & info::function_trait::is_const)
-			{
-				this_value = t_this.cast_const(m_info->get_object_type());
-			}
-			else
-			{
-				this_value = t_this.cast(m_info->get_object_type());
-			}
-		}
-
+		object const this_object = t_this.upcast(cvr_type{
+			m_info->get_object_type(),
+			m_info->get_traits().has(info::function_trait::is_const),
+			m_info->get_traits().has(info::function_trait::is_volatile)
+		});
+		void const volatile* this_value = this_object.get_raw_const_volatile_pointer();
 		if (this_value)
 		{
 			return function_helpers::invoke(

@@ -28,33 +28,14 @@ static bool is_default_value_compatible(object const& t_default_value, cvr_type 
 	if (t_formal_argument_type.is_reference())
 	{
 		// Parameters passed by reference will be casted according to their cv-qualifiers.
-		if (t_formal_argument_type.is_volatile())
-		{
-			if (t_formal_argument_type.is_const())
-			{
-				return (t_default_value.cast_const_volatile(formal_argument_type) != nullptr);
-			}
-			else
-			{
-				return (t_default_value.cast_volatile(formal_argument_type) != nullptr);
-			}
-		}
-		else
-		{
-			if (t_formal_argument_type.is_const())
-			{
-				return (t_default_value.cast_const(formal_argument_type) != nullptr);
-			}
-			else
-			{
-				return (t_default_value.cast(formal_argument_type) != nullptr);
-			}
-		}
+		object const default_value = t_default_value.upcast(t_formal_argument_type);
+		return default_value.get_raw_const_volatile_pointer() != nullptr;
 	}
 	else
 	{
 		// Parameters passed by value will be copied, so cv-cast is enough.
-		return (t_default_value.cast_const_volatile(formal_argument_type) != nullptr);
+		object const default_value = t_default_value.upcast(t_formal_argument_type.with_const().with_volatile());
+		return default_value.get_raw_const_volatile_pointer() != nullptr;
 	}
 }
 
