@@ -45,6 +45,7 @@ set(
 	"unit_tests/type.cc"
 	"unit_tests/type_info.cc"
 	"unit_tests/variable.cc"
+	"unit_tests/vector.cc"
 )
 list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 
