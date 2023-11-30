@@ -30,12 +30,6 @@ object::object() :
 	m_storage.pointer_data = nullptr;
 }
 
-object::object(object const& t_other) :
-	object{}
-{
-	_copy_from(t_other);
-}
-
 object::object(object&& t_other) :
 	object{}
 {
@@ -45,17 +39,6 @@ object::object(object&& t_other) :
 object::~object()
 {
 	destroy();
-}
-
-object& object::operator=(object const& t_other)
-{
-	if (this != &t_other)
-	{
-		destroy();
-		_copy_from(t_other);
-	}
-
-	return *this;
 }
 
 object& object::operator=(object&& t_other)
@@ -708,26 +691,6 @@ bool object::_create_reference(type t_type, value_traits t_reference_traits, voi
 		return true;
 	}
 	return false;
-}
-
-void object::_copy_from(object const& t_other)
-{
-	if (!t_other.is_empty())
-	{
-		if (t_other.is_reference())
-		{
-			// Clone the reference itself.
-			m_storage.pointer_data = t_other.m_storage.pointer_data;
-			m_type = t_other.m_type;
-			m_traits = t_other.m_traits;
-			m_type.up();
-		}
-		else
-		{
-			// Create a copy.
-			create(copy_initialization, t_other.m_type, t_other.get_raw_const_pointer());
-		}
-	}
 }
 
 void object::_move_from(object&& t_other)

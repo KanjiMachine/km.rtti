@@ -9,35 +9,30 @@
 #include "object.h"
 #include "type.h"
 
+// km.common
+#include <km/class_utils.h>
+
 namespace km::rtti
 {
 
 //! @brief Typed interface container.
 //! This container can be used in order to have direct access to the value stored in an object through a specific base type.
-//! Only class types can be used with this container.
+//! Only non-reference object types can be used with this container.
+//! RTTI interfaces are not copyable, because the stored value might not be copyable.
 template<typename T>
-class interface
+class interface : no_copy
 {
 	static_assert(!std::is_reference_v<T> && traits::object_can_hold_reference_v<T>, "T must be a (non-reference) object type.");
 
 public:
 	//! @brief Create an empty interface.
 	interface();
-	interface(interface const&);
+
 	interface(interface&&);
 
 	//! @brief Convert an object into a typed interface.
 	//! @param t_object The object.
-	interface(object const& t_object);
-
-	//! @brief Convert an object into a typed interface.
-	//! @param t_object The object.
 	interface(object&& t_object);
-
-	//! @brief Convert a typed interface into another typed interface with a different type.
-	//! @param t_other The interface to convert.
-	template<typename U>
-	interface(interface<U> const& t_other);
 
 	//! @brief Convert a typed interface into another typed interface with a different type.
 	//! @param t_other The interface to convert.
@@ -81,31 +76,14 @@ public:
 	//! @brief Assign a new object to this interface.
 	//! @param t_object The new object that will be assigned to the interface.
 	//! @return The object previously owned by the interface.
-	object reset(object const& t_object);
-
-	//! @brief Assign a new object to this interface.
-	//! @param t_object The new object that will be assigned to the interface.
-	//! @return The object previously owned by the interface.
 	object reset(object&& t_object);
 
-	interface& operator=(interface const&);
 	interface& operator=(interface&&);
 
 	//! @brief Assign a new object to this typed interface.
 	//! @param t_object The object to wrap into an interface.
 	//! @return this.
-	interface& operator=(object const& t_object);
-
-	//! @brief Assign a new object to this typed interface.
-	//! @param t_object The object to wrap into an interface.
-	//! @return this.
 	interface& operator=(object&& t_object);
-
-	//! @brief Assign a typed interface to another typed interface with a different type.
-	//! @param t_other The interface to assign.
-	//! @return this.
-	template<typename U>
-	interface& operator=(interface<U> const& t_other);
 
 	//! @brief Assign a typed interface to another typed interface with a different type.
 	//! @param t_other The interface to assign.

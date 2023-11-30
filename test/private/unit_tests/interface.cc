@@ -158,14 +158,14 @@ KM_TEST("km/rtti/interface/derived_class")
 }
 
 // Test that interface::reset() without arguments moves the object owned by interface out of it.
-// Also test that interface::Reset() with an object argument assigns the new object to the interface and releases the old one.
+// Also test that interface::reset() with an object argument assigns the new object to the interface and releases the old one.
 KM_TEST("km/rtti/interface/reset")
 {
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
 	{
-		// Calling Reset() should give us the object that was owned by the interface.
+		// Calling reset() should give us the object that was owned by the interface.
 		interface<simple_struct> interface { object::make<simple_struct>(copy_initialization, { 68 }) };
 		KM_TEST_REQUIRED(interface);
 
@@ -177,27 +177,10 @@ KM_TEST("km/rtti/interface/reset")
 	}
 
 	{
-		// Calling Reset(object const&) should replace the object owned by the interface with the new one.
-		interface<simple_struct> interface { object::make<simple_struct>(copy_initialization, { 33 }) };
-		KM_TEST_REQUIRED(interface);
-
-		object const new_object = object::make<simple_struct>(copy_initialization, { 50 });
-		KM_TEST_REQUIRED(new_object.get_cvr_type() == query_cvr_type<simple_struct>());
-		KM_TEST_REQUIRED(static_cast<simple_struct*>(new_object.get_raw_pointer())->a == 50);
-
-		object const old_object = interface.reset(new_object);
-		KM_TEST_REQUIRED(interface);
-		KM_TEST_REQUIRED(interface->a == 50);
-		KM_TEST_REQUIRED(old_object.get_cvr_type() == query_cvr_type<simple_struct>());
-		KM_TEST_REQUIRED(static_cast<simple_struct*>(old_object.get_raw_pointer())->a == 33);
-		KM_TEST_REQUIRED(new_object.get_cvr_type() == query_cvr_type<simple_struct>());
-		KM_TEST_REQUIRED(static_cast<simple_struct*>(new_object.get_raw_pointer())->a == 50);
-	}
-
-	{
-		// Calling Reset(object&&) should replace the object owned by the interface with the new one.
+		// Calling reset(object&&) should replace the object owned by the interface with the new one.
 		interface<simple_struct> interface { object::make<simple_struct>(copy_initialization, { 326 }) };
 		KM_TEST_REQUIRED(interface);
+		KM_TEST_REQUIRED(interface->a == 326);
 
 		object new_object = object::make<simple_struct>(copy_initialization, { 9 });
 		KM_TEST_REQUIRED(new_object.get_cvr_type() == query_cvr_type<simple_struct>());
@@ -219,23 +202,6 @@ KM_TEST("km/rtti/interface/assignment_operator")
 	system const rtti_system;
 
 	{
-		// operator=(object const&).
-		interface<simple_struct> interface{ object::make<simple_struct>(copy_initialization, { 24 }) };
-		KM_TEST_REQUIRED(interface);
-		KM_TEST_REQUIRED(interface->a == 24);
-
-		object const new_object = object::make<simple_struct>(copy_initialization, { 90 });
-		KM_TEST_REQUIRED(new_object.get_cvr_type() == query_cvr_type<simple_struct>());
-		KM_TEST_REQUIRED(static_cast<simple_struct*>(new_object.get_raw_pointer())->a == 90);
-
-		interface = new_object;
-		KM_TEST_REQUIRED(interface);
-		KM_TEST_REQUIRED(interface->a == 90);
-		KM_TEST_REQUIRED(new_object.get_cvr_type() == query_cvr_type<simple_struct>());
-		KM_TEST_REQUIRED(static_cast<simple_struct*>(new_object.get_raw_pointer())->a == 90);
-	}
-
-	{
 		// operator=(object&&).
 		interface<simple_struct> interface{ object::make<simple_struct>(copy_initialization, { 70 }) };
 		KM_TEST_REQUIRED(interface);
@@ -249,23 +215,6 @@ KM_TEST("km/rtti/interface/assignment_operator")
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface->a == -1);
 		KM_TEST_REQUIRED(new_object.is_empty());
-	}
-
-	{
-		// operator=(interface const&).
-		interface<simple_struct> interface_a{ object::make<simple_struct>(copy_initialization, { 22 }) };
-		KM_TEST_REQUIRED(interface_a);
-		KM_TEST_REQUIRED(interface_a->a == 22);
-
-		interface<simple_struct> interface_b{ object::make<simple_struct>(copy_initialization, { 21 }) };
-		KM_TEST_REQUIRED(interface_b);
-		KM_TEST_REQUIRED(interface_b->a == 21);
-
-		interface_a = interface_b;
-		KM_TEST_REQUIRED(interface_a);
-		KM_TEST_REQUIRED(interface_a->a == 21);
-		KM_TEST_REQUIRED(interface_b);
-		KM_TEST_REQUIRED(interface_b->a == 21);
 	}
 
 	{

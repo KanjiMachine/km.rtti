@@ -13,6 +13,7 @@
 
 // km.common
 #include <km/bit_mask.h>
+#include <km/class_utils.h>
 #include <km/span.h>
 #include <km/string_view.h>
 #include <km/traits.h>
@@ -66,7 +67,8 @@ constexpr bool object_can_hold_value_v = object_can_hold_value<T>::value;
 //! Constness of methods applies to object semantics: const methods CANNOT change the value's identity, but they MAY change the value's state if the value itself is not const.
 //! RTTI objects increase the usage count of the value's type when they hold a valid value, and decrease it upon destruction; destroying an object's value type before destroying its value will result in an error.
 //! Support for 'volatile' is limited to references.
-class KM_RTTI_API object
+//! RTTI objects are not copyable in the C++ sense, because the stored value might not be copyable; however, it's still possible to "copy" an RTTI object with copy().
+class KM_RTTI_API object : no_copy
 {
 public:
 	//! @brief Size of object's local storage.
@@ -141,7 +143,6 @@ public:
 	//! @brief Create an empty object.
 	object();
 
-	object(object const&);
 	object(object&&);
 	~object();
 
@@ -541,7 +542,6 @@ public:
 	//! @return A pointer to the value stored inside this object on success; nullptr otherwise.
 	void const volatile* get_raw_const_volatile_pointer() const;
 
-	object& operator=(object const&);
 	object& operator=(object&&);
 
 private:
@@ -553,7 +553,6 @@ private:
 	template<typename InitializationTag, typename ...Args>
 	bool _create_value(InitializationTag, type t_type, Args&&... t_args);
 	bool _create_reference(type t_type, value_traits t_reference_traits, void* t_object);
-	void _copy_from(object const& t_object);
 	void _move_from(object&& t_object);
 
 private:
