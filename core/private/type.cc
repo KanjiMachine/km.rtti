@@ -529,19 +529,9 @@ bool type::can_be_dereferenced() const noexcept
 
 void* type::dereference(void const* t_pointer) const
 {
-	return _dereference(t_pointer, nullptr);
-}
-
-void* type::dereference(void const volatile* t_pointer) const
-{
-	return _dereference(nullptr, t_pointer);
-}
-
-void* type::_dereference(void const* t_pointer, void const volatile* t_volatile_pointer) const
-{
 	if (can_be_dereferenced() && !m_info->get_pointee_type().is_const() && !m_info->get_pointee_type().is_volatile())
 	{
-		return const_cast<void*>(m_info->get_dereference_operator()(*m_info, t_pointer, t_volatile_pointer));
+		return const_cast<void*>(m_info->get_dereference_operator()(*m_info, t_pointer));
 	}
 
 	return nullptr;
@@ -549,19 +539,9 @@ void* type::_dereference(void const* t_pointer, void const volatile* t_volatile_
 
 void const* type::dereference_const(void const* t_pointer) const
 {
-	return _dereference_const(t_pointer, nullptr);
-}
-
-void const* type::dereference_const(void const volatile* t_pointer) const
-{
-	return _dereference_const(nullptr, t_pointer);
-}
-
-void const* type::_dereference_const(void const* t_pointer, void const volatile* t_volatile_pointer) const
-{
 	if (can_be_dereferenced() && !m_info->get_pointee_type().is_volatile())
 	{
-		return const_cast<void const*>(m_info->get_dereference_operator()(*m_info, t_pointer, t_volatile_pointer));
+		return const_cast<void const*>(m_info->get_dereference_operator()(*m_info, t_pointer));
 	}
 
 	return nullptr;
@@ -569,19 +549,9 @@ void const* type::_dereference_const(void const* t_pointer, void const volatile*
 
 void volatile* type::dereference_volatile(void const* t_pointer) const
 {
-	return _dereference_volatile(t_pointer, nullptr);
-}
-
-void volatile* type::dereference_volatile(void const volatile* t_pointer) const
-{
-	return _dereference_volatile(nullptr, t_pointer);
-}
-
-void volatile* type::_dereference_volatile(void const* t_pointer, void const volatile* t_volatile_pointer) const
-{
 	if (can_be_dereferenced() && !m_info->get_pointee_type().is_const())
 	{
-		return const_cast<void volatile*>(m_info->get_dereference_operator()(*m_info, t_pointer, t_volatile_pointer));
+		return const_cast<void volatile*>(m_info->get_dereference_operator()(*m_info, t_pointer));
 	}
 
 	return nullptr;
@@ -589,19 +559,9 @@ void volatile* type::_dereference_volatile(void const* t_pointer, void const vol
 
 void const volatile* type::dereference_const_volatile(void const* t_pointer) const
 {
-	return _dereference_const_volatile(t_pointer, nullptr);
-}
-
-void const volatile* type::dereference_const_volatile(void const volatile* t_pointer) const
-{
-	return _dereference_const_volatile(nullptr, t_pointer);
-}
-
-void const volatile* type::_dereference_const_volatile(void const* t_pointer, void const volatile* t_volatile_pointer) const
-{
 	if (can_be_dereferenced())
 	{
-		return m_info->get_dereference_operator()(*m_info, t_pointer, t_volatile_pointer);
+		return m_info->get_dereference_operator()(*m_info, t_pointer);
 	}
 
 	return nullptr;
@@ -709,22 +669,12 @@ type type::get_base_class(std::size_t t_index) const noexcept
 
 void* type::upcast(type t_type, void* t_object, bool t_direct_cast_only) const
 {
-	return const_cast<void*>(upcast(t_type, const_cast<const void volatile*>(t_object), t_direct_cast_only));
+	return const_cast<void*>(upcast(t_type, const_cast<void const*>(t_object), t_direct_cast_only));
 }
 
 void const* type::upcast(type t_type, void const* t_object, bool t_direct_cast_only) const
 {
-	return const_cast<void const*>(upcast(t_type, const_cast<const void volatile*>(t_object), t_direct_cast_only));
-}
-
-void volatile* type::upcast(type t_type, void volatile* t_object, bool t_direct_cast_only) const
-{
-	return const_cast<void volatile*>(upcast(t_type, const_cast<const void volatile*>(t_object), t_direct_cast_only));
-}
-
-void const volatile* type::upcast(type t_type, void const volatile* t_object, bool t_direct_cast_only) const
-{
-	void const volatile* result = nullptr;
+	void const* result = nullptr;
 	if (_upcast(result, t_type, t_object, t_direct_cast_only))
 	{
 		return result;
@@ -733,7 +683,7 @@ void const volatile* type::upcast(type t_type, void const volatile* t_object, bo
 	return nullptr;
 }
 
-bool type::_upcast(void const volatile*& t_result, type t_type, void const volatile* t_object, bool t_direct_cast_only) const
+bool type::_upcast(void const*& t_result, type t_type, void const* t_object, bool t_direct_cast_only) const
 {
 	if (is_object())
 	{
@@ -782,22 +732,12 @@ bool type::_upcast(void const volatile*& t_result, type t_type, void const volat
 
 void* type::downcast(type t_type, void* t_object, bool t_direct_cast_only) const
 {
-	return const_cast<void*>(downcast(t_type, const_cast<void const volatile*>(t_object), t_direct_cast_only));
+	return const_cast<void*>(downcast(t_type, const_cast<void const*>(t_object), t_direct_cast_only));
 }
 
 void const* type::downcast(type t_type, void const* t_object, bool t_direct_cast_only) const
 {
-	return const_cast<void const*>(downcast(t_type, const_cast<void const volatile*>(t_object), t_direct_cast_only));
-}
-
-void volatile* type::downcast(type t_type, void volatile* t_object, bool t_direct_cast_only) const
-{
-	return const_cast<void volatile*>(downcast(t_type, const_cast<void const volatile*>(t_object), t_direct_cast_only));
-}
-
-void const volatile* type::downcast(type t_type, void const volatile* t_object, bool t_direct_cast_only) const
-{
-	void const volatile* result = nullptr;
+	void const* result = nullptr;
 	if (_downcast(result, t_type, t_object, t_direct_cast_only))
 	{
 		return result;
@@ -806,7 +746,7 @@ void const volatile* type::downcast(type t_type, void const volatile* t_object, 
 	return nullptr;
 }
 
-bool type::_downcast(void const volatile*& t_result, type t_type, void const volatile* t_object, bool t_direct_cast_only) const
+bool type::_downcast(void const*& t_result, type t_type, void const* t_object, bool t_direct_cast_only) const
 {
 	if (is_object())
 	{

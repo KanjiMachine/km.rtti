@@ -132,7 +132,7 @@ info::variable_info* _cpp_var::get_info()
 }
 
 template<auto V>
-void const volatile* _cpp_var::access_proxy(info::variable_info const& /*t_info*/, void const volatile* /*t_object*/)
+void const volatile* _cpp_var::access_proxy(info::variable_info const& /*t_info*/, void const* /*t_object*/)
 {
 	return V;
 }

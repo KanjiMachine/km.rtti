@@ -106,17 +106,17 @@ cpp_type_info_extender<T>& cpp_type_info_extender<T>::operator=(cpp_type_info_ex
 
 template<typename T>
 template<typename BaseClass, typename, typename>
-void const volatile* cpp_type_info_extender<T>::type_cast(info::type_info const&, type, bool t_downcast, void const volatile* t_object)
+void const* cpp_type_info_extender<T>::type_cast(info::type_info const&, type, bool t_downcast, void const* t_object)
 {
 	static_assert(std::is_base_of_v<BaseClass, T>, "BaseClass must be a (public) base class of type T. Make sure T is a complete type.");
 
 	if (t_downcast)
 	{
-		return static_cast<T const volatile*>(reinterpret_cast<BaseClass const volatile*>(t_object));
+		return static_cast<T const*>(reinterpret_cast<BaseClass const*>(t_object));
 	}
 	else
 	{
-		return static_cast<BaseClass const volatile*>(reinterpret_cast<T const volatile*>(t_object));
+		return static_cast<BaseClass const*>(reinterpret_cast<T const*>(t_object));
 	}
 }
 
@@ -125,9 +125,9 @@ template<auto V, typename, typename>
 operations::variable_access cpp_type_info_extender<T>::make_non_static_access_proxy()
 {
 	return
-		[](info::variable_info const&, void const volatile* t_object) -> void const volatile*
+		[](info::variable_info const&, void const* t_object) -> void const volatile*
 		{
-			return std::addressof(static_cast<T const volatile*>(t_object)->*V);
+			return std::addressof(static_cast<T const*>(t_object)->*V);
 		};
 }
 

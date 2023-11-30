@@ -107,7 +107,7 @@ private:
 	//! @param t_object Pointer to the owning object (only for member variable access).
 	//! @return V.
 	template<auto V>
-	static void const volatile* access_proxy(info::variable_info const& t_info, void const volatile* t_object);
+	static void const volatile* access_proxy(info::variable_info const& t_info, void const* t_object);
 
 	//! @brief Basic variable node implementation.
 	class basic_node : public _cpp::basic_node

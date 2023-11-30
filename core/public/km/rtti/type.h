@@ -325,27 +325,23 @@ public:
 	//! @param t_pointer Pointer to the object of this pointer type to dereference (a pointer to 'pointer to object').
 	//! @return A pointer to the dereferenced object (a pointer to 'object') on success; nullptr otherwise.
 	void* dereference(void const* t_pointer) const;
-	void* dereference(void const volatile* t_pointer) const;
 
 	//! @brief Dereference an object of this pointer type.
 	//! Any attempt to dereference a pointer to volatile using this method will fail.
 	//! @param t_pointer Pointer to the object of this pointer type to dereference (a pointer to 'pointer to object').
 	//! @return A const pointer to the dereferenced object (a pointer to 'object') on success; nullptr otherwise.
 	void const* dereference_const(void const* t_pointer) const;
-	void const* dereference_const(void const volatile* t_pointer) const;
 
 	//! @brief Dereference an object of this pointer type.
 	//! Any attempt to dereference a pointer to const using this method will fail.
 	//! @param t_pointer Pointer to the object of this pointer type to dereference (a pointer to 'pointer to object').
 	//! @return A volatile pointer to the dereferenced object (a pointer to 'object') on success; nullptr otherwise.
 	void volatile* dereference_volatile(void const* t_pointer) const;
-	void volatile* dereference_volatile(void const volatile* t_pointer) const;
 
 	//! @brief Dereference an object of this pointer type.
 	//! @param t_pointer Pointer to the object of this pointer type to dereference (a pointer to 'pointer to object').
 	//! @return A const volatile pointer to the dereferenced object (a pointer to 'object') on success; nullptr otherwise.
 	void const volatile* dereference_const_volatile(void const* t_pointer) const;
-	void const volatile* dereference_const_volatile(void const volatile* t_pointer) const;
 
 	//! @brief Get the underlying type for this enum type.
 	//! @return The underlying type if this type is an enum type; an invalid type otherwise.
@@ -377,25 +373,23 @@ public:
 	//! @return The base class' type on success; an invalid type otherwise.
 	type get_base_class(std::size_t t_index) const noexcept;
 
-	//! @brief Cast a (cv-qualified) pointer to an object of this class type to one of its base class types (upcasting).
+	//! @brief Cast a pointer to an object of this class type to one of its base class types (upcasting).
+	//! Upcasting of pointers to volatile values is not supported.
 	//! @param t_type The base type to cast to.
 	//! @param t_object Pointer to the object of this type to cast.
 	//! @param t_direct_cast_only If true, then only cast to direct base classes is allowed.
-	//! @return A (cv-qualified) pointer to the base class type object, or nullptr if the cast was not possible.
+	//! @return A pointer to the base class type object with the same qualifiers as t_object on success; nullptr otherwise.
 	void* upcast(type t_type, void* t_object, bool t_direct_cast_only = false) const;
 	void const* upcast(type t_type, void const* t_object, bool t_direct_cast_only = false) const;
-	void volatile* upcast(type t_type, void volatile* t_object, bool t_direct_cast_only = false) const;
-	void const volatile* upcast(type t_type, void const volatile* t_object, bool t_direct_cast_only = false) const;
 
-	//! @brief Cast a (cv-qualified) pointer to an object of this class type to one of its derived class types (downcasting).
+	//! @brief Cast a pointer to an object of this class type to one of its derived class types (downcasting).
+	//! Downcasting of pointers to volatile values is not supported.
 	//! @param t_type The derived type to cast to.
 	//! @param t_object Pointer to the object of this type to cast.
 	//! @param t_direct_cast_only If true, then only cast to direct derived classes is allowed.
-	//! @return A (cv-qualified) pointer to the derived class type object, or nullptr if the cast was not possible.
+	//! @return A pointer to the derived class type object with the same qualifiers as t_object on success; nullptr otherwise.
 	void* downcast(type t_type, void* t_object, bool t_direct_cast_only = false) const;
 	void const* downcast(type t_type, void const* t_object, bool t_direct_cast_only = false) const;
-	void volatile* downcast(type t_type, void volatile* t_object, bool t_direct_cast_only = false) const;
-	void const volatile* downcast(type t_type, void const volatile* t_object, bool t_direct_cast_only = false) const;
 
 	//! @brief Get the amount of member variables in this class type (base classes excluded).
 	//! @return The amount of member variables in this class type on success; 0 otherwise.
@@ -581,12 +575,8 @@ private:
 	void _create_move(void* t_memory_block, void* t_other) const;
 	void _assign_copy(void* t_object, void const* t_other) const;
 	void _assign_move(void* t_object, void* t_other) const;
-	void* _dereference(void const* t_pointer, void const volatile* t_volatile_pointer) const;
-	void const* _dereference_const(void const* t_pointer, void const volatile* t_volatile_pointer) const;
-	void volatile* _dereference_volatile(void const* t_pointer, void const volatile* t_volatile_pointer) const;
-	void const volatile* _dereference_const_volatile(void const* t_pointer, void const volatile* t_volatile_pointer) const;
-	bool _upcast(void const volatile*& t_result, type t_type, void const volatile* t_object, bool t_direct_cast_only) const;
-	bool _downcast(void const volatile*& t_result, type t_type, void const volatile* t_object, bool t_direct_cast_only) const;
+	bool _upcast(void const*& t_result, type t_type, void const* t_object, bool t_direct_cast_only) const;
+	bool _downcast(void const*& t_result, type t_type, void const* t_object, bool t_direct_cast_only) const;
 	std::uintptr_t _access_element(std::uintptr_t t_first_element_address, std::size_t t_index) const;
 
 protected:

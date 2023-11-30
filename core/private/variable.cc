@@ -17,7 +17,7 @@ namespace km::rtti
 
 KM_RTTI_API KM_GLOBAL_SIGNAL(signal_variable_removed, (variable /*t_variable*/));
 
-namespace variable_helpers
+namespace detail_variable
 {
 
 static bool can_access(info::variable_info const& t_info)
@@ -69,27 +69,27 @@ variable& variable::operator=(variable&& t_other) noexcept
 
 bool variable::can_access() const
 {
-	return m_info && variable_helpers::can_access(*m_info);
+	return m_info && detail_variable::can_access(*m_info);
 }
 
 bool variable::is_global() const
 {
-	return m_info && variable_helpers::is_global(*m_info);
+	return m_info && detail_variable::is_global(*m_info);
 }
 
 bool variable::is_member() const
 {
-	return m_info && variable_helpers::is_member(*m_info);
+	return m_info && detail_variable::is_member(*m_info);
 }
 
 bool variable::is_static_member() const
 {
-	return m_info && variable_helpers::is_static_member(*m_info);
+	return m_info && detail_variable::is_static_member(*m_info);
 }
 
 bool variable::is_non_static_member() const
 {
-	return m_info && variable_helpers::is_non_static_member(*m_info);
+	return m_info && detail_variable::is_non_static_member(*m_info);
 }
 
 const_string_view variable::get_name() const
@@ -124,13 +124,13 @@ type variable::get_object_type() const
 
 object variable::access() const
 {
-	if (can_access() && (variable_helpers::is_global(*m_info) || variable_helpers::is_static_member(*m_info)))
+	if (can_access() && (detail_variable::is_global(*m_info) || detail_variable::is_static_member(*m_info)))
 	{
-		void const volatile* const member_data = m_info->get_access_proxy()(*m_info, nullptr);
-		if (member_data)
+		void const volatile* const member_value = m_info->get_access_proxy()(*m_info, nullptr);
+		if (member_value)
 		{
 			object result;
-			KM_RTTI_ASSERT(result.create(reference_initialization, m_info->get_type(), const_cast<void*>(member_data)));
+			KM_RTTI_ASSERT(result.create(reference_initialization, m_info->get_type(), const_cast<void*>(member_value)));
 			return result;
 		}
 	}
@@ -149,27 +149,22 @@ object variable::access(object const& t_object) const
 	{
 		object const this_object = t_object.upcast(cvr_type{
 			m_info->get_object_type(),
-			t_object.is_const(),
-			t_object.is_volatile()
+			t_object.is_const()
 		});
-		void const volatile* member_data = this_object.get_raw_const_volatile_pointer();
-		if (member_data)
+		void const* this_value = this_object.get_raw_const_pointer();
+		if (this_value)
 		{
-			member_data = m_info->get_access_proxy()(*m_info, member_data);
-			if (member_data)
+			void const volatile* member_value = m_info->get_access_proxy()(*m_info, this_value);
+			if (member_value)
 			{
 				cvr_type member_type = m_info->get_type();
 				if (t_object.is_const())
 				{
 					member_type = member_type.with_const();
 				}
-				if (t_object.is_volatile())
-				{
-					member_type = member_type.with_volatile();
-				}
 
 				object result;
-				KM_RTTI_ASSERT(result.create(reference_initialization, member_type, const_cast<void*>(member_data)));
+				KM_RTTI_ASSERT(result.create(reference_initialization, member_type, const_cast<void*>(member_value)));
 				return result;
 			}
 		}

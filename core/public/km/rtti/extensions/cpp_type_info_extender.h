@@ -256,7 +256,7 @@ public:
 
 private:
 	template<typename BaseClass, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
-	static void const volatile* type_cast(info::type_info const&, type t_type, bool t_upcast, void const volatile* t_object);
+	static void const* type_cast(info::type_info const&, type t_type, bool t_upcast, void const* t_object);
 
 	template<auto V, typename U = T, typename = std::enable_if_t<std::is_class_v<U>>>
 	static operations::variable_access make_non_static_access_proxy();

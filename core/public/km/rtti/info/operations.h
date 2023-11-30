@@ -102,13 +102,11 @@ enum class enum_property
 //! @see enum_property.
 using enumerator_properties = bool(*)(info::type_info const& t_info, enum_property t_property, std::size_t t_index, void* t_out);
 
-//! @brief Signature of a function that performs pointer dereferencing akin to the built-in operator*.
-//! A pointer to the actual pointer value is passed either as t_pointer or t_volatile_pointer, depending on whether the pointer itself is volatile or not.
+//! @brief Signature of a function that performs object pointer dereferencing akin to the built-in operator*.
 //! @param t_info The type info object.
-//! @param t_pointer Pointer to the pointer object; if it's nullptr, then t_volatile_pointer must be used.
-//! @param t_volatile_pointer Pointer to the volatile pointer object; it must be used ONLY if t_pointer is nullptr.
+//! @param t_pointer Pointer to the object pointer to dereference.
 //! @return A pointer to the dereferenced object on success; nullptr otherwise.
-using dereference_operator = void const volatile*(*)(info::type_info const& t_info, void const* t_pointer, void const volatile* t_volatile_pointer);
+using dereference_operator = void const volatile*(*)(info::type_info const& t_info, void const* t_pointer);
 
 //! @brief Signature of a function that performs upcasting or downcasting of an object pointer.
 //! @param t_info The type info object.
@@ -116,13 +114,13 @@ using dereference_operator = void const volatile*(*)(info::type_info const& t_in
 //! @param t_downcast If false, then an upcast should be performed (derived -> base); if true, then a downcast should be performed (base -> derived).
 //! @param t_object The object pointer to cast. If t_upcast is true then it's a pointer to derived type (t_info), otherwise a pointer to base type (t_base_type).
 //! @return A valid pointer if the cast was successful; nullptr otherwise.
-using type_cast = void const volatile*(*)(info::type_info const& t_info, type t_base_type, bool t_downcast, void const volatile* t_object);
+using type_cast = void const*(*)(info::type_info const& t_info, type t_base_type, bool t_downcast, void const* t_object);
 
 //! @brief Signature of a function that performs a variable access.
 //! @param t_info The variable info object.
 //! @param t_this The 'this' object for non-static member variables; nullptr in any other case.
 //! @return A pointer to the member variable on success; nullptr otherwise.
-using variable_access = void const volatile*(*)(info::variable_info const& t_info, void const volatile* t_this);
+using variable_access = void const volatile*(*)(info::variable_info const& t_info, void const* t_this);
 
 //! @brief Signature of a proxy function that executes a function with the given arguments.
 //! @param t_info The function info object.

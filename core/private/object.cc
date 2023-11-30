@@ -345,14 +345,14 @@ object object::upcast(cvr_type t_type) const
 	if (
 		!is_empty() &&
 		(t_type.is_const() || !is_const()) &&
-		(t_type.is_volatile() || !is_volatile())
+		!t_type.is_volatile() && !is_volatile()
 	)
 	{
 		type const unqualified_type = t_type.get_unqualified_type();
-		void* const data = m_type.upcast(unqualified_type, _get_data());
+		void const* const data = m_type.upcast(unqualified_type, const_cast<void const*>(_get_data()));
 		if (data)
 		{
-			result.create(reference_initialization, t_type, data);
+			result.create(reference_initialization, t_type, const_cast<void*>(data));
 		}
 	}
 	return result;
@@ -495,17 +495,7 @@ object object::dereference() const
 	object result;
 	if (!is_empty())
 	{
-		void const volatile* pointee;
-		if (is_volatile())
-		{
-			// The pointer itself is volatile, so volatile semantics applies when dereferencing it.
-			pointee = m_type.dereference_const_volatile(const_cast<void const volatile*>(_get_data()));
-		}
-		else
-		{
-			pointee = m_type.dereference_const_volatile(const_cast<void const*>(_get_data()));
-		}
-
+		void const volatile* const pointee = m_type.dereference_const_volatile(_get_data());
 		if (pointee)
 		{
 			// Dereferencing succeeded.

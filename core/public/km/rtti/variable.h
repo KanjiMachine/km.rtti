@@ -67,12 +67,13 @@ public:
 	type get_object_type() const;
 
 	//! @brief Access the global or static member variable.
-	//! @return An object containing a (potentially const) reference to the variable's value on success; an empty object otherwise.
+	//! @return An object containing a (potentially const) reference to the variable's value on success; an empty object otherwise (e.g. variable is non-static member).
 	object access() const;
 
 	//! @brief Access the variable.
-	//! If the variable is a non-static member, then t_object must contain a value that can be casted to the variable's object type;
+	//! If the variable is a non-static member, then t_object must contain a value that can be upcasted to the variable's object type.
 	//! For non-static member variables, if the object's value is cv-qualified then those qualifiers will be added to the returned object too.
+	//! Accessing non-static member variables of volatile objects is not supported.
 	//! @param t_object The object on which to perform non-static member access.
 	//! @return A (potentially cv-qualified) reference to the variable on success; an invalid object otherwise.
 	object access(object const& t_this) const;

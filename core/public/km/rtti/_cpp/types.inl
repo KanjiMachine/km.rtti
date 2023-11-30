@@ -388,9 +388,9 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			if constexpr (std::conjunction_v<traits::is_object_pointer<T>, std::negation<std::is_void<std::remove_pointer_t<T>>>>)
 			{
 				t_info.set_dereference_operator(
-					[](info::type_info const&, void const* t_pointer, void const volatile* t_volatile_pointer) -> void const volatile*
+					[](info::type_info const&, void const* t_pointer) -> void const volatile*
 					{
-						return t_pointer ? *static_cast<T const*>(t_pointer) : *static_cast<T const volatile*>(t_volatile_pointer);
+						return std::addressof(**static_cast<T const*>(t_pointer));
 					}
 				);
 			}

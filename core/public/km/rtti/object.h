@@ -435,15 +435,17 @@ public:
 	//! @brief Upcast this object's value to the provided target type.
 	//! If the target type's cv-qualifiers are incompatible with this object's qualifiers, then the cast will fail.
 	//! Upcasting to a different type than this object's type is supported only for class types.
+	//! Upcasting of objects with volatile-qualified type is not supported.
 	//! @param t_type The type to upcast this object's value to; reference qualifiers are ignored.
-	//! @return A (potentially cv-qualified) reference object to this object's value upcasted to t_type on success; an empty object otherwise.
+	//! @return A (potentially const) reference object to this object's value upcasted to t_type on success; an empty object otherwise.
 	object upcast(cvr_type t_type) const;
 
 	//! @brief Upcast this object's value to the provided target type.
 	//! If the target type's cv-qualifiers are incompatible with this object's qualifiers, then the cast will fail.
 	//! Upcasting to a different type than this object's type is supported only for class types.
+	//! Upcasting of objects with volatile-qualified type is not supported.
 	//! @tparam T The type to upcast this object's value to; reference qualifiers are ignored.
-	//! @return A (potentially cv-qualified) reference object to this object's value upcasted to t_type on success; an empty object otherwise.
+	//! @return A (potentially const) reference object to this object's value upcasted to t_type on success; an empty object otherwise.
 	template<typename T, typename = std::enable_if_t<traits::object_can_hold_reference_v<T>>>
 	object upcast() const;
 

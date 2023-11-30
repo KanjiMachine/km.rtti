@@ -9,7 +9,9 @@
 namespace km::rtti
 {
 
-// Tag types
+//! @brief Inline namespace containing RTTI tag types and constants.
+inline namespace tags
+{
 
 //! @brief Tag type that selects default initialization.
 struct default_initialization_tag {};
@@ -72,5 +74,7 @@ inline constexpr const_volatile_reference_initialization_tag const_volatile_refe
 
 //! @brief Tag constant for no initialization.
 inline constexpr no_initialization_tag no_initialization;
+
+}
 
 }
