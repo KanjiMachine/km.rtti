@@ -216,6 +216,12 @@ object object::cast() const
 	return cast(query_cvr_type<T>());
 }
 
+template<typename T, typename>
+bool object::can_cast() const
+{
+	return can_cast(query_cvr_type<T>());
+}
+
 inline bool object::is_local() const
 {
 	if constexpr (has_local_storage())

@@ -120,18 +120,15 @@ public:
 	//! @brief Create a type info.
 	//! @param t_category The type's category.
 	explicit type_info(type_category t_category);
-
-	type_info(type_info const&) = delete;
-	type_info(type_info&&) = delete;
 	virtual ~type_info();
 
 	//! @brief Get the type's category.
 	//! @return The type's category.
-	type_category const& get_category() const { return m_category_specific_info.category; }
+	type_category const& get_category() const noexcept { return m_category_specific_info.category; }
 
 	//! @brief Get the type's traits.
 	//! @return The type's traits.
-	type_traits const& get_traits() const { return m_traits; }
+	type_traits const& get_traits() const noexcept { return m_traits; }
 
 	//! @brief Set the type's traits.
 	//! @param t_traits The new traits.
@@ -140,7 +137,7 @@ public:
 
 	//! @brief Get the type's name.
 	//! @return The type's name.
-	const_string_view const& get_name() const { return m_name; }
+	const_string_view const& get_name() const noexcept { return m_name; }
 
 	//! @brief Set the type's name.
 	//! @param t_name The new name.
@@ -149,7 +146,7 @@ public:
 
 	//! @brief Get the type's size in bytes.
 	//! @return The type's size.
-	std::size_t const& get_size() const { return m_size; }
+	std::size_t const& get_size() const noexcept { return m_size; }
 
 	//! @brief Set the type's size property.
 	//! @param t_size The new size.
@@ -158,7 +155,7 @@ public:
 
 	//! @brief Get the type's alignment in bytes.
 	//! @return The type's alignment.
-	std::size_t const& get_alignment() const { return m_alignment; }
+	std::size_t const& get_alignment() const  noexcept{ return m_alignment; }
 
 	//! @brief Set the type's alignment property.
 	//! @param t_alignment The new alignment; it must be either 0 or a power of 2.
@@ -168,7 +165,7 @@ public:
 	//! @brief Get the type's allocator function.
 	//! If it's nullptr, then the standard global allocator function will be used (::operator new).
 	//! @return The type's allocator function.
-	operations::allocator const& get_allocator() const { return m_allocator; }
+	operations::allocator const& get_allocator() const noexcept { return m_allocator; }
 
 	//! @brief Set the allocator function for the type.
 	//! @param t_allocator The new allocator function.
@@ -178,7 +175,7 @@ public:
 	//! @brief Get the type's deallocator function.
 	//! If it's nullptr, then the standard global deallocator function will be used (::operator delete).
 	//! @return The type's deallocator function.
-	operations::deallocator const& get_deallocator() const { return m_deallocator; }
+	operations::deallocator const& get_deallocator() const noexcept { return m_deallocator; }
 
 	//! @brief Set the deallocator function for the type.
 	//! @param t_deallocator The new deallocator function.
@@ -188,7 +185,7 @@ public:
 	//! @brief Get the type's default constructor function.
 	//! If it's nullptr and the type is default constructible, then it's considered trivially default-constructible (no op for default initialization, std::memset() to 0 for value initialization).
 	//! @return The type's default constructor function.
-	operations::default_constructor const& get_default_constructor() const { return m_default_constructor; }
+	operations::default_constructor const& get_default_constructor() const noexcept { return m_default_constructor; }
 
 	//! @brief Set the default constructor function for the type.
 	//! Setting a valid function will also set the default constructible trait.
@@ -199,7 +196,7 @@ public:
 	//! @brief Get the type's constructor function.
 	//! If it's nullptr and the type is copy constructible, then it's considered trivially copy-constructible (std::memcpy() will be used).
 	//! @return The type's copy constructor function.
-	operations::copy_constructor const& get_copy_constructor() const { return m_copy_constructor; }
+	operations::copy_constructor const& get_copy_constructor() const noexcept { return m_copy_constructor; }
 
 	//! @brief Set the copy constructor function for the type.
 	//! Setting a valid function will also set the copy constructible trait.
@@ -210,7 +207,7 @@ public:
 	//! @brief Get the type's move constructor function.
 	//! If it's nullptr and the type is move constructible, then it's considered trivially move-constructible (std::memcpy() will be used).
 	//! @return The type's move constructor function.
-	operations::move_constructor const& get_move_constructor() const { return m_move_constructor; }
+	operations::move_constructor const& get_move_constructor() const noexcept { return m_move_constructor; }
 
 	//! @brief Set the move constructor function for the type.
 	//! Setting a valid function will also set the move constructible trait.
@@ -221,7 +218,7 @@ public:
 	//! @brief Get the type's destructor function.
 	//! If it's nullptr and the type is destructible, then it's considered trivially destructible (no op).
 	//! @return The type's destructor function.
-	operations::destructor const& get_destructor() const { return m_destructor; }
+	operations::destructor const& get_destructor() const noexcept { return m_destructor; }
 
 	//! @brief Set the destructor function for the type.
 	//! Setting a valid function will also set the destructible trait.
@@ -232,7 +229,7 @@ public:
 	//! @brief Get the type's copy assignment operator function.
 	//! If it's nullptr and the type is copy-assignable, then it's considered trivially copy-assignable (std::memcpy() will be used).
 	//! @return The type's copy assignment operator function.
-	operations::copy_assignment_operator const& get_copy_assignment_operator() const { return m_copy_assignment_operator; }
+	operations::copy_assignment_operator const& get_copy_assignment_operator() const noexcept { return m_copy_assignment_operator; }
 
 	//! @brief Set the copy assignment operator function for the type.
 	//! Setting a valid function will also set the copy assignable trait.
@@ -243,7 +240,7 @@ public:
 	//! @brief Get the type's move assignment operator function.
 	//! If it's nullptr and the type is move-assignable, then it's considered trivially move-assignable (std::memcpy() will be used).
 	//! @return The type's move assignment operator function.
-	operations::move_assignment_operator const& get_move_assignment_operator() const { return m_move_assignment_operator; }
+	operations::move_assignment_operator const& get_move_assignment_operator() const noexcept { return m_move_assignment_operator; }
 
 	//! @brief Set the move assignment operator function for the type.
 	//! Setting a valid function will also set the move assignable trait.
@@ -254,7 +251,7 @@ public:
 	//! @brief Get the type's functions.
 	//! Default/copy/move constructors, destructors and copy/move assignment operators are not in the list unless explicitly added with add_functions().
 	//! @return A vector containing this type's functions.
-	std::vector<function_data> const& get_functions() const { return m_functions; }
+	std::vector<function_data> const& get_functions() const noexcept { return m_functions; }
 
 	//! @brief Add member functions to this type.
 	//! On success, the function pointers will be moved into the functions vector, so they won't be valid anymore; on failure, the pointers will be left untouched.
@@ -276,7 +273,7 @@ public:
 	//! @brief Get the pointee's type for this pointer type.
 	//! Access to this property is not guarded; call this method only if this type is a pointer type.
 	//! @return The pointee's type.
-	cvr_type get_pointee_type() const { return m_category_specific_info.pointer_specific.pointee_type; }
+	cvr_type get_pointee_type() const noexcept { return m_category_specific_info.pointer_specific.pointee_type; }
 
 	//! @brief Set the pointee's type for this pointer type.
 	//! @param t_pointee_type The new pointee's type.
@@ -286,7 +283,7 @@ public:
 	//! @brief Get the dereference operator function for this pointer type.
 	//! Access to this property is not guarded; call this method only if this type is a pointer type.
 	//! @return The dereference operator function.
-	operations::dereference_operator get_dereference_operator() const { return m_category_specific_info.pointer_specific.dereference_operator; }
+	operations::dereference_operator get_dereference_operator() const noexcept { return m_category_specific_info.pointer_specific.dereference_operator; }
 
 	//! @brief Set the dereference operator function for this pointer type.
 	//! @param t_dereference_operator The new dereference operator function.
@@ -298,7 +295,7 @@ public:
 	//! @brief Get the underlying type for this enumeration type.
 	//! Access to this property is not guarded; call this method only if this type is an enumeration type.
 	//! @return The underlying type.
-	type get_underlying_type() const { return m_category_specific_info.enumeration_specific.underlying_type; }
+	type get_underlying_type() const noexcept { return m_category_specific_info.enumeration_specific.underlying_type; }
 
 	//! @brief Set the underlying type for this enumeration type.
 	//! @param t_underlying_type The new underlying type.
@@ -309,7 +306,7 @@ public:
 	//! if the function is not available, then no info about enumerators can be retrieved.
 	//! Access to this property is not guarded; call this method only if this type is an enumeration type.
 	//! @return The enumerator properties function.
-	operations::enumerator_properties get_enumerator_properties_function() const { return m_category_specific_info.enumeration_specific.enumerator_properties; }
+	operations::enumerator_properties get_enumerator_properties_function() const noexcept { return m_category_specific_info.enumeration_specific.enumerator_properties; }
 
 	//! @brief Set the enumerator properties function for this pointer type.
 	//! @param t_enumerator_properties The new enumerator properties function.
@@ -321,7 +318,7 @@ public:
 	//! @brief Get the base classes of this class type.
 	//! Access to this property is not guarded; call this method only if this type is a class type.
 	//! @return A vector containing the base classes of this class type.
-	std::vector<base_class_info> const& get_base_classes() const { return m_category_specific_info.class_specific.base_classes; }
+	std::vector<base_class_info> const& get_base_classes() const noexcept { return m_category_specific_info.class_specific.base_classes; }
 
 	//! @brief Set the base classes of this class type.
 	//! @param t_base_classes The new base classes.
@@ -331,7 +328,7 @@ public:
 	//! @brief Get the variables of this class type.
 	//! Access to this property is not guarded; call this method only if this type is a class type.
 	//! @return A vector containing the variables of this class type.
-	std::vector<variable_data> const& get_variables() const { return m_category_specific_info.class_specific.variables; }
+	std::vector<variable_data> const& get_variables() const noexcept { return m_category_specific_info.class_specific.variables; }
 
 	//! @brief Add variables to this class type.
 	//! On success, the variable pointers will be moved into the variables vector, so they won't be valid anymore; on failure, the pointers will be left untouched.
@@ -352,7 +349,7 @@ public:
 	//! @brief Get the return type of this function type.
 	//! Access to this property is not guarded; call this method only if this type is a function type.
 	//! @return The return type of this function type.
-	cvr_type const& get_return_type() const { return m_category_specific_info.function_specific.return_type; }
+	cvr_type const& get_return_type() const noexcept { return m_category_specific_info.function_specific.return_type; }
 
 	//! @brief Set the return type of this function type.
 	//! @param t_return_type The new return type.
@@ -362,7 +359,7 @@ public:
 	//! @brief Get the argument types of this function type.
 	//! Access to this property is not guarded; call this method only if this type is a function type.
 	//! @return The vector containing the arguments types of this function type.
-	std::vector<cvr_type> const& get_argument_types() const { return m_category_specific_info.function_specific.argument_types; }
+	std::vector<cvr_type> const& get_argument_types() const noexcept { return m_category_specific_info.function_specific.argument_types; }
 
 	//! @brief Set the argument types of this function type.
 	//! @param t_argument_types The new arguments types.
@@ -374,15 +371,12 @@ public:
 	//! @brief Get the element type of this array type.
 	//! Access to this property is not guarded; call this method only if this type is an array type.
 	//! @return The element type of this array type.
-	type const& get_element_type() const { return m_category_specific_info.array_specific.element_type; }
+	type const& get_element_type() const noexcept { return m_category_specific_info.array_specific.element_type; }
 
 	//! @brief Set the element type of this array type.
 	//! @param t_element_type The new element type.
 	//! @return true on success; false otherwise.
 	bool set_element_type(type t_element_type);
-
-	type_info& operator=(type_info const&) = delete;
-	type_info& operator=(type_info&&) = delete;
 
 private:
 	void _update_size_alignment_traits();

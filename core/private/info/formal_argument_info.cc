@@ -18,25 +18,7 @@ namespace detail_formal_argument_info
 
 static bool is_default_value_compatible(object const& t_default_value, cvr_type t_formal_argument_type)
 {
-	type const formal_argument_type = t_formal_argument_type.get_unqualified_type();
-	if (!formal_argument_type.is_valid() || formal_argument_type.is_void())
-	{
-		// Arguments cannot be of void or invalid type, so the default value is invalid for sure.
-		return false;
-	}
-
-	if (t_formal_argument_type.is_reference())
-	{
-		// Parameters passed by reference will be casted according to their cv-qualifiers.
-		object const default_value = t_default_value.upcast(t_formal_argument_type);
-		return default_value.get_raw_const_volatile_pointer() != nullptr;
-	}
-	else
-	{
-		// Parameters passed by value will be copied, so cv-cast is enough.
-		object const default_value = t_default_value.upcast(t_formal_argument_type.with_const().with_volatile());
-		return default_value.get_raw_const_volatile_pointer() != nullptr;
-	}
+	return t_default_value.can_cast(t_formal_argument_type);
 }
 
 }

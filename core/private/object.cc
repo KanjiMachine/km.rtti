@@ -51,7 +51,6 @@ object& object::operator=(object const& t_other)
 {
 	if (this != &t_other)
 	{
-		// destroy this object first.
 		destroy();
 		_copy_from(t_other);
 	}
@@ -63,7 +62,6 @@ object& object::operator=(object&& t_other)
 {
 	if (this != &t_other)
 	{
-		// Destroy this object first.
 		destroy();
 		_move_from(std::move(t_other));
 	}
@@ -73,7 +71,7 @@ object& object::operator=(object&& t_other)
 
 bool object::create(default_initialization_tag, type t_type)
 {
-	if (is_empty() && t_type.is_default_constructible())
+	if (is_empty() && t_type.is_destructible() && t_type.is_default_constructible())
 	{
 		return _create_value(default_initialization, t_type);
 	}
@@ -82,25 +80,53 @@ bool object::create(default_initialization_tag, type t_type)
 
 bool object::create(value_initialization_tag, type t_type)
 {
-	if (is_empty() && t_type.is_default_constructible())
+	if (is_empty() && t_type.is_destructible() && t_type.is_default_constructible())
 	{
 		return _create_value(value_initialization, t_type);
 	}
 	return false;
 }
 
+bool object::create(copy_initialization_tag, type t_type, object const& t_other)
+{
+	if (is_empty() && t_type.is_destructible() && t_type.is_copy_constructible())
+	{
+		object const other_object = t_other.cast(cvr_type::const_lvalue_reference(t_type));
+		void const* const other_value = other_object.get_raw_const_pointer();
+		if (other_value)
+		{
+			return _create_value(copy_initialization, t_type, other_value);
+		}
+	}
+	return false;
+}
+
 bool object::create(copy_initialization_tag, type t_type, void const* t_other)
 {
-	if (is_empty() && t_other && t_type.is_copy_constructible())
+	if (is_empty() && t_other && t_type.is_destructible() && t_type.is_copy_constructible())
 	{
 		return _create_value(copy_initialization, t_type, t_other);
 	}
 	return false;
 }
 
+bool object::create(move_initialization_tag, type t_type, object const& t_other)
+{
+	if (is_empty() && t_type.is_destructible() && t_type.is_move_constructible())
+	{
+		object const other_object = t_other.cast(cvr_type::rvalue_reference(t_type));
+		void* const other_value = other_object.get_raw_pointer();
+		if (other_value)
+		{
+			return _create_value(move_initialization, t_type, other_value);
+		}
+	}
+	return false;
+}
+
 bool object::create(move_initialization_tag, type t_type, void* t_other)
 {
-	if (is_empty() && t_other && t_type.is_move_constructible())
+	if (is_empty() && t_other && t_type.is_destructible() && t_type.is_move_constructible())
 	{
 		return _create_value(move_initialization, t_type, t_other);
 	}
@@ -109,31 +135,23 @@ bool object::create(move_initialization_tag, type t_type, void* t_other)
 
 bool object::create(custom_initialization_tag, type t_type, span<object const> t_args)
 {
-	// Cannot create another value if there's one already.
-	if (!is_empty() || !t_type.is_destructible())
+	if (is_empty() && t_type.is_destructible())
 	{
-		return false;
+		// Find a constructor function that accepts the given arguments.
+		std::vector<cvr_type> argument_types;
+		argument_types.reserve(t_args.get_size());
+		std::transform(
+			t_args.cbegin(),
+			t_args.cend(),
+			std::back_inserter(argument_types),
+			[](object const& t_object) { return t_object.get_cvr_type(); }
+		);
+
+		return m_type
+			.find_constructor(to_span(argument_types), lookup_option::actual_arguments | lookup_option::default_arguments)
+			.invoke(t_args, *this);
 	}
-
-	// Find a constructor function that accepts the given arguments.
-	std::vector<cvr_type> argument_types;
-	argument_types.reserve(t_args.get_size());
-	std::transform(
-		t_args.cbegin(),
-		t_args.cend(),
-		std::back_inserter(argument_types),
-		[](object const& t_object) { return t_object.get_cvr_type(); });
-
-	function const constructor = m_type.find_constructor(to_span(argument_types), lookup_option::actual_arguments | lookup_option::default_arguments);
-	argument_types.clear();
-	if (!constructor)
-	{
-		// Couldn't find a compatible constructor.
-		return false;
-	}
-
-	// Invoke the constructor.
-	return constructor.invoke(t_args, *this);
+	return false;
 }
 
 bool object::create(reference_initialization_tag, type t_type, void* t_object)
@@ -194,16 +212,13 @@ bool object::create(const_volatile_reference_initialization_tag, cvr_type t_type
 
 bool object::create(no_initialization_tag, type t_type)
 {
-	// Cannot create another value if there's one already.
 	if (is_empty() && t_type.is_destructible())
 	{
 		if (_allocate(t_type))
 		{
-			// The object is considered uninitialized until set_initialized() is called.
 			m_traits.add(value_trait::uninitialized);
 			return true;
 		}
-		// Memory allocation for value failed.
 	}
 	return false;
 }
@@ -234,20 +249,49 @@ bool object::destroy()
 
 bool object::assign(copy_initialization_tag, object const& t_other) const
 {
-	// Slicing is not allowed.
-	if (m_type.is_copy_assignable() && !is_const() && !is_volatile() && !t_other.is_volatile() && (m_type == t_other.m_type))
+	if (m_type.is_copy_assignable())
 	{
-		return m_type.assign(copy_initialization, _get_data(), t_other._get_data());
+		void* const this_value = get_raw_pointer();
+		if (this_value)
+		{
+			object const other_object = t_other.cast(cvr_type::const_lvalue_reference(m_type));
+			void const* const other_value = other_object.get_raw_const_pointer();
+			if (other_value)
+			{
+				return m_type.assign(this_value, copy_initialization, other_value);
+			}
+		}
+	}
+	return false;
+}
+
+bool object::assign(copy_initialization_tag, void const* t_other) const
+{
+	if (m_type.is_copy_assignable() && t_other)
+	{
+		void* const this_value = get_raw_pointer();
+		if (this_value)
+		{
+			return m_type.assign(this_value, copy_initialization, t_other);
+		}
 	}
 	return false;
 }
 
 bool object::assign(move_initialization_tag, object const& t_other) const
 {
-	// Slicing is not allowed.
-	if (m_type.is_move_assignable() && !is_const() && !is_volatile() && !t_other.is_const() && !t_other.is_volatile() && (m_type == t_other.m_type))
+	if (m_type.is_move_assignable())
 	{
-		return m_type.assign(move_initialization, _get_data(), t_other._get_data());
+		void* const this_value = get_raw_pointer();
+		if (this_value)
+		{
+			object const other_object = t_other.cast(cvr_type::rvalue_reference(m_type));
+			void* const other_value = other_object.get_raw_pointer();
+			if (other_value)
+			{
+				return m_type.assign(this_value, move_initialization, other_value);
+			}
+		}
 	}
 	return false;
 }
@@ -457,6 +501,12 @@ object object::cast(cvr_type t_type) const
 	return {};
 }
 
+bool object::can_cast(cvr_type t_type) const
+{
+	// RTTI objects have an additional restriction that they cannot be casted to volatile non-reference types, because it's not supported.
+	return (t_type.is_reference() || !t_type.is_volatile()) && get_cvr_type().can_cast(t_type);
+}
+
 object object::dereference() const
 {
 	object result;
@@ -515,7 +565,8 @@ bool object::invoke(const_string_view t_member_function_name, span<object const>
 			t_arguments.cbegin(),
 			t_arguments.cend(),
 			std::back_inserter(argument_types),
-			[](object const& t_object) { return t_object.get_cvr_type(); });
+			[](object const& t_object) { return t_object.get_cvr_type(); }
+		);
 
 		lookup_options const options =
 			lookup_option::base_classes |
@@ -635,18 +686,15 @@ void object::_deallocate()
 template<typename InitializationTag, typename ...Args>
 bool object::_create_value(InitializationTag t_tag, type t_type, Args&&... t_args)
 {
-	if (!_allocate(t_type))
+	if (_allocate(t_type))
 	{
-		return false;
-	}
-
-	if (!m_type.create(_get_data(), t_tag, std::forward<Args>(t_args)...))
-	{
+		if (m_type.create(_get_data(), t_tag, std::forward<Args>(t_args)...))
+		{
+			return true;
+		}
 		_deallocate();
-		return false;
 	}
-
-	return true;
+	return false;
 }
 
 bool object::_create_reference(type t_type, value_traits t_reference_traits, void* t_object)
@@ -674,10 +722,10 @@ void object::_copy_from(object const& t_other)
 			m_traits = t_other.m_traits;
 			m_type.up();
 		}
-		else if (!t_other.is_volatile()) // Only references can be volatile so this should not happen.
+		else
 		{
 			// Create a copy.
-			create(copy_initialization, t_other.m_type, t_other._get_data());
+			create(copy_initialization, t_other.m_type, t_other.get_raw_const_pointer());
 		}
 	}
 }
@@ -687,19 +735,20 @@ void object::_move_from(object&& t_other)
 	// If the object is not stored in local storage, then we "steal" the pointer instead of invoking the move constructor, even if the object's value is not a reference.
 	if (t_other.is_local())
 	{
-		KM_RTTI_ASSERT(!t_other.is_volatile(), "Found km::rtti::object with unexpected local volatile value!");
-		if (!is_uninitialized())
+		if (!t_other.is_uninitialized())
 		{
 			// Move construct this object.
+			[[maybe_unused]] bool const move_succeeded = t_other.m_type.create(&m_storage.local_data, move_initialization, &t_other.m_storage.local_data);
 			KM_RTTI_ASSERT(
-				t_other.m_type.create(&m_storage.local_data, move_initialization, &t_other.m_storage.local_data),
+				move_succeeded,
 				"Failed to move km::rtti::object with local value of type '" KM_FMT_STRING_VIEW "'!",
 				KM_FMTARG_STRING_VIEW(t_other.m_type.get_name())
 			);
 
 			// Destroy the other object.
+			[[maybe_unused]] bool const destroy_succeeded = t_other.m_type.destroy(&t_other.m_storage.local_data);
 			KM_RTTI_ASSERT(
-				t_other.m_type.destroy(&t_other.m_storage.local_data),
+				destroy_succeeded,
 				"Failed to destroy km::rtti::object with local value of type '" KM_FMT_STRING_VIEW "'!",
 				KM_FMTARG_STRING_VIEW(t_other.m_type.get_name())
 			);

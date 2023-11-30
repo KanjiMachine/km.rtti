@@ -119,7 +119,7 @@ public:
 
 private:
 	//! @brief Update the internal interface object pointer from the object itself.
-	void update();
+	void _update();
 
 private:
 	//! @brief The object owned by this interface.

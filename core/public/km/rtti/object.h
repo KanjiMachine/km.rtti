@@ -241,12 +241,28 @@ public:
 	//! @return true if the object was successfully created, false otherwise.
 	bool create(value_initialization_tag, type t_type);
 
-	//! @brief Construct an object of the given type with copy-initialization from another object of the same type.
-	//! @return true if the object was successfully created, false otherwise.
+	//! @brief Construct an object of the given type with copy-initialization from another object.
+	//! @param t_type The type of the object to create.
+	//! @param t_other Object from which copy initialization will be performed.
+	//! @return true if the object was successfully created, false otherwise (e.g. t_other is not convertible (via cast()) to t_type).
+	bool create(copy_initialization_tag, type t_type, object const& t_other);
+
+	//! @brief Construct an object of the given type with copy-initialization from another object.
+	//! @param t_type The type of the object to create.
+	//! @param t_other Pointer to an object of type t_type from which copy initialization will be performed.
+	//! @return true if the object was successfully created, false otherwise (e.g. t_other is nullptr).
 	bool create(copy_initialization_tag, type t_type, void const* t_other);
 
-	//! @brief Construct an object of the given type with move-initialization from another object of the same type.
-	//! @return true if the object was successfully created, false otherwise.
+	//! @brief Construct an object of the given type with move-initialization from another object.
+	//! @param t_type The type of the object to create.
+	//! @param t_other Object from which move initialization will be performed.
+	//! @return true if the object was successfully created, false otherwise (e.g. t_other is not convertible (via cast()) to t_type).
+	bool create(move_initialization_tag, type t_type, object const& t_other);
+
+	//! @brief Construct an object of the given type with move-initialization from another object.
+	//! @param t_type The type of the object to create.
+	//! @param t_other Pointer to an object of type t_type from which move initialization will be performed.
+	//! @return true if the object was successfully created, false otherwise (e.g. t_other is nullptr).
 	bool create(move_initialization_tag, type t_type, void* t_other);
 
 	//! @brief Construct an object of the given type by invoking a custom constructor function.
@@ -362,16 +378,28 @@ public:
 	bool destroy();
 
 	//! @brief Perform copy assignment onto this object's value from another object.
-	//! Both values MUST have the same type and the type must be copy assignable.
-	//! This value MUST be non-const. Assigning to and from volatile values is NOT supported.
-	//! @return true on success; false otherwise.
+	//! This operation is supported only if this object is non-const and non-volatile, its type is copy-assignable, and the target object is non-volatile.
+	//! @param t_other Object from which copy assignment will be performed.
+	//! @return true on success; false otherwise (e.g. t_other is not convertible (via cast()) to this object's type).
 	bool assign(copy_initialization_tag, object const& t_other) const;
 
+	//! @brief Perform copy assignment onto this object's value from another object.
+	//! This operation is supported only if this object is non-const and non-volatile, its type is copy-assignable, and the target object is non-volatile.
+	//! @param t_other Pointer to an object of the same type as this object from which copy assignment will be performed.
+	//! @return true on success; false otherwise (e.g. t_other is nullptr).
+	bool assign(copy_initialization_tag, void const* t_other) const;
+
 	//! @brief Perform move assignment onto this object's value from another object.
-	//! Both values MUST have the same type and the type must be move assignable.
-	//! Both values MUST be non-const. Assigning to and from volatile values is NOT supported.
-	//! @return true on success; false otherwise.
+	//! This operation is supported only if this object is non-const and non-volatile, its type is move-assignable, and the target object is non-const and non-volatile.
+	//! @param t_other Object from which move assignment will be performed.
+	//! @return true on success; false otherwise (e.g. t_other is not convertible (via cast()) to this object's type).
 	bool assign(move_initialization_tag, object const& t_other) const;
+
+	//! @brief Perform move assignment onto this object's value from another object.
+	//! This operation is supported only if this object is non-const and non-volatile, its type is move-assignable, and the target object is non-const and non-volatile.
+	//! @param t_other Pointer to an object of the same type as this object from which move assignment will be performed.
+	//! @return true on success; false otherwise (e.g. t_other is nullptr).
+	bool assign(move_initialization_tag, void* t_other) const;
 
 	//! @brief Create an object obtained by copy construction from this object's value.
 	//! Copy construction from volatile values is not supported.
@@ -447,6 +475,17 @@ public:
 	//! @return An object of type T (including cvr-qualifiers) containing the result of the cast operation on success; an empty object otherwise.
 	template<typename T, typename = std::enable_if_t<std::conditional_t<std::is_reference_v<T>, traits::object_can_hold_reference<T>, traits::object_can_hold_value<T>>::value>>
 	object cast() const;
+
+	//! @brief Check if this object's value can be casted (via cast()) to the provided target type.
+	//! @param t_type The type to cast this object to.
+	//! @return true if the object can be casted to t_type; false otherwise.
+	bool can_cast(cvr_type t_type) const;
+
+	//! @brief Check if this object's value can be casted (via cast()) to the provided target type.
+	//! @param t_type The type to cast this object to.
+	//! @return true if the object can be casted to t_type; false otherwise.
+	template<typename T, typename = std::enable_if_t<std::conditional_t<std::is_reference_v<T>, traits::object_can_hold_reference<T>, traits::object_can_hold_value<T>>::value>>
+	bool can_cast() const;
 
 	//! @brief Dereference this pointer object.
 	//! Some pointer types might not support dereferencing.
