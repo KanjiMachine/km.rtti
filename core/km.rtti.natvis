@@ -2,7 +2,11 @@
 <AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
 
 	<Type Name="km::rtti::system">
-		<Intrinsic Name="get_state" Expression="*((km.rtti.dll!km::rtti::system::state*)m_state)" />
+		<!-- Types used or defined inside a DLL (e.g. STL containers, private types used with pImpl idiom) need to be prefixed with the DLL name -->
+		<!-- in order to be visualized correctly, because unprefixed names are resolved in the current DLL scope, and there's no guarantee that they will resolve correctly. -->
+		<!-- Debug and release DLL have different names, so we need two versions of the same function. Only one will be parsed correctly. -->
+		<Intrinsic Name="get_state" Expression="*((km.rtti-d.dll!km::rtti::system::state*)m_state)" Optional="true" />
+		<Intrinsic Name="get_state" Expression="*((km.rtti.dll!km::rtti::system::state*)m_state)" Optional="true" />
 		<DisplayString>km.rtti system</DisplayString>
 		<Expand>
 			<Item Name="Global registry">get_state().global_registry</Item>
@@ -10,7 +14,8 @@
 	</Type>
 
 	<Type Name="km::rtti::registry">
-		<Intrinsic Name="get_state" Expression="*((km.rtti.dll!km::rtti::registry::state*)m_state)" />
+		<Intrinsic Name="get_state" Expression="*((km.rtti-d.dll!km::rtti::registry::state*)m_state)" Optional="true" />
+		<Intrinsic Name="get_state" Expression="*((km.rtti.dll!km::rtti::registry::state*)m_state)" Optional="true" />
 		<Intrinsic Name="get_types_count" Expression="get_state().m_types._Mypair._Myval2._Mylast - get_state().m_types._Mypair._Myval2._Myfirst" />
 		<Intrinsic Name="get_variables_count" Expression="get_state().m_variables._Mypair._Myval2._Mylast - get_state().m_variables._Mypair._Myval2._Myfirst" />
 		<Intrinsic Name="get_functions_count" Expression="get_state().m_functions._Mypair._Myval2._Mylast - get_state().m_functions._Mypair._Myval2._Myfirst" />
@@ -23,8 +28,8 @@
 	</Type>
 
 	<Type Name="km::rtti::info::type_info">
-		<!-- This is a trick that solves the issue with STL containers and pImpl types that needs to be prefixed with the DLL name in order to be visualized correctly regardless of which module the code is located in. -->
-		<Intrinsic Name="_this" Expression="(km.rtti.dll!km::rtti::info::type_info*)this" />
+		<Intrinsic Name="_this" Expression="(km.rtti-d.dll!km::rtti::info::type_info*)this" Optional="true" />
+		<Intrinsic Name="_this" Expression="(km.rtti.dll!km::rtti::info::type_info*)this" Optional="true" />
 		<Intrinsic Name="is_pointer" Expression="m_category_specific_info.category == type_category::pointer_type" />
 		<Intrinsic Name="is_enum" Expression="m_category_specific_info.category == type_category::enumeration_type" />
 		<Intrinsic Name="is_class" Expression="m_category_specific_info.category == type_category::class_type" />
@@ -70,21 +75,22 @@
 	</Type>
 
 	<Type Name="km::rtti::cvr_type">
-		<Intrinsic Name="is_valid" Expression="m_info != nullptr" />
-		<DisplayString Condition="m_traits.m_value == trait::none">{*m_info}</DisplayString>
-		<DisplayString Condition="m_traits.m_value == trait::is_const">{*m_info} const</DisplayString>
-		<DisplayString Condition="m_traits.m_value == trait::is_volatile">{*m_info} volatile</DisplayString>
-		<DisplayString Condition="m_traits.m_value == (trait::is_const | trait::is_volatile)">{*m_info} const volatile</DisplayString>
-		<DisplayString Condition="m_traits.m_value == trait::is_reference">{*m_info}&amp;</DisplayString>
-		<DisplayString Condition="m_traits.m_value == (trait::is_const | trait::is_reference)">{*m_info} const&amp;</DisplayString>
-		<DisplayString Condition="m_traits.m_value == (trait::is_volatile | trait::is_reference)">{*m_info} volatile&amp;</DisplayString>
-		<DisplayString Condition="m_traits.m_value == (trait::is_const | trait::is_volatile | trait::is_reference)">{*m_info} const volatile&amp;</DisplayString>
-		<DisplayString Condition="m_traits.m_value == (trait::is_reference | trait::is_rvalue_reference)">{*m_info}&amp;&amp;</DisplayString>
-		<DisplayString Condition="m_traits.m_value == (trait::is_const | trait::is_reference | trait::is_rvalue_reference)">{*m_info} const&amp;&amp;</DisplayString>
-		<DisplayString Condition="m_traits.m_value == (trait::is_volatile | trait::is_reference | trait::is_rvalue_reference)">{*m_info} volatile&amp;&amp;</DisplayString>
-		<DisplayString Condition="m_traits.m_value == (trait::is_const | trait::is_volatile | trait::is_reference | trait::is_rvalue_reference)">{*m_info} const volatile&amp;&amp;</DisplayString>
+		<Intrinsic Name="is_valid" Expression="m_unqualified_type.m_info != nullptr" />
+		<DisplayString Condition="m_traits.m_value == trait::none">{m_unqualified_type}</DisplayString>
+		<DisplayString Condition="m_traits.m_value == trait::is_const">{m_unqualified_type} const</DisplayString>
+		<DisplayString Condition="m_traits.m_value == trait::is_volatile">{m_unqualified_type} volatile</DisplayString>
+		<DisplayString Condition="m_traits.m_value == (trait::is_const | trait::is_volatile)">{m_unqualified_type} const volatile</DisplayString>
+		<DisplayString Condition="m_traits.m_value == trait::is_reference">{m_unqualified_type}&amp;</DisplayString>
+		<DisplayString Condition="m_traits.m_value == (trait::is_const | trait::is_reference)">{m_unqualified_type} const&amp;</DisplayString>
+		<DisplayString Condition="m_traits.m_value == (trait::is_volatile | trait::is_reference)">{m_unqualified_type} volatile&amp;</DisplayString>
+		<DisplayString Condition="m_traits.m_value == (trait::is_const | trait::is_volatile | trait::is_reference)">{m_unqualified_type} const volatile&amp;</DisplayString>
+		<DisplayString Condition="m_traits.m_value == (trait::is_reference | trait::is_rvalue_reference)">{m_unqualified_type}&amp;&amp;</DisplayString>
+		<DisplayString Condition="m_traits.m_value == (trait::is_const | trait::is_reference | trait::is_rvalue_reference)">{m_unqualified_type} const&amp;&amp;</DisplayString>
+		<DisplayString Condition="m_traits.m_value == (trait::is_volatile | trait::is_reference | trait::is_rvalue_reference)">{m_unqualified_type} volatile&amp;&amp;</DisplayString>
+		<DisplayString Condition="m_traits.m_value == (trait::is_const | trait::is_volatile | trait::is_reference | trait::is_rvalue_reference)">{m_unqualified_type} const volatile&amp;&amp;</DisplayString>
 		<Expand>
-			<ExpandedItem Condition="is_valid()">*m_info</ExpandedItem>
+			<Item Name="CVR Qualifiers" Condition="is_valid()">m_traits</Item>
+			<ExpandedItem Condition="is_valid()">m_unqualified_type</ExpandedItem>
 		</Expand>
 	</Type>
 
@@ -97,8 +103,8 @@
 	</Type>
 
 	<Type Name="km::rtti::info::variable_info">
-    <!-- See type_info for _this. -->
-    <Intrinsic Name="_this" Expression="(km.rtti.dll!km::rtti::info::variable_info*)this" />
+		<Intrinsic Name="_this" Expression="(km.rtti-d.dll!km::rtti::info::variable_info*)this" Optional="true" />
+		<Intrinsic Name="_this" Expression="(km.rtti.dll!km::rtti::info::variable_info*)this" Optional="true" />
 		<Intrinsic Name="is_global" Expression="m_object_type.m_info == nullptr" />
 		<Intrinsic Name="is_member" Expression="m_object_type.m_info != nullptr" />
 		<Intrinsic Name="is_static_member" Expression="is_member() &amp;&amp; (m_traits.m_value &amp; variable_trait::is_static)" />
@@ -124,8 +130,8 @@
 	</Type>
 
 	<Type Name="km::rtti::info::function_info">
-    <!-- See type_info for _this. -->
-    <Intrinsic Name="_this" Expression="(km.rtti.dll!km::rtti::info::function_info*)this" />
+		<Intrinsic Name="_this" Expression="(km.rtti-d.dll!km::rtti::info::function_info*)this" Optional="true" />
+		<Intrinsic Name="_this" Expression="(km.rtti.dll!km::rtti::info::function_info*)this" Optional="true" />
 		<Intrinsic Name="is_global" Expression="m_object_type.m_info == nullptr" />
 		<Intrinsic Name="is_member" Expression="m_object_type.m_info != nullptr" />
 		<Intrinsic Name="is_static_member" Expression="is_member() &amp;&amp; (m_traits.m_value &amp; function_trait::is_static)" />
@@ -155,8 +161,8 @@
 	</Type>
 
 	<Type Name="km::rtti::info::formal_argument_info">
-    <!-- See type_info for _this. -->
-    <Intrinsic Name="_this" Expression="(km.rtti.dll!km::rtti::info::formal_argument_info*)this" />
+		<Intrinsic Name="_this" Expression="(km.rtti-d.dll!km::rtti::info::formal_argument_info*)this" Optional="true" />
+		<Intrinsic Name="_this" Expression="(km.rtti.dll!km::rtti::info::formal_argument_info*)this" Optional="true" />
 		<DisplayString>{m_name,s8b}</DisplayString>
 		<Expand>
 			<Item Name="Type">m_type</Item>
@@ -165,163 +171,147 @@
 		</Expand>
 	</Type>
 
-	<Type Name="km::rtti::info::formal_argument_info::default_value">
-    <!-- See type_info for _this. -->
-    <Intrinsic Name="_this" Expression="(km.rtti.dll!km::rtti::info::formal_argument_info::default_value*)this" />
-		<DisplayString>{*(_this()->m_object._Mypair._Myval2)}</DisplayString>
-		<Expand>
-			<ExpandedItem>*(_this()->m_object._Mypair._Myval2)</ExpandedItem>
-		</Expand>
-	</Type>
-
-	<Type Name="km::rtti::extenders::native_type_info_extender&lt;*&gt;">
-		<Intrinsic Name="is_valid" Expression="m_info != nullptr" />
-		<DisplayString Condition="!is_valid()">&lt;Invalid native type extender&gt;</DisplayString>
-		<DisplayString Condition="is_valid()">Extender for "{(km::rtti::info::type_info&amp;)(*m_info)}"</DisplayString>
-		<Expand>
-			<ExpandedItem Condition="is_valid()">(km::rtti::info::type_info&amp;)(*m_info)</ExpandedItem>
-		</Expand>
-	</Type>
-
 	<Type Name="km::rtti::object">
 		<Intrinsic Name="is_empty" Expression="m_type.m_info == nullptr" />
-		<Intrinsic Name="is_local" Expression="(bool)(m_traits.m_value &amp; trait::local)" />
+		<Intrinsic Name="is_local" Expression="(bool)(m_traits.m_value &amp; value_trait::local)" />
 		<Intrinsic Name="get_data" Expression="(void*)(is_local() ? (&amp;m_storage.local_data) : (m_storage.pointer_data))" />
-		<!-- For certain known types we can provide a more in-depth visualizer that displays the actual value stored in the object. Unfortunately this doesn't scale well as we cannot do it for every possible type. -->
-		<Intrinsic Name="is_bool" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "bool", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_char" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "char", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_char8_t" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "char8_t", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_char16_t" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "char16_t", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_char32_t" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "char32_t", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_wchar_t" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "wchar_t", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_unsigned_int" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "unsigned int", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_unsigned_char" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "unsigned char", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_unsigned_short" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "unsigned short", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_unsigned_long" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "unsigned long", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_signed_int" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "int", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_signed_char" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "signed char", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_signed_short" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "short", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_signed_long" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "long", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_uint64" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "unsigned __int64", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_int64" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "__int64", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_float" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "float", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_double" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "double", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_long_double" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "long double", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_void_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "void*", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_char_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "char*", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_const_char_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "const char*", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_char8_t_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "char8_t*", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_const_char8_t_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "const char8_t*", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_char16_t_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "char16_t*", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_const_char16_t_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "const char16_t*", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_char32_t_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "char32_t*", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_const_char32_t_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "const char32_t*", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_wchar_t_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "wchar_t*", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_const_wchar_t_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "const wchar_t*", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_std_string" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "class std::basic_string&lt;char,struct std::char_traits&lt;char&gt;,class std::allocator&lt;char&gt; &gt; ", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_std_u8string" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "class std::basic_string&lt;char8_t,struct std::char_traits&lt;char8_t&gt;,class std::allocator&lt;char8_t&gt; &gt; ", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_std_u16string" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "class std::basic_string&lt;char16_t,struct std::char_traits&lt;char16_t&gt;,class std::allocator&lt;char16_t&gt; &gt; ", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_std_u32string" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "class std::basic_string&lt;char32_t,struct std::char_traits&lt;char32_t&gt;,class std::allocator&lt;char32_t&gt; &gt; ", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_std_wstring" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "class std::basic_string&lt;wchar_t,struct std::char_traits&lt;wchar_t&gt;,class std::allocator&lt;wchar_t&gt; &gt; ", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_std_string_view" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "class std::basic_string_view&lt;char,struct std::char_traits&lt;char&gt; &gt; ", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_std_u8string_view" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "class std::basic_string_view&lt;char8_t,struct std::char_traits&lt;char8_t&gt; &gt; ", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_std_u16string_view" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "class std::basic_string_view&lt;char16_t,struct std::char_traits&lt;char16_t&gt; &gt; ", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_std_u32string_view" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "class std::basic_string_view&lt;char32_t,struct std::char_traits&lt;char32_t&gt; &gt; ", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_std_wstring_view" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "class std::basic_string_view&lt;wchar_t,struct std::char_traits&lt;wchar_t&gt; &gt; ", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_km_uuid" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "class km::uuid", m_type.m_info->m_name._Mysize) == 0)' />
-		<Intrinsic Name="is_km_tri_state" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name._Mydata, "enum km::tri_state", m_type.m_info->m_name._Mysize) == 0)' />
+		<!-- For certain known types we can provide a more in-depth visualizer that displays the actual value stored in the object. -->
+		<!-- Unfortunately this doesn't scale well as we cannot do it for every possible type. -->
+		<Intrinsic Name="is_bool" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "bool", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_char" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "char", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_char8_t" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "char8_t", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_char16_t" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "char16_t", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_char32_t" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "char32_t", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_wchar_t" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "wchar_t", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_unsigned_int" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "unsigned int", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_unsigned_char" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "unsigned char", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_unsigned_short" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "unsigned short", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_unsigned_long" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "unsigned long", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_signed_int" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "int", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_signed_char" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "signed char", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_signed_short" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "short", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_signed_long" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "long", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_uint64" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "unsigned __int64", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_int64" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "__int64", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_float" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "float", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_double" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "double", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_long_double" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "long double", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_void_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "void*", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_void_const_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "const void*", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_char_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "char*", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_char_const_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "const char*", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_wchar_t_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "wchar_t*", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_wchar_t_const_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "const wchar_t*", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_char8_t_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "char8_t*", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_char8_t_const_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "const char8_t*", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_char16_t_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "char16_t*", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_char16_t_const_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "const char16_t*", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_char32_t_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "char32_t*", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_char32_t_const_pointer" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "const char32_t*", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_std_string" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "class std::basic_string&lt;char,struct std::char_traits&lt;char&gt;,class std::allocator&lt;char&gt; &gt; ", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_std_u8string" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "class std::basic_string&lt;char8_t,struct std::char_traits&lt;char8_t&gt;,class std::allocator&lt;char8_t&gt; &gt; ", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_std_u16string" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "class std::basic_string&lt;char16_t,struct std::char_traits&lt;char16_t&gt;,class std::allocator&lt;char16_t&gt; &gt; ", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_std_u32string" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "class std::basic_string&lt;char32_t,struct std::char_traits&lt;char32_t&gt;,class std::allocator&lt;char32_t&gt; &gt; ", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_std_wstring" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "class std::basic_string&lt;wchar_t,struct std::char_traits&lt;wchar_t&gt;,class std::allocator&lt;wchar_t&gt; &gt; ", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_std_string_view" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "class std::basic_string_view&lt;char,struct std::char_traits&lt;char&gt; &gt; ", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_std_u8string_view" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "class std::basic_string_view&lt;char8_t,struct std::char_traits&lt;char8_t&gt; &gt; ", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_std_u16string_view" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "class std::basic_string_view&lt;char16_t,struct std::char_traits&lt;char16_t&gt; &gt; ", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_std_u32string_view" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "class std::basic_string_view&lt;char32_t,struct std::char_traits&lt;char32_t&gt; &gt; ", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_std_wstring_view" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "class std::basic_string_view&lt;wchar_t,struct std::char_traits&lt;wchar_t&gt; &gt; ", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_km_uuid" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "class km::uuid", m_type.m_info->m_name.m_size) == 0)' />
+		<Intrinsic Name="is_km_tri_state" Expression='!is_empty() &amp;&amp; (strncmp(m_type.m_info->m_name.m_begin, "enum km::tri_state", m_type.m_info->m_name.m_size) == 0)' />
 		<DisplayString Condition="is_empty()">&lt;Empty object&gt;</DisplayString>
-		<DisplayString Condition="is_bool()">[bool] {*(bool*)get_data()}</DisplayString>
-		<DisplayString Condition="is_char()">[char] {*(char*)get_data()}</DisplayString>
-		<DisplayString Condition="is_char8_t()">[char] {*(char8_t*)get_data()}</DisplayString>
-		<DisplayString Condition="is_char16_t()">[char] {*(char16_t*)get_data()}</DisplayString>
-		<DisplayString Condition="is_char32_t()">[char] {*(char32_t*)get_data()}</DisplayString>
-		<DisplayString Condition="is_wchar_t()">[char] {*(wchar_t*)get_data()}</DisplayString>
-		<DisplayString Condition="is_unsigned_int()">[unsigned int] {*(unsigned int*)get_data()}</DisplayString>
-		<DisplayString Condition="is_unsigned_char()">[unsigned char] {*(unsigned char*)get_data()}</DisplayString>
-		<DisplayString Condition="is_unsigned_short()">[unsigned short] {*(unsigned short*)get_data()}</DisplayString>
-		<DisplayString Condition="is_unsigned_long()">[unsigned long] {*(unsigned long*)get_data()}</DisplayString>
-		<DisplayString Condition="is_signed_int()">[int] {*(int*)get_data()}</DisplayString>
-		<DisplayString Condition="is_signed_char()">[signed char] {*(signed char*)get_data()}</DisplayString>
-		<DisplayString Condition="is_signed_short()">[unsigned short] {*(short*)get_data()}</DisplayString>
-		<DisplayString Condition="is_signed_long()">[unsigned long] {*(long*)get_data()}</DisplayString>
-		<DisplayString Condition="is_uint64()">[uint64_t] {*(unsigned __int64*)get_data()}</DisplayString>
-		<DisplayString Condition="is_int64()">[int64_t] {*(__int64*)get_data()}</DisplayString>
-		<DisplayString Condition="is_float()">[float] {*(float*)get_data()}</DisplayString>
-		<DisplayString Condition="is_double()">[double] {*(double*)get_data()}</DisplayString>
-		<DisplayString Condition="is_long_double()">[long double] {*(long double*)get_data()}</DisplayString>
-		<DisplayString Condition="is_void_pointer()">[void*] {*(void**)get_data()}</DisplayString>
-		<DisplayString Condition="is_char_pointer()">[char*] {*(char**)get_data()}</DisplayString>
-		<DisplayString Condition="is_const_char_pointer()">[const char*] {*(const char**)get_data()}</DisplayString>
-		<DisplayString Condition="is_char8_t_pointer()">[char8_t*] {*(char8_t**)get_data()}</DisplayString>
-		<DisplayString Condition="is_const_char8_t_pointer()">[const char8_t*] {*(const char8_t**)get_data()}</DisplayString>
-		<DisplayString Condition="is_char8_t_pointer()">[char8_t*] {*(char8_t**)get_data()}</DisplayString>
-		<DisplayString Condition="is_const_char8_t_pointer()">[const char8_t*] {*(const char8_t**)get_data()}</DisplayString>
-		<DisplayString Condition="is_char16_t_pointer()">[char16_t*] {*(char16_t**)get_data()}</DisplayString>
-		<DisplayString Condition="is_const_char16_t_pointer()">[const char16_t*] {*(const char16_t**)get_data()}</DisplayString>
-		<DisplayString Condition="is_char32_t_pointer()">[char32_t*] {*(char32_t**)get_data()}</DisplayString>
-		<DisplayString Condition="is_const_char32_t_pointer()">[const char32_t*] {*(const char32_t**)get_data()}</DisplayString>
-		<DisplayString Condition="is_wchar_t_pointer()">[wchar_t*] {*(wchar_t**)get_data()}</DisplayString>
-		<DisplayString Condition="is_const_wchar_t_pointer()">[const wchar_t*] {*(const wchar_t**)get_data()}</DisplayString>
-		<DisplayString Condition="is_std_string()">[std::string] {*(std::string*)get_data()}</DisplayString>
-		<!--<DisplayString Condition="is_std_u8string()">[std::u8string] {*(std::u8string*)get_data()}</DisplayString>-->
-		<!--<DisplayString Condition="is_std_u16string()">[std::u16string] {*(std::u16string*)get_data()}</DisplayString>-->
-		<!--<DisplayString Condition="is_std_u32string()">[std::u32string] {*(std::u32string*)get_data()}</DisplayString>-->
-		<DisplayString Condition="is_std_wstring()">[std::wstring] {*(std::wstring*)get_data()}</DisplayString>
-		<DisplayString Condition="is_std_string_view()">[std::string_view] {*(std::string_view*)get_data()}</DisplayString>
-		<!--<DisplayString Condition="is_std_u8string_view()">[std::u8string_view] {*(std::u8string_view*)get_data()}</DisplayString>-->
-		<!--<DisplayString Condition="is_std_u16string_view()">[std::u16string_view] {*(std::u16string_view*)get_data()}</DisplayString>-->
-		<!--<DisplayString Condition="is_std_u32string_view()">[std::u32string_view] {*(std::u32string_view*)get_data()}</DisplayString>-->
-		<!--<DisplayString Condition="is_std_wstring_view()">[std::wstring_view] {*(std::wstring_view*)get_data()}</DisplayString>-->
-		<DisplayString Condition="is_km_uuid()">[km::uuid] {*(km::uuid*)get_data()}</DisplayString>
-		<!--<DisplayString Condition="is_km_tri_state()">[km::tri_state] {*(km::tri_state*)get_data()}</DisplayString>-->
+		<DisplayString Condition="is_bool()" Optional="true">[bool] {*(bool*)get_data()}</DisplayString>
+		<DisplayString Condition="is_char()" Optional="true">[char] {*(char*)get_data()}</DisplayString>
+		<DisplayString Condition="is_char8_t()" Optional="true">[char] {*(char8_t*)get_data()}</DisplayString>
+		<DisplayString Condition="is_char16_t()" Optional="true">[char] {*(char16_t*)get_data()}</DisplayString>
+		<DisplayString Condition="is_char32_t()" Optional="true">[char] {*(char32_t*)get_data()}</DisplayString>
+		<DisplayString Condition="is_wchar_t()" Optional="true">[char] {*(wchar_t*)get_data()}</DisplayString>
+		<DisplayString Condition="is_unsigned_int()" Optional="true">[unsigned int] {*(unsigned int*)get_data()}</DisplayString>
+		<DisplayString Condition="is_unsigned_char()" Optional="true">[unsigned char] {*(unsigned char*)get_data()}</DisplayString>
+		<DisplayString Condition="is_unsigned_short()" Optional="true">[unsigned short] {*(unsigned short*)get_data()}</DisplayString>
+		<DisplayString Condition="is_unsigned_long()" Optional="true">[unsigned long] {*(unsigned long*)get_data()}</DisplayString>
+		<DisplayString Condition="is_signed_int()" Optional="true">[int] {*(int*)get_data()}</DisplayString>
+		<DisplayString Condition="is_signed_char()" Optional="true">[signed char] {*(signed char*)get_data()}</DisplayString>
+		<DisplayString Condition="is_signed_short()" Optional="true">[unsigned short] {*(short*)get_data()}</DisplayString>
+		<DisplayString Condition="is_signed_long()" Optional="true">[unsigned long] {*(long*)get_data()}</DisplayString>
+		<DisplayString Condition="is_uint64()" Optional="true">[uint64_t] {*(unsigned __int64*)get_data()}</DisplayString>
+		<DisplayString Condition="is_int64()" Optional="true">[int64_t] {*(__int64*)get_data()}</DisplayString>
+		<DisplayString Condition="is_float()" Optional="true">[float] {*(float*)get_data()}</DisplayString>
+		<DisplayString Condition="is_double()" Optional="true">[double] {*(double*)get_data()}</DisplayString>
+		<DisplayString Condition="is_long_double()" Optional="true">[long double] {*(long double*)get_data()}</DisplayString>
+		<DisplayString Condition="is_void_pointer()" Optional="true">[void*] {*(void**)get_data()}</DisplayString>
+		<DisplayString Condition="is_void_const_pointer()" Optional="true">[void const*] {*(void const**)get_data()}</DisplayString>
+		<DisplayString Condition="is_char_pointer()" Optional="true">[char*] {*(char**)get_data()}</DisplayString>
+		<DisplayString Condition="is_char_const_pointer()" Optional="true">[char const*] {*(char const**)get_data()}</DisplayString>
+		<DisplayString Condition="is_wchar_t_pointer()" Optional="true">[wchar_t*] {*(wchar_t**)get_data()}</DisplayString>
+		<DisplayString Condition="is_wchar_t_const_pointer()" Optional="true">[wchar_t const*] {*(wchar_t const**)get_data()}</DisplayString>
+		<DisplayString Condition="is_char8_t_pointer()" Optional="true">[char8_t*] {*(char8_t**)get_data()}</DisplayString>
+		<DisplayString Condition="is_char8_t_const_pointer()" Optional="true">[char8_t const*] {*(char8_t const**)get_data()}</DisplayString>
+		<DisplayString Condition="is_char16_t_pointer()" Optional="true">[char16_t*] {*(char16_t**)get_data()}</DisplayString>
+		<DisplayString Condition="is_char16_t_const_pointer()" Optional="true">[char16_t const*] {*(char16_t const**)get_data()}</DisplayString>
+		<DisplayString Condition="is_char32_t_pointer()" Optional="true">[char32_t*] {*(char32_t**)get_data()}</DisplayString>
+		<DisplayString Condition="is_char32_t_const_pointer()" Optional="true">[char32_t const*] {*(char32_t const**)get_data()}</DisplayString>
+		<DisplayString Condition="is_std_string()" Optional="true">[std::string] {*(std::string*)get_data()}</DisplayString>
+		<DisplayString Condition="is_std_u8string()" Optional="true">[std::u8string] {*(std::u8string*)get_data()}</DisplayString>
+		<DisplayString Condition="is_std_u16string()" Optional="true">[std::u16string] {*(std::u16string*)get_data()}</DisplayString>
+		<DisplayString Condition="is_std_u32string()" Optional="true">[std::u32string] {*(std::u32string*)get_data()}</DisplayString>
+		<DisplayString Condition="is_std_wstring()" Optional="true">[std::wstring] {*(std::wstring*)get_data()}</DisplayString>
+		<DisplayString Condition="is_std_string_view()" Optional="true">[std::string_view] {*(std::string_view*)get_data()}</DisplayString>
+		<DisplayString Condition="is_std_u8string_view()" Optional="true">[std::u8string_view] {*(std::u8string_view*)get_data()}</DisplayString>
+		<DisplayString Condition="is_std_u16string_view()" Optional="true">[std::u16string_view] {*(std::u16string_view*)get_data()}</DisplayString>
+		<DisplayString Condition="is_std_u32string_view()" Optional="true">[std::u32string_view] {*(std::u32string_view*)get_data()}</DisplayString>
+		<DisplayString Condition="is_std_wstring_view()" Optional="true">[std::wstring_view] {*(std::wstring_view*)get_data()}</DisplayString>
+		<DisplayString Condition="is_km_uuid()" Optional="true">[km::uuid] {*(km::uuid*)get_data()}</DisplayString>
+		<DisplayString Condition="is_km_tri_state()" Optional="true">[km::tri_state] {*(km::tri_state*)get_data()}</DisplayString>
 		<DisplayString Condition="!is_empty()">Object [{m_type}]</DisplayString>
 		<Expand>
 			<Item Condition="!is_empty()" Name="Type">m_type</Item>
 			<Item Condition="!is_empty()" Name="Traits">m_traits</Item>
 			<Item Condition="!is_empty()" Name="Data pointer">get_data()</Item>
-			<Item Condition='is_bool()' Name="Data">*(bool*)get_data()</Item>
-			<Item Condition='is_char()' Name="Data">*(char*)get_data()</Item>
-			<Item Condition='is_char8_t()' Name="Data">*(char8_t*)get_data()</Item>
-			<Item Condition='is_char16_t()' Name="Data">*(char16_t*)get_data()</Item>
-			<Item Condition='is_char32_t()' Name="Data">*(char32_t*)get_data()</Item>
-			<Item Condition='is_wchar_t()' Name="Data">*(wchar_t*)get_data()</Item>
-			<Item Condition='is_unsigned_int()' Name="Data">*(unsigned int*)get_data()</Item>
-			<Item Condition='is_unsigned_char()' Name="Data">*(unsigned char*)get_data()</Item>
-			<Item Condition='is_unsigned_short()' Name="Data">*(unsigned short*)get_data()</Item>
-			<Item Condition='is_unsigned_long()' Name="Data">*(unsigned long*)get_data()</Item>
-			<Item Condition='is_signed_int()' Name="Data">*(int*)get_data()</Item>
-			<Item Condition='is_signed_char()' Name="Data">*(signed char*)get_data()</Item>
-			<Item Condition='is_signed_short()' Name="Data">*(short*)get_data()</Item>
-			<Item Condition='is_signed_long()' Name="Data">*(long*)get_data()</Item>
-			<Item Condition='is_uint64()' Name="Data">*(unsigned __int64*)get_data()</Item>
-			<Item Condition='is_int64()' Name="Data">*(__int64*)get_data()</Item>
-			<Item Condition='is_float()' Name="Data">*(float*)get_data()</Item>
-			<Item Condition='is_double()' Name="Data">*(double*)get_data()</Item>
-			<Item Condition='is_long_double()' Name="Data">*(long double*)get_data()</Item>
-			<Item Condition='is_void_pointer()' Name="Data">*(void**)get_data()</Item>
-			<Item Condition='is_char_pointer()' Name="Data">*(char**)get_data()</Item>
-			<Item Condition='is_const_char_pointer()' Name="Data">*(const char**)get_data()</Item>
-			<Item Condition='is_char8_t_pointer()' Name="Data">*(char8_t**)get_data()</Item>
-			<Item Condition='is_const_char8_t_pointer()' Name="Data">*(const char8_t**)get_data()</Item>
-			<Item Condition='is_char16_t_pointer()' Name="Data">*(char16_t**)get_data()</Item>
-			<Item Condition='is_const_char16_t_pointer()' Name="Data">*(const char16_t**)get_data()</Item>
-			<Item Condition='is_char32_t_pointer()' Name="Data">*(char32_t**)get_data()</Item>
-			<Item Condition='is_const_char32_t_pointer()' Name="Data">*(const char32_t**)get_data()</Item>
-			<Item Condition='is_wchar_t_pointer()' Name="Data">*(wchar_t**)get_data()</Item>
-			<Item Condition='is_const_wchar_t_pointer()' Name="Data">*(const wchar_t**)get_data()</Item>
-			<Item Condition='is_std_string()' Name="Data">*(std::string*)get_data()</Item>
-			<!--<Item Condition='is_std_u8string()' Name="Data">*(std::u8string*)get_data()</Item>-->
-			<!--<Item Condition='is_std_u16string()' Name="Data">*(std::u16string*)get_data()</Item>-->
-			<!--<Item Condition='is_std_u32string()' Name="Data">*(std::u32string*)get_data()</Item>-->
-			<Item Condition='is_std_wstring()' Name="Data">*(std::wstring*)get_data()</Item>
-			<Item Condition='is_std_string_view()' Name="Data">*(std::string_view*)get_data()</Item>
-			<!--<Item Condition='is_std_u8string_view()' Name="Data">*(std::u8string_view*)get_data()</Item>-->
-			<!--<Item Condition='is_std_u16string_view()' Name="Data">*(std::u16string_view*)get_data()</Item>-->
-			<!--<Item Condition='is_std_u32string_view()' Name="Data">*(std::u32string_view*)get_data()</Item>-->
-			<!--<Item Condition='is_std_wstring_view()' Name="Data">*(std::wstring_view*)get_data()</Item>-->
-			<Item Condition='is_km_uuid()' Name="Data">*(km::uuid*)get_data()</Item>
-			<!--<Item Condition='is_km_tri_state()' Name="Data">*(km::tri_state*)get_data()</Item>-->
+			<Item Condition="is_bool()" Optional="true" Name="Data">*(bool*)get_data()</Item>
+			<Item Condition="is_char()" Optional="true" Name="Data">*(char*)get_data()</Item>
+			<Item Condition="is_char8_t()" Optional="true" Name="Data">*(char8_t*)get_data()</Item>
+			<Item Condition="is_char16_t()" Optional="true" Name="Data">*(char16_t*)get_data()</Item>
+			<Item Condition="is_char32_t()" Optional="true" Name="Data">*(char32_t*)get_data()</Item>
+			<Item Condition="is_wchar_t()" Optional="true" Name="Data">*(wchar_t*)get_data()</Item>
+			<Item Condition="is_unsigned_int()" Optional="true" Name="Data">*(unsigned int*)get_data()</Item>
+			<Item Condition="is_unsigned_char()" Optional="true" Name="Data">*(unsigned char*)get_data()</Item>
+			<Item Condition="is_unsigned_short()" Optional="true" Name="Data">*(unsigned short*)get_data()</Item>
+			<Item Condition="is_unsigned_long()" Optional="true" Name="Data">*(unsigned long*)get_data()</Item>
+			<Item Condition="is_signed_int()" Optional="true" Name="Data">*(int*)get_data()</Item>
+			<Item Condition="is_signed_char()" Optional="true" Name="Data">*(signed char*)get_data()</Item>
+			<Item Condition="is_signed_short()" Optional="true" Name="Data">*(short*)get_data()</Item>
+			<Item Condition="is_signed_long()" Optional="true" Name="Data">*(long*)get_data()</Item>
+			<Item Condition="is_uint64()" Optional="true" Name="Data">*(unsigned __int64*)get_data()</Item>
+			<Item Condition="is_int64()" Optional="true" Name="Data">*(__int64*)get_data()</Item>
+			<Item Condition="is_float()" Optional="true" Name="Data">*(float*)get_data()</Item>
+			<Item Condition="is_double()" Optional="true" Name="Data">*(double*)get_data()</Item>
+			<Item Condition="is_long_double()" Optional="true" Name="Data">*(long double*)get_data()</Item>
+			<Item Condition="is_void_pointer()" Optional="true" Name="Data">*(void**)get_data()</Item>
+			<Item Condition="is_void_const_pointer()" Optional="true" Name="Data">*(void const**)get_data()</Item>
+			<Item Condition="is_char_pointer()" Optional="true" Name="Data">*(char**)get_data()</Item>
+			<Item Condition="is_char_const_pointer()" Optional="true" Name="Data">*(char const**)get_data()</Item>
+			<Item Condition="is_wchar_t_pointer()" Optional="true" Name="Data">*(wchar_t**)get_data()</Item>
+			<Item Condition="is_wchar_t_const_pointer()" Optional="true" Name="Data">*(wchar_t const**)get_data()</Item>
+			<Item Condition="is_char8_t_pointer()" Optional="true" Name="Data">*(char8_t**)get_data()</Item>
+			<Item Condition="is_char8_t_const_pointer()" Optional="true" Name="Data">*(char8_t const**)get_data()</Item>
+			<Item Condition="is_char16_t_pointer()" Optional="true" Name="Data">*(char16_t**)get_data()</Item>
+			<Item Condition="is_char16_t_const_pointer()" Optional="true" Name="Data">*(char16_t const**)get_data()</Item>
+			<Item Condition="is_char32_t_pointer()" Optional="true" Name="Data">*(char32_t**)get_data()</Item>
+			<Item Condition="is_char32_t_const_pointer()" Optional="true" Name="Data">*(char32_t const**)get_data()</Item>
+			<Item Condition="is_std_string()" Optional="true" Name="Data">*(std::string*)get_data()</Item>
+			<Item Condition="is_std_u8string()" Optional="true" Name="Data">*(std::u8string*)get_data()</Item>
+			<Item Condition="is_std_u16string()" Optional="true" Name="Data">*(std::u16string*)get_data()</Item>
+			<Item Condition="is_std_u32string()" Optional="true" Name="Data">*(std::u32string*)get_data()</Item>
+			<Item Condition="is_std_wstring()" Optional="true" Name="Data">*(std::wstring*)get_data()</Item>
+			<Item Condition="is_std_string_view()" Optional="true" Name="Data">*(std::string_view*)get_data()</Item>
+			<Item Condition="is_std_u8string_view()" Optional="true" Name="Data">*(std::u8string_view*)get_data()</Item>
+			<Item Condition="is_std_u16string_view()" Optional="true" Name="Data">*(std::u16string_view*)get_data()</Item>
+			<Item Condition="is_std_u32string_view()" Optional="true" Name="Data">*(std::u32string_view*)get_data()</Item>
+			<Item Condition="is_std_wstring_view()" Optional="true" Name="Data">*(std::wstring_view*)get_data()</Item>
+			<Item Condition="is_km_uuid()" Optional="true" Name="Data">*(km::uuid*)get_data()</Item>
+			<Item Condition="is_km_tri_state()" Optional="true" Name="Data">*(km::tri_state*)get_data()</Item>
 		</Expand>
 	</Type>
 
