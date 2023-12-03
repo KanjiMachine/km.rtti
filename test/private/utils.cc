@@ -399,7 +399,8 @@ void dump_function(function t_function)
 		// Print global functions names differently.
 		log() <<
 			(t_function.is_static_member() ? "static " : "") <<
-			t_function.get_name();
+			t_function.get_name() <<
+			(t_function.is_noexcept() ? " noexcept" : "");
 	}
 	else
 	{
@@ -426,7 +427,8 @@ void dump_function(function t_function)
 			// Display constructors differently.
 			log() <<
 				get_type_name(t_function.get_object_type(), true) <<
-				"(" << argument_types_with_names << ")";
+				"(" << argument_types_with_names << ")" <<
+				(t_function.is_noexcept() ? " noexcept" : "");
 		}
 		else
 		{
@@ -435,7 +437,8 @@ void dump_function(function t_function)
 				get_type_name(t_function.get_return_type(), true) << " " <<
 				t_function.get_name() << "(" << argument_types_with_names << ")" <<
 				(t_function.is_const() ? " const" : "") <<
-				(t_function.is_volatile() ? " volatile" : "");
+				(t_function.is_volatile() ? " volatile" : "") <<
+				(t_function.is_noexcept() ? " noexcept" : "");
 		}
 	}
 
@@ -466,6 +469,7 @@ void dump_function(function t_function)
 	log() << "Is non-static member? " << yes_or_no(t_function.is_non_static_member());
 	log() << "Is const? " << yes_or_no(t_function.is_const());
 	log() << "Is volatile? " << yes_or_no(t_function.is_volatile());
+	log() << "Is noexcept? " << yes_or_no(t_function.is_noexcept());
 	log() << "Is invocable? " << yes_or_no(t_function.is_invocable());
 	log() << "Is constructor? " << yes_or_no(t_function.is_constructor());
 	log() << "Is converter? " << yes_or_no(t_function.is_converter());

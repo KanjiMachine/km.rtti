@@ -26,7 +26,7 @@ class interface : no_copy
 
 public:
 	//! @brief Create an empty interface.
-	interface();
+	interface() noexcept;
 
 	interface(interface&&);
 
@@ -44,34 +44,34 @@ public:
 	//! @brief Check whether this interface is valid or not.
 	//! An invalid interface can still contain a valid object (non-empty); however such object is not compatible with the interface's type.
 	//! @return true if it's valid; false otherwise.
-	bool is_valid() const { return m_value != nullptr; }
+	bool is_valid() const noexcept { return m_value != nullptr; }
 
 	//! @brief Get the interface's actual type.
 	//! The type matches the internal object's type only if the interface is valid.
 	//! @return The interface's actual type if this interface is valid; an invalid type otherwise.
-	type get_type() const;
+	type get_type() const noexcept;
 
 	//! @brief Get the interface's actual cvr-qualified type.
 	//! The type matches the internal object's cvr-qualified type only if the interface is valid.
 	//! @return The interface's actual cvr-qualified type if this interface is valid; an invalid type otherwise.
-	cvr_type get_cvr_type() const;
+	cvr_type get_cvr_type() const noexcept;
 
 	//! @brief Access the internal object.
 	//! @return The object owned by this interface.
-	object const& get_object() const { return m_object; }
+	object const& get_object() const noexcept { return m_object; }
 
 	//! @brief Access the interface object.
 	//! Calling this function causes undefined behaviour if the interface is not valid.
 	//! @return The interface object.
-	T& get_value() const { return *m_value; }
+	T& get_value() const noexcept { return *m_value; }
 
 	//! @brief Get a pointer to the interface object.
 	//! @return A pointer to the interface object if the interface is valid; nullptr otherwise.
-	T* get_pointer() const { return m_value; }
+	T* get_pointer() const noexcept { return m_value; }
 
 	//! @brief Clear the content of this interface.
 	//! @return The object previously owned by the interface.
-	object reset();
+	object reset() noexcept;
 
 	//! @brief Assign a new object to this interface.
 	//! @param t_object The new object that will be assigned to the interface.
@@ -91,9 +91,9 @@ public:
 	template<typename U>
 	interface& operator=(interface<U>&& t_other);
 
-	T& operator*() const { return get_value(); }
-	T* operator->() const { return get_pointer(); }
-	explicit operator bool() const { return is_valid(); }
+	T& operator*() const noexcept { return get_value(); }
+	T* operator->() const noexcept{ return get_pointer(); }
+	explicit operator bool() const noexcept { return is_valid(); }
 
 private:
 	//! @brief Update the internal interface object pointer from the object itself.

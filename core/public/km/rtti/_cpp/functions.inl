@@ -222,6 +222,7 @@ void _cpp_fun::node<F>::init_info(info::function_info& t_info)
 	using function_traits = traits::function_traits<function_pointer_type>;
 
 	t_info.set_name(fun_id::of<F>().to_string());
+	t_info.set_traits(info::function_trait::is_noexcept * function_traits::is_noexcept);
 	t_info.set_return_type(query_cvr_type<typename function_traits::return_type>());
 	init_formal_arguments_info(t_info, typename function_traits::argument_types{});
 	t_info.set_invoke_proxy(make_invoke_proxy<F>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{}));

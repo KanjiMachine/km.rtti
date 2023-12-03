@@ -141,9 +141,9 @@ private:
 
 public:
 	//! @brief Create an empty object.
-	object();
+	object() noexcept;
 
-	object(object&&);
+	object(object&&) noexcept;
 
 	//! @brief Destroy this object and its content.
 	~object();
@@ -152,7 +152,7 @@ public:
 	//! When local storage is used, no dynamic memory allocation takes place.
 	//! Whether local storage is used or not depends on the value type as well (not every type satisfies the requirements to use local storage).
 	//! @return true if local storage is supported, false otherwise.
-	static constexpr bool has_local_storage();
+	static constexpr bool has_local_storage() noexcept;
 
 	//! @brief Create an object that holds a value of the given type, via default-initialization.
 	//! Creation fails if:
@@ -231,29 +231,29 @@ public:
 
 	//! @brief Check if this object is empty (it doesn't contain a value or a reference) or not.
 	//! @return true if it's empty; false otherwise.
-	bool is_empty() const;
+	bool is_empty() const noexcept;
 
 	//! @brief Get the type of this object's content.
 	//! @return A valid type if the object isn't empty; an invalid type otherwise.
-	type get_type() const;
+	type get_type() const noexcept;
 
 	//! @brief Get the cvr-qualified type of this object's content.
 	//! If the object holds a value, then the result type won't be reference-qualified.
 	//! If the object holds a reference, then the result type will be reference-qualified.
 	//! @return A valid (potentially cvr-qualified) type if this object isn't empty; an invalid type otherwise.
-	cvr_type get_cvr_type() const;
+	cvr_type get_cvr_type() const noexcept;
 
 	//! @brief Check if this object's content is const-qualified or not.
 	//! @return true if this object's content is const-qualified; false otherwise.
-	bool is_const() const;
+	bool is_const() const noexcept;
 
 	//! @brief Check if this object's content is volatile-qualified or not.
 	//! @return true if this object's content is volatile-qualified; false otherwise.
-	bool is_volatile() const;
+	bool is_volatile() const noexcept;
 
 	//! @brief Check if this object's content is a reference or not.
 	//! @return true if this object contains a reference; false otherwise.
-	bool is_reference() const;
+	bool is_reference() const noexcept;
 
 	//! @brief Create a value of the given type, via default-initialization.
 	//! Creation will fail if:
@@ -335,7 +335,7 @@ public:
 	//! @param t_type The type of the value to create.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(reference_initialization_tag, type t_type, void* t_value);
+	bool create(reference_initialization_tag, type t_type, void* t_value) noexcept;
 
 	//! @brief Create a reference to another value of the given type.
 	//! The created object inherits the const and volatile qualifiers of the type, if present.
@@ -346,7 +346,7 @@ public:
 	//! @param t_type The type of the value to create; reference qualifiers are ignored.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(reference_initialization_tag, cvr_type t_type, void* t_value);
+	bool create(reference_initialization_tag, cvr_type t_type, void* t_value) noexcept;
 
 	//! @brief Create a const non-volatile reference to another value of the given type.
 	//! Creation fails if:
@@ -356,7 +356,7 @@ public:
 	//! @param t_type The type of the value to create.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(const_reference_initialization_tag, type t_type, void const* t_value);
+	bool create(const_reference_initialization_tag, type t_type, void const* t_value) noexcept;
 
 	//! @brief Create a const reference to another value of the given type.
 	//! The created object inherits the volatile qualifier of the type, if present.
@@ -367,7 +367,7 @@ public:
 	//! @param t_type The type of the value to create; const and reference qualifiers are ignored.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(const_reference_initialization_tag, cvr_type t_type, void const* t_value);
+	bool create(const_reference_initialization_tag, cvr_type t_type, void const* t_value) noexcept;
 
 	//! @brief Create a non-const volatile reference to another value of the given type.
 	//! Creation fails if:
@@ -377,7 +377,7 @@ public:
 	//! @param t_type The type of the value to create.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(volatile_reference_initialization_tag, type t_type, void volatile* t_value);
+	bool create(volatile_reference_initialization_tag, type t_type, void volatile* t_value) noexcept;
 
 	//! @brief Create a volatile reference to another value of the given type.
 	//! The created object inherits the const qualifier of the type, if present.
@@ -388,7 +388,7 @@ public:
 	//! @param t_type The type of the value to create; volatile and reference qualifiers are ignored.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(volatile_reference_initialization_tag, cvr_type t_type, void volatile* t_value);
+	bool create(volatile_reference_initialization_tag, cvr_type t_type, void volatile* t_value) noexcept;
 
 	//! @brief Create a const volatile reference to another value of the given type.
 	//! Creation fails if:
@@ -398,7 +398,7 @@ public:
 	//! @param t_type The type of the value to create.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(const_volatile_reference_initialization_tag, type t_type, void const volatile* t_value);
+	bool create(const_volatile_reference_initialization_tag, type t_type, void const volatile* t_value) noexcept;
 
 	//! @brief Create a const volatile reference to another value of the given type.
 	//! Creation fails if:
@@ -408,7 +408,7 @@ public:
 	//! @param t_type The type of the value to create; cvr-qualifiers are ignored.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(const_volatile_reference_initialization_tag, cvr_type t_type, void const volatile* t_value);
+	bool create(const_volatile_reference_initialization_tag, cvr_type t_type, void const volatile* t_value) noexcept;
 
 	//! @brief Create a value of the given type, but don't initialize it.
 	//! If this function returns true, then the caller is responsible of initializing the object's value (its storage is accessible via 'get_raw_pointer()').
@@ -502,7 +502,7 @@ public:
 	//! Destruction fails if:
 	//! - This object is empty.
 	//! @return true if the content is successfully destroyed; false otherwise.
-	bool destroy();
+	bool destroy() noexcept;
 
 	//! @brief Perform copy assignment of this object's content from another object.
 	//! Assignment fails if:
@@ -542,7 +542,7 @@ public:
 	//! - This object's type is not move-assignable.
 	//! @param t_value Pointer to a value of the same type as this object's content, used for move-assignment.
 	//! @return true on success; false otherwise.
-	bool assign(move_initialization_tag, void* t_value) const;
+	bool assign(move_initialization_tag, void* t_value) const noexcept;
 
 	//! @brief Create an object that holds a value of the same type as this object's type, via copy-initialization from this object's content.
 	//! Copy fails if:
@@ -565,27 +565,27 @@ public:
 	//! Reference fails if:
 	//! - This object is empty.
 	//! @return An object holding a (potentially cv-qualified) reference to this object's content on success; an empty object otherwise.
-	object reference() const;
+	object reference() const noexcept;
 
 	//! @brief Create an object that holds a const reference to this object's content.
 	//! If this object's content is volatile-qualified, then the qualifier is applied to the result.
 	//! Reference fails if:
 	//! - This object is empty.
 	//! @return An object holding a const (potentially volatile-qualified) reference to this object's content on success; an empty object otherwise.
-	object const_reference() const;
+	object const_reference() const noexcept;
 
 	//! @brief Create an object that holds a volatile reference to this object's content.
 	//! If this object's content is const-qualified, then the qualifier is applied to the result.
 	//! Reference fails if:
 	//! - This object is empty.
 	//! @return An object holding a (potentially const-qualified) volatile reference to this object's content on success; an empty object otherwise.
-	object volatile_reference() const;
+	object volatile_reference() const noexcept;
 
 	//! @brief Create an object that holds a const volatile reference to this object's content.
 	//! Reference fails if:
 	//! - This object is empty.
 	//! @return An object holding a const volatile reference to this object's content on success; an empty object otherwise.
-	object const_volatile_reference() const;
+	object const_volatile_reference() const noexcept;
 
 	//! @brief Perform upcasting of this object's content to the given target type.
 	//! Upcasting to non-reference type yields a copy of the value.
@@ -724,55 +724,55 @@ public:
 
 	//! @brief Set this object's content as const.
 	//! This method has no effect if this object is empty.
-	void set_const();
+	void set_const() noexcept;
 
 	//! @brief Set this object's content as volatile.
 	//! This method has no effect if this object doesn't hold a reference (volatile is not supported for values).
-	void set_volatile();
+	void set_volatile() noexcept;
 
 	//! @brief Set this object's value as initialized.
 	//! This method MUST be called after create(no_initialization_tag, ...) to complete the creation of the object's value.
-	void set_initialized();
+	void set_initialized() noexcept;
 
 	//! @brief Get a type-erased pointer to this object's content.
 	//! This method will fail if:
 	//! - This object is empty.
 	//! - This object's content is const-qualified or volatile-qualified.
 	//! @return A type-erased pointer to this object's content on success; nullptr otherwise.
-	void* get_raw_pointer() const;
+	void* get_raw_pointer() const noexcept;
 
 	//! @brief Get a type-erased pointer to the value stored inside this object.
 	//! This method will fail if:
 	//! - This object is empty.
 	//! - This object's content is volatile-qualified.
 	//! @return A type-erased pointer to this object's content on success; nullptr otherwise.
-	void const* get_raw_const_pointer() const;
+	void const* get_raw_const_pointer() const noexcept;
 
 	//! @brief Get a type-erased pointer to the value stored inside this object.
 	//! This method will fail if:
 	//! - This object is empty.
 	//! - This object's content is const-qualified.
 	//! @return A type-erased pointer to this object's content on success; nullptr otherwise.
-	void volatile* get_raw_volatile_pointer() const;
+	void volatile* get_raw_volatile_pointer() const noexcept;
 
 	//! @brief Get a type-erased pointer to the value stored inside this object.
 	//! This method will fail if:
 	//! - This object is empty.
 	//! @return A type-erased pointer to this object's content on success; nullptr otherwise.
-	void const volatile* get_raw_const_volatile_pointer() const;
+	void const volatile* get_raw_const_volatile_pointer() const noexcept;
 
-	object& operator=(object&&);
+	object& operator=(object&&) noexcept;
 
 private:
-	bool _is_local() const;
-	bool _is_uninitialized() const;
-	void* _get_data() const;
+	bool _is_local() const noexcept;
+	bool _is_uninitialized() const noexcept;
+	void* _get_data() const noexcept;
 	bool _allocate(type t_type);
-	void _deallocate();
+	void _deallocate() noexcept;
 	template<typename InitializationTag, typename ...Args>
 	bool _create_value(InitializationTag, type t_type, Args&&... t_arguments);
-	bool _create_reference(type t_type, value_traits t_reference_traits, void* t_object);
-	void _move_from(object&& t_object);
+	bool _create_reference(type t_type, value_traits t_reference_traits, void* t_object) noexcept;
+	void _move_from(object&& t_object) noexcept;
 
 	//! @brief Cast this object to its own type, but with potentially different cvr-qualifiers.
 	//! If the target type is non-reference, then a copy or a move will be performed.

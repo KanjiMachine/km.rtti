@@ -24,13 +24,13 @@ vector::vector() noexcept :
 {
 }
 
-vector::vector(type t_element_type) :
+vector::vector(type t_element_type) noexcept :
 	vector{}
 {
 	set_element_type(t_element_type);
 }
 
-vector::vector(cvr_type t_element_type) :
+vector::vector(cvr_type t_element_type) noexcept :
 	vector{}
 {
 	set_element_cvr_type(t_element_type);
@@ -51,7 +51,7 @@ vector::~vector()
 	m_type.down();
 }
 
-vector& vector::operator=(vector&& t_other)
+vector& vector::operator=(vector&& t_other) noexcept
 {
 	if (this != &t_other)
 	{
@@ -67,7 +67,7 @@ vector& vector::operator=(vector&& t_other)
 	return *this;
 }
 
-bool vector::set_element_type(type t_element_type)
+bool vector::set_element_type(type t_element_type) noexcept
 {
 	if (m_type == t_element_type)
 	{
@@ -88,7 +88,7 @@ bool vector::set_element_type(type t_element_type)
 	return false;
 }
 
-bool vector::set_element_cvr_type(cvr_type t_element_type)
+bool vector::set_element_cvr_type(cvr_type t_element_type) noexcept
 {
 	if (!t_element_type.is_volatile() && !t_element_type.is_reference())
 	{
@@ -122,7 +122,7 @@ bool vector::set_const() noexcept
 	return false;
 }
 
-bool vector::clear()
+bool vector::clear() noexcept
 {
 	if (is_valid() && !is_empty())
 	{
@@ -355,7 +355,7 @@ bool vector::emplace_back(move_initialization_tag, void* t_value)
 	return false;
 }
 
-bool vector::pop_back()
+bool vector::pop_back() noexcept
 {
 	if (!is_empty())
 	{
@@ -365,48 +365,48 @@ bool vector::pop_back()
 	return false;
 }
 
-object vector::access_element(std::size_t t_index) const
+object vector::access_element(std::size_t t_index) const noexcept
 {
 	object result;
 	if (t_index < m_size)
 	{
-		KM_RTTI_ASSERT(m_type.is_valid() && m_data);
+		KM_RTTI_ASSERT_NOEXCEPT(m_type.is_valid() && m_data);
 		void* const element_value = _get_element(t_index);
 		result.create(reference_initialization, cvr_type{ m_type, is_const() }, element_value);
 	}
 	return result;
 }
 
-object vector::get_front() const
+object vector::get_front() const noexcept
 {
 	object result;
 	if (!is_empty())
 	{
-		KM_RTTI_ASSERT(m_type.is_valid() && m_data);
+		KM_RTTI_ASSERT_NOEXCEPT(m_type.is_valid() && m_data);
 		void* const element_value = _get_first_element();
 		result.create(reference_initialization, cvr_type{ m_type, is_const() }, element_value);
 	}
 	return result;
 }
 
-object vector::front() const
+object vector::front() const noexcept
 {
 	return get_front();
 }
 
-object vector::get_back() const
+object vector::get_back() const noexcept
 {
 	object result;
 	if (!is_empty())
 	{
-		KM_RTTI_ASSERT(m_type.is_valid() && m_data);
+		KM_RTTI_ASSERT_NOEXCEPT(m_type.is_valid() && m_data);
 		void* const element_value = _get_element(m_size - 1);
 		result.create(reference_initialization, cvr_type{ m_type, is_const() }, element_value);
 	}
 	return result;
 }
 
-object vector::back() const
+object vector::back() const noexcept
 {
 	return get_back();
 }
@@ -468,7 +468,7 @@ vector vector::copy() const
 	return result;
 }
 
-object vector::operator[](std::size_t t_index) const
+object vector::operator[](std::size_t t_index) const noexcept
 {
 	return access_element(t_index);
 }
@@ -513,7 +513,7 @@ void vector::_create(std::size_t t_from, std::size_t t_to, InitializationTag, Ar
 	}
 }
 
-void vector::_destroy(std::size_t t_from, std::size_t t_to)
+void vector::_destroy(std::size_t t_from, std::size_t t_to) noexcept
 {
 	std::byte* element = _get_element(t_to);
 	std::size_t const element_size = m_type.get_size();
@@ -521,7 +521,7 @@ void vector::_destroy(std::size_t t_from, std::size_t t_to)
 	{
 		element -= element_size;
 		[[maybe_unused]] bool const destroy_succeeded = m_type.destroy(element);
-		KM_RTTI_ASSERT(
+		KM_RTTI_ASSERT_NOEXCEPT(
 			destroy_succeeded,
 			"km::rtti::vector: Failed to destroy object of type '" KM_FMT_STRING_VIEW "'",
 			KM_FMTARG_STRING_VIEW(m_type.get_name())
@@ -536,7 +536,7 @@ void vector::_grow(std::size_t t_size)
 	m_size = t_size;
 }
 
-void vector::_shrink(std::size_t t_size)
+void vector::_shrink(std::size_t t_size) noexcept
 {
 	_destroy(t_size, m_size);
 	m_size = t_size;
@@ -609,7 +609,7 @@ void vector::_reallocate_storage(std::size_t t_size)
 	m_capacity = t_size;
 }
 
-void vector::_clear_and_release_storage()
+void vector::_clear_and_release_storage() noexcept
 {
 	if (m_data)
 	{
@@ -618,10 +618,10 @@ void vector::_clear_and_release_storage()
 	}
 }
 
-void vector::_release_storage()
+void vector::_release_storage() noexcept
 {
 	[[maybe_unused]] bool const deallocate_succeeded = m_type.deallocate(m_data);
-	KM_RTTI_ASSERT(
+	KM_RTTI_ASSERT_NOEXCEPT(
 		deallocate_succeeded,
 		"km::rtti::vector: Failed to de-allocate storage for elements of type '" KM_FMT_STRING_VIEW "'.",
 		KM_FMTARG_STRING_VIEW(m_type.get_name())

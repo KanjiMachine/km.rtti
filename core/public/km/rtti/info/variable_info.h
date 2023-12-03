@@ -41,53 +41,48 @@ public:
 	//! @param t_object_type The owning object's type.
 	explicit variable_info(type t_object_type);
 
-	variable_info(variable_info const&) = delete;
-	variable_info(variable_info&&) = delete;
-	virtual ~variable_info();
+	~variable_info();
 
 	//! @brief Get the type owning this variable.
 	//! @return The object's type for member variables; an invalid type for global variables.
-	type const& get_object_type() const { return m_object_type; }
+	type const& get_object_type() const noexcept { return m_object_type; }
 
 	//! @brief Get the variable's traits.
 	//! @return The variable's traits.
-	variable_traits const& get_traits() const { return m_traits; }
+	variable_traits const& get_traits() const noexcept { return m_traits; }
 
 	//! @brief Set the variable's traits.
 	//! @param t_traits The variable's new traits.
 	//! @return true on success; false otherwise.
-	bool set_traits(variable_traits t_traits);
+	bool set_traits(variable_traits t_traits) noexcept;
 
 	//! @brief Get the variable's name.
 	//! @return The variable's name.
-	const_string_view const& get_name() const { return m_name; }
+	const_string_view const& get_name() const noexcept { return m_name; }
 
 	//! @brief Set the variable's name.
 	//! Names are not required to be unique, not even for member variables.
 	//! @param t_name The variable's new name.
 	//! @return true on success; false otherwise.
-	bool set_name(const_string_view t_name);
+	bool set_name(const_string_view t_name) noexcept;
 
 	//! @brief Get the variable's type.
 	//! @return The variable's type, including cvr-qualifiers.
-	cvr_type const& get_type() const { return m_type; }
+	cvr_type const& get_type() const noexcept { return m_type; }
 
 	//! @brief Set the variable's type.
 	//! @param t_type The variable's new type.
 	//! @return true on success; false otherwise.
-	bool set_type(cvr_type t_type);
+	bool set_type(cvr_type t_type) noexcept;
 
 	//! @brief Get the proxy function that accesses the variable.
 	//! @return A pointer to the access proxy function; nullptr if this variable has no access proxy function.
-	operations::variable_access const& get_access_proxy() const { return m_access_proxy; }
+	operations::variable_access const& get_access_proxy() const noexcept { return m_access_proxy; }
 
 	//! @brief Set the proxy function that accesses the variable.
 	//! @param t_access_proxy Pointer to the new access proxy function.
 	//! @return true on success; false otherwise.
-	bool set_access_proxy(operations::variable_access t_access_proxy);
-
-	variable_info& operator=(variable_info const&) = delete;
-	variable_info& operator=(variable_info&&) = delete;
+	bool set_access_proxy(operations::variable_access t_access_proxy) noexcept;
 
 private:
 	type m_object_type;

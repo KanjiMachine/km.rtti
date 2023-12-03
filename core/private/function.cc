@@ -81,6 +81,11 @@ bool function::is_volatile() const noexcept
 	return is_valid() && function_info_helpers::is_volatile(*m_info);
 }
 
+bool function::is_noexcept() const noexcept
+{
+	return is_valid() && function_info_helpers::is_noexcept(*m_info);
+}
+
 bool function::is_constructor() const noexcept
 {
 	return is_valid() && function_info_helpers::is_constructor(*m_info);
@@ -101,7 +106,7 @@ bool function::is_conversion_operator() const noexcept
 	return is_valid() && function_info_helpers::is_conversion_operator(*m_info);
 }
 
-const_string_view function::get_name() const
+const_string_view function::get_name() const noexcept
 {
 	if (m_info)
 	{
@@ -111,7 +116,7 @@ const_string_view function::get_name() const
 	return {};
 }
 
-type function::get_object_type() const
+type function::get_object_type() const noexcept
 {
 	if (m_info)
 	{
@@ -121,7 +126,7 @@ type function::get_object_type() const
 	return {};
 }
 
-cvr_type function::get_object_cv_type() const
+cvr_type function::get_object_cv_type() const noexcept
 {
 	if (m_info)
 	{
@@ -131,7 +136,7 @@ cvr_type function::get_object_cv_type() const
 	return {};
 }
 
-cvr_type function::get_return_type() const
+cvr_type function::get_return_type() const noexcept
 {
 	if (m_info)
 	{
@@ -141,7 +146,7 @@ cvr_type function::get_return_type() const
 	return {};
 }
 
-std::size_t function::get_formal_arguments_count() const
+std::size_t function::get_formal_arguments_count() const noexcept
 {
 	if (m_info)
 	{
@@ -151,7 +156,7 @@ std::size_t function::get_formal_arguments_count() const
 	return 0;
 }
 
-formal_argument function::get_formal_argument(std::size_t t_index) const
+formal_argument function::get_formal_argument(std::size_t t_index) const noexcept
 {
 	if (m_info && (t_index < m_info->get_formal_arguments().size()))
 	{

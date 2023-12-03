@@ -44,27 +44,27 @@ public:
 
 	bool is_valid() const noexcept { return (m_info != nullptr); }
 
-	bool can_access() const;
+	bool can_access() const noexcept;
 
-	bool is_global() const;
+	bool is_global() const noexcept;
 
-	bool is_member() const;
+	bool is_member() const noexcept;
 
-	bool is_static_member() const;
+	bool is_static_member() const noexcept;
 
-	bool is_non_static_member() const;
+	bool is_non_static_member() const noexcept;
 
 	//! @brief Get the variable's name.
 	//! @return The variable's name.
-	const_string_view get_name() const;
+	const_string_view get_name() const noexcept;
 
 	//! @brief Get the variable's type.
 	//! @return The variable's type.
-	cvr_type get_type() const;
+	cvr_type get_type() const noexcept;
 
 	//! @brief Get the type of the class owning this variable.
 	//! @return The owner class' type.
-	type get_object_type() const;
+	type get_object_type() const noexcept;
 
 	//! @brief Access the global or static member variable.
 	//! @return An object containing a (potentially const) reference to the variable's value on success; an empty object otherwise (e.g. variable is non-static member).
@@ -100,13 +100,13 @@ public:
 
 	variable& operator=(variable const&) noexcept = default;
 	variable& operator=(variable&&) noexcept;
-	bool operator==(variable const& t_other) const { return m_info == t_other.m_info; }
-	bool operator!=(variable const& t_other) const { return m_info != t_other.m_info; }
-	bool operator<(variable const& t_other)  const { return m_info < t_other.m_info; }
-	bool operator<=(variable const& t_other) const { return m_info <= t_other.m_info; }
-	bool operator>(variable const& t_other)  const { return m_info > t_other.m_info; }
-	bool operator>=(variable const& t_other) const { return m_info >= t_other.m_info; }
-	operator bool() const { return is_valid(); }
+	bool operator==(variable const& t_other) const noexcept { return m_info == t_other.m_info; }
+	bool operator!=(variable const& t_other) const noexcept { return m_info != t_other.m_info; }
+	bool operator<(variable const& t_other)  const noexcept { return m_info < t_other.m_info; }
+	bool operator<=(variable const& t_other) const noexcept { return m_info <= t_other.m_info; }
+	bool operator>(variable const& t_other)  const noexcept { return m_info > t_other.m_info; }
+	bool operator>=(variable const& t_other) const noexcept { return m_info >= t_other.m_info; }
+	operator bool() const noexcept { return is_valid(); }
 
 protected:
 	info::variable_info* m_info;

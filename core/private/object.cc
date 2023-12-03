@@ -23,14 +23,14 @@
 namespace km::rtti
 {
 
-object::object() :
+object::object() noexcept :
 	m_type{},
 	m_traits{ value_trait::none }
 {
 	m_storage.pointer_data = nullptr;
 }
 
-object::object(object&& t_other) :
+object::object(object&& t_other) noexcept :
 	object{}
 {
 	_move_from(std::move(t_other));
@@ -41,7 +41,7 @@ object::~object()
 	destroy();
 }
 
-object& object::operator=(object&& t_other)
+object& object::operator=(object&& t_other) noexcept
 {
 	if (this != &t_other)
 	{
@@ -137,12 +137,12 @@ bool object::create(custom_initialization_tag, type t_type, span<object const> t
 	return false;
 }
 
-bool object::create(reference_initialization_tag, type t_type, void* t_value)
+bool object::create(reference_initialization_tag, type t_type, void* t_value) noexcept
 {
 	return _create_reference(t_type, value_trait::none, t_value);
 }
 
-bool object::create(reference_initialization_tag, cvr_type t_type, void* t_value)
+bool object::create(reference_initialization_tag, cvr_type t_type, void* t_value) noexcept
 {
 	return _create_reference(
 		t_type.get_unqualified_type(),
@@ -151,12 +151,12 @@ bool object::create(reference_initialization_tag, cvr_type t_type, void* t_value
 	);
 }
 
-bool object::create(const_reference_initialization_tag, type t_type, void const* t_value)
+bool object::create(const_reference_initialization_tag, type t_type, void const* t_value) noexcept
 {
 	return _create_reference(t_type, value_trait::is_const, const_cast<void*>(t_value));
 }
 
-bool object::create(const_reference_initialization_tag, cvr_type t_type, void const* t_value)
+bool object::create(const_reference_initialization_tag, cvr_type t_type, void const* t_value) noexcept
 {
 	return _create_reference(
 		t_type.get_unqualified_type(),
@@ -165,12 +165,12 @@ bool object::create(const_reference_initialization_tag, cvr_type t_type, void co
 	);
 }
 
-bool object::create(volatile_reference_initialization_tag, type t_type, void volatile* t_value)
+bool object::create(volatile_reference_initialization_tag, type t_type, void volatile* t_value) noexcept
 {
 	return _create_reference(t_type, value_trait::is_volatile, const_cast<void*>(t_value));
 }
 
-bool object::create(volatile_reference_initialization_tag, cvr_type t_type, void volatile* t_value)
+bool object::create(volatile_reference_initialization_tag, cvr_type t_type, void volatile* t_value) noexcept
 {
 	return _create_reference(
 		t_type.get_unqualified_type(),
@@ -179,12 +179,12 @@ bool object::create(volatile_reference_initialization_tag, cvr_type t_type, void
 	);
 }
 
-bool object::create(const_volatile_reference_initialization_tag, type t_type, void const volatile* t_value)
+bool object::create(const_volatile_reference_initialization_tag, type t_type, void const volatile* t_value) noexcept
 {
 	return _create_reference(t_type, value_trait::is_const | value_trait::is_volatile, const_cast<void*>(t_value));
 }
 
-bool object::create(const_volatile_reference_initialization_tag, cvr_type t_type, void const volatile* t_value)
+bool object::create(const_volatile_reference_initialization_tag, cvr_type t_type, void const volatile* t_value) noexcept
 {
 	return _create_reference(
 		t_type.get_unqualified_type(),
@@ -206,7 +206,7 @@ bool object::create(no_initialization_tag, type t_type)
 	return false;
 }
 
-bool object::destroy()
+bool object::destroy() noexcept
 {
 	if (!is_empty())
 	{
@@ -279,6 +279,19 @@ bool object::assign(move_initialization_tag, object const& t_object) const
 	return false;
 }
 
+bool object::assign(move_initialization_tag, void* t_value) const noexcept
+{
+	if (m_type.is_move_assignable() && t_value)
+	{
+		void* const this_value = get_raw_pointer();
+		if (this_value)
+		{
+			return m_type.assign(this_value, move_initialization, t_value);
+		}
+	}
+	return false;
+}
+
 object object::copy() const
 {
 	object result;
@@ -299,7 +312,7 @@ object object::move() const
 	return result;
 }
 
-object object::reference() const
+object object::reference() const noexcept
 {
 	object reference;
 	reference.create(
@@ -310,7 +323,7 @@ object object::reference() const
 	return reference;
 }
 
-object object::const_reference() const
+object object::const_reference() const noexcept
 {
 	object reference;
 	reference.create(
@@ -321,7 +334,7 @@ object object::const_reference() const
 	return reference;
 }
 
-object object::volatile_reference() const
+object object::volatile_reference() const noexcept
 {
 	object reference;
 	reference.create(
@@ -332,7 +345,7 @@ object object::volatile_reference() const
 	return reference;
 }
 
-object object::const_volatile_reference() const
+object object::const_volatile_reference() const noexcept
 {
 	object reference;
 	reference.create(const_volatile_reference_initialization, m_type, _get_data());
@@ -585,7 +598,7 @@ bool object::invoke(const_string_view t_member_function_name, span<object const>
 	return false;
 }
 
-void object::set_const()
+void object::set_const() noexcept
 {
 	if (!is_empty())
 	{
@@ -593,7 +606,7 @@ void object::set_const()
 	}
 }
 
-void object::set_volatile()
+void object::set_volatile() noexcept
 {
 	// 'is_reference()' implies '!is_empty()'.
 	if (is_reference())
@@ -602,12 +615,12 @@ void object::set_volatile()
 	}
 }
 
-void object::set_initialized()
+void object::set_initialized() noexcept
 {
 	m_traits.remove(value_trait::uninitialized);
 }
 
-void* object::get_raw_pointer() const
+void* object::get_raw_pointer() const noexcept
 {
 	if (!m_traits.has_any(value_trait::is_const | value_trait::is_volatile))
 	{
@@ -616,7 +629,7 @@ void* object::get_raw_pointer() const
 	return nullptr;
 }
 
-void const* object::get_raw_const_pointer() const
+void const* object::get_raw_const_pointer() const noexcept
 {
 	if (!is_volatile())
 	{
@@ -625,7 +638,7 @@ void const* object::get_raw_const_pointer() const
 	return nullptr;
 }
 
-void volatile* object::get_raw_volatile_pointer() const
+void volatile* object::get_raw_volatile_pointer() const noexcept
 {
 	if (!is_const())
 	{
@@ -634,12 +647,12 @@ void volatile* object::get_raw_volatile_pointer() const
 	return nullptr;
 }
 
-void const volatile* object::get_raw_const_volatile_pointer() const
+void const volatile* object::get_raw_const_volatile_pointer() const noexcept
 {
 	return _get_data();
 }
 
-void* object::_get_data() const
+void* object::_get_data() const noexcept
 {
 	if (_is_local())
 	{
@@ -673,7 +686,7 @@ bool object::_allocate(type t_type)
 	return true;
 }
 
-void object::_deallocate()
+void object::_deallocate() noexcept
 {
 	if (!_is_local())
 	{
@@ -699,7 +712,7 @@ bool object::_create_value(InitializationTag, type t_type, Args&&... t_arguments
 	return false;
 }
 
-bool object::_create_reference(type t_type, value_traits t_reference_traits, void* t_value)
+bool object::_create_reference(type t_type, value_traits t_reference_traits, void* t_value) noexcept
 {
 	if (is_empty() && t_value && t_type.is_object())
 	{
@@ -712,7 +725,7 @@ bool object::_create_reference(type t_type, value_traits t_reference_traits, voi
 	return false;
 }
 
-void object::_move_from(object&& t_other)
+void object::_move_from(object&& t_other) noexcept
 {
 	// If the object is not stored in local storage, then we "steal" the pointer instead of invoking the move constructor, even if the object's value is not a reference.
 	if (t_other._is_local())
@@ -721,7 +734,7 @@ void object::_move_from(object&& t_other)
 		{
 			// Move construct this object.
 			[[maybe_unused]] bool const move_succeeded = t_other.m_type.create(&m_storage.local_data, move_initialization, &t_other.m_storage.local_data);
-			KM_RTTI_ASSERT(
+			KM_RTTI_ASSERT_NOEXCEPT(
 				move_succeeded,
 				"Failed to move km::rtti::object with local value of type '" KM_FMT_STRING_VIEW "'!",
 				KM_FMTARG_STRING_VIEW(t_other.m_type.get_name())
@@ -729,7 +742,7 @@ void object::_move_from(object&& t_other)
 
 			// Destroy the other object.
 			[[maybe_unused]] bool const destroy_succeeded = t_other.m_type.destroy(&t_other.m_storage.local_data);
-			KM_RTTI_ASSERT(
+			KM_RTTI_ASSERT_NOEXCEPT(
 				destroy_succeeded,
 				"Failed to destroy km::rtti::object with local value of type '" KM_FMT_STRING_VIEW "'!",
 				KM_FMTARG_STRING_VIEW(t_other.m_type.get_name())

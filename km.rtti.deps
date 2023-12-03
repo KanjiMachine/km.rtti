@@ -1,3 +1,3 @@
-km_dependency(km.common GIT_COMMIT 4aed862b457db497583559b3514a968e2faafa0f)
-km_dependency(km.type_id GIT_COMMIT 085ddca9d14f7738a107b2d89b0aa1a8ee65ea35)
-km_dependency(km.test GIT_COMMIT 9fbde68b3a815f706e63359dfb61b6b463847384)
+km_dependency(km.common GIT_COMMIT cf7c89570d0cc1b8dba7e2c540c9b1285781ee96)
+km_dependency(km.type_id GIT_COMMIT 3d88c82f50103262c7d4e95c86b8ef990067ec41)
+km_dependency(km.test GIT_COMMIT 17c4e8dfcac53337b18af5135622b5e9f14398eb)

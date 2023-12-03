@@ -201,9 +201,9 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			if constexpr (traits::has_member_operator_delete_v<T, std::align_val_t>)
 			{
 				t_info.set_deallocator(
-					[](info::type_info const&, void* t_data, std::size_t /*t_size*/, std::size_t t_alignment) -> void*
+					[](info::type_info const&, void* t_data, std::size_t /*t_size*/, std::size_t t_alignment) noexcept
 					{
-						return T::operator delete(t_data, std::align_val_t{ t_alignment });
+						T::operator delete(t_data, std::align_val_t{ t_alignment });
 					}
 				);
 			}
@@ -211,9 +211,9 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			{
 				// See the comment about the alignment-unaware class-specific allocator.
 				t_info.set_deallocator(
-					[](info::type_info const&, void* t_data, std::size_t /*t_size*/, std::size_t /*t_alignment*/)
+					[](info::type_info const&, void* t_data, std::size_t /*t_size*/, std::size_t /*t_alignment*/) noexcept
 					{
-						return T::operator delete(t_data);
+						T::operator delete(t_data);
 					}
 				);
 			}
@@ -221,18 +221,18 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			{
 				// The size-aware deallocator function has less precedence over the size-unaware one if both are defined, matching the resolution rules for operator delete.
 				t_info.set_deallocator(
-					[](info::type_info const&, void* t_data, std::size_t t_size, std::size_t t_alignment) -> void*
+					[](info::type_info const&, void* t_data, std::size_t t_size, std::size_t t_alignment) noexcept
 					{
-						return T::operator delete(t_data, t_size, std::align_val_t{ t_alignment });
+						T::operator delete(t_data, t_size, std::align_val_t{ t_alignment });
 					}
 				);
 			}
 			else if constexpr (traits::has_member_operator_delete_v<T, std::size_t>)
 			{
 				t_info.set_deallocator(
-					[](info::type_info const&, void* t_data, std::size_t t_size, std::size_t /*t_alignment*/)
+					[](info::type_info const&, void* t_data, std::size_t t_size, std::size_t /*t_alignment*/) noexcept
 					{
-						return T::operator delete(t_data, t_size);
+						T::operator delete(t_data, t_size);
 					}
 				);
 			}
@@ -273,11 +273,11 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			if constexpr (is_nontrivially_move_constructible)
 			{
 				t_info.set_move_constructor(
-					[](info::type_info const&, void* t_address, void* t_other)
+					[](info::type_info const&, void* t_address, void* t_other) noexcept
 					{
 						using element_type = std::remove_all_extents_t<T>;
 						element_type* other_element = static_cast<element_type*>(t_other);
-						for_each_array_element(t_address, [&](element_type* element) { ::new (element) element_type{ std::move(*(other_element++)) }; });
+						for_each_array_element(t_address, [&](element_type* element) noexcept { ::new (element) element_type{ std::move(*(other_element++)) }; });
 					}
 				);
 			}
@@ -285,10 +285,10 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			if constexpr (is_nontrivially_destructible)
 			{
 				t_info.set_destructor(
-					[](info::type_info const&, void* t_object)
+					[](info::type_info const&, void* t_object) noexcept
 					{
 						using element_type = std::remove_all_extents_t<T>;
-						for_each_array_element(t_object, [](element_type* element) { element->~element_type(); });
+						for_each_array_element(t_object, [](element_type* element) noexcept { element->~element_type(); });
 					}
 				);
 			}
@@ -308,11 +308,11 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			if constexpr (is_nontrivially_move_assignable)
 			{
 				t_info.set_move_assignment_operator(
-					[](info::type_info const&, void* t_object, void* t_other)
+					[](info::type_info const&, void* t_object, void* t_other) noexcept
 					{
 						using element_type = std::remove_all_extents_t<T>;
 						element_type* other_element = static_cast<element_type*>(t_other);
-						for_each_array_element(t_object, [&](element_type* element) { *element = std::move(*(other_element++)); });
+						for_each_array_element(t_object, [&](element_type* element) noexcept { *element = std::move(*(other_element++)); });
 					}
 				);
 			}
@@ -342,7 +342,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			if constexpr (is_nontrivially_move_constructible)
 			{
 				t_info.set_move_constructor(
-					[](info::type_info const&, void* t_address, void* t_other)
+					[](info::type_info const&, void* t_address, void* t_other) noexcept
 					{
 						::new (t_address) T{ std::move(*static_cast<T*>(t_other)) };
 					}
@@ -352,7 +352,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			if constexpr (is_nontrivially_destructible)
 			{
 				t_info.set_destructor(
-					[](info::type_info const&, void* t_object)
+					[](info::type_info const&, void* t_object) noexcept
 					{
 						static_cast<T*>(t_object)->~T();
 					}
@@ -372,7 +372,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			if constexpr (is_nontrivially_move_assignable)
 			{
 				t_info.set_move_assignment_operator(
-					[](info::type_info const&, void* t_object, void* t_other)
+					[](info::type_info const&, void* t_object, void* t_other) noexcept
 					{
 						*static_cast<T*>(t_object) = std::move(*static_cast<T*>(t_other));
 					}
@@ -415,8 +415,8 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 }
 
 template<typename T>
-template<typename Visitor, typename, typename>
-void _cpp_type::node<T>::for_each_array_element(void* t_array, Visitor&& t_visitor)
+template<typename Visitor, typename U, typename>
+void _cpp_type::node<T>::for_each_array_element(void* t_array, Visitor&& t_visitor) noexcept(noexcept(std::declval<Visitor&>()(std::declval<std::remove_all_extents_t<U>*>())))
 {
 	using element_type = std::remove_all_extents_t<T>;
 	std::size_t constexpr elements_count = sizeof(T) / sizeof(element_type);

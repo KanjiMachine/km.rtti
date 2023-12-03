@@ -44,11 +44,11 @@ public:
 
 	//! @brief Get the function owning this formal argument.
 	//! @return The function that owns this formal argument.
-	function const& get_function() const { return m_function; }
+	function const& get_function() const noexcept { return m_function; }
 
 	//! @brief Get the formal argument's type.
 	//! @return The formal argument's type.
-	cvr_type get_type() const { return m_type; }
+	cvr_type get_type() const noexcept { return m_type; }
 
 	//! @brief Get the formal argument's type.
 	//! @param t_type The formal argument's new type.
@@ -57,17 +57,17 @@ public:
 
 	//! @brief Get the formal argument's name.
 	//! @return The formal argument's name.
-	const_string_view const& get_name() const { return m_name; }
+	const_string_view const& get_name() const noexcept { return m_name; }
 
 	//! @brief Get the formal argument's name.
 	//! Names are not required to be unique.
 	//! @param t_name The formal argument's new name.
 	//! @return true on success; false otherwise.
-	bool set_name(const_string_view t_name);
+	bool set_name(const_string_view t_name) noexcept;
 
 	//! @brief Get the formal argument's default value.
 	//! @return The formal argument's default value.
-	object const& get_default_value() const { return *m_default_value.data.get(); }
+	object const& get_default_value() const noexcept { return *m_default_value.data.get(); }
 
 	//! @brief Set the formal argument's default value.
 	//! On failure, the default value is not modified.
@@ -77,12 +77,12 @@ public:
 	bool set_default_value(object&& t_default_value, extensions::token const* t_token = nullptr);
 
 	//! @brief Clear the formal argument's default value.
-	void clear_default_value();
+	void clear_default_value() noexcept;
 
 private:
-	void _update_function_traits();
-	void on_type_removed(type t_type);
-	void on_token_removed(extensions::token const* t_token);
+	void _update_function_traits() noexcept;
+	void on_type_removed(type t_type) noexcept;
+	void on_token_removed(extensions::token const* t_token) noexcept;
 
 private:
 	function m_function;

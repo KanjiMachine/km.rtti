@@ -47,15 +47,15 @@ public:
 
 	//! @brief Get the formal argument's name.
 	//! @return The formal argument's name.
-	const_string_view get_name() const;
+	const_string_view get_name() const noexcept;
 
 	//! @brief Get the formal argument's type.
 	//! @return The formal argument's type.
-	cvr_type get_type() const;
+	cvr_type get_type() const noexcept;
 
 	//! @brief Get the formal argument's default value.
 	//! @return A const reference to the default value of the formal argument if it has one; an empty object otherwise.
-	object get_default_value() const;
+	object get_default_value() const noexcept;
 
 	//! @brief Get custom data attached to this formal argument.
 	//! @param t_uuid The UUID of the data object to retrieve.
@@ -77,15 +77,15 @@ public:
 	template<typename Hash, typename = std::enable_if_t<hashing::traits::is_hash_v<Hash>>>
 	void hash(Hash& t_hash) const noexcept;
 
-	bool operator==(formal_argument const& t_other) const { return m_info == t_other.m_info; }
-	bool operator!=(formal_argument const& t_other) const { return m_info != t_other.m_info; }
-	bool operator<(formal_argument const& t_other)  const { return m_info < t_other.m_info; }
-	bool operator<=(formal_argument const& t_other) const { return m_info <= t_other.m_info; }
-	bool operator>(formal_argument const& t_other)  const { return m_info > t_other.m_info; }
-	bool operator>=(formal_argument const& t_other) const { return m_info >= t_other.m_info; }
+	bool operator==(formal_argument const& t_other) const noexcept { return m_info == t_other.m_info; }
+	bool operator!=(formal_argument const& t_other) const noexcept { return m_info != t_other.m_info; }
+	bool operator<(formal_argument const& t_other)  const noexcept { return m_info < t_other.m_info; }
+	bool operator<=(formal_argument const& t_other) const noexcept { return m_info <= t_other.m_info; }
+	bool operator>(formal_argument const& t_other)  const noexcept { return m_info > t_other.m_info; }
+	bool operator>=(formal_argument const& t_other) const noexcept { return m_info >= t_other.m_info; }
 	formal_argument& operator=(formal_argument const&) noexcept = default;
 	formal_argument& operator=(formal_argument&&) noexcept;
-	operator bool() const { return is_valid(); }
+	operator bool() const noexcept { return is_valid(); }
 
 private:
 	info::formal_argument_info* m_info;

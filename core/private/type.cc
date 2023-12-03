@@ -242,7 +242,7 @@ void* type::allocate(std::size_t t_count) const
 	return nullptr;
 }
 
-bool type::deallocate(void* t_memory_block) const
+bool type::deallocate(void* t_memory_block) const noexcept
 {
 	if (t_memory_block && is_destructible())
 	{
@@ -252,7 +252,7 @@ bool type::deallocate(void* t_memory_block) const
 	return false;
 }
 
-bool type::deallocate(void* t_memory_block, std::size_t t_count) const
+bool type::deallocate(void* t_memory_block, std::size_t t_count) const noexcept
 {
 	if (t_memory_block && (t_count > 0))
 	{
@@ -357,7 +357,7 @@ bool type::create(void* t_memory_block, move_initialization_tag, object const& t
 	return false;
 }
 
-bool type::create(void* t_memory_block, move_initialization_tag, void* t_other) const
+bool type::create(void* t_memory_block, move_initialization_tag, void* t_other) const noexcept
 {
 	if (t_memory_block && t_other && is_move_constructible())
 	{
@@ -367,7 +367,7 @@ bool type::create(void* t_memory_block, move_initialization_tag, void* t_other) 
 	return false;
 }
 
-void type::_create_move(void* t_memory_block, void* t_other) const
+void type::_create_move(void* t_memory_block, void* t_other) const noexcept
 {
 	// Invoke the custom move constructor if available.
 	if (operations::move_constructor const constructor = m_info->get_move_constructor())
@@ -411,7 +411,7 @@ bool type::create(void* t_memory_block, custom_initialization_tag, span<object c
 	return false;
 }
 
-bool type::destroy(void* t_object) const
+bool type::destroy(void* t_object) const noexcept
 {
 	if (t_object && is_destructible())
 	{
@@ -484,7 +484,7 @@ bool type::assign(void* t_object, move_initialization_tag, object const& t_other
 	return false;
 }
 
-bool type::assign(void* t_object, move_initialization_tag, void* t_other) const
+bool type::assign(void* t_object, move_initialization_tag, void* t_other) const noexcept
 {
 	if (t_object && t_other && is_move_assignable())
 	{
@@ -494,7 +494,7 @@ bool type::assign(void* t_object, move_initialization_tag, void* t_other) const
 	return false;
 }
 
-void type::_assign_move(void* t_object, void* t_other) const
+void type::_assign_move(void* t_object, void* t_other) const noexcept
 {
 	if (operations::move_assignment_operator assignment_operator = m_info->get_move_assignment_operator())
 	{
@@ -623,12 +623,12 @@ const_string_view type::get_enumerator_name(std::size_t t_index) const
 	return {};
 }
 
-bool type::is_base_of(type t_type) const
+bool type::is_base_of(type t_type) const noexcept
 {
 	return t_type.is_derived_of(*this);
 }
 
-bool type::is_derived_of(type t_type) const
+bool type::is_derived_of(type t_type) const noexcept
 {
 	if (is_class() && t_type.is_class())
 	{

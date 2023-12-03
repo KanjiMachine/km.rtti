@@ -49,19 +49,19 @@ variable_info::~variable_info()
 	}
 }
 
-bool variable_info::set_traits(variable_traits t_traits)
+bool variable_info::set_traits(variable_traits t_traits) noexcept
 {
 	m_traits = t_traits;
 	return true;
 }
 
-bool variable_info::set_name(const_string_view t_name)
+bool variable_info::set_name(const_string_view t_name) noexcept
 {
 	m_name = t_name;
 	return true;
 }
 
-bool variable_info::set_type(cvr_type t_type)
+bool variable_info::set_type(cvr_type t_type) noexcept
 {
 	if (!t_type.is_valid() || t_type.get_unqualified_type().is_object())
 	{
@@ -71,7 +71,7 @@ bool variable_info::set_type(cvr_type t_type)
 	return false;
 }
 
-bool variable_info::set_access_proxy(operations::variable_access t_access_proxy)
+bool variable_info::set_access_proxy(operations::variable_access t_access_proxy) noexcept
 {
 	m_access_proxy = t_access_proxy;
 	return true;

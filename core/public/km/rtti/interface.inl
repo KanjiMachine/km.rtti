@@ -12,7 +12,7 @@ namespace km::rtti
 {
 
 template<typename T>
-interface<T>::interface() :
+interface<T>::interface() noexcept :
 	m_object{},
 	m_value{}
 {
@@ -49,7 +49,7 @@ interface<T>::~interface()
 }
 
 template<typename T>
-type interface<T>::get_type() const
+type interface<T>::get_type() const noexcept
 {
 	if (m_value)
 	{
@@ -59,7 +59,7 @@ type interface<T>::get_type() const
 }
 
 template<typename T>
-cvr_type interface<T>::get_cvr_type() const
+cvr_type interface<T>::get_cvr_type() const noexcept
 {
 	if (m_value)
 	{
@@ -69,7 +69,7 @@ cvr_type interface<T>::get_cvr_type() const
 }
 
 template<typename T>
-object interface<T>::reset()
+object interface<T>::reset() noexcept
 {
 	m_value = nullptr;
 	object result = std::move(m_object);

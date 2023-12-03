@@ -38,7 +38,7 @@ formal_argument& formal_argument::operator=(formal_argument&& t_other) noexcept
 	return *this;
 }
 
-const_string_view formal_argument::get_name() const
+const_string_view formal_argument::get_name() const noexcept
 {
 	if (m_info)
 	{
@@ -48,7 +48,7 @@ const_string_view formal_argument::get_name() const
 	return {};
 }
 
-cvr_type formal_argument::get_type() const
+cvr_type formal_argument::get_type() const noexcept
 {
 	if (m_info)
 	{
@@ -58,7 +58,7 @@ cvr_type formal_argument::get_type() const
 	return {};
 }
 
-object formal_argument::get_default_value() const
+object formal_argument::get_default_value() const noexcept
 {
 	if (m_info)
 	{

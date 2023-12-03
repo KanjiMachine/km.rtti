@@ -45,7 +45,7 @@ KM_TEST("km/rtti/function/invalid")
 static bool global_routine_invoked = false;
 
 //! @brief Test global function with void return type and parameters with different types and cvr qualifiers.
-void global_routine(int /*t_my_int_param*/, float& /*t_my_float_reference_param*/, char const& /*t_my_char_const_reference_param*/)
+void global_routine(int /*t_my_int_param*/, float& /*t_my_float_reference_param*/, char const& /*t_my_char_const_reference_param*/) noexcept
 {
 	global_routine_invoked = true;
 }

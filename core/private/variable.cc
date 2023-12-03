@@ -20,27 +20,27 @@ KM_RTTI_API KM_GLOBAL_SIGNAL(signal_variable_removed, (variable /*t_variable*/))
 namespace detail_variable
 {
 
-static bool can_access(info::variable_info const& t_info)
+static bool can_access(info::variable_info const& t_info) noexcept
 {
 	return (t_info.get_access_proxy() != nullptr);
 }
 
-static bool is_global(info::variable_info const& t_info)
+static bool is_global(info::variable_info const& t_info) noexcept
 {
 	return !t_info.get_object_type().is_valid();
 }
 
-static bool is_member(info::variable_info const& t_info)
+static bool is_member(info::variable_info const& t_info) noexcept
 {
 	return t_info.get_object_type().is_valid();
 }
 
-static bool is_static_member(info::variable_info const& t_info)
+static bool is_static_member(info::variable_info const& t_info) noexcept
 {
 	return is_member(t_info) && (t_info.get_traits() & info::variable_trait::is_static);
 }
 
-static bool is_non_static_member(info::variable_info const& t_info)
+static bool is_non_static_member(info::variable_info const& t_info) noexcept
 {
 	return is_member(t_info) && !(t_info.get_traits() & info::variable_trait::is_static);
 }
@@ -67,32 +67,32 @@ variable& variable::operator=(variable&& t_other) noexcept
 	return *this;
 }
 
-bool variable::can_access() const
+bool variable::can_access() const noexcept
 {
 	return m_info && detail_variable::can_access(*m_info);
 }
 
-bool variable::is_global() const
+bool variable::is_global() const noexcept
 {
 	return m_info && detail_variable::is_global(*m_info);
 }
 
-bool variable::is_member() const
+bool variable::is_member() const noexcept
 {
 	return m_info && detail_variable::is_member(*m_info);
 }
 
-bool variable::is_static_member() const
+bool variable::is_static_member() const noexcept
 {
 	return m_info && detail_variable::is_static_member(*m_info);
 }
 
-bool variable::is_non_static_member() const
+bool variable::is_non_static_member() const noexcept
 {
 	return m_info && detail_variable::is_non_static_member(*m_info);
 }
 
-const_string_view variable::get_name() const
+const_string_view variable::get_name() const noexcept
 {
 	if (m_info)
 	{
@@ -102,7 +102,7 @@ const_string_view variable::get_name() const
 	return {};
 }
 
-cvr_type variable::get_type() const
+cvr_type variable::get_type() const noexcept
 {
 	if (m_info)
 	{
@@ -112,7 +112,7 @@ cvr_type variable::get_type() const
 	return {};
 }
 
-type variable::get_object_type() const
+type variable::get_object_type() const noexcept
 {
 	if (m_info)
 	{

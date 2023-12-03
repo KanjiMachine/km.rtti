@@ -67,6 +67,14 @@ static bool is_volatile(info::function_info const& t_info) noexcept
 	return t_info.get_traits().has_all(info::function_trait::is_member | info::function_trait::is_volatile);
 }
 
+//! @brief Determine whether a function is a noexcept function or not.
+//! @param t_info The function info to check.
+//! @return true if it's a noexcept function; false otherwise.
+static bool is_noexcept(info::function_info const& t_info) noexcept
+{
+	return t_info.get_traits().has(info::function_trait::is_noexcept);
+}
+
 //! @brief Determine whether a function is a constructor or not.
 //! @param t_info The function info to check.
 //! @return true if it's a constructor; false otherwise.

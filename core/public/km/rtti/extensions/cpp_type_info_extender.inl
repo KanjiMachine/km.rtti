@@ -266,7 +266,8 @@ info::function_info* cpp_type_info_extender<T>::add_function_info(const_string_v
 	function_info->set_name(t_name);
 	function_info->set_traits(
 		(info::function_trait::is_const * std::is_const_v<std::remove_reference_t<typename function_traits::object_cvr_type>>) |
-		(info::function_trait::is_volatile * std::is_volatile_v<std::remove_reference_t<typename function_traits::object_cvr_type>>)
+		(info::function_trait::is_volatile * std::is_volatile_v<std::remove_reference_t<typename function_traits::object_cvr_type>>) |
+		(info::function_trait::is_noexcept * function_traits::is_noexcept)
 	);
 	function_info->set_return_type(query_cvr_type<typename function_traits::return_type>());
 	_cpp_fun::init_formal_arguments_info(*function_info, typename function_traits::argument_types{});
@@ -290,7 +291,10 @@ info::function_info* cpp_type_info_extender<T>::add_static_function_info(const_s
 
 	auto function_info = std::make_unique<info::function_info>(query_type<T>());
 	function_info->set_name(t_name);
-	function_info->set_traits(info::function_trait::is_static);
+	function_info->set_traits(
+		info::function_trait::is_static |
+		(info::function_trait::is_noexcept * function_traits::is_noexcept)
+	);
 	function_info->set_return_type(query_cvr_type<typename function_traits::return_type>());
 	_cpp_fun::init_formal_arguments_info(*function_info, typename function_traits::argument_types{});
 	function_info->set_invoke_proxy(_cpp_fun::make_invoke_proxy<F>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{}));
@@ -312,7 +316,10 @@ info::function_info* cpp_type_info_extender<T>::add_constructor_info(const_strin
 	auto function_info = std::make_unique<info::function_info>(query_type<T>());
 	function_info->set_name(t_name);
 	// Constructors are static functions.
-	function_info->set_traits(info::function_trait::is_static);
+	function_info->set_traits(
+		info::function_trait::is_static |
+		(info::function_trait::is_noexcept * std::is_nothrow_constructible_v<T, Args...>)
+	);
 	function_info->set_return_type(query_cvr_type<T>());
 	_cpp_fun::init_formal_arguments_info(*function_info, arguments_type_list{});
 	function_info->set_invoke_proxy(make_constructor_proxy(arguments_type_list{}, std::make_index_sequence<arguments_type_list::size>{}));

@@ -113,7 +113,7 @@ private:
 		static void init_info(info::type_info& t_info);
 
 		template<typename Visitor, typename U = T, typename = std::enable_if_t<traits::is_bounded_array_v<U>>>
-		static void for_each_array_element(void* t_array, Visitor&& t_visitor);
+		static void for_each_array_element(void* t_array, Visitor&& t_visitor) noexcept(noexcept(std::declval<Visitor&>()(std::declval<std::remove_all_extents_t<U>*>())));
 
 	private:
 		//! @brief Static variable that enforces the creation of the type info object during static initialization.

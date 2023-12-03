@@ -55,6 +55,7 @@ struct external_member_function_traits<ReturnType(*)(Object&, Args...)>
 	using return_type = ReturnType;
 	using argument_types = traits::type_list<Args...>;
 	using function_type = ReturnType(Args...);
+	static constexpr bool is_noexcept = false;
 };
 
 template<typename Object, typename ReturnType, typename ...Args>
@@ -67,6 +68,33 @@ struct external_member_function_traits<ReturnType(*)(Object&&, Args...)>
 	using return_type = ReturnType;
 	using argument_types = traits::type_list<Args...>;
 	using function_type = ReturnType(Args...);
+	static constexpr bool is_noexcept = false;
+};
+
+template<typename Object, typename ReturnType, typename ...Args>
+struct external_member_function_traits<ReturnType(*)(Object&, Args...) noexcept>
+{
+	static constexpr bool is_valid = true;
+
+	using object_type = std::remove_cv_t<Object>;
+	using object_cvr_type = std::add_lvalue_reference_t<Object>;
+	using return_type = ReturnType;
+	using argument_types = traits::type_list<Args...>;
+	using function_type = ReturnType(Args...);
+	static constexpr bool is_noexcept = true;
+};
+
+template<typename Object, typename ReturnType, typename ...Args>
+struct external_member_function_traits<ReturnType(*)(Object&&, Args...) noexcept>
+{
+	static constexpr bool is_valid = true;
+
+	using object_type = std::remove_cv_t<Object>;
+	using object_cvr_type = std::add_rvalue_reference_t<Object>;
+	using return_type = ReturnType;
+	using argument_types = traits::type_list<Args...>;
+	using function_type = ReturnType(Args...);
+	static constexpr bool is_noexcept = true;
 };
 
 //! @brief Compile-time boolean constant equal to true iff the function type is an external member function.

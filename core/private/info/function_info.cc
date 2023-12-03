@@ -61,7 +61,7 @@ function_info::~function_info()
 	}
 }
 
-bool function_info::set_traits(function_traits t_traits)
+bool function_info::set_traits(function_traits t_traits) noexcept
 {
 	m_traits = t_traits;
 	if (!m_object_type.is_valid())
@@ -72,13 +72,13 @@ bool function_info::set_traits(function_traits t_traits)
 	return true;
 }
 
-bool function_info::set_name(const_string_view t_name)
+bool function_info::set_name(const_string_view t_name) noexcept
 {
 	m_name = t_name;
 	return true;
 }
 
-bool function_info::set_return_type(cvr_type t_return_type)
+bool function_info::set_return_type(cvr_type t_return_type) noexcept
 {
 	if (!t_return_type.is_valid() || t_return_type.get_unqualified_type().is_void() || t_return_type.get_unqualified_type().is_object())
 	{
@@ -144,7 +144,7 @@ bool function_info::remove_formal_arguments(std::size_t t_begin_index, std::size
 	return true;
 }
 
-bool function_info::set_invoke_proxy(operations::function_invoke t_invoke_proxy)
+bool function_info::set_invoke_proxy(operations::function_invoke t_invoke_proxy) noexcept
 {
 	m_invoke_proxy = t_invoke_proxy;
 	_update_traits();
@@ -157,7 +157,7 @@ namespace detail_function_info
 //! @brief Check if a type represents an argument/return value passed/returned by value or not.
 //! @param t_argument_type The formal argument's type.
 //! @return true if it's passed by value; false otherwise.
-static bool is_by_value(cvr_type t_argument_type)
+static bool is_by_value(cvr_type t_argument_type) noexcept
 {
 	return t_argument_type == t_argument_type.get_unqualified_type();
 }
@@ -165,14 +165,14 @@ static bool is_by_value(cvr_type t_argument_type)
 //! @brief Check if a type represents an argument/return value passed/returned by const lvalue reference or not.
 //! @param t_argument_type The formal argument's type.
 //! @return true if it's passed by const lvalue reference; false otherwise.
-static bool is_by_const_lvalue_reference(cvr_type t_argument_type)
+static bool is_by_const_lvalue_reference(cvr_type t_argument_type) noexcept
 {
-	return t_argument_type == cvr_type{ t_argument_type.get_unqualified_type(), true, false, true, false };
+	return t_argument_type == cvr_type::const_lvalue_reference(t_argument_type.get_unqualified_type());
 }
 
 }
 
-void function_info::_update_traits()
+void function_info::_update_traits() noexcept
 {
 	m_traits.remove(function_trait::is_invocable | function_trait::is_member | function_trait::is_constructor | function_trait::can_be_converter);
 

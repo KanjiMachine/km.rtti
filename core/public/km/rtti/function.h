@@ -68,6 +68,8 @@ public:
 
 	bool is_volatile() const noexcept;
 
+	bool is_noexcept() const noexcept;
+
 	bool is_constructor() const noexcept;
 
 	bool is_converter() const noexcept;
@@ -78,29 +80,29 @@ public:
 
 	//! @brief Get the function's name.
 	//! @return The function's name.
-	const_string_view get_name() const;
+	const_string_view get_name() const noexcept;
 
 	//! @brief Get the type of the class owning this function.
 	//! @return The owner class' type.
-	type get_object_type() const;
+	type get_object_type() const noexcept;
 
 	//! @brief Get the type of the class owning this function.
 	//! The returned type includes the cv-qualifiers of the function.
 	//! @return The owner class' type with cvr qualifiers.
-	cvr_type get_object_cv_type() const;
+	cvr_type get_object_cv_type() const noexcept;
 
 	//! @brief Get the function's return type.
 	//! @return The function's return type.
-	cvr_type get_return_type() const;
+	cvr_type get_return_type() const noexcept;
 
 	//! @brief Get the amount of formal arguments of this function.
 	//! @return The amount of formal arguments of this function.
-	std::size_t get_formal_arguments_count() const;
+	std::size_t get_formal_arguments_count() const noexcept;
 
 	//! @brief Get a formal argument.
 	//! @param t_index Index of the formal argument.
 	//! @return The identifier of the formal argument at t_index on success; an invalid identifier otherwise.
-	formal_argument get_formal_argument(std::size_t t_index) const;
+	formal_argument get_formal_argument(std::size_t t_index) const noexcept;
 
 	//! @brief Invoke this global or static member function with the given arguments.
 	//! @param t_arguments The function's arguments.

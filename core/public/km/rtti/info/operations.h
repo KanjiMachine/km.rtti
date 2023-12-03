@@ -40,7 +40,7 @@ using allocator = void*(*)(info::type_info const& t_info, std::size_t t_size, st
 //! @param t_data Pointer to the memory block to free.
 //! @param t_size The size of the memory block to free, in bytes.
 //! @param t_alignment The minimum memory alignment that was requested during allocation.
-using deallocator = void(*)(info::type_info const& t_info, void* t_data, std::size_t t_size, std::size_t t_alignment);
+using deallocator = void(*)(info::type_info const& t_info, void* t_data, std::size_t t_size, std::size_t t_alignment) noexcept;
 
 //! @brief Signature of a type's default constructor function.
 //! @param t_info The type info object.
@@ -58,12 +58,12 @@ using copy_constructor = void(*)(info::type_info const& t_info, void* t_data, vo
 //! @param t_info The type info object.
 //! @param t_data The memory where the object must be initialized.
 //! @param t_other_object The object from which move initialization should be performed.
-using move_constructor = void(*)(info::type_info const& t_info, void* t_data, void* t_other_object);
+using move_constructor = void(*)(info::type_info const& t_info, void* t_data, void* t_other_object) noexcept;
 
 //! @brief Signature of a type's destructor function.
 //! @param t_info The type info object.
 //! @param t_object The object to cleanup.
-using destructor = void(*)(info::type_info const& t_info, void* t_object);
+using destructor = void(*)(info::type_info const& t_info, void* t_object) noexcept;
 
 //! @brief Signature of a type's copy assignment operator function.
 //! @param t_info The type info object.
@@ -75,7 +75,7 @@ using copy_assignment_operator = void(*)(info::type_info const& t_info, void* t_
 //! @param t_info The type info object.
 //! @param t_object The object to assign to.
 //! @param t_other_object The object from which move assignment should be performed.
-using move_assignment_operator = void(*)(info::type_info const& t_info, void* t_object, void* t_other_object);
+using move_assignment_operator = void(*)(info::type_info const& t_info, void* t_object, void* t_other_object) noexcept;
 
 //! @brief Enum describing which enumerator property to retrieve in a GetEnumeratorProperties function.
 //! It also determines the return parameter's actual type.

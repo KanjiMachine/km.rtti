@@ -57,14 +57,16 @@ enum class function_trait : std::size_t
 	//! @brief The function is a non-static volatile member function.
 	//! This trait can be set only on member functions.
 	is_volatile = bit_sz(5),
+	//! @brief The function is a noexcept function (it doesn't throw exceptions).
+	is_noexcept = bit_sz(6),
 	//! @brief The function satisfies the requirements of a conversion function (it could be either a converting constructor or a conversion operator).
 	//! In order for the function to be recognized as a conversion function, the trait 'should_be_converter' must be set as well.
 	//! This trait cannot be modified via function_info::set_traits(); it's set automatically if the function info satisfies specific requirements.
-	can_be_converter = bit_sz(6),
+	can_be_converter = bit_sz(7),
 	//! @brief The function should be treated as a conversion function (either a converting constructor or a conversion operator) if it qualifies for being one.
 	//! In order for the function to be recognized as a conversion function, the trait 'can_be_converter' must be set as well.
 	//! This trait can be set only on member functions.
-	should_be_converter = bit_sz(7)
+	should_be_converter = bit_sz(8)
 };
 KM_DEFINE_BIT_MASK_TYPE(function_traits, function_trait)
 
@@ -87,43 +89,43 @@ public:
 	//! @param t_object_type The owning object's type.
 	explicit function_info(type t_object_type);
 
-	virtual ~function_info();
+	~function_info();
 
 	//! @brief Get the type owning this function.
 	//! @return The object's type for member functions; an invalid type for global functions.
-	type const& get_object_type() const { return m_object_type; }
+	type const& get_object_type() const noexcept { return m_object_type; }
 
 	//! @brief Get the function's traits.
 	//! @return The function's traits.
-	function_traits const& get_traits() const { return m_traits; }
+	function_traits const& get_traits() const noexcept { return m_traits; }
 
 	//! @brief Set the function's traits.
 	//! @param t_traits The function's new traits.
 	//! @return true on success; false otherwise.
-	bool set_traits(function_traits t_traits);
+	bool set_traits(function_traits t_traits) noexcept;
 
 	//! @brief Get the function's name.
 	//! @return The function's name.
-	const_string_view const& get_name() const { return m_name; }
+	const_string_view const& get_name() const noexcept { return m_name; }
 
 	//! @brief Set the function's name.
 	//! Names are not required to be unique, not even for member functions.
 	//! @param t_name The function's new name.
 	//! @return true on success; false otherwise.
-	bool set_name(const_string_view t_name);
+	bool set_name(const_string_view t_name) noexcept;
 
 	//! @brief Get the function's return value type.
 	//! @return The function's return value type.
-	cvr_type const& get_return_type() const { return m_return_type; }
+	cvr_type const& get_return_type() const noexcept { return m_return_type; }
 
 	//! @brief Set the function's return value type.
 	//! @param t_return_type The function's new return value type.
 	//! @return true on success; false otherwise.
-	bool set_return_type(cvr_type t_return_type);
+	bool set_return_type(cvr_type t_return_type) noexcept;
 
 	//! @brief Get the function's formal arguments.
 	//! @return A vector containing this function's formal arguments.
-	std::vector<formal_argument_data> const& get_formal_arguments() const { return m_formal_arguments; }
+	std::vector<formal_argument_data> const& get_formal_arguments() const noexcept { return m_formal_arguments; }
 
 	//! @brief Add formal arguments to this type.
 	//! On success, the formal argument pointers will be moved into the formal arguments vector, so they won't be valid anymore; on failure, the pointers will be left untouched.
@@ -141,15 +143,15 @@ public:
 
 	//! @brief Get the proxy that invokes the function.
 	//! @return The invocation proxy.
-	operations::function_invoke const& get_invoke_proxy() const { return m_invoke_proxy; }
+	operations::function_invoke const& get_invoke_proxy() const noexcept { return m_invoke_proxy; }
 
 	//! @brief Set the proxy that invokes the function.
 	//! @return The new invocation proxy.
 	//! @return true on success; false otherwise.
-	bool set_invoke_proxy(operations::function_invoke t_invoke_proxy);
+	bool set_invoke_proxy(operations::function_invoke t_invoke_proxy) noexcept;
 
 private:
-	void _update_traits();
+	void _update_traits() noexcept;
 	void on_token_removed(extensions::token const* t_token);
 
 private:

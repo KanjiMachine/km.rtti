@@ -55,7 +55,7 @@ bool formal_argument_info::set_type(cvr_type t_type)
 	return true;
 }
 
-bool formal_argument_info::set_name(const_string_view t_name)
+bool formal_argument_info::set_name(const_string_view t_name) noexcept
 {
 	m_name = t_name;
 	return true;
@@ -74,13 +74,13 @@ bool formal_argument_info::set_default_value(object&& t_default_value, extension
 	return true;
 }
 
-void formal_argument_info::clear_default_value()
+void formal_argument_info::clear_default_value() noexcept
 {
 	m_default_value.data->destroy();
 	m_default_value.owner = nullptr;
 }
 
-void formal_argument_info::_update_function_traits()
+void formal_argument_info::_update_function_traits() noexcept
 {
 	if (m_function.is_valid())
 	{
@@ -88,7 +88,7 @@ void formal_argument_info::_update_function_traits()
 	}
 }
 
-void formal_argument_info::on_type_removed(type t_type)
+void formal_argument_info::on_type_removed(type t_type) noexcept
 {
 	if (t_type == m_default_value.data->get_type())
 	{
@@ -96,7 +96,7 @@ void formal_argument_info::on_type_removed(type t_type)
 	}
 }
 
-void formal_argument_info::on_token_removed(extensions::token const* t_token)
+void formal_argument_info::on_token_removed(extensions::token const* t_token) noexcept
 {
 	if (t_token == m_default_value.owner)
 	{

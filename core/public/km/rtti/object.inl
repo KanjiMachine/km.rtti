@@ -13,7 +13,7 @@
 namespace km::rtti
 {
 
-constexpr bool object::has_local_storage()
+constexpr bool object::has_local_storage() noexcept
 {
 	return (local_storage_size > 0);
 }
@@ -82,32 +82,32 @@ object object::make(const_volatile_reference_initialization_tag, T const volatil
 	return new_object;
 }
 
-inline bool object::is_empty() const
+inline bool object::is_empty() const noexcept
 {
 	return !m_type.is_valid();
 }
 
-inline type object::get_type() const
+inline type object::get_type() const noexcept
 {
 	return m_type;
 }
 
-inline cvr_type object::get_cvr_type() const
+inline cvr_type object::get_cvr_type() const noexcept
 {
 	return cvr_type{ m_type, is_const(), is_volatile(), is_reference() };
 }
 
-inline bool object::is_const() const
+inline bool object::is_const() const noexcept
 {
 	return m_traits.has(value_trait::is_const);
 }
 
-inline bool object::is_volatile() const
+inline bool object::is_volatile() const noexcept
 {
 	return m_traits.has(value_trait::is_volatile);
 }
 
-inline bool object::is_reference() const
+inline bool object::is_reference() const noexcept
 {
 	return m_traits.has(value_trait::is_reference);
 }
@@ -222,7 +222,7 @@ bool object::can_cast() const
 	return can_cast(query_cvr_type<T>());
 }
 
-inline bool object::_is_local() const
+inline bool object::_is_local() const noexcept
 {
 	if constexpr (has_local_storage())
 	{
@@ -235,7 +235,7 @@ inline bool object::_is_local() const
 	}
 }
 
-inline bool object::_is_uninitialized() const
+inline bool object::_is_uninitialized() const noexcept
 {
 	return m_traits & value_trait::uninitialized;
 }

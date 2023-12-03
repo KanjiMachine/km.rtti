@@ -213,14 +213,14 @@ public:
 	//! This method is supported only for object types.
 	//! @param t_memory_block A pointer obtained by a previous call to allocate() or allocate(1).
 	//! @return true on success; false otherwise.
-	bool deallocate(void* t_memory_block) const;
+	bool deallocate(void* t_memory_block) const noexcept;
 
 	//! @brief Deallocate a memory block previously allocated by allocate().
 	//! This method is supported only for object types; non-aligned types support only t_count == 1.
 	//! @param t_memory_block A pointer obtained by a previous call to allocate(t_count) (or allocate() if t_count == 1).
 	//! @param t_count How many objects the memory was allocated for. Using a value of 1 is equivalent to calling the overloaded version without arguments.
 	//! @return true on success; false otherwise.
-	bool deallocate(void* t_memory_block, std::size_t t_count) const;
+	bool deallocate(void* t_memory_block, std::size_t t_count) const noexcept;
 
 	//! @brief Construct an object of this type and perform default initialization.
 	//! In order to support this function, the type must be default constructible and destructible.
@@ -266,7 +266,7 @@ public:
 	//! @param t_memory_block Pointer to a suitable block of memory where the object will be constructed.
 	//! @param t_other Pointer to an object of this type from which move initialization will be performed.
 	//! @return true on success; false otherwise (e.g. t_other is nullptr).
-	bool create(void* t_memory_block, move_initialization_tag, void* t_other) const;
+	bool create(void* t_memory_block, move_initialization_tag, void* t_other) const noexcept;
 
 	//! @brief Allocate an object of this type and initialize it using a custom constructor.
 	//! The created object MUST be destroyed later with destroy().
@@ -282,7 +282,7 @@ public:
 	//! This function doesn't free the object's memory.
 	//! @param t_object A pointer to the object to destroy.
 	//! @return true on success; false otherwise (e.g. not supported).
-	bool destroy(void* t_object) const;
+	bool destroy(void* t_object) const noexcept;
 
 	//! @brief Perform copy assignment of an object of this type from another object.
 	//! In order to support this function, the type must be copy assignable.
@@ -310,7 +310,7 @@ public:
 	//! @param t_object Pointer to the object to assign to.
 	//! @param t_other Pointer to the object to assign from.
 	//! @return true on success; false otherwise (e.g. t_other is nullptr).
-	bool assign(void* t_object, move_initialization_tag, void* t_other) const;
+	bool assign(void* t_object, move_initialization_tag, void* t_other) const noexcept;
 
 	//! @brief Get the pointee type for this pointer type.
 	//! @return The pointee type if this type is a pointer type; an invalid type otherwise.
@@ -363,12 +363,12 @@ public:
 	//! @brief Check whether this type is a base class of a given type.
 	//! @param t_type The class to check.
 	//! @return true if this type is a base class of t_type; false otherwise.
-	bool is_base_of(type t_type) const;
+	bool is_base_of(type t_type) const noexcept;
 
 	//! @brief Check whether this type is a class that derives from a given type.
 	//! @param t_type The class to check.
 	//! @return true if this type is a class that derives from t_type; false otherwise.
-	bool is_derived_of(type t_type) const;
+	bool is_derived_of(type t_type) const noexcept;
 
 	//! @brief Get the amount of base classes of this class type.
 	//! @return The amount of base classes on success; 0 otherwise.
@@ -578,9 +578,9 @@ public:
 
 private:
 	void _create_copy(void* t_memory_block, void const* t_other) const;
-	void _create_move(void* t_memory_block, void* t_other) const;
+	void _create_move(void* t_memory_block, void* t_other) const noexcept;
 	void _assign_copy(void* t_object, void const* t_other) const;
-	void _assign_move(void* t_object, void* t_other) const;
+	void _assign_move(void* t_object, void* t_other) const noexcept;
 	bool _upcast(void const*& t_result, type t_type, void const* t_object, bool t_direct_cast_only) const;
 	bool _downcast(void const*& t_result, type t_type, void const* t_object, bool t_direct_cast_only) const;
 	std::uintptr_t _access_element(std::uintptr_t t_first_element_address, std::size_t t_index) const;

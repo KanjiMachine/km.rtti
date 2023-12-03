@@ -37,7 +37,7 @@ static rtti::assert_handler handler{};
 //! @param t_line_number The assert line number.
 //! @param t_condition The assert condition.
 //! @param t_message The assert message.
-static void call_handler(const_string_view t_file_name, std::size_t t_line_number, const_string_view t_condition, const_string_view t_message)
+static void call_handler(const_string_view t_file_name, std::size_t t_line_number, const_string_view t_condition, bool t_is_noexcept_context, const_string_view t_message)
 {
 	if (handler)
 	{
@@ -46,7 +46,8 @@ static void call_handler(const_string_view t_file_name, std::size_t t_line_numbe
 			t_file_name,
 			t_line_number,
 			t_condition,
-			t_message
+			t_message,
+			t_is_noexcept_context
 		});
 	}
 	else
@@ -74,56 +75,67 @@ assert_handler install_assert_handler(assert_handler t_handler) noexcept
 	return std::exchange(detail_assert::handler, t_handler);
 }
 
-void _assert(char const* t_file_name, std::size_t t_line_number, char const* t_condition, char const* t_message, ...)
+void _assert(char const* t_file_name, std::size_t t_line_number, char const* t_condition, bool t_is_noexcept_context, char const* t_message, ...)
 {
-	const_string_view file_name = to_string_view(t_file_name);
-	if (file_name.is_empty())
+	try
 	{
-		file_name = "<unknown>"_sv;
-	}
-
-	const_string_view condition = to_string_view(t_condition);
-	if (condition.is_empty())
-	{
-		condition = "<unknown>"_sv;
-	}
-
-	std::size_t message_length = 0;
-	if (t_message)
-	{
-		std::va_list args;
-		va_start(args, t_message);
-		message_length = static_cast<std::size_t>(std::max(std::vsnprintf(nullptr, 0, t_message, args), 0));
-		va_end(args);
-	}
-
-	if (message_length > 0)
-	{
-		if (message_length < detail_assert::static_message_buffer_max_length)
+		const_string_view file_name = to_string_view(t_file_name);
+		if (file_name.is_empty())
 		{
-			// Use static buffer.
-			char message_buffer[detail_assert::static_message_buffer_max_length];
+			file_name = "<unknown>"_sv;
+		}
+
+		const_string_view condition = to_string_view(t_condition);
+		if (condition.is_empty())
+		{
+			condition = "<unknown>"_sv;
+		}
+
+		std::size_t message_length = 0;
+		if (t_message)
+		{
 			std::va_list args;
 			va_start(args, t_message);
-			std::vsnprintf(message_buffer, message_length + 1, t_message, args);
+			message_length = static_cast<std::size_t>(std::max(std::vsnprintf(nullptr, 0, t_message, args), 0));
 			va_end(args);
-			detail_assert::call_handler(file_name, t_line_number, condition, { message_buffer, message_length });
+		}
+
+		if (message_length > 0)
+		{
+			if (message_length < detail_assert::static_message_buffer_max_length)
+			{
+				// Use static buffer.
+				char message_buffer[detail_assert::static_message_buffer_max_length];
+				std::va_list args;
+				va_start(args, t_message);
+				std::vsnprintf(message_buffer, message_length + 1, t_message, args);
+				va_end(args);
+				detail_assert::call_handler(file_name, t_line_number, condition, t_is_noexcept_context, { message_buffer, message_length });
+			}
+			else
+			{
+				// Use dynamic buffer.
+				auto const message_buffer = std::make_unique<char[]>(message_length + 1);
+				std::va_list args;
+				va_start(args, t_message);
+				std::vsnprintf(message_buffer.get(), message_length + 1, t_message, args);
+				va_end(args);
+				detail_assert::call_handler(file_name, t_line_number, condition, t_is_noexcept_context, { message_buffer.get(), message_length });
+			}
 		}
 		else
 		{
-			// Use dynamic buffer.
-			auto const message_buffer = std::make_unique<char[]>(message_length + 1);
-			std::va_list args;
-			va_start(args, t_message);
-			std::vsnprintf(message_buffer.get(), message_length + 1, t_message, args);
-			va_end(args);
-			detail_assert::call_handler(file_name, t_line_number, condition, { message_buffer.get(), message_length });
+			// No message.
+			detail_assert::call_handler(file_name, t_line_number, condition, t_is_noexcept_context, {});
 		}
 	}
-	else
+	catch (...)
 	{
-		// No message.
-		detail_assert::call_handler(file_name, t_line_number, condition, {});
+		if (!t_is_noexcept_context)
+		{
+			// It's safe to re-throw the exception.
+			throw;
+		}
 	}
 
 	// The handler returned. Abort the program.

@@ -82,11 +82,11 @@ public:
 
 	//! @brief Create an empty vector.
 	//! @param t_element_type The vector's element type.
-	KM_RTTI_API explicit vector(type t_element_type);
+	KM_RTTI_API explicit vector(type t_element_type) noexcept;
 
 	//! @brief Create an empty vector.
 	//! @param t_element_type The vector's element type.
-	KM_RTTI_API explicit vector(cvr_type t_element_type);
+	KM_RTTI_API explicit vector(cvr_type t_element_type) noexcept;
 
 	//! @brief Create an empty vector.
 	//! @tparam T The vector's element type.
@@ -113,7 +113,7 @@ public:
 	//! If this operation changes the vector's element type, then it will clear the vector as well.
 	//! @param t_element_type The vector's new element type.
 	//! @return true on success; false otherwise.
-	KM_RTTI_API bool set_element_type(type t_element_type);
+	KM_RTTI_API bool set_element_type(type t_element_type) noexcept;
 
 	//! @brief Change the vector's element type.
 	//! If this operation changes the vector's element type, then it will clear the vector as well.
@@ -127,7 +127,7 @@ public:
 	//! Volatile and reference types are not allowed.
 	//! @param t_element_type The vector's new element type.
 	//! @return true on success; false otherwise.
-	KM_RTTI_API bool set_element_cvr_type(cvr_type t_element_type);
+	KM_RTTI_API bool set_element_cvr_type(cvr_type t_element_type) noexcept;
 
 	//! @brief Change the vector's element type.
 	//! If this operation changes the vector's element type or removes its constness, then it will clear the vector as well.
@@ -173,7 +173,7 @@ public:
 	//! @brief Erase all the elements from this vector.
 	//! This operation is supported only if the vector's element type is valid.
 	//! @return true on success; false otherwise.
-	KM_RTTI_API bool clear();
+	KM_RTTI_API bool clear() noexcept;
 
 	//! @brief Resize this vector.
 	//! The vector can grow through this operation only if its element type is default-constructible.
@@ -288,28 +288,28 @@ public:
 	//! @brief Remove the last element from this vector.
 	//! This operation is supported only if the vector is non-empty.
 	//! @return true on success; false otherwise.
-	KM_RTTI_API bool pop_back();
+	KM_RTTI_API bool pop_back() noexcept;
 
 	//! @brief Access an element of this vector.
 	//! @param t_index The index of the element to access.
 	//! @return A (potentially const) reference object that refers to the element on success; an empty object otherwise (e.g. index out of range).
-	KM_RTTI_API object access_element(std::size_t t_index) const;
+	KM_RTTI_API object access_element(std::size_t t_index) const noexcept;
 
 	//! @brief Access the first element of this vector.
 	//! @return A (potentially const) reference object that refers to the first element on success; an empty object otherwise (e.g. empty or invalid vector).
-	KM_RTTI_API object get_front() const;
+	KM_RTTI_API object get_front() const noexcept;
 
 	//! @brief Access the first element of this vector.
 	//! @return A (potentially const) reference object that refers to the first element on success; an empty object otherwise (e.g. empty or invalid vector).
-	KM_RTTI_API object front() const;
+	KM_RTTI_API object front() const noexcept;
 
 	//! @brief Access the last element of this vector.
 	//! @return A (potentially const) reference object that refers to the last element on success; an empty object otherwise (e.g. empty or invalid vector).
-	KM_RTTI_API object get_back() const;
+	KM_RTTI_API object get_back() const noexcept;
 
 	//! @brief Access the last element of this vector.
 	//! @return A (potentially const) reference object that refers to the last element on success; an empty object otherwise (e.g. empty or invalid vector).
-	KM_RTTI_API object back() const;
+	KM_RTTI_API object back() const noexcept;
 
 	//! @brief Create a copy of this vector.
 	//! The new vector's elements will be copy-constructed from this vector's elements.
@@ -327,12 +327,12 @@ public:
 	const_reverse_iterator crbegin() const noexcept;
 	const_reverse_iterator crend() const noexcept;
 
-	KM_RTTI_API vector& operator=(vector&&);
+	KM_RTTI_API vector& operator=(vector&&) noexcept;
 
 	//! @brief Access an element in this vector.
 	//! @param t_index The index of the element to access.
 	//! @return A (potentially const) reference object that refers to the element on success; an empty object otherwise (e.g. index out of range).
-	KM_RTTI_API object operator[](std::size_t t_index) const;
+	KM_RTTI_API object operator[](std::size_t t_index) const noexcept;
 
 private:
 	//! @brief Get a pointer to the memory block occupied by the element at a specific index.
@@ -370,7 +370,7 @@ private:
 	//! Precondition: The index range is valid for the vector, and the objects in the range are initialized.
 	//! @param t_from Index of the first object to destroy.
 	//! @param t_to One past the index of the last object to destroy.
-	void _destroy(std::size_t t_from, std::size_t t_to);
+	void _destroy(std::size_t t_from, std::size_t t_to) noexcept;
 
 	//! @brief Increase the size of this vector.
 	//! Precondition: The vector is valid, and the new size is greater than the current one.
@@ -381,7 +381,7 @@ private:
 	//! The exceeding elements will be destroyed.
 	//! Precondition: The vector is valid, and the new size is smaller than the current one.
 	//! @param t_size The new size.
-	void _shrink(std::size_t t_size);
+	void _shrink(std::size_t t_size) noexcept;
 
 	//! @brief Ensure that the vector's storage can fit enough elements.
 	//! If the storage is too small, then it will be re-allocated to be at least as big as the amount of elements.
@@ -402,12 +402,12 @@ private:
 
 	//! @brief Release the allocated storage.
 	//! Precondition: The vector must have a valid storage, and all the objects have been already destroyed.
-	void _release_storage();
+	void _release_storage() noexcept;
 
 	//! @brief Destroy all the objects, then release the allocated storage.
 	//! The pointer to the storage is not reset.
 	//! Precondition: None.
-	void _clear_and_release_storage();
+	void _clear_and_release_storage() noexcept;
 
 private:
 	void* m_data;
