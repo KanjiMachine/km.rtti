@@ -584,6 +584,10 @@ private:
 	bool _upcast(void const*& t_result, type t_type, void const* t_object, bool t_direct_cast_only) const;
 	bool _downcast(void const*& t_result, type t_type, void const* t_object, bool t_direct_cast_only) const;
 	std::uintptr_t _access_element(std::uintptr_t t_first_element_address, std::size_t t_index) const;
+	template<typename SearchResult>
+	void _search_variables(SearchResult&& t_result, const_string_view t_member_variable_name, lookup_options t_lookup_options) const;
+	template<typename SearchResult, typename FunctionLookupPolicy>
+	void _search_functions(SearchResult&& t_result, FunctionLookupPolicy const& t_function_lookup_policy, lookup_options t_lookup_options) const;
 
 protected:
 	info::type_info* m_info;

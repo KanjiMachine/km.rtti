@@ -1304,23 +1304,19 @@ private:
 	cvr_type m_destination_type;
 };
 
-//! @brief Signature of a function that extracts the type_info object from a type.
-//! A pointer to the type_info object is stored inside type and it's not accessible to non-member functions.
-//! This mechanism allows selected non-friend functions to access the private info.
-using get_type_info_t = info::type_info const& (*)(type) noexcept;
+}
 
 }
 
 //! @brief Search variables with the given name.
+//! Precondition: m_info is valid and its category is class type.
 //! @param t_result The result object that will store the search results; different result types implement different continuation behaviours.
-//! @param t_type_info The class type where the variables will be searched.
-//! @param t_get_type_info A function that allows to access the type_info object pointed by a type.
 //! @param t_member_variable_name The name of the function to search.
 //! @param t_lookup_options Options that affect the search process.
 template<typename SearchResult>
-static void search_variables(SearchResult&& t_result, info::type_info const& t_type_info, get_type_info_t t_get_type_info, const_string_view t_member_variable_name, lookup_options t_lookup_options)
+void type::_search_variables(SearchResult&& t_result, const_string_view t_member_variable_name, lookup_options t_lookup_options) const
 {
-	for (auto const& [ variable_info, _ ] : t_type_info.get_variables())
+	for (auto const& [ variable_info, _ ] : m_info->get_variables())
 	{
 		if (t_result.check_next_candidate())
 		{
@@ -1340,11 +1336,11 @@ static void search_variables(SearchResult&& t_result, info::type_info const& t_t
 	if (t_lookup_options & lookup_option::base_classes)
 	{
 		// Recurse into base classes.
-		for (auto const& [ base_class, _ ] : t_type_info.get_base_classes())
+		for (auto const& [ base_class, _ ] : m_info->get_base_classes())
 		{
 			if (t_result.check_next_base_class())
 			{
-				search_variables(std::forward<SearchResult>(t_result), t_get_type_info(base_class), t_get_type_info, t_member_variable_name, t_lookup_options);
+				base_class._search_variables(std::forward<SearchResult>(t_result), t_member_variable_name, t_lookup_options);
 			}
 			else
 			{
@@ -1356,15 +1352,14 @@ static void search_variables(SearchResult&& t_result, info::type_info const& t_t
 }
 
 //! @brief Search functions according to a lookup policy.
+//! Precondition: m_info is valid.
 //! @param t_result The result object that will store the search results; different result types implement different continuation behaviours.
-//! @param t_type_info The class type where the functions will be searched.
-//! @param t_get_type_info A function that allows to access the type_info object pointed by a type.
 //! @param t_function_lookup_policy A policy object that determines which functions will be accepted; different policy types implement different search behaviours.
 //! @param t_lookup_options Options that affect the search process.
 template<typename SearchResult, typename FunctionLookupPolicy>
-static void search_functions(SearchResult&& t_result, info::type_info const& t_type_info, get_type_info_t t_get_type_info, FunctionLookupPolicy const& t_function_lookup_policy, lookup_options t_lookup_options)
+void type::_search_functions(SearchResult&& t_result, FunctionLookupPolicy const& t_function_lookup_policy, lookup_options t_lookup_options) const
 {
-	for (auto const& [ function_info, _ ] : t_type_info.get_functions())
+	for (auto const& [ function_info, _ ] : m_info->get_functions())
 	{
 		if (t_result.check_next_candidate())
 		{
@@ -1381,14 +1376,14 @@ static void search_functions(SearchResult&& t_result, info::type_info const& t_t
 		}
 	}
 
-	if ((t_lookup_options & lookup_option::base_classes) && (t_type_info.get_category() == info::type_category::class_type))
+	if ((t_lookup_options & lookup_option::base_classes) && (m_info->get_category() == info::type_category::class_type))
 	{
 		// Recurse into base classes (class types only).
-		for (auto const& [ base_class, _ ] : t_type_info.get_base_classes())
+		for (auto const& [ base_class, _ ] : m_info->get_base_classes())
 		{
 			if (t_result.check_next_base_class())
 			{
-				search_functions(std::forward<SearchResult>(t_result), t_get_type_info(base_class), t_get_type_info, t_function_lookup_policy, t_lookup_options);
+				base_class._search_functions(std::forward<SearchResult>(t_result), t_function_lookup_policy, t_lookup_options);
 			}
 			else
 			{
@@ -1397,8 +1392,6 @@ static void search_functions(SearchResult&& t_result, info::type_info const& t_t
 			}
 		}
 	}
-}
-
 }
 
 std::size_t type::get_variables_count() const noexcept
@@ -1426,12 +1419,11 @@ variable type::find_variable(const_string_view t_member_variable_name, lookup_op
 	variable result;
 	if (is_class())
 	{
-		detail_type::search_variables(
+		_search_variables(
 			detail_type::first_result{ result },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			t_member_variable_name,
-			t_lookup_options);
+			t_lookup_options
+		);
 	}
 	return result;
 }
@@ -1441,10 +1433,8 @@ std::vector<variable> type::find_variables(const_string_view t_member_variable_n
 	std::vector<variable> result;
 	if (is_class())
 	{
-		detail_type::search_variables(
+		_search_variables(
 			detail_type::multiple_result{ result },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			t_member_variable_name,
 			t_lookup_options);
 	}
@@ -1476,10 +1466,8 @@ std::vector<function> type::get_constructors() const
 	std::vector<function> result;
 	if (is_valid())
 	{
-		detail_type::search_functions(
+		_search_functions(
 			detail_type::multiple_result{ result },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_constructor{},
 			lookup_option::none
 		);
@@ -1492,10 +1480,8 @@ std::vector<function> type::get_converting_constructors() const
 	std::vector<function> result;
 	if (is_valid())
 	{
-		detail_type::search_functions(
+		_search_functions(
 			detail_type::multiple_result{ result },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_converting_constructor{},
 			lookup_option::none
 		);
@@ -1508,10 +1494,8 @@ std::vector<function> type::get_conversion_operators() const
 	std::vector<function> result;
 	if (is_valid())
 	{
-		detail_type::search_functions(
+		_search_functions(
 			detail_type::multiple_result{ result },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_conversion_operator{},
 			lookup_option::none
 		);
@@ -1524,10 +1508,8 @@ function type::find_function(const_string_view t_member_function_name, lookup_op
 	function result;
 	if (is_valid())
 	{
-		detail_type::search_functions(
+		_search_functions(
 			detail_type::best_result<detail_type::least_qualified_function, function>{ result },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_this_by_name{ t_member_function_name },
 			t_lookup_options
 		);
@@ -1540,10 +1522,8 @@ function type::find_function(const_string_view t_member_function_name, span<cvr_
 	function result;
 	if (is_valid())
 	{
-		detail_type::search_functions(
+		_search_functions(
 			detail_type::best_result<detail_type::least_qualified_function_and_arguments, function>{ result, t_argument_types },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_this_by_name_and_arguments{ t_member_function_name, t_argument_types },
 			t_lookup_options
 		);
@@ -1556,10 +1536,8 @@ std::vector<function> type::find_functions(const_string_view t_member_function_n
 	std::vector<function> result;
 	if (is_valid())
 	{
-		detail_type::search_functions(
+		_search_functions(
 			detail_type::multiple_result{ result },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_this_by_name{ t_member_function_name },
 			t_lookup_options
 		);
@@ -1572,10 +1550,8 @@ std::vector<function> type::find_functions(const_string_view t_member_function_n
 	std::vector<function> result;
 	if (is_valid())
 	{
-		detail_type::search_functions(
+		_search_functions(
 			detail_type::multiple_result{ result },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_this_by_name_and_arguments{ t_member_function_name, t_argument_types },
 			t_lookup_options
 		);
@@ -1588,10 +1564,8 @@ function type::find_constructor(span<cvr_type const> t_argument_types, lookup_op
 	function result;
 	if (is_valid())
 	{
-		detail_type::search_functions(
+		_search_functions(
 			detail_type::best_result<detail_type::least_qualified_function_and_arguments, function>{ result, t_argument_types },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_constructor_by_arguments{ t_argument_types },
 			t_lookup_options.without(lookup_option::base_classes)
 		);
@@ -1604,10 +1578,8 @@ std::vector<function> type::find_constructors(span<cvr_type const> t_argument_ty
 	std::vector<function> result;
 	if (is_valid())
 	{
-		detail_type::search_functions(
+		_search_functions(
 			detail_type::multiple_result{ result },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_constructor_by_arguments{ t_argument_types },
 			t_lookup_options.without(lookup_option::base_classes)
 		);
@@ -1620,10 +1592,8 @@ function type::find_converting_constructor(cvr_type t_type, lookup_options t_loo
 	function result;
 	if (t_type.is_valid() && is_valid())
 	{
-		detail_type::search_functions(
+		_search_functions(
 			detail_type::best_result<detail_type::least_qualified_converting_constructor, function>{ result },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_converting_constructor_by_type{ t_type },
 			t_lookup_options.without(lookup_option::base_classes)
 		);
@@ -1636,10 +1606,8 @@ std::vector<function> type::find_converting_constructors(cvr_type t_type, lookup
 	std::vector<function> result;
 	if (t_type.is_valid() && is_valid())
 	{
-		detail_type::search_functions(
+		_search_functions(
 			detail_type::multiple_result{ result },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_converting_constructor_by_type{ t_type },
 			t_lookup_options.without(lookup_option::base_classes)
 		);
@@ -1652,10 +1620,8 @@ function type::find_conversion_operator(cvr_type t_type, lookup_options t_lookup
 	function result;
 	if (t_type.is_valid() && is_valid())
 	{
-		detail_type::search_functions(
+		_search_functions(
 			detail_type::best_result<detail_type::least_qualified_conversion_operator, function>{ result },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_conversion_operator_by_type{ t_type },
 			t_lookup_options.without(lookup_option::base_classes)
 		);
@@ -1668,10 +1634,8 @@ std::vector<function> type::find_conversion_operators(cvr_type t_type, lookup_op
 	std::vector<function> result;
 	if (t_type.is_valid() && is_valid())
 	{
-		detail_type::search_functions(
+		_search_functions(
 			detail_type::multiple_result{ result },
-			*m_info,
-			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_conversion_operator_by_type{ t_type },
 			t_lookup_options.without(lookup_option::base_classes)
 		);
