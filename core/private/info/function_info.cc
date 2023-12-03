@@ -36,10 +36,12 @@ function_info::function_info(type t_object_type) :
 	m_formal_arguments{},
 	m_invoke_proxy{}
 {
+	KM_RTTI_ASSERT(!t_object_type.is_valid() || t_object_type.is_object(), "km::rtti::info::function_info: The object type must be either invalid or an object type.");
+
 	if (!m_object_type.is_valid())
 	{
 		// This is a global function. Add it to the global registry.
-		KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "function info object cannot be constructed if the RTTI system is not available.");
+		KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "Function info object cannot be constructed if the RTTI system is not available.");
 		detail_rtti::global_registry->add_function({ this });
 	}
 
@@ -54,7 +56,7 @@ function_info::~function_info()
 	if (!m_object_type.is_valid())
 	{
 		// This is a global function. Remove it from the global registry.
-		KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "function info object cannot be destroyed if the RTTI system is not available.");
+		KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "Function info object cannot be destroyed if the RTTI system is not available.");
 		detail_rtti::global_registry->remove_function({ this });
 	}
 }
@@ -78,9 +80,13 @@ bool function_info::set_name(const_string_view t_name)
 
 bool function_info::set_return_type(cvr_type t_return_type)
 {
-	m_return_type = t_return_type;
-	_update_traits();
-	return true;
+	if (!t_return_type.is_valid() || t_return_type.get_unqualified_type().is_void() || t_return_type.get_unqualified_type().is_object())
+	{
+		m_return_type = t_return_type;
+		_update_traits();
+		return true;
+	}
+	return false;
 }
 
 bool function_info::add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extensions::token const* t_token, std::size_t t_begin_index)
@@ -170,9 +176,22 @@ void function_info::_update_traits()
 {
 	m_traits.remove(function_trait::is_invocable | function_trait::is_member | function_trait::is_constructor | function_trait::can_be_converter);
 
-	if (m_invoke_proxy)
+	// Invocability requires valid return type and argument types, as well as a valid invoke proxy.
+	if (m_invoke_proxy && m_return_type.is_valid())
 	{
-		m_traits.add(function_trait::is_invocable);
+		bool arguments_are_valid = true;
+		for (auto const& [formal_argument, owner] : m_formal_arguments)
+		{
+			if (!formal_argument->get_type().is_valid())
+			{
+				arguments_are_valid = false;
+				break;
+			}
+		}
+		if (arguments_are_valid)
+		{
+			m_traits.add(function_trait::is_invocable);
+		}
 	}
 
 	if (m_object_type.is_valid())

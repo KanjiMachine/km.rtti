@@ -41,7 +41,7 @@ formal_argument_info::~formal_argument_info()
 
 bool formal_argument_info::set_type(cvr_type t_type)
 {
-	if (m_type != t_type)
+	if ((m_type != t_type) && (!t_type.is_valid() || t_type.get_unqualified_type().is_object()))
 	{
 		m_type = t_type;
 		// Invalidate default value if incompatible with the new type.

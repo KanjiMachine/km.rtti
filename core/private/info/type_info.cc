@@ -87,7 +87,6 @@ type_info::~type_info()
 
 bool type_info::set_traits(type_traits t_traits)
 {
-	// Non-object types have no custom traits.
 	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
 		constexpr type_traits preserved_traits = type_trait::object_type | type_trait::aligned_type;
@@ -105,7 +104,6 @@ bool type_info::set_name(const_string_view t_name)
 
 bool type_info::set_size(std::size_t t_size)
 {
-	// Non-object types have no size.
 	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_size = t_size;
@@ -117,7 +115,6 @@ bool type_info::set_size(std::size_t t_size)
 
 bool type_info::set_alignment(std::size_t t_alignment)
 {
-	// Non-object types have no alignment.
 	if (detail_type_info::is_object_category(m_category_specific_info.category) && ((t_alignment == 0) || is_power_of_2(t_alignment)))
 	{
 		m_alignment = t_alignment;
@@ -130,7 +127,6 @@ bool type_info::set_alignment(std::size_t t_alignment)
 
 bool type_info::set_allocator(operations::allocator t_allocator)
 {
-	// Non-object types cannot be allocated or deallocated.
 	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_allocator = t_allocator;
@@ -141,7 +137,6 @@ bool type_info::set_allocator(operations::allocator t_allocator)
 
 bool type_info::set_deallocator(operations::deallocator t_deallocator)
 {
-	// Non-object types cannot be allocated or deallocated.
 	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_deallocator = t_deallocator;
@@ -152,7 +147,6 @@ bool type_info::set_deallocator(operations::deallocator t_deallocator)
 
 bool type_info::set_default_constructor(operations::default_constructor t_default_constructor)
 {
-	// Non-object types cannot have a constructor.
 	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_default_constructor = t_default_constructor;
@@ -168,7 +162,6 @@ bool type_info::set_default_constructor(operations::default_constructor t_defaul
 
 bool type_info::set_copy_constructor(operations::copy_constructor t_copy_constructor)
 {
-	// Non-object types cannot have a constructor.
 	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_copy_constructor = t_copy_constructor;
@@ -184,7 +177,6 @@ bool type_info::set_copy_constructor(operations::copy_constructor t_copy_constru
 
 bool type_info::set_move_constructor(operations::move_constructor t_move_constructor)
 {
-	// Non-object types cannot have a constructor.
 	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_move_constructor = t_move_constructor;
@@ -200,7 +192,6 @@ bool type_info::set_move_constructor(operations::move_constructor t_move_constru
 
 bool type_info::set_destructor(operations::destructor t_destructor)
 {
-	// Non-object types cannot have a destructor.
 	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_destructor = t_destructor;
@@ -216,7 +207,6 @@ bool type_info::set_destructor(operations::destructor t_destructor)
 
 bool type_info::set_copy_assignment_operator(operations::copy_assignment_operator t_copy_assignment_operator)
 {
-	// Non-object types cannot have operators.
 	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_copy_assignment_operator = t_copy_assignment_operator;
@@ -232,7 +222,6 @@ bool type_info::set_copy_assignment_operator(operations::copy_assignment_operato
 
 bool type_info::set_move_assignment_operator(operations::move_assignment_operator t_move_assignment_operator)
 {
-	// Non-object types cannot have operators.
 	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_move_assignment_operator = t_move_assignment_operator;
@@ -249,246 +238,230 @@ bool type_info::set_move_assignment_operator(operations::move_assignment_operato
 bool type_info::add_functions(span<std::unique_ptr<function_info>> t_functions, extensions::token const* t_token, std::size_t t_begin_index)
 {
 	// Non-object types cannot have member functions.
-	if (!detail_type_info::is_object_category(m_category_specific_info.category))
+	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
-		return false;
-	}
-
-	// Check that all the functions to add are valid member functions for this type.
-	for (std::unique_ptr<function_info> const& function_info : t_functions)
-	{
-		if ((function_info == nullptr) || (function_info->get_object_type() != this))
+		// Check that all the functions to add are valid member functions for this type.
+		for (std::unique_ptr<function_info> const& function_info : t_functions)
 		{
-			return false;
+			if ((function_info == nullptr) || (function_info->get_object_type() != this))
+			{
+				return false;
+			}
 		}
-	}
 
-	auto const insert =
-		[t_token](std::unique_ptr<function_info> t_info) -> function_data
+		auto const insert =
+			[t_token](std::unique_ptr<function_info> t_info) -> function_data
+			{
+				return { std::move(t_info), t_token };
+			};
+
+		m_functions.reserve(m_functions.size() + t_functions.get_size());
+		if (t_begin_index >= m_functions.size())
 		{
-			return { std::move(t_info), t_token };
-		};
-
-	m_functions.reserve(m_functions.size() + t_functions.get_size());
-	if (t_begin_index >= m_functions.size())
-	{
-		// Append.
-		std::transform(
-			std::make_move_iterator(t_functions.begin()),
-			std::make_move_iterator(t_functions.end()),
-			std::back_inserter(m_functions),
-			insert);
+			// Append.
+			std::transform(
+				std::make_move_iterator(t_functions.begin()),
+				std::make_move_iterator(t_functions.end()),
+				std::back_inserter(m_functions),
+				insert);
+		}
+		else
+		{
+			// Insert at t_begin_index.
+			std::transform(
+				std::make_move_iterator(t_functions.begin()),
+				std::make_move_iterator(t_functions.end()),
+				std::inserter(m_functions, m_functions.begin() + t_begin_index),
+				insert);
+		}
+		return true;
 	}
-	else
-	{
-		// Insert at t_begin_index.
-		std::transform(
-			std::make_move_iterator(t_functions.begin()),
-			std::make_move_iterator(t_functions.end()),
-			std::inserter(m_functions, m_functions.begin() + t_begin_index),
-			insert);
-	}
-	return true;
+	return false;
 }
 
 bool type_info::remove_functions(std::size_t t_begin_index, std::size_t t_count)
 {
 	// Non-object types cannot have member functions.
-	if (!detail_type_info::is_object_category(m_category_specific_info.category))
+	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
-		return false;
-	}
-
-	std::size_t const begin_index = std::min(t_begin_index, m_functions.size());
-	std::size_t const end_index = std::min(sum_no_overflow(begin_index, t_count), m_functions.size());
-	if (begin_index == end_index)
-	{
+		std::size_t const begin_index = std::min(t_begin_index, m_functions.size());
+		std::size_t const end_index = std::min(sum_no_overflow(begin_index, t_count), m_functions.size());
+		if (begin_index != end_index)
+		{
+			m_functions.erase(m_functions.cbegin() + begin_index, m_functions.cbegin() + end_index);
+			return true;
+		}
 		// Nothing to erase.
-		return false;
 	}
-
-	m_functions.erase(m_functions.cbegin() + begin_index, m_functions.cbegin() + end_index);
-	return true;
+	return false;
 }
 
 bool type_info::set_pointee_type(cvr_type t_pointee_type)
 {
-	// Pointers only.
-	if (m_category_specific_info.category != type_category::pointer_type)
+	if (m_category_specific_info.category == type_category::pointer_type)
 	{
-		return false;
+		m_category_specific_info.pointer_specific.pointee_type = t_pointee_type;
+		return true;
 	}
-
-	m_category_specific_info.pointer_specific.pointee_type = t_pointee_type;
-	return true;
+	return false;
 }
 
 bool type_info::set_dereference_operator(operations::dereference_operator t_dereference_operator)
 {
-	// Pointers only.
-	if (m_category_specific_info.category != type_category::pointer_type)
+	if (m_category_specific_info.category == type_category::pointer_type)
 	{
-		return false;
+		m_category_specific_info.pointer_specific.dereference_operator = t_dereference_operator;
+		return true;
 	}
-
-	m_category_specific_info.pointer_specific.dereference_operator = t_dereference_operator;
-	return true;
+	return false;
 }
 
 bool type_info::set_underlying_type(type t_underlying_type)
 {
-	// Enumerations only.
-	if (m_category_specific_info.category != type_category::enumeration_type)
+	if (m_category_specific_info.category == type_category::enumeration_type)
 	{
-		return false;
+		if (!t_underlying_type.is_valid() || t_underlying_type.is_object())
+		{
+			m_category_specific_info.enumeration_specific.underlying_type = t_underlying_type;
+			return true;
+		}
 	}
-
-	m_category_specific_info.enumeration_specific.underlying_type = t_underlying_type;
-	return true;
+	return false;
 }
 
 bool type_info::set_enumerator_properties_function(operations::enumerator_properties t_enumerator_properties)
 {
-	// Enumerations only.
-	if (m_category_specific_info.category != type_category::enumeration_type)
+	if (m_category_specific_info.category == type_category::enumeration_type)
 	{
-		return false;
+		m_category_specific_info.enumeration_specific.enumerator_properties = t_enumerator_properties;
+		return true;
 	}
-
-	m_category_specific_info.enumeration_specific.enumerator_properties = t_enumerator_properties;
-	return true;
+	return false;
 }
 
 bool type_info::set_base_classes(span<base_class_info const> t_base_classes)
 {
-	// Classes only.
-	if (m_category_specific_info.category != type_category::class_type)
+	if (m_category_specific_info.category == type_category::class_type)
 	{
-		return false;
-	}
-
-	// Check that all the base class infos are valid before replacing the current ones.
-	for (base_class_info const& base_class : t_base_classes)
-	{
-		if (!base_class.type.is_class() || (base_class.type_cast == nullptr))
+		// Check that all the base class infos are valid before replacing the current ones.
+		for (base_class_info const& base_class : t_base_classes)
 		{
-			return false;
+			if (!base_class.type.is_class() || (base_class.type_cast == nullptr))
+			{
+				return false;
+			}
 		}
-	}
 
-	m_category_specific_info.class_specific.base_classes.clear();
-	m_category_specific_info.class_specific.base_classes.reserve(t_base_classes.get_size());
-	std::copy(t_base_classes.cbegin(), t_base_classes.cend(), std::back_inserter(m_category_specific_info.class_specific.base_classes));
-	return true;
+		m_category_specific_info.class_specific.base_classes.clear();
+		m_category_specific_info.class_specific.base_classes.reserve(t_base_classes.get_size());
+		std::copy(t_base_classes.cbegin(), t_base_classes.cend(), std::back_inserter(m_category_specific_info.class_specific.base_classes));
+		return true;
+	}
+	return false;
 }
 
 bool type_info::add_variables(span<std::unique_ptr<variable_info>> t_variables, extensions::token const* t_token, std::size_t t_begin_index)
 {
-	// Classes only.
-	if (m_category_specific_info.category != type_category::class_type)
+	if (m_category_specific_info.category == type_category::class_type)
 	{
-		return false;
-	}
-
-	// Check that all the variables to add are valid member variables for this type.
-	for (std::unique_ptr<variable_info> const& variable_info : t_variables)
-	{
-		if ((variable_info == nullptr) || (variable_info->get_object_type() != this))
+		// Check that all the variables to add are valid member variables for this type.
+		for (std::unique_ptr<variable_info> const& variable_info : t_variables)
 		{
-			return false;
+			if ((variable_info == nullptr) || (variable_info->get_object_type() != this))
+			{
+				return false;
+			}
 		}
-	}
 
-	auto const insert =
-		[t_token](std::unique_ptr<variable_info> t_info) -> variable_data
+		auto const insert =
+			[t_token](std::unique_ptr<variable_info> t_info) -> variable_data
+			{
+				return { std::move(t_info), t_token };
+			};
+
+		m_category_specific_info.class_specific.variables.reserve(m_category_specific_info.class_specific.variables.size() + t_variables.get_size());
+		if (t_begin_index >= m_category_specific_info.class_specific.variables.size())
 		{
-			return { std::move(t_info), t_token };
-		};
-
-	m_category_specific_info.class_specific.variables.reserve(m_category_specific_info.class_specific.variables.size() + t_variables.get_size());
-	if (t_begin_index >= m_category_specific_info.class_specific.variables.size())
-	{
-		// Append.
-		std::transform(
-			std::make_move_iterator(t_variables.begin()),
-			std::make_move_iterator(t_variables.end()),
-			std::back_inserter(m_category_specific_info.class_specific.variables),
-			insert);
+			// Append.
+			std::transform(
+				std::make_move_iterator(t_variables.begin()),
+				std::make_move_iterator(t_variables.end()),
+				std::back_inserter(m_category_specific_info.class_specific.variables),
+				insert);
+		}
+		else
+		{
+			// Insert at t_index.
+			std::transform(
+				std::make_move_iterator(t_variables.begin()),
+				std::make_move_iterator(t_variables.end()),
+				std::inserter(m_category_specific_info.class_specific.variables, m_category_specific_info.class_specific.variables.begin() + t_begin_index),
+				insert);
+		}
+		return true;
 	}
-	else
-	{
-		// Insert at t_index.
-		std::transform(
-			std::make_move_iterator(t_variables.begin()),
-			std::make_move_iterator(t_variables.end()),
-			std::inserter(m_category_specific_info.class_specific.variables, m_category_specific_info.class_specific.variables.begin() + t_begin_index),
-			insert);
-	}
-	return true;
+	return false;
 }
 
 bool type_info::remove_variables(std::size_t t_begin_index, std::size_t t_count)
 {
-	// Classes only.
-	if (m_category_specific_info.category != type_category::class_type)
+	if (m_category_specific_info.category == type_category::class_type)
 	{
-		return false;
-	}
-
-	std::size_t const begin_index = std::min(t_begin_index, m_category_specific_info.class_specific.variables.size());
-	std::size_t const end_index = std::min(sum_no_overflow(begin_index, t_count), m_category_specific_info.class_specific.variables.size());
-	if (begin_index == end_index)
-	{
+		std::size_t const begin_index = std::min(t_begin_index, m_category_specific_info.class_specific.variables.size());
+		std::size_t const end_index = std::min(sum_no_overflow(begin_index, t_count), m_category_specific_info.class_specific.variables.size());
+		if (begin_index != end_index)
+		{
+			m_category_specific_info.class_specific.variables.erase(m_category_specific_info.class_specific.variables.cbegin() + begin_index, m_category_specific_info.class_specific.variables.cbegin() + end_index);
+			return true;
+		}
 		// Nothing to erase.
-		return false;
 	}
-
-	m_category_specific_info.class_specific.variables.erase(m_category_specific_info.class_specific.variables.cbegin() + begin_index, m_category_specific_info.class_specific.variables.cbegin() + end_index);
-	return true;
+	return false;
 }
 
 bool type_info::set_return_type(cvr_type t_return_type)
 {
-	// Functions only.
-	if (m_category_specific_info.category != type_category::function_type)
+	if (m_category_specific_info.category == type_category::function_type)
 	{
-		return false;
+		if (!t_return_type.is_valid() || t_return_type.get_unqualified_type().is_void() || t_return_type.get_unqualified_type().is_object())
+		{
+			m_category_specific_info.function_specific.return_type = t_return_type;
+			return true;
+		}
 	}
-
-	m_category_specific_info.function_specific.return_type = t_return_type;
-	return true;
+	return false;
 }
 
 bool type_info::set_argument_types(span<cvr_type const> t_argument_types)
 {
-	// Functions only.
-	if (m_category_specific_info.category != type_category::function_type)
+	if (m_category_specific_info.category == type_category::function_type)
 	{
-		return false;
-	}
-
-	// Check that all the argument types are valid before replacing the current ones.
-	for (cvr_type const& argument_type : t_argument_types)
-	{
-		if (!argument_type.is_valid())
+		// Check that all the argument types are valid before replacing the current ones.
+		for (cvr_type const& argument_type : t_argument_types)
 		{
-			return false;
+			if (!argument_type.get_unqualified_type().is_object())
+			{
+				return false;
+			}
 		}
-	}
 
-	m_category_specific_info.function_specific.argument_types.clear();
-	m_category_specific_info.function_specific.argument_types.reserve(t_argument_types.get_size());
-	std::copy(t_argument_types.cbegin(), t_argument_types.cend(), std::back_inserter(m_category_specific_info.function_specific.argument_types));
-	return true;
+		m_category_specific_info.function_specific.argument_types.clear();
+		m_category_specific_info.function_specific.argument_types.reserve(t_argument_types.get_size());
+		std::copy(t_argument_types.cbegin(), t_argument_types.cend(), std::back_inserter(m_category_specific_info.function_specific.argument_types));
+		return true;
+	}
+	return false;
 }
 
 bool type_info::set_element_type(type t_element_type)
 {
-	// Arrays only.
 	if (m_category_specific_info.category == type_category::array_type)
 	{
-		m_category_specific_info.array_specific.element_type = t_element_type;
-		return true;
+		if (!t_element_type.is_valid() || t_element_type.is_object())
+		{
+			m_category_specific_info.array_specific.element_type = t_element_type;
+			return true;
+		}
 	}
 	return false;
 }

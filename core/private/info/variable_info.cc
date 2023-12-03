@@ -27,10 +27,12 @@ variable_info::variable_info(type t_object_type) :
 	m_type{},
 	m_access_proxy{}
 {
+	KM_RTTI_ASSERT(!t_object_type.is_valid() || t_object_type.is_object(), "km::rtti::info::variable_info: The object type must be either invalid or an object type.");
+
 	if (!m_object_type.is_valid())
 	{
 		// This is a global variable. Add it to the global registry.
-		KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "variable info object cannot be constructed if the RTTI system is not available.");
+		KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "Variable info object cannot be constructed if the RTTI system is not available.");
 		detail_rtti::global_registry->add_variable({ this });
 	}
 }
@@ -61,8 +63,12 @@ bool variable_info::set_name(const_string_view t_name)
 
 bool variable_info::set_type(cvr_type t_type)
 {
-	m_type = t_type;
-	return true;
+	if (!t_type.is_valid() || t_type.get_unqualified_type().is_object())
+	{
+		m_type = t_type;
+		return true;
+	}
+	return false;
 }
 
 bool variable_info::set_access_proxy(operations::variable_access t_access_proxy)

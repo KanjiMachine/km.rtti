@@ -196,11 +196,12 @@ template<typename T>
 template<typename ...Args, std::size_t ...Indices>
 operations::function_invoke cpp_type_info_extender<T>::make_constructor_proxy(km::traits::type_list<Args...>, std::index_sequence<Indices...>)
 {
-	return [](info::function_info const&, void* t_return_value, void* t_this, span<void* const> t_arguments) -> void const volatile*
-	{
-		// Perform in-place construction of the new value on t_return_value.
-		return ::new (t_return_value) T(std::forward<Args>(*static_cast<std::remove_reference_t<Args>*>(t_arguments[Indices]))...);
-	};
+	return
+		[](info::function_info const&, void* t_return_value, void* t_this, span<void* const> t_arguments) -> void const volatile*
+		{
+			// Perform in-place construction of the new value on t_return_value.
+			return ::new (t_return_value) T(std::forward<Args>(*static_cast<std::remove_reference_t<Args>*>(t_arguments[Indices]))...);
+		};
 }
 
 template<typename T>
@@ -265,7 +266,8 @@ info::function_info* cpp_type_info_extender<T>::add_function_info(const_string_v
 	function_info->set_name(t_name);
 	function_info->set_traits(
 		(info::function_trait::is_const * std::is_const_v<std::remove_reference_t<typename function_traits::object_cvr_type>>) |
-		(info::function_trait::is_volatile * std::is_volatile_v<std::remove_reference_t<typename function_traits::object_cvr_type>>));
+		(info::function_trait::is_volatile * std::is_volatile_v<std::remove_reference_t<typename function_traits::object_cvr_type>>)
+	);
 	function_info->set_return_type(query_cvr_type<typename function_traits::return_type>());
 	_cpp_fun::init_formal_arguments_info(*function_info, typename function_traits::argument_types{});
 	function_info->set_invoke_proxy(make_non_static_invoke_proxy<F>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{}));
