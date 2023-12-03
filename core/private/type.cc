@@ -623,6 +623,11 @@ const_string_view type::get_enumerator_name(std::size_t t_index) const
 	return {};
 }
 
+bool type::is_base_of(type t_type) const
+{
+	return t_type.is_derived_of(*this);
+}
+
 bool type::is_derived_of(type t_type) const
 {
 	if (is_class() && t_type.is_class())
@@ -807,10 +812,13 @@ namespace
 // - void process(T const&);
 //     Process a new result.
 //     Element is the type being searched (either variable or function).
-// - bool should_stop() const;
-//     This method should return true if the search should stop immediately.
+// - bool check_next_candidate() const;
+//     This method should return true if the search should continue and evaluate the next candidate from the same class.
+// - bool check_next_base_class() const;
+//     This method should return true if the search should continue and evaluate the candidates in the next base class.
 
-//! @brief Implementation of the "Search Result" concept that accepts the first value assigned to it and makes the search end immediately.
+//! @brief Implementation of the "Search Result" concept that accepts the first candidate, then ends the search immediately.
+//! @tparam T The result type.
 template<typename T>
 class first_result
 {
@@ -827,21 +835,26 @@ public:
 		m_has_value = true;
 	}
 
-	bool should_stop() const noexcept { return m_has_value; }
+	bool check_next_candidate() const noexcept { return !m_has_value; }
+
+	bool check_next_base_class() const noexcept { return !m_has_value; }
 
 private:
 	T& m_value;
 	bool m_has_value;
 };
 
-//! @brief Implementation of the "Search Result" concept that accepts the best value according to a Comparator functor.
-template<typename Comparator, typename T>
-class best_result : private Comparator
+//! @brief Implementation of the "Search Result" concept that accepts the best value in the current class, according to a Strategy functor.
+//! If a candidate is found in a class, then its base classes won't be considered.
+//! @tparam Strategy A callable type compatible with the following signature: 'bool(T const& t_candidate, T const& t_best)'.
+//! @tparam T The result type.
+template<typename Strategy, typename T>
+class best_result : private Strategy
 {
 public:
 	template<typename ...Args>
-	best_result(T& t_value, Args&& ...t_comparator_args) :
-		Comparator{ std::forward<Args>(t_comparator_args)... },
+	best_result(T& t_value, Args&& ...t_args) :
+		Strategy{ std::forward<Args>(t_args)... },
 		m_value{ t_value },
 		m_has_value{ false }
 	{
@@ -849,23 +862,25 @@ public:
 
 	void process(T const& t_value)
 	{
-		if (!m_has_value || Comparator::operator()(m_value, t_value))
+		if (!m_has_value || Strategy::operator()(t_value, static_cast<T const&>(m_value)))
 		{
 			m_value = t_value;
 			m_has_value = true;
 		}
 	}
 
-	// Never stop the seach.
-	constexpr bool should_stop() const noexcept{ return false; }
+	constexpr bool check_next_candidate() const noexcept { return true; }
+
+	bool check_next_base_class() const noexcept { return !m_has_value; }
 
 private:
 	T& m_value;
 	bool m_has_value;
 };
 
-//! @brief Implementation of the "Search Result" concept that can accept multiple values and stores them all.
+//! @brief Implementation of the "Search Result" concept that can accepts all the valid candidates.
 //! The search is never interrupted.
+//! @tparam T The result type.
 template<typename T>
 class multiple_result
 {
@@ -880,19 +895,27 @@ public:
 		m_values.emplace_back(t_value);
 	}
 
-	// Never stop the seach.
-	constexpr bool should_stop() const noexcept { return false; }
+	constexpr bool check_next_candidate() const noexcept { return true; }
+
+	constexpr bool check_next_base_class() const noexcept { return true; }
 
 private:
 	std::vector<T>& m_values;
 };
 
-static bool has_less_cvr_qualifiers(cvr_type t_left, cvr_type t_right) noexcept
+//! @brief Less-than comparison function for cvr-qualified types.
+//! This function establishes a partial order for cvr-qualified types, using the following criteria:
+//! - Non-reference < reference.
+//! - Non-reference types are not comparable (the function always returns false).
+//! - Reference types are compared by counting their cv-qualifiers, then order them based on that.
+//! @param t_left The first type to compare.
+//! @param t_right The second type to compare.
+//! @return true if t_left < t_right according to the described criteria; false otherwise.
+static bool _cvr_less(cvr_type t_left, cvr_type t_right) noexcept
 {
-	// Non-reference types are always considered to be better than the other type.
-	if (t_left.is_reference())
+	if (t_right.is_reference())
 	{
-		if (t_right.is_reference())
+		if (t_left.is_reference())
 		{
 			auto const count_qualifiers =
 				[](cvr_type const& t_type) noexcept
@@ -909,32 +932,100 @@ static bool has_less_cvr_qualifiers(cvr_type t_left, cvr_type t_right) noexcept
 	return false;
 }
 
-//! @brief Comparator class to be used with best_result that selects the converting constructor with the least cvr-qualified argument.
-class converting_constructor_with_least_cvr_qualifiers
+//! @brief Strategy class that selects the function with the least qualified object type.
+class least_qualified_function
 {
 public:
-	converting_constructor_with_least_cvr_qualifiers() noexcept {}
+	least_qualified_function() noexcept {}
 
-	bool operator()(function const& t_best, function const& t_candidate) const noexcept
+	bool operator()(function const& t_candidate, function const& t_best) const noexcept
 	{
-		return has_less_cvr_qualifiers(t_candidate.get_formal_argument(0).get_type(), t_best.get_formal_argument(0).get_type());
+		return _cvr_less(t_candidate.get_object_cv_type(), t_best.get_object_cv_type());
 	}
 };
 
-//! @brief Comparator class to be used with best_result that selects the conversion operator with the least cvr-qualified function type and return value type.
-class conversion_operator_with_least_cvr_qualifiers
+//! @brief Strategy class that selects the function with the least qualified object type and first N argument types.
+class least_qualified_function_and_arguments : private least_qualified_function
 {
 public:
-	conversion_operator_with_least_cvr_qualifiers() noexcept {}
-
-	bool operator()(function const& t_best, function const& t_candidate) const noexcept
+	least_qualified_function_and_arguments(span<cvr_type const> t_arguments_to_check) noexcept :
+		least_qualified_function{},
+		m_arguments_to_check{ t_arguments_to_check }
 	{
-		// Give priority to the cv-qualifiers on the function itself, then the cvr-qualifiers of the return type.
+	}
+
+	bool operator()(function const& t_candidate, function const& t_best) const noexcept
+	{
+		// Check function qualifiers first.
+		if (least_qualified_function::operator()(t_candidate, t_best))
+		{
+			return true;
+		}
+
+		if (!least_qualified_function::operator()(t_best, t_candidate))
+		{
+			// Check the first m_arguments_to_check arguments, and the first different argument will establish the order.
+			std::size_t const count = m_arguments_to_check.get_size();
+			for (std::size_t i = 0; i < count; ++i)
+			{
+				cvr_type const candidate_argument_type = t_candidate.get_formal_argument(i).get_type();
+				cvr_type const best_argument_type = t_best.get_formal_argument(i).get_type();
+				if (candidate_argument_type != best_argument_type)
+				{
+					type const argument_type = m_arguments_to_check[i].get_unqualified_type();
+					bool const candidate_argument_type_matches = (argument_type == candidate_argument_type.get_unqualified_type());
+					bool const best_argument_type_matches = (argument_type == best_argument_type.get_unqualified_type());
+					if (candidate_argument_type_matches == best_argument_type_matches)
+					{
+						return _cvr_less(candidate_argument_type, best_argument_type);
+					}
+					else
+					{
+						// One of the two argument types requires an upcast or a conversion, while the other doesn't.
+						// Select the candidate that doesn't require it.
+						return candidate_argument_type_matches;
+					}
+				}
+			}
+		}
+
+		// It's not possible to compare the two functions. Keep the current best.
+		return false;
+	}
+
+private:
+	span<cvr_type const> m_arguments_to_check;
+};
+
+//! @brief Strategy class that selects the converting constructor with the least qualified argument type.
+class least_qualified_converting_constructor
+{
+public:
+	least_qualified_converting_constructor() noexcept {}
+
+	bool operator()(function const& t_candidate, function const& t_best) const noexcept
+	{
+		return _cvr_less(t_candidate.get_formal_argument(0).get_type(), t_best.get_formal_argument(0).get_type());
+	}
+};
+
+//! @brief Strategy class that selects the conversion operator with the least qualified object type and return value type.
+class least_qualified_conversion_operator : private least_qualified_function
+{
+public:
+	least_qualified_conversion_operator() noexcept :
+		least_qualified_function{}
+	{
+	}
+
+	bool operator()(function const& t_candidate, function const& t_best) const noexcept
+	{
+		// Object type first, then return type.
 		return
-			has_less_cvr_qualifiers(t_candidate.get_object_cv_type(), t_best.get_object_cv_type()) ||
+			least_qualified_function::operator()(t_candidate, t_best) ||
 			(
-				!has_less_cvr_qualifiers(t_best.get_object_cv_type(), t_candidate.get_object_cv_type()) &&
-				has_less_cvr_qualifiers(t_candidate.get_return_type(), t_best.get_return_type())
+				!least_qualified_function::operator()(t_best, t_candidate) &&
+				_cvr_less(t_candidate.get_return_type(), t_best.get_return_type())
 			);
 	}
 };
@@ -985,71 +1076,48 @@ public:
 				// Too many arguments.
 				return false;
 			}
-			else if (arguments_count < formal_arguments_count)
+
+			// Make sure that default arguments are available for potentially missing arguments.
+			for (std::size_t i = arguments_count; i < formal_arguments_count; ++i)
 			{
-				// Verify that the last formal arguments have a default value.
-				for (std::size_t i = arguments_count; i < formal_arguments_count; ++i)
+				info::formal_argument_info const* const argument_info = t_info.get_formal_arguments()[i].data.get();
+				KM_RTTI_ASSERT(argument_info);
+				if (argument_info->get_default_value().is_empty())
 				{
-					info::formal_argument_info const* const argument_info = t_info.get_formal_arguments()[i].data.get();
-					KM_RTTI_ASSERT(argument_info);
-					if (argument_info->get_default_value().is_empty())
-					{
-						// Not enough default values.
-						return false;
-					}
+					// Not enough default values.
+					return false;
 				}
 			}
 		}
-		else
+		else // No default arguments.
 		{
-			// Default value for arguments are not allowed, so the number of arguments must match exactly.
 			if (arguments_count != formal_arguments_count)
 			{
 				return false;
 			}
 		}
 
-		// Check compatibility on the given arguments types.
-		bool const signature_must_match = !(t_lookup_options & lookup_option::actual_arguments);
-		for (std::size_t i = 0; i < arguments_count; ++i)
+		// Check compatibility on arguments types.
+		if (t_lookup_options & lookup_option::actual_arguments)
 		{
-			info::formal_argument_info const* const argument_info = t_info.get_formal_arguments()[i].data.get();
-			KM_RTTI_ASSERT(argument_info);
-
-			cvr_type const argument_type = m_argument_types[i];
-			cvr_type const formal_argument_type = argument_info->get_type();
-			if (signature_must_match)
+			for (std::size_t i = 0; i < arguments_count; ++i)
 			{
-				// The type must be identical; we're checking for a function with this exact signature.
+				cvr_type const argument_type = m_argument_types[i];
+				cvr_type const formal_argument_type = t_info.get_formal_arguments()[i].data->get_type();
+				if (!argument_type.can_cast(formal_argument_type))
+				{
+					return false;
+				}
+			}
+		}
+		else // Search by formal arguments type.
+		{
+			for (std::size_t i = 0; i < arguments_count; ++i)
+			{
+				cvr_type const argument_type = m_argument_types[i];
+				cvr_type const formal_argument_type = t_info.get_formal_arguments()[i].data->get_type();
+				// Search by formal arguments type requires an exact match.
 				if (argument_type != formal_argument_type)
-				{
-					return false;
-				}
-			}
-			else if (formal_argument_type.is_reference())
-			{
-				// The argument's type must be cv-convertible to the formal argument's type.
-				if (argument_type.is_const() && !formal_argument_type.is_const())
-				{
-					return false;
-				}
-				if (argument_type.is_volatile() && !formal_argument_type.is_volatile())
-				{
-					return false;
-				}
-
-				// Upcasting is allowed for reference arguments.
-				type const unqualified_argument_type = argument_type.get_unqualified_type();
-				type const unqualified_formal_argument_type = formal_argument_type.get_unqualified_type();
-				if ((unqualified_argument_type != unqualified_formal_argument_type) && !unqualified_argument_type.is_derived_of(unqualified_formal_argument_type))
-				{
-					return false;
-				}
-			}
-			else
-			{
-				// The type must match exactly (no upcasting allowed), ignoring cv-qualifiers because the arguments will be passed by value (copied).
-				if (argument_type.get_unqualified_type() != formal_argument_type.get_unqualified_type())
 				{
 					return false;
 				}
@@ -1206,10 +1274,7 @@ public:
 	{
 		return
 			lookup_converting_constructor::is_ok(t_info, t_lookup_options) &&
-			can_bind_without_cast(
-				t_info.get_formal_arguments()[0].data->get_type(),
-				m_source_type
-			);
+			can_bind_without_cast(t_info.get_formal_arguments()[0].data->get_type(), m_source_type);
 	}
 
 private:
@@ -1257,16 +1322,18 @@ static void search_variables(SearchResult&& t_result, info::type_info const& t_t
 {
 	for (auto const& [ variable_info, _ ] : t_type_info.get_variables())
 	{
-		if (t_result.should_stop())
+		if (t_result.check_next_candidate())
+		{
+			if (variable_info->get_name() == t_member_variable_name)
+			{
+				// The variable is a valid candidate.
+				t_result.process(variable{ variable_info.get() });
+			}
+		}
+		else
 		{
 			// Stop here.
 			return;
-		}
-
-		if (variable_info && (variable_info->get_name() == t_member_variable_name))
-		{
-			// The variable is a valid candidate.
-			t_result.process(variable{ variable_info.get() });
 		}
 	}
 
@@ -1275,15 +1342,14 @@ static void search_variables(SearchResult&& t_result, info::type_info const& t_t
 		// Recurse into base classes.
 		for (auto const& [ base_class, _ ] : t_type_info.get_base_classes())
 		{
-			if (t_result.should_stop())
+			if (t_result.check_next_base_class())
+			{
+				search_variables(std::forward<SearchResult>(t_result), t_get_type_info(base_class), t_get_type_info, t_member_variable_name, t_lookup_options);
+			}
+			else
 			{
 				// Stop here.
 				return;
-			}
-
-			if (base_class.is_class())
-			{
-				search_variables(std::forward<SearchResult>(t_result), t_get_type_info(base_class), t_get_type_info, t_member_variable_name, t_lookup_options);
 			}
 		}
 	}
@@ -1300,16 +1366,18 @@ static void search_functions(SearchResult&& t_result, info::type_info const& t_t
 {
 	for (auto const& [ function_info, _ ] : t_type_info.get_functions())
 	{
-		if (t_result.should_stop())
+		if (t_result.check_next_candidate())
+		{
+			if (t_function_lookup_policy.is_ok(*function_info, t_lookup_options))
+			{
+				// The function is a valid candidate.
+				t_result.process(function{ function_info.get() });
+			}
+		}
+		else
 		{
 			// Stop here.
 			return;
-		}
-
-		if (function_info && t_function_lookup_policy.is_ok(*function_info, t_lookup_options))
-		{
-			// The function is a valid candidate.
-			t_result.process(function{ function_info.get() });
 		}
 	}
 
@@ -1318,19 +1386,19 @@ static void search_functions(SearchResult&& t_result, info::type_info const& t_t
 		// Recurse into base classes (class types only).
 		for (auto const& [ base_class, _ ] : t_type_info.get_base_classes())
 		{
-			if (t_result.should_stop())
+			if (t_result.check_next_base_class())
+			{
+				search_functions(std::forward<SearchResult>(t_result), t_get_type_info(base_class), t_get_type_info, t_function_lookup_policy, t_lookup_options);
+			}
+			else
 			{
 				// Stop here.
 				return;
 			}
-
-			if (base_class.is_class())
-			{
-				search_functions(std::forward<SearchResult>(t_result), t_get_type_info(base_class), t_get_type_info, t_function_lookup_policy, t_lookup_options);
-			}
 		}
 	}
 }
+
 }
 
 std::size_t type::get_variables_count() const noexcept
@@ -1457,7 +1525,7 @@ function type::find_function(const_string_view t_member_function_name, lookup_op
 	if (is_valid())
 	{
 		detail_type::search_functions(
-			detail_type::first_result{ result },
+			detail_type::best_result<detail_type::least_qualified_function, function>{ result },
 			*m_info,
 			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_this_by_name{ t_member_function_name },
@@ -1473,7 +1541,7 @@ function type::find_function(const_string_view t_member_function_name, span<cvr_
 	if (is_valid())
 	{
 		detail_type::search_functions(
-			detail_type::first_result{ result },
+			detail_type::best_result<detail_type::least_qualified_function_and_arguments, function>{ result, t_argument_types },
 			*m_info,
 			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_this_by_name_and_arguments{ t_member_function_name, t_argument_types },
@@ -1521,7 +1589,7 @@ function type::find_constructor(span<cvr_type const> t_argument_types, lookup_op
 	if (is_valid())
 	{
 		detail_type::search_functions(
-			detail_type::first_result{ result },
+			detail_type::best_result<detail_type::least_qualified_function_and_arguments, function>{ result, t_argument_types },
 			*m_info,
 			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_constructor_by_arguments{ t_argument_types },
@@ -1553,7 +1621,7 @@ function type::find_converting_constructor(cvr_type t_type, lookup_options t_loo
 	if (t_type.is_valid() && is_valid())
 	{
 		detail_type::search_functions(
-			detail_type::best_result<detail_type::converting_constructor_with_least_cvr_qualifiers, function>{ result },
+			detail_type::best_result<detail_type::least_qualified_converting_constructor, function>{ result },
 			*m_info,
 			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_converting_constructor_by_type{ t_type },
@@ -1585,7 +1653,7 @@ function type::find_conversion_operator(cvr_type t_type, lookup_options t_lookup
 	if (t_type.is_valid() && is_valid())
 	{
 		detail_type::search_functions(
-			detail_type::best_result<detail_type::conversion_operator_with_least_cvr_qualifiers, function>{ result },
+			detail_type::best_result<detail_type::least_qualified_conversion_operator, function>{ result },
 			*m_info,
 			[](type t_type) noexcept -> info::type_info const& { return *t_type.m_info; },
 			detail_type::lookup_conversion_operator_by_type{ t_type },
@@ -1781,49 +1849,59 @@ cvr_type cvr_type::without_reference() const noexcept
 
 bool cvr_type::can_cast(cvr_type t_target_type) const
 {
-	type const target_unqualified_type = t_target_type.get_unqualified_type();
-	if (m_unqualified_type.is_object() && target_unqualified_type.is_object())
+	// This logic block must stay in sync with 'object::cast()'.
+	if (m_unqualified_type.is_object() && (t_target_type.is_reference() || !t_target_type.is_volatile()))
 	{
-		if (!t_target_type.is_reference() && (m_unqualified_type == target_unqualified_type))
+		type const target_unqualified_type = t_target_type.get_unqualified_type();
+		if (target_unqualified_type.is_object())
 		{
-			// Either copy or move needs to be possible.
-			// RTTI doesn't support copy/move semantics for volatile values.
-			return !is_volatile() && (m_unqualified_type.is_copy_constructible() || (!is_const() && m_unqualified_type.is_move_constructible()));
-		}
-
-		if (t_target_type.is_reference())
-		{
-			// Check if upcasting is possible.
-			if (
-				(t_target_type.is_const() || !is_const()) &&
-				(t_target_type.is_volatile() || !is_volatile()) &&
-				((m_unqualified_type == target_unqualified_type) || m_unqualified_type.is_derived_of(target_unqualified_type))
-			)
+			if (m_unqualified_type == target_unqualified_type)
 			{
-				return true;
+				// This logic block must stay in sync with 'object::_self_cast()'.
+				if (t_target_type.is_reference())
+				{
+					return (t_target_type.is_const() || !is_const()) && (t_target_type.is_volatile() || !is_volatile());
+				}
+				else
+				{
+					return !is_volatile() && (m_unqualified_type.is_copy_constructible() || (!is_const() && m_unqualified_type.is_move_constructible()));
+				}
 			}
-			// Upcasting is not possible.
-		}
 
-		// Check if conversion is possible.
-		if (t_target_type.is_const() || !t_target_type.is_lvalue_reference())
-		{
-			function const converter = target_unqualified_type.find_converting_constructor(*this);
+			// This logic block must stay in sync with 'object::_upcast()'.
+			if (!is_volatile())
+			{
+				if (t_target_type.is_reference())
+				{
+					if ((t_target_type.is_const() || !is_const()) && m_unqualified_type.is_derived_of(target_unqualified_type))
+					{
+						return true;
+					}
+				}
+				else if (m_unqualified_type.is_derived_of(target_unqualified_type))
+				{
+					return true;
+				}
+			}
+
+			// This logic block must stay in sync with 'object::_convert()'.
+			if (t_target_type.is_const() || !t_target_type.is_lvalue_reference())
+			{
+				function const converter = target_unqualified_type.find_converting_constructor(*this);
+				if (converter.is_valid())
+				{
+					return true;
+				}
+			}
+			lookup_options const options =
+				(lookup_option::const_this * is_const()) |
+				(lookup_option::volatile_this * is_volatile());
+			function const converter = m_unqualified_type.find_conversion_operator(t_target_type, options);
 			if (converter.is_valid())
 			{
 				return true;
 			}
 		}
-
-		lookup_options const options =
-			(lookup_option::const_this * is_const()) |
-			(lookup_option::volatile_this * is_volatile());
-		function const converter = m_unqualified_type.find_conversion_operator(t_target_type, options);
-		if (converter.is_valid())
-		{
-			return true;
-		}
-		// Conversion is not possible.
 	}
 
 	return false;

@@ -989,7 +989,7 @@ KM_TEST("km/rtti/type/find_function_actual_arguments")
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;
 
-	// Formal parameters by value will accept anything of the same type as the argument, ignoring cvr-qualifiers.
+	// Formal parameters by value will accept anything of the same type as the argument, as long as it's not volatile-qualified.
 	function result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
@@ -997,11 +997,9 @@ KM_TEST("km/rtti/type/find_function_actual_arguments")
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a volatile>()), lookup_option::actual_arguments);
-	KM_TEST_REQUIRED(result.is_valid());
-	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	KM_TEST_REQUIRED(!result.is_valid());
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a const volatile>()), lookup_option::actual_arguments);
-	KM_TEST_REQUIRED(result.is_valid());
-	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	KM_TEST_REQUIRED(!result.is_valid());
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
@@ -1009,11 +1007,9 @@ KM_TEST("km/rtti/type/find_function_actual_arguments")
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a volatile&>()), lookup_option::actual_arguments);
-	KM_TEST_REQUIRED(result.is_valid());
-	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	KM_TEST_REQUIRED(!result.is_valid());
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a const volatile&>()), lookup_option::actual_arguments);
-	KM_TEST_REQUIRED(result.is_valid());
-	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	KM_TEST_REQUIRED(!result.is_valid());
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a &&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
@@ -1021,39 +1017,44 @@ KM_TEST("km/rtti/type/find_function_actual_arguments")
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a volatile&&>()), lookup_option::actual_arguments);
-	KM_TEST_REQUIRED(result.is_valid());
-	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
+	KM_TEST_REQUIRED(!result.is_valid());
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<base_class_a const volatile&&>()), lookup_option::actual_arguments);
+	KM_TEST_REQUIRED(!result.is_valid());
+
+	// This scenario would cause slicing of the actual argument because the argument is passed by value. But it's allowed.
+	// The observation above about volatile-qualified types applies here as well.
+	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
-
-	// Upcasting is not allowed in case of formal parameters passed by value.
-	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class>()), lookup_option::actual_arguments);
-	KM_TEST_REQUIRED(!result.is_valid());
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class const>()), lookup_option::actual_arguments);
-	KM_TEST_REQUIRED(!result.is_valid());
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class const volatile>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class&>()), lookup_option::actual_arguments);
-	KM_TEST_REQUIRED(!result.is_valid());
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class const&>()), lookup_option::actual_arguments);
-	KM_TEST_REQUIRED(!result.is_valid());
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class const volatile&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class&&>()), lookup_option::actual_arguments);
-	KM_TEST_REQUIRED(!result.is_valid());
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class const&&>()), lookup_option::actual_arguments);
-	KM_TEST_REQUIRED(!result.is_valid());
+	KM_TEST_REQUIRED(result.is_valid());
+	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(3));
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
 	result = query_type<derived_class>().find_function("d"_sv, to_span(make_cvr_type_array<derived_class const volatile&&>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(!result.is_valid());
 
-	// Formal parameters passed by reference will accept actual types that are cv-convertible to the formal type.
+	// Formal parameters passed by reference will accept actual types that are cv-convertible to the formal type, with the exception of actual arguments of volatile type.
 	result = query_type<derived_class>().find_function("e"_sv, to_span(make_cvr_type_array<base_class_a>()), lookup_option::actual_arguments);
 	KM_TEST_REQUIRED(result.is_valid());
 	KM_TEST_REQUIRED(result == query_type<derived_class>().get_function(4));

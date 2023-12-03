@@ -212,7 +212,8 @@ bool function::invoke(object const& t_this, span<object const> t_arguments, obje
 		object const this_object = t_this.upcast(cvr_type{
 			m_info->get_object_type(),
 			m_info->get_traits().has(info::function_trait::is_const),
-			m_info->get_traits().has(info::function_trait::is_volatile)
+			m_info->get_traits().has(info::function_trait::is_volatile),
+			true
 		});
 		void const volatile* this_value = this_object.get_raw_const_volatile_pointer();
 		if (this_value)

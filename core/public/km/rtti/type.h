@@ -47,8 +47,9 @@ enum class lookup_option
 	//! @brief Also search into base classes, recursively (only for class types).
 	base_classes = bit(0),
 	//! @brief Treat the arguments types list as actual argument types.
-	//! Certain conversions will be attempted when matching the function signature.
+	//! Type cast check (with cvr_type::can_cast()) is performed when matching the function signature.
 	//! If it's not set, then the types are considered as formal argument types, thus requiring an exact signature match.
+	//! Always keep in mind that lookup by actual arguments is _a lot_ slower than lookup by formal arguments because of cast compatibility checks.
 	actual_arguments = bit(1),
 	//! @brief Allow use of default argument values when matching the signature.
 	default_arguments = bit(2),
@@ -358,6 +359,11 @@ public:
 	//! @brief Get the name of the enumerator at t_index for this enum type.
 	//! @return A string view holding the enumerator's name on success; an empty string view otherwise.
 	const_string_view get_enumerator_name(std::size_t t_index) const;
+
+	//! @brief Check whether this type is a base class of a given type.
+	//! @param t_type The class to check.
+	//! @return true if this type is a base class of t_type; false otherwise.
+	bool is_base_of(type t_type) const;
 
 	//! @brief Check whether this type is a class that derives from a given type.
 	//! @param t_type The class to check.
@@ -681,6 +687,7 @@ public:
 	[[nodiscard]] cvr_type without_reference() const noexcept;
 
 	//! @brief Check if an object of this type can be casted to the given target type.
+	//! This function may be slow because it can perform base class and/or function lookups while checking for upcasting and conversions.
 	//! @param t_target_type The target type.
 	//! @return true if the cast is possible; false otherwise.
 	bool can_cast(cvr_type t_target_type) const;

@@ -147,10 +147,7 @@ object variable::access(object const& t_object) const
 
 	if (can_access())
 	{
-		object const this_object = t_object.upcast(cvr_type{
-			m_info->get_object_type(),
-			t_object.is_const()
-		});
+		object const this_object = t_object.upcast(cvr_type{ m_info->get_object_type(), t_object.is_const(), false, true });
 		void const* this_value = this_object.get_raw_const_pointer();
 		if (this_value)
 		{

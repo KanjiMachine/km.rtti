@@ -70,11 +70,11 @@ bool object::create(value_initialization_tag, type t_type)
 	return false;
 }
 
-bool object::create(copy_initialization_tag, type t_type, object const& t_other)
+bool object::create(copy_initialization_tag, type t_type, object const& t_object)
 {
 	if (is_empty() && t_type.is_destructible() && t_type.is_copy_constructible())
 	{
-		object const other_object = t_other.cast(cvr_type::const_lvalue_reference(t_type));
+		object const other_object = t_object.cast(cvr_type::const_lvalue_reference(t_type));
 		void const* const other_value = other_object.get_raw_const_pointer();
 		if (other_value)
 		{
@@ -84,20 +84,20 @@ bool object::create(copy_initialization_tag, type t_type, object const& t_other)
 	return false;
 }
 
-bool object::create(copy_initialization_tag, type t_type, void const* t_other)
+bool object::create(copy_initialization_tag, type t_type, void const* t_value)
 {
-	if (is_empty() && t_other && t_type.is_destructible() && t_type.is_copy_constructible())
+	if (is_empty() && t_value && t_type.is_destructible() && t_type.is_copy_constructible())
 	{
-		return _create_value(copy_initialization, t_type, t_other);
+		return _create_value(copy_initialization, t_type, t_value);
 	}
 	return false;
 }
 
-bool object::create(move_initialization_tag, type t_type, object const& t_other)
+bool object::create(move_initialization_tag, type t_type, object const& t_object)
 {
 	if (is_empty() && t_type.is_destructible() && t_type.is_move_constructible())
 	{
-		object const other_object = t_other.cast(cvr_type::rvalue_reference(t_type));
+		object const other_object = t_object.cast(cvr_type::rvalue_reference(t_type));
 		void* const other_value = other_object.get_raw_pointer();
 		if (other_value)
 		{
@@ -107,89 +107,89 @@ bool object::create(move_initialization_tag, type t_type, object const& t_other)
 	return false;
 }
 
-bool object::create(move_initialization_tag, type t_type, void* t_other)
+bool object::create(move_initialization_tag, type t_type, void* t_value)
 {
-	if (is_empty() && t_other && t_type.is_destructible() && t_type.is_move_constructible())
+	if (is_empty() && t_value && t_type.is_destructible() && t_type.is_move_constructible())
 	{
-		return _create_value(move_initialization, t_type, t_other);
+		return _create_value(move_initialization, t_type, t_value);
 	}
 	return false;
 }
 
-bool object::create(custom_initialization_tag, type t_type, span<object const> t_args)
+bool object::create(custom_initialization_tag, type t_type, span<object const> t_arguments)
 {
 	if (is_empty() && t_type.is_destructible())
 	{
 		// Find a constructor function that accepts the given arguments.
 		std::vector<cvr_type> argument_types;
-		argument_types.reserve(t_args.get_size());
+		argument_types.reserve(t_arguments.get_size());
 		std::transform(
-			t_args.cbegin(),
-			t_args.cend(),
+			t_arguments.cbegin(),
+			t_arguments.cend(),
 			std::back_inserter(argument_types),
 			[](object const& t_object) { return t_object.get_cvr_type(); }
 		);
 
 		return m_type
 			.find_constructor(to_span(argument_types), lookup_option::actual_arguments | lookup_option::default_arguments)
-			.invoke(t_args, *this);
+			.invoke(t_arguments, *this);
 	}
 	return false;
 }
 
-bool object::create(reference_initialization_tag, type t_type, void* t_object)
+bool object::create(reference_initialization_tag, type t_type, void* t_value)
 {
-	return _create_reference(t_type, value_trait::none, t_object);
+	return _create_reference(t_type, value_trait::none, t_value);
 }
 
-bool object::create(reference_initialization_tag, cvr_type t_type, void* t_object)
+bool object::create(reference_initialization_tag, cvr_type t_type, void* t_value)
 {
 	return _create_reference(
 		t_type.get_unqualified_type(),
 		(value_trait::is_const * t_type.is_const()) | (value_trait::is_volatile * t_type.is_volatile()),
-		t_object
+		t_value
 	);
 }
 
-bool object::create(const_reference_initialization_tag, type t_type, void const* t_object)
+bool object::create(const_reference_initialization_tag, type t_type, void const* t_value)
 {
-	return _create_reference(t_type, value_trait::is_const, const_cast<void*>(t_object));
+	return _create_reference(t_type, value_trait::is_const, const_cast<void*>(t_value));
 }
 
-bool object::create(const_reference_initialization_tag, cvr_type t_type, void const* t_object)
+bool object::create(const_reference_initialization_tag, cvr_type t_type, void const* t_value)
 {
 	return _create_reference(
 		t_type.get_unqualified_type(),
 		value_trait::is_const | (value_trait::is_volatile * t_type.is_volatile()),
-		const_cast<void*>(t_object)
+		const_cast<void*>(t_value)
 	);
 }
 
-bool object::create(volatile_reference_initialization_tag, type t_type, void volatile* t_object)
+bool object::create(volatile_reference_initialization_tag, type t_type, void volatile* t_value)
 {
-	return _create_reference(t_type, value_trait::is_volatile, const_cast<void*>(t_object));
+	return _create_reference(t_type, value_trait::is_volatile, const_cast<void*>(t_value));
 }
 
-bool object::create(volatile_reference_initialization_tag, cvr_type t_type, void volatile* t_object)
+bool object::create(volatile_reference_initialization_tag, cvr_type t_type, void volatile* t_value)
 {
 	return _create_reference(
 		t_type.get_unqualified_type(),
 		(value_trait::is_const * t_type.is_const()) | value_trait::is_volatile,
-		const_cast<void*>(t_object)
+		const_cast<void*>(t_value)
 	);
 }
 
-bool object::create(const_volatile_reference_initialization_tag, type t_type, void const volatile* t_object)
+bool object::create(const_volatile_reference_initialization_tag, type t_type, void const volatile* t_value)
 {
-	return _create_reference(t_type, value_trait::is_const | value_trait::is_volatile, const_cast<void*>(t_object));
+	return _create_reference(t_type, value_trait::is_const | value_trait::is_volatile, const_cast<void*>(t_value));
 }
 
-bool object::create(const_volatile_reference_initialization_tag, cvr_type t_type, void const volatile* t_object)
+bool object::create(const_volatile_reference_initialization_tag, cvr_type t_type, void const volatile* t_value)
 {
 	return _create_reference(
 		t_type.get_unqualified_type(),
 		value_trait::is_const | value_trait::is_volatile,
-		const_cast<void*>(t_object)
+		const_cast<void*>(t_value)
 	);
 }
 
@@ -219,7 +219,7 @@ bool object::destroy()
 		}
 		else
 		{
-			if (!is_uninitialized())
+			if (!_is_uninitialized())
 			{
 				m_type.destroy(_get_data());
 			}
@@ -230,14 +230,14 @@ bool object::destroy()
 	return false;
 }
 
-bool object::assign(copy_initialization_tag, object const& t_other) const
+bool object::assign(copy_initialization_tag, object const& t_object) const
 {
 	if (m_type.is_copy_assignable())
 	{
 		void* const this_value = get_raw_pointer();
 		if (this_value)
 		{
-			object const other_object = t_other.cast(cvr_type::const_lvalue_reference(m_type));
+			object const other_object = t_object.cast(cvr_type::const_lvalue_reference(m_type));
 			void const* const other_value = other_object.get_raw_const_pointer();
 			if (other_value)
 			{
@@ -248,27 +248,27 @@ bool object::assign(copy_initialization_tag, object const& t_other) const
 	return false;
 }
 
-bool object::assign(copy_initialization_tag, void const* t_other) const
+bool object::assign(copy_initialization_tag, void const* t_value) const
 {
-	if (m_type.is_copy_assignable() && t_other)
+	if (m_type.is_copy_assignable() && t_value)
 	{
 		void* const this_value = get_raw_pointer();
 		if (this_value)
 		{
-			return m_type.assign(this_value, copy_initialization, t_other);
+			return m_type.assign(this_value, copy_initialization, t_value);
 		}
 	}
 	return false;
 }
 
-bool object::assign(move_initialization_tag, object const& t_other) const
+bool object::assign(move_initialization_tag, object const& t_object) const
 {
 	if (m_type.is_move_assignable())
 	{
 		void* const this_value = get_raw_pointer();
 		if (this_value)
 		{
-			object const other_object = t_other.cast(cvr_type::rvalue_reference(m_type));
+			object const other_object = t_object.cast(cvr_type::rvalue_reference(m_type));
 			void* const other_value = other_object.get_raw_pointer();
 			if (other_value)
 			{
@@ -342,17 +342,15 @@ object object::const_volatile_reference() const
 object object::upcast(cvr_type t_type) const
 {
 	object result;
-	if (
-		!is_empty() &&
-		(t_type.is_const() || !is_const()) &&
-		!t_type.is_volatile() && !is_volatile()
-	)
+	if (!is_empty() && (t_type.is_reference() || !t_type.is_volatile()))
 	{
-		type const unqualified_type = t_type.get_unqualified_type();
-		void const* const data = m_type.upcast(unqualified_type, const_cast<void const*>(_get_data()));
-		if (data)
+		if (m_type == t_type.get_unqualified_type())
 		{
-			result.create(reference_initialization, t_type, const_cast<void*>(data));
+			result = _self_cast(t_type, true);
+		}
+		else
+		{
+			result = _upcast(t_type);
 		}
 	}
 	return result;
@@ -360,134 +358,166 @@ object object::upcast(cvr_type t_type) const
 
 object object::convert(cvr_type t_type) const
 {
-	// The 'convert' algorithm:
-	// - Target type is volatile non-reference type:
-	//     Conversion fails, because RTTI objects cannot hold volatile values.
-	// - Target type is non-reference type and it's the same as the object type, bar cv-qualifiers:
-	//     Return a copy (it will fail for volatile values).
-	// - Target type is a non-const lvalue reference type:
-	//     Try with a conversion operator that converts to the target type.
-	// - Every other target type:
-	//     Try with a converting constructor that accepts target type; if none is found, then try with a conversion operator that converts to the target type.
-	// The cv-qualifiers of t_type are applied to the result, regardless of whether it's a value or reference.
-
-	if (!is_empty() && (!t_type.is_volatile() || t_type.is_reference()))
+	object result;
+	if (!is_empty() && (t_type.is_reference() || !t_type.is_volatile()))
 	{
-		// Helper function that performs the conversion.
-		auto const do_convert =
-			[this](cvr_type const& t_type) -> object
-			{
-				if (!t_type.is_reference() && (m_type == t_type.get_unqualified_type()))
-				{
-					return copy();
-				}
-
-				if (t_type.is_const() || !t_type.is_lvalue_reference())
-				{
-					function const converter = t_type.get_unqualified_type().find_converting_constructor(get_cvr_type());
-					if (converter.is_valid())
-					{
-						object result;
-						if (converter.invoke({ this, 1 }, result))
-						{
-							return result;
-						}
-						return {};
-					}
-				}
-
-				lookup_options const options =
-					(lookup_option::const_this * is_const()) |
-					(lookup_option::volatile_this * is_volatile());
-				function const converter = m_type.find_conversion_operator(t_type, options);
-				if (converter.is_valid())
-				{
-					object result;
-					if (converter.invoke(*this, {}, result))
-					{
-						if (result.is_reference() && !t_type.is_reference())
-						{
-							// Force return by value.
-							result = result.copy();
-						}
-						return result;
-					}
-					return {};
-				}
-
-				return {};
-			};
-
-		object result = do_convert(t_type);
-		if (t_type.is_const())
+		if (m_type == t_type.get_unqualified_type())
 		{
-			result.set_const();
+			result = _self_cast(t_type, true);
 		}
-		if (t_type.is_volatile())
+		else
 		{
-			result.set_volatile();
+			result = _convert(t_type);
 		}
-		return result;
 	}
-	return {};
+	return result;
 }
 
 object object::cast(cvr_type t_type) const
 {
-	// The 'cast' algorithm:
-	// - Target type is volatile non-reference type:
-	//     Volatile values cannot be stored in RTTI objects, so the cast fails.
-	// - Target type is non-reference type and unqualified target type == object type:
-	//     If the object type is copy-constructible, then copy; else, move.
-	//       cast() is used for converting function arguments to the formal argument type,
-	//       and there's no equivalent operation in km.rtti for std::move(), so move for
-	//       non-copy-constructible values is necessary in order to be able to pass such
-	//       arguments by value.
-	// - Target type is a reference type:
-	//     Try with upcast first; if it fails, then convert.
-	// - Target type is a non-reference type, and unqualified target type != object type:
-	//     Convert.
-
-	if (t_type.is_reference() || !t_type.is_volatile())
+	// This logic block must stay in sync with 'cvr_type::can_cast()'.
+	object result;
+	if (!is_empty() && (t_type.is_reference() || !t_type.is_volatile()))
 	{
-		if (!t_type.is_reference() && (m_type == t_type.get_unqualified_type()))
+		if (m_type == t_type.get_unqualified_type())
 		{
-			object result;
-			if (m_type.is_copy_constructible())
+			result = _self_cast(t_type, false);
+		}
+		else
+		{
+			result = _upcast(t_type);
+			if (result.is_empty())
 			{
-				result = copy();
+				result = _convert(t_type);
+			}
+		}
+	}
+	return result;
+}
+
+object object::_self_cast(cvr_type t_qualifiers, bool t_dont_move) const
+{
+	// This logic block must stay in sync with 'cvr_type::can_cast()'.
+	object result;
+	if (t_qualifiers.is_reference())
+	{
+		if ((t_qualifiers.is_const() || !is_const()) && (t_qualifiers.is_volatile() || !is_volatile()))
+		{
+			result.create(reference_initialization, t_qualifiers, _get_data());
+		}
+	}
+	else if (!is_volatile())
+	{
+		if (t_dont_move || m_type.is_copy_constructible())
+		{
+			result.create(copy_initialization, m_type, _get_data());
+		}
+		else if (!is_const())
+		{
+			result.create(move_initialization, m_type, _get_data());
+		}
+
+		if (t_qualifiers.is_const())
+		{
+			result.set_const();
+		}
+	}
+	return result;
+}
+
+object object::_upcast(cvr_type t_type) const
+{
+	// This logic block must stay in sync with 'cvr_type::can_cast()'.
+	object result;
+	if (!is_volatile())
+	{
+		if (t_type.is_reference())
+		{
+			if (t_type.is_const() || !is_const())
+			{
+				void const* const data = m_type.upcast(t_type.get_unqualified_type(), const_cast<void const*>(_get_data()));
+				if (data)
+				{
+					result.create(reference_initialization, t_type, const_cast<void*>(data));
+				}
+			}
+		}
+		else
+		{
+			type const unqualified_type = t_type.get_unqualified_type();
+			void const* const data = m_type.upcast(unqualified_type, const_cast<void const*>(_get_data()));
+			if (data)
+			{
+				// This is called "object slicing" (because we are copying a sub-object and not the entire actual object).
+				// In general it should be avoided, but it's not "illegal".
+				result.create(copy_initialization, unqualified_type, data);
+				if (t_type.is_const())
+				{
+					result.set_const();
+				}
+			}
+		}
+	}
+	return result;
+}
+
+object object::_convert(cvr_type t_type) const
+{
+	// This logic block must stay in sync with 'cvr_type::can_cast()'.
+	object result;
+	if (t_type.is_const() || !t_type.is_lvalue_reference())
+	{
+		// Non-const lvalue reference target type doesn't allow values to be materialized, so we can't use a converting constructor.
+		function const converter = t_type.get_unqualified_type().find_converting_constructor(get_cvr_type());
+		if (converter.is_valid())
+		{
+			if (!converter.invoke({ this, 1 }, result))
+			{
+				// Explicit destroy brings the object to a known state.
+				result.destroy();
+			}
+		}
+	}
+
+	if (result.is_empty())
+	{
+		lookup_options const options =
+			(lookup_option::const_this * is_const()) |
+			(lookup_option::volatile_this * is_volatile());
+		function const converter = m_type.find_conversion_operator(t_type, options);
+		if (converter.is_valid())
+		{
+			if (converter.invoke(*this, {}, result))
+			{
+				if (result.is_reference() && !t_type.is_reference())
+				{
+					// Force return by value.
+					result = result.copy();
+				}
 			}
 			else
 			{
-				result = move();
-			}
-			if (t_type.is_const())
-			{
-				result.set_const();
-			}
-			return result;
-		}
-
-		if (t_type.is_reference())
-		{
-			object result;
-			result = upcast(t_type);
-			if (!result.is_empty())
-			{
-				return result;
+				// Explicit destroy brings the object to a known state.
+				result.destroy();
 			}
 		}
-
-		return convert(t_type);
 	}
 
-	return {};
+	if (t_type.is_const())
+	{
+		result.set_const();
+	}
+	if (t_type.is_volatile())
+	{
+		result.set_volatile();
+	}
+
+	return result;
 }
 
 bool object::can_cast(cvr_type t_type) const
 {
-	// RTTI objects have an additional restriction that they cannot be casted to volatile non-reference types, because it's not supported.
-	return (t_type.is_reference() || !t_type.is_volatile()) && get_cvr_type().can_cast(t_type);
+	return get_cvr_type().can_cast(t_type);
 }
 
 object object::dereference() const
@@ -498,7 +528,6 @@ object object::dereference() const
 		void const volatile* const pointee = m_type.dereference_const_volatile(_get_data());
 		if (pointee)
 		{
-			// Dereferencing succeeded.
 			result.create(reference_initialization, m_type.get_pointee_type(), const_cast<void*>(pointee));
 		}
 	}
@@ -612,7 +641,7 @@ void const volatile* object::get_raw_const_volatile_pointer() const
 
 void* object::_get_data() const
 {
-	if (is_local())
+	if (_is_local())
 	{
 		return &m_storage.local_data;
 	}
@@ -646,7 +675,7 @@ bool object::_allocate(type t_type)
 
 void object::_deallocate()
 {
-	if (!is_local())
+	if (!_is_local())
 	{
 		m_type.deallocate(m_storage.pointer_data);
 		m_storage.pointer_data = nullptr;
@@ -657,11 +686,11 @@ void object::_deallocate()
 }
 
 template<typename InitializationTag, typename ...Args>
-bool object::_create_value(InitializationTag t_tag, type t_type, Args&&... t_args)
+bool object::_create_value(InitializationTag, type t_type, Args&&... t_arguments)
 {
 	if (_allocate(t_type))
 	{
-		if (m_type.create(_get_data(), t_tag, std::forward<Args>(t_args)...))
+		if (m_type.create(_get_data(), InitializationTag{}, std::forward<Args>(t_arguments)...))
 		{
 			return true;
 		}
@@ -670,11 +699,11 @@ bool object::_create_value(InitializationTag t_tag, type t_type, Args&&... t_arg
 	return false;
 }
 
-bool object::_create_reference(type t_type, value_traits t_reference_traits, void* t_object)
+bool object::_create_reference(type t_type, value_traits t_reference_traits, void* t_value)
 {
-	if (is_empty() && t_object && t_type.is_object())
+	if (is_empty() && t_value && t_type.is_object())
 	{
-		m_storage.pointer_data = t_object;
+		m_storage.pointer_data = t_value;
 		m_traits = t_reference_traits | value_trait::is_reference;
 		m_type = t_type;
 		m_type.up();
@@ -686,9 +715,9 @@ bool object::_create_reference(type t_type, value_traits t_reference_traits, voi
 void object::_move_from(object&& t_other)
 {
 	// If the object is not stored in local storage, then we "steal" the pointer instead of invoking the move constructor, even if the object's value is not a reference.
-	if (t_other.is_local())
+	if (t_other._is_local())
 	{
-		if (!t_other.is_uninitialized())
+		if (!t_other._is_uninitialized())
 		{
 			// Move construct this object.
 			[[maybe_unused]] bool const move_succeeded = t_other.m_type.create(&m_storage.local_data, move_initialization, &t_other.m_storage.local_data);
