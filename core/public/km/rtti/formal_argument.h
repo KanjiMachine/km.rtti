@@ -33,12 +33,12 @@ namespace km::rtti
 //! @brief Identifier for a function formal argument.
 //! It's a lightweight reference to the underlying formal argument info object
 //! and provides a read-only API to access the information stored within.
-class KM_RTTI_API formal_argument final
+class formal_argument
 {
 public:
-	formal_argument(info::formal_argument_info* t_info = nullptr) noexcept;
+	KM_RTTI_API formal_argument(info::formal_argument_info* t_info = nullptr) noexcept;
 	formal_argument(formal_argument const&) noexcept = default;
-	formal_argument(formal_argument&&) noexcept;
+	KM_RTTI_API formal_argument(formal_argument&&) noexcept;
 	~formal_argument() noexcept = default;
 
 	static formal_argument invalid() noexcept { return formal_argument(); }
@@ -47,44 +47,44 @@ public:
 
 	//! @brief Get the formal argument's name.
 	//! @return The formal argument's name.
-	const_string_view get_name() const noexcept;
+	KM_RTTI_API const_string_view get_name() const noexcept;
 
 	//! @brief Get the formal argument's type.
 	//! @return The formal argument's type.
-	cvr_type get_type() const noexcept;
+	KM_RTTI_API cvr_type get_type() const noexcept;
 
 	//! @brief Get the formal argument's default value.
 	//! @return A const reference to the default value of the formal argument if it has one; an empty object otherwise.
-	object get_default_value() const noexcept;
+	KM_RTTI_API object get_default_value() const noexcept;
 
 	//! @brief Get custom data attached to this formal argument.
 	//! @param t_uuid The UUID of the data object to retrieve.
 	//! @return A const reference to the data; an empty object if no data with the given UUID was found.
-	object get_data(km::uuid t_uuid) const;
+	KM_RTTI_API object get_data(km::uuid t_uuid) const;
 
 	//! @brief Increase the usage counter of the formal argument info object.
 	//! Formal argument info objects with non-zero usage counter cannot be safely deleted, and an error will occur if it happens.
 	//! @note This operation is thread-safe.
-	void up() const noexcept;
+	KM_RTTI_API void up() const noexcept;
 
 	//! @brief Decrease the usage counter of the formal argument info object.
 	//! Calling down() more times than up() is undefined behavior.
 	//! @note This operation is thread-safe.
-	void down() const noexcept;
+	KM_RTTI_API void down() const noexcept;
 
 	//! @brief Compute the hash for this identifier object.
 	//! @param t_hash The hash object to use.
 	template<typename Hash, typename = std::enable_if_t<hashing::traits::is_hash_v<Hash>>>
 	void hash(Hash& t_hash) const noexcept;
 
+	formal_argument& operator=(formal_argument const&) noexcept = default;
+	KM_RTTI_API formal_argument& operator=(formal_argument&&) noexcept;
 	bool operator==(formal_argument const& t_other) const noexcept { return m_info == t_other.m_info; }
 	bool operator!=(formal_argument const& t_other) const noexcept { return m_info != t_other.m_info; }
 	bool operator<(formal_argument const& t_other)  const noexcept { return m_info < t_other.m_info; }
 	bool operator<=(formal_argument const& t_other) const noexcept { return m_info <= t_other.m_info; }
 	bool operator>(formal_argument const& t_other)  const noexcept { return m_info > t_other.m_info; }
 	bool operator>=(formal_argument const& t_other) const noexcept { return m_info >= t_other.m_info; }
-	formal_argument& operator=(formal_argument const&) noexcept = default;
-	formal_argument& operator=(formal_argument&&) noexcept;
 	operator bool() const noexcept { return is_valid(); }
 
 private:

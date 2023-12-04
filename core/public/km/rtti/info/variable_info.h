@@ -30,18 +30,18 @@ KM_DEFINE_BIT_MASK_TYPE(variable_traits, variable_trait)
 //! @brief Low-level class describing a variable in the RTTI system.
 //! Variables can be either global or (static and non-static) member of a class.
 //! The getters provide direct access to the class members, in order to be equivalent to a direct member access.
-class KM_RTTI_API variable_info : public basic_info
+class variable_info : public basic_info
 {
 public:
 	//! @brief Create a global variable info.
-	variable_info();
+	KM_RTTI_API variable_info();
 
 	//! @brief Create a member variable info.
 	//! The member variable must be added explicitly with type_info::add_variables().
 	//! @param t_object_type The owning object's type.
-	explicit variable_info(type t_object_type);
+	KM_RTTI_API explicit variable_info(type t_object_type);
 
-	~variable_info();
+	KM_RTTI_API ~variable_info();
 
 	//! @brief Get the type owning this variable.
 	//! @return The object's type for member variables; an invalid type for global variables.
@@ -54,7 +54,7 @@ public:
 	//! @brief Set the variable's traits.
 	//! @param t_traits The variable's new traits.
 	//! @return true on success; false otherwise.
-	bool set_traits(variable_traits t_traits) noexcept;
+	KM_RTTI_API bool set_traits(variable_traits t_traits) noexcept;
 
 	//! @brief Get the variable's name.
 	//! @return The variable's name.
@@ -64,7 +64,7 @@ public:
 	//! Names are not required to be unique, not even for member variables.
 	//! @param t_name The variable's new name.
 	//! @return true on success; false otherwise.
-	bool set_name(const_string_view t_name) noexcept;
+	KM_RTTI_API bool set_name(const_string_view t_name) noexcept;
 
 	//! @brief Get the variable's type.
 	//! @return The variable's type, including cvr-qualifiers.
@@ -73,7 +73,7 @@ public:
 	//! @brief Set the variable's type.
 	//! @param t_type The variable's new type.
 	//! @return true on success; false otherwise.
-	bool set_type(cvr_type t_type) noexcept;
+	KM_RTTI_API bool set_type(cvr_type t_type) noexcept;
 
 	//! @brief Get the proxy function that accesses the variable.
 	//! @return A pointer to the access proxy function; nullptr if this variable has no access proxy function.
@@ -82,7 +82,7 @@ public:
 	//! @brief Set the proxy function that accesses the variable.
 	//! @param t_access_proxy Pointer to the new access proxy function.
 	//! @return true on success; false otherwise.
-	bool set_access_proxy(operations::variable_access t_access_proxy) noexcept;
+	KM_RTTI_API bool set_access_proxy(operations::variable_access t_access_proxy) noexcept;
 
 private:
 	type m_object_type;

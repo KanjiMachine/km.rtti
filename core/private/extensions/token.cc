@@ -11,7 +11,7 @@ namespace km::rtti::extensions
 
 KM_RTTI_API KM_GLOBAL_SIGNAL(signal_token_removed, (token const* /*t_token*/));
 
-token::token()
+token::token() noexcept
 {
 }
 

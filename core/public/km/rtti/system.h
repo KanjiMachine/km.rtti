@@ -24,14 +24,14 @@ namespace km::rtti
 //! stack inside the main() function.
 //! @note All the RTTI functionalities MUST be used only when the RTTI system is ready
 //! (that is, between the creation and destruction of the system object).
-class KM_RTTI_API system
+class system
 {
 	struct state;
 
 public:
 	//! @brief create the RTTI system instance.
-	system();
-	~system();
+	KM_RTTI_API system();
+	KM_RTTI_API ~system();
 
 private:
 	state* m_state;

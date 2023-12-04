@@ -56,7 +56,7 @@ namespace km::rtti::this_module
 //! @brief Get the extension token associated to the current binary module.
 //! If this function is called from different shared object modules (DLLs/DSOs), then it will return different objects.
 //! @return The extension token for this binary module.
-KM_MODULE_LOCAL inline extensions::token const& get_token();
+KM_MODULE_LOCAL inline extensions::token const& get_token() noexcept;
 }
 
 #include "extension_framework.inl"

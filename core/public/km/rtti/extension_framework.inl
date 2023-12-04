@@ -43,7 +43,7 @@
 namespace km::rtti::this_module
 {
 
-KM_MODULE_LOCAL inline extensions::token const& get_token()
+KM_MODULE_LOCAL inline extensions::token const& get_token() noexcept
 {
 	static extensions::token module_token;
 	return module_token;

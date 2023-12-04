@@ -112,7 +112,7 @@ struct base_class_info
 //! @brief Low-level class describing a type in the RTTI system.
 //! The getters provide direct access to the class members (no safety checks for the union fields), in order to be equivalent to a direct member access.
 //! Support for unions and pointers to member variables/functions is currently very limited.
-class KM_RTTI_API type_info : public basic_info
+class type_info : public basic_info
 {
 public:
 	struct function_data : extension<std::unique_ptr<function_info>> {};
@@ -121,8 +121,8 @@ public:
 public:
 	//! @brief Create a type info.
 	//! @param t_category The type's category.
-	explicit type_info(type_category t_category);
-	virtual ~type_info();
+	KM_RTTI_API explicit type_info(type_category t_category);
+	KM_RTTI_API ~type_info();
 
 	//! @brief Get the type's category.
 	//! @return The type's category.
@@ -135,7 +135,7 @@ public:
 	//! @brief Set the type's traits.
 	//! @param t_traits The new traits.
 	//! @return true on success; false otherwise.
-	bool set_traits(type_traits t_traits);
+	KM_RTTI_API bool set_traits(type_traits t_traits);
 
 	//! @brief Get the type's name.
 	//! @return The type's name.
@@ -144,7 +144,7 @@ public:
 	//! @brief Set the type's name.
 	//! @param t_name The new name.
 	//! @return true on success; false otherwise.
-	bool set_name(const_string_view t_name);
+	KM_RTTI_API bool set_name(const_string_view t_name);
 
 	//! @brief Get the type's size in bytes.
 	//! @return The type's size.
@@ -153,7 +153,7 @@ public:
 	//! @brief Set the type's size property.
 	//! @param t_size The new size.
 	//! @return true on success; false otherwise.
-	bool set_size(std::size_t t_size);
+	KM_RTTI_API bool set_size(std::size_t t_size);
 
 	//! @brief Get the type's alignment in bytes.
 	//! @return The type's alignment.
@@ -162,7 +162,7 @@ public:
 	//! @brief Set the type's alignment property.
 	//! @param t_alignment The new alignment; it must be either 0 or a power of 2.
 	//! @return true on success; false otherwise.
-	bool set_alignment(std::size_t t_alignment);
+	KM_RTTI_API bool set_alignment(std::size_t t_alignment);
 
 	//! @brief Get the type's allocator function.
 	//! If it's nullptr, then the standard global allocator function will be used (::operator new).
@@ -172,7 +172,7 @@ public:
 	//! @brief Set the allocator function for the type.
 	//! @param t_allocator The new allocator function.
 	//! @return true on success; false otherwise.
-	bool set_allocator(operations::allocator t_allocator);
+	KM_RTTI_API bool set_allocator(operations::allocator t_allocator);
 
 	//! @brief Get the type's deallocator function.
 	//! If it's nullptr, then the standard global deallocator function will be used (::operator delete).
@@ -182,7 +182,7 @@ public:
 	//! @brief Set the deallocator function for the type.
 	//! @param t_deallocator The new deallocator function.
 	//! @return true on success; false otherwise.
-	bool set_deallocator(operations::deallocator t_deallocator);
+	KM_RTTI_API bool set_deallocator(operations::deallocator t_deallocator);
 
 	//! @brief Get the type's default constructor function.
 	//! If it's nullptr and the type is default constructible, then it's considered trivially default-constructible (no op for default initialization, std::memset() to 0 for value initialization).
@@ -193,7 +193,7 @@ public:
 	//! Setting a valid function will also set the default constructible trait.
 	//! @param t_default_constructor The new default constructor function.
 	//! @return true on success; false otherwise.
-	bool set_default_constructor(operations::default_constructor t_default_constructor);
+	KM_RTTI_API bool set_default_constructor(operations::default_constructor t_default_constructor);
 
 	//! @brief Get the type's constructor function.
 	//! If it's nullptr and the type is copy constructible, then it's considered trivially copy-constructible (std::memcpy() will be used).
@@ -204,7 +204,7 @@ public:
 	//! Setting a valid function will also set the copy constructible trait.
 	//! @param t_copy_constructor The new copy constructor function.
 	//! @return true on success; false otherwise.
-	bool set_copy_constructor(operations::copy_constructor t_copy_constructor);
+	KM_RTTI_API bool set_copy_constructor(operations::copy_constructor t_copy_constructor);
 
 	//! @brief Get the type's move constructor function.
 	//! If it's nullptr and the type is move constructible, then it's considered trivially move-constructible (std::memcpy() will be used).
@@ -215,7 +215,7 @@ public:
 	//! Setting a valid function will also set the move constructible trait.
 	//! @param t_move_constructor The new move constructor function.
 	//! @return true on success; false otherwise.
-	bool set_move_constructor(operations::move_constructor t_move_constructor);
+	KM_RTTI_API bool set_move_constructor(operations::move_constructor t_move_constructor);
 
 	//! @brief Get the type's destructor function.
 	//! If it's nullptr and the type is destructible, then it's considered trivially destructible (no op).
@@ -226,7 +226,7 @@ public:
 	//! Setting a valid function will also set the destructible trait.
 	//! @param t_destructor The new destructor function.
 	//! @return true on success; false otherwise.
-	bool set_destructor(operations::destructor t_destructor);
+	KM_RTTI_API bool set_destructor(operations::destructor t_destructor);
 
 	//! @brief Get the type's copy assignment operator function.
 	//! If it's nullptr and the type is copy-assignable, then it's considered trivially copy-assignable (std::memcpy() will be used).
@@ -237,7 +237,7 @@ public:
 	//! Setting a valid function will also set the copy assignable trait.
 	//! @param t_copy_assignment_operator The new copy assignment operator function.
 	//! @return true on success; false otherwise.
-	bool set_copy_assignment_operator(operations::copy_assignment_operator t_copy_assignment_operator);
+	KM_RTTI_API bool set_copy_assignment_operator(operations::copy_assignment_operator t_copy_assignment_operator);
 
 	//! @brief Get the type's move assignment operator function.
 	//! If it's nullptr and the type is move-assignable, then it's considered trivially move-assignable (std::memcpy() will be used).
@@ -248,7 +248,7 @@ public:
 	//! Setting a valid function will also set the move assignable trait.
 	//! @param t_move_assignment_operator The new move assignment operator function.
 	//! @return true on success; false otherwise.
-	bool set_move_assignment_operator(operations::move_assignment_operator t_move_assignment_operator);
+	KM_RTTI_API bool set_move_assignment_operator(operations::move_assignment_operator t_move_assignment_operator);
 
 	//! @brief Get the type's functions.
 	//! Default/copy/move constructors, destructors and copy/move assignment operators are not in the list unless explicitly added with add_functions().
@@ -262,13 +262,13 @@ public:
 	//! @param t_token The extension token that owns the new functions.
 	//! @param t_begin_index Where to insert the new functions; if the value exceeds the current function count then the functions will be added at the end.
 	//! @return true on success; false otherwise.
-	bool add_functions(span<std::unique_ptr<function_info>> t_functions, extensions::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
+	KM_RTTI_API bool add_functions(span<std::unique_ptr<function_info>> t_functions, extensions::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove member functions from this type.
 	//! @param t_begin_index Low end of the range of functions to remove.
 	//! @param t_count How many functions to remove.
 	//! @return true if at least one function has been removed; false otherwise.
-	bool remove_functions(std::size_t t_begin_index = 0, std::size_t t_count = std::numeric_limits<std::size_t>::max());
+	KM_RTTI_API bool remove_functions(std::size_t t_begin_index = 0, std::size_t t_count = std::numeric_limits<std::size_t>::max());
 
 	// Pointer-specific methods.
 
@@ -280,7 +280,7 @@ public:
 	//! @brief Set the pointee's type for this pointer type.
 	//! @param t_pointee_type The new pointee's type.
 	//! @return true on success; false otherwise.
-	bool set_pointee_type(cvr_type t_pointee_type);
+	KM_RTTI_API bool set_pointee_type(cvr_type t_pointee_type);
 
 	//! @brief Get the dereference operator function for this pointer type.
 	//! Access to this property is not guarded; call this method only if this type is a pointer type.
@@ -290,7 +290,7 @@ public:
 	//! @brief Set the dereference operator function for this pointer type.
 	//! @param t_dereference_operator The new dereference operator function.
 	//! @return true on success; false otherwise.
-	bool set_dereference_operator(operations::dereference_operator t_dereference_operator);
+	KM_RTTI_API bool set_dereference_operator(operations::dereference_operator t_dereference_operator);
 
 	// Enumeration-specific methods.
 
@@ -302,7 +302,7 @@ public:
 	//! @brief Set the underlying type for this enumeration type.
 	//! @param t_underlying_type The new underlying type.
 	//! @return true on success; false otherwise.
-	bool set_underlying_type(type t_underlying_type);
+	KM_RTTI_API bool set_underlying_type(type t_underlying_type);
 
 	//! @brief Get the enumerator properties function for this enumeration type, if present.
 	//! if the function is not available, then no info about enumerators can be retrieved.
@@ -313,7 +313,7 @@ public:
 	//! @brief Set the enumerator properties function for this pointer type.
 	//! @param t_enumerator_properties The new enumerator properties function.
 	//! @return true on success; false otherwise.
-	bool set_enumerator_properties_function(operations::enumerator_properties t_enumerator_properties);
+	KM_RTTI_API bool set_enumerator_properties_function(operations::enumerator_properties t_enumerator_properties);
 
 	// Class-specific methods.
 
@@ -325,7 +325,7 @@ public:
 	//! @brief Set the base classes of this class type.
 	//! @param t_base_classes The new base classes.
 	//! @return true on success; false otherwise.
-	bool set_base_classes(span<base_class_info const> t_base_classes);
+	KM_RTTI_API bool set_base_classes(span<base_class_info const> t_base_classes);
 
 	//! @brief Get the variables of this class type.
 	//! Access to this property is not guarded; call this method only if this type is a class type.
@@ -338,13 +338,13 @@ public:
 	//! @param t_token The extension token that owns the new variables.
 	//! @param t_begin_index Where to insert the new variables; if the value exceeds the current variable count then the variables will be added at the end.
 	//! @return true on success; false otherwise.
-	bool add_variables(span<std::unique_ptr<variable_info>> t_variables, extensions::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
+	KM_RTTI_API bool add_variables(span<std::unique_ptr<variable_info>> t_variables, extensions::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove variables from this type.
 	//! @param t_begin_index Low end of the range of variables to remove.
 	//! @param t_count How many variables to remove.
 	//! @return true if at least one variable has been removed; false otherwise.
-	bool remove_variables(std::size_t t_begin_index = 0, std::size_t t_count = std::numeric_limits<std::size_t>::max());
+	KM_RTTI_API bool remove_variables(std::size_t t_begin_index = 0, std::size_t t_count = std::numeric_limits<std::size_t>::max());
 
 	// Function-specific methods.
 
@@ -356,7 +356,7 @@ public:
 	//! @brief Set the return type of this function type.
 	//! @param t_return_type The new return type.
 	//! @return true on success; false otherwise.
-	bool set_return_type(cvr_type t_return_type);
+	KM_RTTI_API bool set_return_type(cvr_type t_return_type);
 
 	//! @brief Get the argument types of this function type.
 	//! Access to this property is not guarded; call this method only if this type is a function type.
@@ -366,7 +366,7 @@ public:
 	//! @brief Set the argument types of this function type.
 	//! @param t_argument_types The new arguments types.
 	//! @return true on success; false otherwise.
-	bool set_argument_types(span<cvr_type const> t_argument_types);
+	KM_RTTI_API bool set_argument_types(span<cvr_type const> t_argument_types);
 
 	// Array-specific methods.
 
@@ -378,7 +378,7 @@ public:
 	//! @brief Set the element type of this array type.
 	//! @param t_element_type The new element type.
 	//! @return true on success; false otherwise.
-	bool set_element_type(type t_element_type);
+	KM_RTTI_API bool set_element_type(type t_element_type);
 
 private:
 	void _update_automatic_traits();

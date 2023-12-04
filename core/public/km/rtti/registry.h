@@ -24,77 +24,77 @@ namespace km::rtti
 {
 
 //! @brief Collection of RTTI identifiers.
-class KM_RTTI_API registry
+class registry
 {
 	class state;
 
 public:
-	registry();
-	~registry();
+	KM_RTTI_API registry();
+	KM_RTTI_API ~registry();
 
 	//! @brief Check whether this is the global registry or not.
 	//! @return true if this is the global registry; false otherwise.
-	bool is_global_registry() const;
+	KM_RTTI_API bool is_global_registry() const;
 
 	//! @brief Get all the types in this registry.
 	//! @return A span containing all the types in this registry.
-	span<type const> get_types() const;
+	KM_RTTI_API span<type const> get_types() const;
 
 	//! @brief Get all the variables in this registry.
 	//! @return A span containing all the variables in this registry.
-	span<variable const> get_variables() const;
+	KM_RTTI_API span<variable const> get_variables() const;
 
 	//! @brief Get all the functions in this registry.
 	//! @return A span containing all the functions in this registry.
-	span<function const> get_functions() const;
+	KM_RTTI_API span<function const> get_functions() const;
 
 	//! @brief Check whether this registry contains a specific type or not.
 	//! @param t_type The type to look for.
 	//! @return true if the registry contains the type; false otherwise.
-	bool has_type(type t_type) const;
+	KM_RTTI_API bool has_type(type t_type) const;
 
 	//! @brief Check whether this registry contains a specific variable or not.
 	//! @param t_variable The variable to look for.
 	//! @return true if the registry contains the variable; false otherwise.
-	bool has_variable(variable t_variable) const;
+	KM_RTTI_API bool has_variable(variable t_variable) const;
 
 	//! @brief Check whether this registry contains a specific function or not.
 	//! @param t_function The function to look for.
 	//! @return true if the registry contains the function; false otherwise.
-	bool has_function(function t_function) const;
+	KM_RTTI_API bool has_function(function t_function) const;
 
 	//! @brief Add a type to this registry.
 	//! @param t_type The type to add.
 	//! @return true if added; false otherwise.
-	bool add_type(type t_type);
+	KM_RTTI_API bool add_type(type t_type);
 
 	//! @brief Remove a type from this registry.
 	//! @param t_type The type to remove.
 	//! @return true if removed; false otherwise.
-	bool remove_type(type t_type);
+	KM_RTTI_API bool remove_type(type t_type);
 
 	//! @brief Add a variable to this registry.
 	//! @param t_variable The variable to add.
 	//! @return true if added; false otherwise.
-	bool add_variable(variable t_variable);
+	KM_RTTI_API bool add_variable(variable t_variable);
 
 	//! @brief Remove a variable from this registry.
 	//! @param t_variable The variable to remove.
 	//! @return true if removed; false otherwise.
-	bool remove_variable(variable t_variable);
+	KM_RTTI_API bool remove_variable(variable t_variable);
 
 	//! @brief Add a function to this registry.
 	//! @param t_function The function to add.
 	//! @return true if added; false otherwise.
-	bool add_function(function t_function);
+	KM_RTTI_API bool add_function(function t_function);
 
 	//! @brief Remove a function from this registry.
 	//! @param t_function The function to remove.
 	//! @return true if removed; false otherwise.
-	bool remove_function(function t_function);
+	KM_RTTI_API bool remove_function(function t_function);
 
 	//! @brief Clear this registry.
-	void clear();
+	KM_RTTI_API void clear();
 
 private:
 	state* m_state;

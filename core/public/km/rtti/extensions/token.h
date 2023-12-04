@@ -19,7 +19,7 @@ namespace km::rtti::extensions
 class token : no_copy_no_move
 {
 public:
-	KM_RTTI_API token();
+	KM_RTTI_API token() noexcept;
 	KM_RTTI_API ~token();
 };
 

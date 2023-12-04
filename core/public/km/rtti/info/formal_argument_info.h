@@ -36,11 +36,11 @@ namespace km::rtti::info
 {
 
 //! @brief Low-level class describing a function's formal argument in the RTTI system.
-class KM_RTTI_API formal_argument_info : public basic_info
+class formal_argument_info : public basic_info
 {
 public:
-	explicit formal_argument_info(function t_function);
-	~formal_argument_info();
+	KM_RTTI_API explicit formal_argument_info(function t_function);
+	KM_RTTI_API ~formal_argument_info();
 
 	//! @brief Get the function owning this formal argument.
 	//! @return The function that owns this formal argument.
@@ -48,12 +48,12 @@ public:
 
 	//! @brief Get the formal argument's type.
 	//! @return The formal argument's type.
-	cvr_type get_type() const noexcept { return m_type; }
+	cvr_type const& get_type() const noexcept { return m_type; }
 
 	//! @brief Get the formal argument's type.
 	//! @param t_type The formal argument's new type.
 	//! @return true on success; false otherwise.
-	bool set_type(cvr_type t_type);
+	KM_RTTI_API bool set_type(cvr_type t_type);
 
 	//! @brief Get the formal argument's name.
 	//! @return The formal argument's name.
@@ -63,7 +63,7 @@ public:
 	//! Names are not required to be unique.
 	//! @param t_name The formal argument's new name.
 	//! @return true on success; false otherwise.
-	bool set_name(const_string_view t_name) noexcept;
+	KM_RTTI_API bool set_name(const_string_view t_name) noexcept;
 
 	//! @brief Get the formal argument's default value.
 	//! @return The formal argument's default value.
@@ -74,10 +74,10 @@ public:
 	//! @param t_default_value The formal argument's new default value.
 	//! @param t_token The extension token that owns the default value.
 	//! @return true on success; false otherwise.
-	bool set_default_value(object&& t_default_value, extensions::token const* t_token = nullptr);
+	KM_RTTI_API bool set_default_value(object&& t_default_value, extensions::token const* t_token = nullptr);
 
 	//! @brief Clear the formal argument's default value.
-	void clear_default_value() noexcept;
+	KM_RTTI_API void clear_default_value() noexcept;
 
 private:
 	void _update_function_traits() noexcept;

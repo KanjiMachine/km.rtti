@@ -68,7 +68,7 @@ constexpr bool object_can_hold_value_v = object_can_hold_value<T>::value;
 //! RTTI object's const methods CANNOT modify the content's identity, and MAY change the content's state ONLY if it's NOT const-qualified.
 //! An RTTI object can hold volatile-qualified references, but it cannot hold volatile-qualified values.
 //! An RTTI object is not copyable in the C++ sense, because its content might not be copyable; however, it's still possible to "copy" an RTTI object with 'copy()'.
-class KM_RTTI_API object : no_copy
+class object : no_copy
 {
 public:
 	//! @brief Size of object's local storage.
@@ -141,12 +141,12 @@ private:
 
 public:
 	//! @brief Create an empty object.
-	object() noexcept;
+	KM_RTTI_API object() noexcept;
 
-	object(object&&) noexcept;
+	KM_RTTI_API object(object&&) noexcept;
 
 	//! @brief Destroy this object and its content.
-	~object();
+	KM_RTTI_API ~object();
 
 	//! @brief Determine whether RTTI objects can use local storage for values or not.
 	//! When local storage is used, no dynamic memory allocation takes place.
@@ -262,7 +262,7 @@ public:
 	//! - The type is not destructible.
 	//! @param t_type The type of the value to create.
 	//! @return true if the value is successfully created; false otherwise.
-	bool create(default_initialization_tag, type t_type);
+	KM_RTTI_API bool create(default_initialization_tag, type t_type);
 
 	//! @brief Create a value of the given type, via value-initialization.
 	//! Creation will fail if:
@@ -271,7 +271,7 @@ public:
 	//! - The type is not destructible.
 	//! @param t_type The type of the value to create.
 	//! @return true if the value is successfully created; false otherwise.
-	bool create(value_initialization_tag, type t_type);
+	KM_RTTI_API bool create(value_initialization_tag, type t_type);
 
 	//! @brief Create a value of the given type, via copy-initialization from another object.
 	//! Creation will fail if:
@@ -282,7 +282,7 @@ public:
 	//! @param t_type The type of the value to create.
 	//! @param t_object The argument object for copy initialization.
 	//! @return true if the value is successfully created; false otherwise.
-	bool create(copy_initialization_tag, type t_type, object const& t_object);
+	KM_RTTI_API bool create(copy_initialization_tag, type t_type, object const& t_object);
 
 	//! @brief Create a value of the given type, via copy-initialization from another value.
 	//! Creation will fail if:
@@ -293,7 +293,7 @@ public:
 	//! @param t_type The type of the value to create.
 	//! @param t_value Pointer to a value of type t_type used for copy initialization.
 	//! @return true if the value is successfully created; false otherwise.
-	bool create(copy_initialization_tag, type t_type, void const* t_value);
+	KM_RTTI_API bool create(copy_initialization_tag, type t_type, void const* t_value);
 
 	//! @brief Create a value of the given type, via move-initialization from another object.
 	//! Creation will fail if:
@@ -304,7 +304,7 @@ public:
 	//! @param t_type The type of the value to create.
 	//! @param t_object The argument object for move initialization.
 	//! @return true if the value is successfully created; false otherwise.
-	bool create(move_initialization_tag, type t_type, object const& t_object);
+	KM_RTTI_API bool create(move_initialization_tag, type t_type, object const& t_object);
 
 	//! @brief Create a value of the given type, via move-initialization from another value.
 	//! Creation will fail if:
@@ -315,7 +315,7 @@ public:
 	//! @param t_type The type of the value to create.
 	//! @param t_value Pointer to a value of type t_type used for move initialization.
 	//! @return true if the value is successfully created; false otherwise.
-	bool create(move_initialization_tag, type t_type, void* t_value);
+	KM_RTTI_API bool create(move_initialization_tag, type t_type, void* t_value);
 
 	//! @brief Create a value of the given type, via invocation of a custom constructor function.
 	//! Creation will fail if:
@@ -325,7 +325,7 @@ public:
 	//! @param t_type The type of the value to create.
 	//! @param t_arguments The arguments to forward to the constructor function.
 	//! @return true if the value is successfully created; false otherwise.
-	bool create(custom_initialization_tag, type t_type, span<object const> t_arguments);
+	KM_RTTI_API bool create(custom_initialization_tag, type t_type, span<object const> t_arguments);
 
 	//! @brief Create a non-const non-volatile reference to another value of the given type.
 	//! Creation fails if:
@@ -335,7 +335,7 @@ public:
 	//! @param t_type The type of the value to create.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(reference_initialization_tag, type t_type, void* t_value) noexcept;
+	KM_RTTI_API bool create(reference_initialization_tag, type t_type, void* t_value) noexcept;
 
 	//! @brief Create a reference to another value of the given type.
 	//! The created object inherits the const and volatile qualifiers of the type, if present.
@@ -346,7 +346,7 @@ public:
 	//! @param t_type The type of the value to create; reference qualifiers are ignored.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(reference_initialization_tag, cvr_type t_type, void* t_value) noexcept;
+	KM_RTTI_API bool create(reference_initialization_tag, cvr_type t_type, void* t_value) noexcept;
 
 	//! @brief Create a const non-volatile reference to another value of the given type.
 	//! Creation fails if:
@@ -356,7 +356,7 @@ public:
 	//! @param t_type The type of the value to create.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(const_reference_initialization_tag, type t_type, void const* t_value) noexcept;
+	KM_RTTI_API bool create(const_reference_initialization_tag, type t_type, void const* t_value) noexcept;
 
 	//! @brief Create a const reference to another value of the given type.
 	//! The created object inherits the volatile qualifier of the type, if present.
@@ -367,7 +367,7 @@ public:
 	//! @param t_type The type of the value to create; const and reference qualifiers are ignored.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(const_reference_initialization_tag, cvr_type t_type, void const* t_value) noexcept;
+	KM_RTTI_API bool create(const_reference_initialization_tag, cvr_type t_type, void const* t_value) noexcept;
 
 	//! @brief Create a non-const volatile reference to another value of the given type.
 	//! Creation fails if:
@@ -377,7 +377,7 @@ public:
 	//! @param t_type The type of the value to create.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(volatile_reference_initialization_tag, type t_type, void volatile* t_value) noexcept;
+	KM_RTTI_API bool create(volatile_reference_initialization_tag, type t_type, void volatile* t_value) noexcept;
 
 	//! @brief Create a volatile reference to another value of the given type.
 	//! The created object inherits the const qualifier of the type, if present.
@@ -388,7 +388,7 @@ public:
 	//! @param t_type The type of the value to create; volatile and reference qualifiers are ignored.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(volatile_reference_initialization_tag, cvr_type t_type, void volatile* t_value) noexcept;
+	KM_RTTI_API bool create(volatile_reference_initialization_tag, cvr_type t_type, void volatile* t_value) noexcept;
 
 	//! @brief Create a const volatile reference to another value of the given type.
 	//! Creation fails if:
@@ -398,7 +398,7 @@ public:
 	//! @param t_type The type of the value to create.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(const_volatile_reference_initialization_tag, type t_type, void const volatile* t_value) noexcept;
+	KM_RTTI_API bool create(const_volatile_reference_initialization_tag, type t_type, void const volatile* t_value) noexcept;
 
 	//! @brief Create a const volatile reference to another value of the given type.
 	//! Creation fails if:
@@ -408,7 +408,7 @@ public:
 	//! @param t_type The type of the value to create; cvr-qualifiers are ignored.
 	//! @param t_value Pointer to a value of type t_type to reference.
 	//! @return true if the reference is successfully created; false otherwise.
-	bool create(const_volatile_reference_initialization_tag, cvr_type t_type, void const volatile* t_value) noexcept;
+	KM_RTTI_API bool create(const_volatile_reference_initialization_tag, cvr_type t_type, void const volatile* t_value) noexcept;
 
 	//! @brief Create a value of the given type, but don't initialize it.
 	//! If this function returns true, then the caller is responsible of initializing the object's value (its storage is accessible via 'get_raw_pointer()').
@@ -419,7 +419,7 @@ public:
 	//! - The type is not destructible.
 	//! @param t_type The type of the value to create.
 	//! @return true if the (uninitialized) value is successfully created; false otherwise.
-	bool create(no_initialization_tag, type t_type);
+	KM_RTTI_API bool create(no_initialization_tag, type t_type);
 
 	//! @brief Create a value of the given type, via default-initialization.
 	//! Creation fails if:
@@ -502,7 +502,7 @@ public:
 	//! Destruction fails if:
 	//! - This object is empty.
 	//! @return true if the content is successfully destroyed; false otherwise.
-	bool destroy() noexcept;
+	KM_RTTI_API bool destroy() noexcept;
 
 	//! @brief Perform copy assignment of this object's content from another object.
 	//! Assignment fails if:
@@ -512,7 +512,7 @@ public:
 	//! - This object's type is not copy-assignable from the argument object.
 	//! @param t_object The argument object for copy assignment.
 	//! @return true on success; false otherwise.
-	bool assign(copy_initialization_tag, object const& t_object) const;
+	KM_RTTI_API bool assign(copy_initialization_tag, object const& t_object) const;
 
 	//! @brief Perform copy assignment of this object's content from another value.
 	//! Assignment fails if:
@@ -522,7 +522,7 @@ public:
 	//! - This object's type is not copy-assignable.
 	//! @param t_value Pointer to a value of the same type as this object's content, used for copy-assignment.
 	//! @return true on success; false otherwise.
-	bool assign(copy_initialization_tag, void const* t_value) const;
+	KM_RTTI_API bool assign(copy_initialization_tag, void const* t_value) const;
 
 	//! @brief Perform move assignment of this object's content from another object.
 	//! Assignment fails if:
@@ -532,7 +532,7 @@ public:
 	//! - This object's type is not move-assignable from the argument object.
 	//! @param t_object The argument object for move assignment.
 	//! @return true on success; false otherwise.
-	bool assign(move_initialization_tag, object const& t_object) const;
+	KM_RTTI_API bool assign(move_initialization_tag, object const& t_object) const;
 
 	//! @brief Perform move assignment of this object's content from another value.
 	//! Assignment fails if:
@@ -542,7 +542,7 @@ public:
 	//! - This object's type is not move-assignable.
 	//! @param t_value Pointer to a value of the same type as this object's content, used for move-assignment.
 	//! @return true on success; false otherwise.
-	bool assign(move_initialization_tag, void* t_value) const noexcept;
+	KM_RTTI_API bool assign(move_initialization_tag, void* t_value) const noexcept;
 
 	//! @brief Create an object that holds a value of the same type as this object's type, via copy-initialization from this object's content.
 	//! Copy fails if:
@@ -550,7 +550,7 @@ public:
 	//! - This object's content is volatile-qualified.
 	//! - This object's type is not copy-constructible.
 	//! @return An object holding a value of the same type as this object's type on success; an empty object otherwise.
-	object copy() const;
+	KM_RTTI_API object copy() const;
 
 	//! @brief Create an object that holds a value of the same type as this object's type, via move-initialization from this object's content.
 	//! Move fails if:
@@ -558,34 +558,34 @@ public:
 	//! - This object's content is const-qualified or volatile-qualified.
 	//! - This object's type is not move-constructible.
 	//! @return An object holding a value of the same type as this object's type on success; an empty object otherwise.
-	object move() const;
+	KM_RTTI_API object move() const;
 
 	//! @brief Create an object that holds a reference to this object's content.
 	//! If this object's content is cv-qualified, then these qualifiers are applied to the result.
 	//! Reference fails if:
 	//! - This object is empty.
 	//! @return An object holding a (potentially cv-qualified) reference to this object's content on success; an empty object otherwise.
-	object reference() const noexcept;
+	KM_RTTI_API object reference() const noexcept;
 
 	//! @brief Create an object that holds a const reference to this object's content.
 	//! If this object's content is volatile-qualified, then the qualifier is applied to the result.
 	//! Reference fails if:
 	//! - This object is empty.
 	//! @return An object holding a const (potentially volatile-qualified) reference to this object's content on success; an empty object otherwise.
-	object const_reference() const noexcept;
+	KM_RTTI_API object const_reference() const noexcept;
 
 	//! @brief Create an object that holds a volatile reference to this object's content.
 	//! If this object's content is const-qualified, then the qualifier is applied to the result.
 	//! Reference fails if:
 	//! - This object is empty.
 	//! @return An object holding a (potentially const-qualified) volatile reference to this object's content on success; an empty object otherwise.
-	object volatile_reference() const noexcept;
+	KM_RTTI_API object volatile_reference() const noexcept;
 
 	//! @brief Create an object that holds a const volatile reference to this object's content.
 	//! Reference fails if:
 	//! - This object is empty.
 	//! @return An object holding a const volatile reference to this object's content on success; an empty object otherwise.
-	object const_volatile_reference() const noexcept;
+	KM_RTTI_API object const_volatile_reference() const noexcept;
 
 	//! @brief Perform upcasting of this object's content to the given target type.
 	//! Upcasting to non-reference type yields a copy of the value.
@@ -601,7 +601,7 @@ public:
 	//! - The target type is different than this object's type (ignoring cvr-qualifiers), and the target type is not a base class of this object's type.
 	//! @param t_type The target type.
 	//! @return An object that contains this object's content upcasted to t_type on success; an empty object otherwise.
-	object upcast(cvr_type t_type) const;
+	KM_RTTI_API object upcast(cvr_type t_type) const;
 
 	//! @brief Perform upcasting of this object's content to the given target type.
 	//! Upcasting to non-reference type yields a copy of the value.
@@ -632,7 +632,7 @@ public:
 	//! - The target type is non-reference, the conversion operator used yields a reference, and a value cannot be created from that reference.
 	//! @param t_type The target type.
 	//! @return An object that contains this object's content converted to t_type on success; an empty object otherwise.
-	object convert(cvr_type t_type) const;
+	KM_RTTI_API object convert(cvr_type t_type) const;
 
 	//! @brief Perform a conversion of this object's content to the given target type.
 	//! Converting constructors and conversion operators will be used to perform the conversion, with converting constructors being preferred over conversion operators.
@@ -657,7 +657,7 @@ public:
 	//! - Both upcasting and conversion to the target type fail.
 	//! @param t_type The target type.
 	//! @return An object that contains this object's content casted to T on success; an empty object otherwise.
-	object cast(cvr_type t_type) const;
+	KM_RTTI_API object cast(cvr_type t_type) const;
 
 	//! @brief Perform a cast of this object's content to the given target type.
 	//! Upcasting is attempted first, and if it fails, then conversion is attempted.
@@ -673,7 +673,7 @@ public:
 	//! @brief Check if this object's content can be casted (via 'cast()') to the given target type.
 	//! @param t_type The target type.
 	//! @return true if the object's content can be casted to t_type; false otherwise.
-	bool can_cast(cvr_type t_type) const;
+	KM_RTTI_API bool can_cast(cvr_type t_type) const;
 
 	//! @brief Check if this object's content can be casted (via 'cast()') to the given target type.
 	//! @tparam T The target type.
@@ -686,7 +686,7 @@ public:
 	//! - This object's type is not a dereferenceable pointer type.
 	//! - This object's content is volatile-qualified.
 	//! @return An object holding a (potentially cv-qualified) reference to this object's pointer content's pointee on success; an empty object otherwise.
-	object dereference() const;
+	KM_RTTI_API object dereference() const;
 
 	//! @brief Access a member variable of this object's content.
 	//! If the member variable is non-static, then the const qualifier of this object is applied to the result.
@@ -696,7 +696,7 @@ public:
 	//! - Neither this object's type nor its base classes have a member variable with the given name.
 	//! @param t_member_variable_name Name of the member variable to access.
 	//! @return An object holding a (potentially cv-qualified) reference to the member variable on success; an empty object otherwise.
-	object access(const_string_view t_member_variable_name) const;
+	KM_RTTI_API object access(const_string_view t_member_variable_name) const;
 
 	//! @brief Invoke a member function on this object's content.
 	//! If it's a static member function, then this object's content is not used during the function invocation.
@@ -707,7 +707,7 @@ public:
 	//! @param t_member_function_name The member function's name.
 	//! @param t_arguments The function arguments.
 	//! @return An valid optional holding the return value of the function as object (an empty object if the function's return type is void) on success; an empty optional otherwise.
-	std::optional<object> invoke(const_string_view t_member_function_name, span<object const> t_arguments) const;
+	KM_RTTI_API std::optional<object> invoke(const_string_view t_member_function_name, span<object const> t_arguments) const;
 
 	//! @brief Invoke a member function on this object's content.
 	//! If it's a static member function, then this object's content is not used during the function invocation.
@@ -720,48 +720,48 @@ public:
 	//! @param t_return_value RTTI object where the function's return value will be created and initialized on success (it will be left empty if the function's return type is void); on failure, the object is left in an unspecified but valid state.
 	//! @return An valid optional holding the return value of the function as object (an empty object if the function's return type is void) on success; an empty optional otherwise.
 	//! @return true if the function invocation succeeded; false otherwise.
-	bool invoke(const_string_view t_member_function_name, span<object const> t_arguments, object& t_return_value) const;
+	KM_RTTI_API bool invoke(const_string_view t_member_function_name, span<object const> t_arguments, object& t_return_value) const;
 
 	//! @brief Set this object's content as const.
 	//! This method has no effect if this object is empty.
-	void set_const() noexcept;
+	KM_RTTI_API void set_const() noexcept;
 
 	//! @brief Set this object's content as volatile.
 	//! This method has no effect if this object doesn't hold a reference (volatile is not supported for values).
-	void set_volatile() noexcept;
+	KM_RTTI_API void set_volatile() noexcept;
 
 	//! @brief Set this object's value as initialized.
 	//! This method MUST be called after create(no_initialization_tag, ...) to complete the creation of the object's value.
-	void set_initialized() noexcept;
+	KM_RTTI_API void set_initialized() noexcept;
 
 	//! @brief Get a type-erased pointer to this object's content.
 	//! This method will fail if:
 	//! - This object is empty.
 	//! - This object's content is const-qualified or volatile-qualified.
 	//! @return A type-erased pointer to this object's content on success; nullptr otherwise.
-	void* get_raw_pointer() const noexcept;
+	KM_RTTI_API void* get_raw_pointer() const noexcept;
 
 	//! @brief Get a type-erased pointer to the value stored inside this object.
 	//! This method will fail if:
 	//! - This object is empty.
 	//! - This object's content is volatile-qualified.
 	//! @return A type-erased pointer to this object's content on success; nullptr otherwise.
-	void const* get_raw_const_pointer() const noexcept;
+	KM_RTTI_API void const* get_raw_const_pointer() const noexcept;
 
 	//! @brief Get a type-erased pointer to the value stored inside this object.
 	//! This method will fail if:
 	//! - This object is empty.
 	//! - This object's content is const-qualified.
 	//! @return A type-erased pointer to this object's content on success; nullptr otherwise.
-	void volatile* get_raw_volatile_pointer() const noexcept;
+	KM_RTTI_API void volatile* get_raw_volatile_pointer() const noexcept;
 
 	//! @brief Get a type-erased pointer to the value stored inside this object.
 	//! This method will fail if:
 	//! - This object is empty.
 	//! @return A type-erased pointer to this object's content on success; nullptr otherwise.
-	void const volatile* get_raw_const_volatile_pointer() const noexcept;
+	KM_RTTI_API void const volatile* get_raw_const_volatile_pointer() const noexcept;
 
-	object& operator=(object&&) noexcept;
+	KM_RTTI_API object& operator=(object&&) noexcept;
 
 private:
 	bool _is_local() const noexcept;

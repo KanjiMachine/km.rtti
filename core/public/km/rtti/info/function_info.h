@@ -73,7 +73,7 @@ KM_DEFINE_BIT_MASK_TYPE(function_traits, function_trait)
 //! @brief Low-level class describing a function in the RTTI system.
 //! Functions can be either global or (static and non-static) member of a class.
 //! The getters provide direct access to the class members, in order to be equivalent to a direct member access.
-class KM_RTTI_API function_info : public basic_info
+class function_info : public basic_info
 {
 	friend class formal_argument_info;
 
@@ -82,14 +82,14 @@ public:
 
 public:
 	//! @brief Create a global function info.
-	function_info();
+	KM_RTTI_API function_info();
 
 	//! @brief Create a member function info.
 	//! The member function must be added explicitly with type_info::add_functions().
 	//! @param t_object_type The owning object's type.
-	explicit function_info(type t_object_type);
+	KM_RTTI_API explicit function_info(type t_object_type);
 
-	~function_info();
+	KM_RTTI_API ~function_info();
 
 	//! @brief Get the type owning this function.
 	//! @return The object's type for member functions; an invalid type for global functions.
@@ -102,7 +102,7 @@ public:
 	//! @brief Set the function's traits.
 	//! @param t_traits The function's new traits.
 	//! @return true on success; false otherwise.
-	bool set_traits(function_traits t_traits) noexcept;
+	KM_RTTI_API bool set_traits(function_traits t_traits) noexcept;
 
 	//! @brief Get the function's name.
 	//! @return The function's name.
@@ -112,7 +112,7 @@ public:
 	//! Names are not required to be unique, not even for member functions.
 	//! @param t_name The function's new name.
 	//! @return true on success; false otherwise.
-	bool set_name(const_string_view t_name) noexcept;
+	KM_RTTI_API bool set_name(const_string_view t_name) noexcept;
 
 	//! @brief Get the function's return value type.
 	//! @return The function's return value type.
@@ -121,7 +121,7 @@ public:
 	//! @brief Set the function's return value type.
 	//! @param t_return_type The function's new return value type.
 	//! @return true on success; false otherwise.
-	bool set_return_type(cvr_type t_return_type) noexcept;
+	KM_RTTI_API bool set_return_type(cvr_type t_return_type) noexcept;
 
 	//! @brief Get the function's formal arguments.
 	//! @return A vector containing this function's formal arguments.
@@ -133,13 +133,13 @@ public:
 	//! @param t_token The extension token that owns the new formal arguments.
 	//! @param t_begin_index Where to insert the new formal arguments; if the value exceeds the current formal arguments count then the formal arguments will be added at the end.
 	//! @return true on success; false otherwise.
-	bool add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extensions::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
+	KM_RTTI_API bool add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extensions::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove formal arguments from this function.
 	//! @param t_begin_index Low end of the range of formal arguments to remove.
 	//! @param t_count How many formal arguments to remove.
 	//! @return true if at least one formal argument has been removed; false otherwise.
-	bool remove_formal_arguments(std::size_t t_begin_index = 0, std::size_t t_count = std::numeric_limits<std::size_t>::max());
+	KM_RTTI_API bool remove_formal_arguments(std::size_t t_begin_index = 0, std::size_t t_count = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Get the proxy that invokes the function.
 	//! @return The invocation proxy.
@@ -148,7 +148,7 @@ public:
 	//! @brief Set the proxy that invokes the function.
 	//! @return The new invocation proxy.
 	//! @return true on success; false otherwise.
-	bool set_invoke_proxy(operations::function_invoke t_invoke_proxy) noexcept;
+	KM_RTTI_API bool set_invoke_proxy(operations::function_invoke t_invoke_proxy) noexcept;
 
 private:
 	void _update_automatic_traits() noexcept;

@@ -32,43 +32,43 @@ class variable_info;
 namespace km::rtti
 {
 
-class KM_RTTI_API variable
+class variable
 {
 public:
-	variable(info::variable_info* t_info = nullptr) noexcept;
+	KM_RTTI_API variable(info::variable_info* t_info = nullptr) noexcept;
 	variable(variable const&) noexcept = default;
-	variable(variable&&) noexcept;
+	KM_RTTI_API variable(variable&&) noexcept;
 	~variable() noexcept = default;
 
 	static variable invalid() noexcept { return variable(); }
 
 	bool is_valid() const noexcept { return (m_info != nullptr); }
 
-	bool can_access() const noexcept;
+	KM_RTTI_API bool can_access() const noexcept;
 
-	bool is_global() const noexcept;
+	KM_RTTI_API bool is_global() const noexcept;
 
-	bool is_member() const noexcept;
+	KM_RTTI_API bool is_member() const noexcept;
 
-	bool is_static_member() const noexcept;
+	KM_RTTI_API bool is_static_member() const noexcept;
 
-	bool is_non_static_member() const noexcept;
+	KM_RTTI_API bool is_non_static_member() const noexcept;
 
 	//! @brief Get the variable's name.
 	//! @return The variable's name.
-	const_string_view get_name() const noexcept;
+	KM_RTTI_API const_string_view get_name() const noexcept;
 
 	//! @brief Get the variable's type.
 	//! @return The variable's type.
-	cvr_type get_type() const noexcept;
+	KM_RTTI_API cvr_type get_type() const noexcept;
 
 	//! @brief Get the type of the class owning this variable.
 	//! @return The owner class' type.
-	type get_object_type() const noexcept;
+	KM_RTTI_API type get_object_type() const noexcept;
 
 	//! @brief Access the global or static member variable.
 	//! @return An object containing a (potentially const) reference to the variable's value on success; an empty object otherwise (e.g. variable is non-static member).
-	object access() const;
+	KM_RTTI_API object access() const;
 
 	//! @brief Access the variable.
 	//! If the variable is a non-static member, then t_object must contain a value that can be upcasted to the variable's object type.
@@ -76,22 +76,22 @@ public:
 	//! Accessing non-static member variables of volatile objects is not supported.
 	//! @param t_object The object on which to perform non-static member access.
 	//! @return A (potentially cv-qualified) reference to the variable on success; an invalid object otherwise.
-	object access(object const& t_this) const;
+	KM_RTTI_API object access(object const& t_this) const;
 
 	//! @brief Get custom data attached to this variable.
 	//! @param t_uuid The UUID of the data object to retrieve.
 	//! @return A const reference to the data, or an empty object if no data with the given UUID was found.
-	object get_data(km::uuid t_uuid) const;
+	KM_RTTI_API object get_data(km::uuid t_uuid) const;
 
 	//! @brief Increase the usage counter of the variable info object.
 	//! Variable info objects with non-zero usage counter cannot be safely deleted, and an error will occur if it happens.
 	//! @note This operation is thread-safe.
-	void up() const noexcept;
+	KM_RTTI_API void up() const noexcept;
 
 	//! @brief Decrease the usage counter of the variable info object.
 	//! Calling down() more times than up() is undefined behavior.
 	//! @note This operation is thread-safe.
-	void down() const noexcept;
+	KM_RTTI_API void down() const noexcept;
 
 	//! @brief Compute the hash for this identifier object.
 	//! @param t_hash The hash object to use.
@@ -99,7 +99,7 @@ public:
 	void hash(Hash& t_hash) const noexcept;
 
 	variable& operator=(variable const&) noexcept = default;
-	variable& operator=(variable&&) noexcept;
+	KM_RTTI_API variable& operator=(variable&&) noexcept;
 	bool operator==(variable const& t_other) const noexcept { return m_info == t_other.m_info; }
 	bool operator!=(variable const& t_other) const noexcept { return m_info != t_other.m_info; }
 	bool operator<(variable const& t_other)  const noexcept { return m_info < t_other.m_info; }
