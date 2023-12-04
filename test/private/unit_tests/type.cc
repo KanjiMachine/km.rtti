@@ -20,6 +20,11 @@
 #include <km/rtti/system.h>
 #include <km/rtti/type.h>
 
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
+// km.rtti unit tests external helper library
+#include <external_library.h>
+#endif
+
 #include "utils.h"
 
 namespace km::rtti::test
@@ -1705,12 +1710,6 @@ KM_TEST("km/rtti/type/enumerators")
 	KM_TEST_REQUIRED(type_enum_with_enumerators.get_enumerator_name(3) == "another_value"_sv);
 }
 
-//! @brief Test function used in RTTI unit tests for pointer types.
-static bool function_pointer_test(int)
-{
-	return false;
-}
-
 // Test that dereferenceable pointer types can be dereferenced using the type::dereference() API family.
 KM_TEST("km/rtti/type/dereference")
 {
@@ -1804,6 +1803,22 @@ KM_TEST("km/rtti/type/dereference")
 	}
 
 }
+
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
+
+// Verify that RTTI identifiers for the same type are the same, even if they're obtained from different shared libraries.
+// This test assumes that km.rtti is compiled as shared library, and that the functions in the external_library namespace are provided by another shared library.
+KM_TEST("km/rtti/type/external_library")
+{
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
+
+	type const int_type_from_this_module = query_type<int>();
+	type const int_type_from_other_module = external_library::get_int_type();
+	KM_TEST_REQUIRED(int_type_from_this_module == int_type_from_other_module);
+}
+
+#endif
 
 // @todo More cvr_type tests.
 

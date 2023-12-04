@@ -157,8 +157,8 @@ KM_TEST("km/rtti/system/query_without_system")
 	KM_TEST_REQUIRED(!global_registry::query_function<std::addressof(function_to_query)>().is_valid());
 }
 
-// Dump the content of the global registry with all the types used with at least one query(Cvr)type() call.
-// In addition, check that all the types/variables/functions that are queried throughout the test module are all available, to ensure that static initialization works.
+// Dump the content of the global registry.
+// In addition, check that the number of types/variables/functions in the global registry is correct.
 KM_TEST("km/rtti/system/dump_global_registry")
 {
 	scoped_assert_handler const use_assert_handler;
@@ -166,13 +166,27 @@ KM_TEST("km/rtti/system/dump_global_registry")
 
 	dump_registry(global_registry::get());
 
-	// These numbers must be updated every time a new type, variable or function is queried, either directly or via extension macros.
-	constexpr std::size_t test_types_count = 60;
-	constexpr std::size_t test_variables_count = 3;
-	constexpr std::size_t test_functions_count = 4;
-	KM_TEST_REQUIRED(global_registry::get_types().get_size() == test_types_count);
-	KM_TEST_REQUIRED(global_registry::get_variables().get_size() == test_variables_count);
-	KM_TEST_REQUIRED(global_registry::get_functions().get_size() == test_functions_count);
+	// These numbers must be updated every time the number of types, variables and/or function registered with RTTI changes.
+	// Local: Types, variables and functions defined in the unit test module itself.
+	// External library: Types, variables and functions defined in the external shared library (which might not be available, it depends on the build configuration).
+	constexpr std::size_t local_types_count = 60;
+	constexpr std::size_t local_variables_count = 3;
+	constexpr std::size_t local_functions_count = 4;
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
+	constexpr std::size_t external_library_types_count = 0;
+	constexpr std::size_t external_library_variables_count = 1;
+	constexpr std::size_t external_library_functions_count = 2;
+#else
+	constexpr std::size_t external_library_types_count = 0;
+	constexpr std::size_t external_library_variables_count = 0;
+	constexpr std::size_t external_library_functions_count = 0;
+#endif
+	constexpr std::size_t total_types_count = local_types_count + external_library_types_count;
+	constexpr std::size_t total_variables_count = local_variables_count + external_library_variables_count;
+	constexpr std::size_t total_functions_count = local_functions_count + external_library_functions_count;
+	KM_TEST_REQUIRED(global_registry::get_types().get_size() == total_types_count);
+	KM_TEST_REQUIRED(global_registry::get_variables().get_size() == total_variables_count);
+	KM_TEST_REQUIRED(global_registry::get_functions().get_size() == total_functions_count);
 }
 
 }

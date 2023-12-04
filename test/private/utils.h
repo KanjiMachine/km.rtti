@@ -319,6 +319,9 @@ private:
 	float m_b;
 };
 
+//! @brief Test function used in RTTI unit tests for pointer types.
+bool function_pointer_test(int);
+
 }
 
 #include "utils.inl"

@@ -7,6 +7,9 @@
 // C++
 #include <memory>
 #include <type_traits>
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
+#include <cmath>
+#endif
 
 // km.common
 #include <km/traits.h>
@@ -22,6 +25,11 @@
 #include <km/rtti/object.h>
 #include <km/rtti/system.h>
 #include <km/rtti/type.h>
+
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
+// km.rtti unit tests external helper library
+#include <external_library.h>
+#endif
 
 #include "utils.h"
 
@@ -588,5 +596,57 @@ KM_TEST("km/rtti/function/invoke_default_arguments")
 		KM_TEST_REQUIRED(*static_cast<float*>(result.value().get_raw_pointer()) == member_functions::random());
 	}
 }
+
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
+
+// Verify that RTTI identifiers for the same function are the same, even if they're obtained from different shared libraries.
+// This test assumes that km.rtti is compiled as shared library, and that the functions in the external_library namespace are provided by another shared library.
+KM_TEST("km/rtti/function/external_library")
+{
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
+
+	function const to_float_function_from_this_module = query_function<std::addressof(external_library::to_float)>();
+	function const to_float_function_from_other_module = external_library::get_to_float_function();
+	KM_TEST_REQUIRED(to_float_function_from_this_module == to_float_function_from_other_module);
+}
+
+// Verify that a private function defined in an external shared library that is registered with RTTI can be used correctly from a different shared library.
+// This test assumes that km.rtti is compiled as shared library, and that the functions in the external_library namespace are provided by another shared library.
+KM_TEST("km/rtti/function/external_private_function")
+{
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
+
+	function const external_private_function = external_library::get_private_function();
+
+	// Check the function's properties.
+	KM_TEST_REQUIRED(external_private_function);
+	KM_TEST_REQUIRED(external_private_function.is_global());
+	KM_TEST_REQUIRED(external_private_function.is_invocable());
+	KM_TEST_REQUIRED(!external_private_function.is_member());
+	KM_TEST_REQUIRED(!external_private_function.is_static_member());
+	KM_TEST_REQUIRED(!external_private_function.is_const());
+	KM_TEST_REQUIRED(!external_private_function.get_object_type().is_valid());
+	KM_TEST_REQUIRED(!external_private_function.get_object_cv_type().is_valid());
+	KM_TEST_REQUIRED(external_private_function.get_return_type() == query_cvr_type<int>());
+	KM_TEST_REQUIRED(external_private_function.get_formal_arguments_count() == 1);
+	KM_TEST_REQUIRED(external_private_function.get_formal_argument(0).get_name() == "t_value"_sv);
+	KM_TEST_REQUIRED(external_private_function.get_formal_argument(0).get_type() == query_cvr_type<float>());
+	KM_TEST_REQUIRED(external_private_function.get_formal_argument(0).get_default_value().is_empty());
+	KM_TEST_REQUIRED(!external_private_function.get_formal_argument(1).get_type().is_valid());
+	KM_TEST_REQUIRED(external_private_function.get_formal_argument(1).get_default_value().is_empty());
+
+	// Invoke the function and check the result.
+	float constexpr value = 7.f;
+	int constexpr expected_result = 5; // static_cast<int>(std::ceil(value * 2.f / 3.f));
+	object const argument = object::make(copy_initialization, value);
+	std::optional<object> const result = external_private_function.invoke({ &argument, 1 });
+	KM_TEST_REQUIRED(result.has_value());
+	KM_TEST_REQUIRED(result->get_cvr_type() == query_cvr_type<int>());
+	KM_TEST_REQUIRED(*static_cast<int*>(result->get_raw_pointer()) == expected_result);
+}
+
+#endif
 
 }

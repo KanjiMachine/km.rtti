@@ -478,6 +478,11 @@ void dump_function(function t_function)
 	dump_data(t_function);
 }
 
+bool function_pointer_test(int)
+{
+	return false;
+}
+
 // RTTI for test types.
 
 KM_RTTI_EXTEND_CPP_TYPE(enum_with_enumerators, t_type)

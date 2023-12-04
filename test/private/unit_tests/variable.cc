@@ -19,6 +19,11 @@
 #include <km/rtti/type.h>
 #include <km/rtti/variable.h>
 
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
+// km.rtti unit tests external helper library
+#include <external_library.h>
+#endif
+
 #include "utils.h"
 
 namespace km::rtti::test
@@ -292,5 +297,21 @@ KM_TEST("km/rtti/variable/access")
 		KM_TEST_REQUIRED(member_object.get_raw_const_pointer() == std::addressof(member_variables::static_const_member));
 	}
 }
+
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
+
+// Verify that RTTI identifiers for the same variable are the same, even if they're obtained from different shared libraries.
+// This test assumes that km.rtti is compiled as shared library, and that the functions in the external_library namespace are provided by another shared library.
+KM_TEST("km/rtti/variable/external_library")
+{
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
+
+	variable const counter_variable_from_this_module = query_variable<std::addressof(external_library::counter)>();
+	variable const counter_variable_from_other_module = external_library::get_counter_variable();
+	KM_TEST_REQUIRED(counter_variable_from_this_module == counter_variable_from_other_module);
+}
+
+#endif
 
 }
