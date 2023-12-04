@@ -31,11 +31,11 @@ type_info_extender::~type_info_extender()
 {
 }
 
-bool type_info_extender::force_allocation_in_objects()
+bool type_info_extender::dont_use_object_local_storage()
 {
 	if (is_valid())
 	{
-		get_info().set_traits(get_info().get_traits() | info::type_trait::always_allocated_in_objects);
+		get_info().set_traits(get_info().get_traits() | info::type_trait::dont_use_object_local_storage);
 		return true;
 	}
 	return false;

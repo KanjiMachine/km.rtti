@@ -17,6 +17,7 @@
 
 // km.rtti
 #include <km/rtti/assert.h>
+#include <km/rtti/extension_framework.h>
 
 namespace km::test {}
 
@@ -84,6 +85,29 @@ void dump_function(function t_function);
 
 template<typename Identifier>
 void dump_data(Identifier t_identifier);
+
+//! @brief Enum type for RTTI unit tests.
+enum class simple_enum : std::uint16_t {};
+
+//! @brief Enum type with enumerators used in RTTI unit tests.
+enum class enum_with_enumerators : std::int16_t
+{
+	test_value_a = 0,
+	test_value_b,
+	test_value_c = 42,
+	another_value,
+	unregistered_value = 127
+};
+
+//! @brief Class/struct type for RTTI unit tests.
+struct simple_struct_type {};
+
+//! @brief Union type for RTTI unit tests.
+union simple_union
+{
+	int int_field;
+	float float_field;
+};
 
 //! @brief Non-default-constructible test type.
 class non_default_constructible
@@ -198,6 +222,102 @@ public:
 	non_move_assignable& operator=(non_move_assignable&&) = delete;
 };
 static_assert(!std::is_move_assignable_v<non_move_assignable>, "km::rtti::test::non_move_assignable must be non-move-assignable.");
+
+//! @brief Struct used as base class for RTTI unit tests.
+class base_class_a
+{
+	friend void _rtti_base_class_a(extensions::cpp_type_info_extender<base_class_a>&);
+
+public:
+	void a(char = 'c') {}
+
+private:
+	double m_a;
+};
+
+//! @brief Struct used as base class for RTTI unit tests.
+class base_class_b
+{
+	friend void _rtti_base_class_b(extensions::cpp_type_info_extender<base_class_b>&);
+
+public:
+	void b(int, int const& = 2) {}
+
+private:
+	float m_b{};
+};
+
+//! @brief Derived struct for RTTI unit tests.
+class derived_class : public base_class_a, public base_class_b
+{
+	friend void _rtti_derived_class(extensions::cpp_type_info_extender<derived_class>&);
+
+public:
+	void b(int) {}
+	void b(bool const&) {}
+	void c() {}
+	void d(base_class_a) {}
+	void e(base_class_a&) {}
+	void f(base_class_a const&) {}
+
+private:
+	int m_b{};
+	bool m_c{};
+};
+
+//! @brief Class with custom non-default constructors and converters for RTTI unit tests.
+class constructors_converters
+{
+public:
+	//! @brief Custom constructor.
+	explicit constructors_converters(int t_a, float t_b) :
+		m_a{ t_a },
+		m_b{ t_b }
+	{
+	}
+
+	//! @brief Non-converting constructor.
+	explicit constructors_converters(int t_a) :
+		m_a{ t_a },
+		m_b{}
+	{
+	}
+
+	//! @brief Converting constructor.
+	constructors_converters(float t_b) :
+		m_a{},
+		m_b{ t_b }
+	{
+	}
+
+	//! @brief Static member function acting as non-converting constructor.
+	static constructors_converters static_constructor(float t_b)
+	{
+		return constructors_converters{ t_b * .5f };
+	}
+
+	//! @brief Static member function acting as converting constructor.
+	static constructors_converters static_converting_constructor(float t_b)
+	{
+		return constructors_converters{ t_b * 2.f };
+	}
+
+	int get_a() const { return m_a; }
+	float get_b() const { return m_b; }
+
+	//! @brief Conversion operator.
+	explicit operator bool() const { return (m_a != 0) || (m_b != 0.f); }
+
+	//! @brief Conversion operator as external member function.
+	static bool external_bool_converter(constructors_converters const& t_this)
+	{
+		return (t_this.m_a == 1) && (t_this.m_b == 1.f);
+	}
+
+private:
+	int m_a;
+	float m_b;
+};
 
 }
 

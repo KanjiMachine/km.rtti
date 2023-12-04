@@ -89,8 +89,8 @@ bool type_info::set_traits(type_traits t_traits)
 {
 	if (detail_type_info::is_object_category(m_category_specific_info.category))
 	{
-		constexpr type_traits preserved_traits = type_trait::object_type | type_trait::aligned_type;
-		m_traits = (m_traits & preserved_traits) | t_traits.without(preserved_traits);
+		m_traits = t_traits;
+		_update_automatic_traits();
 		return true;
 	}
 	return false;
@@ -104,10 +104,13 @@ bool type_info::set_name(const_string_view t_name)
 
 bool type_info::set_size(std::size_t t_size)
 {
-	if (detail_type_info::is_object_category(m_category_specific_info.category))
+	if (
+		(m_size != t_size) &&
+		detail_type_info::is_object_category(m_category_specific_info.category)
+	)
 	{
 		m_size = t_size;
-		_update_size_alignment_traits();
+		_update_automatic_traits();
 		return true;
 	}
 	return false;
@@ -115,10 +118,14 @@ bool type_info::set_size(std::size_t t_size)
 
 bool type_info::set_alignment(std::size_t t_alignment)
 {
-	if (detail_type_info::is_object_category(m_category_specific_info.category) && ((t_alignment == 0) || is_power_of_2(t_alignment)))
+	if (
+		(m_alignment != t_alignment) &&
+		detail_type_info::is_object_category(m_category_specific_info.category) &&
+		((t_alignment == 0) || is_power_of_2(t_alignment))
+	)
 	{
 		m_alignment = t_alignment;
-		_update_size_alignment_traits();
+		_update_automatic_traits();
 		return true;
 	}
 
@@ -466,9 +473,9 @@ bool type_info::set_element_type(type t_element_type)
 	return false;
 }
 
-void type_info::_update_size_alignment_traits()
+void type_info::_update_automatic_traits()
 {
-	m_traits.remove(type_trait::object_type | type_trait::aligned_type);
+	m_traits.remove(type_trait::object_type | type_trait::aligned_type | type_trait::can_use_object_local_storage);
 	if ((m_size > 0) && (m_alignment > 0))
 	{
 		m_traits.add(type_trait::object_type);
@@ -476,6 +483,21 @@ void type_info::_update_size_alignment_traits()
 		if ((m_size % m_alignment) == 0)
 		{
 			m_traits.add(type_trait::aligned_type);
+		}
+
+		if constexpr (object::has_local_storage())
+		{
+			// An object _can_ be stored in local storage if the following conditions are met:
+			// - The storage satisfies the size and alignment requirements of the type;
+			// - The type is a destructible and move-constructible object type (moving object via std::move() performs move-construction of local values in the new object).
+			if (
+				m_traits.has_all(info::type_trait::destructible | info::type_trait::move_constructible) &&
+				(m_size <= object::local_storage_size) &&
+				(m_alignment <= object::local_storage_alignment)
+			)
+			{
+				m_traits.add(type_trait::can_use_object_local_storage);
+			}
 		}
 	}
 }

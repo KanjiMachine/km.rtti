@@ -478,4 +478,109 @@ void dump_function(function t_function)
 	dump_data(t_function);
 }
 
+// RTTI for test types.
+
+KM_RTTI_EXTEND_CPP_TYPE(enum_with_enumerators, t_type)
+{
+	t_type.add_data<default_data::label>("Enum with Enumerators");
+	t_type.add_data<default_data::description>("Enum type with enumerators used in RTTI unit tests.");
+	t_type.add_enumerators({{
+		{ enum_with_enumerators::test_value_a, "test_value_a"_sv },
+		{ enum_with_enumerators::test_value_b, "test_value_b"_sv },
+		{ enum_with_enumerators::test_value_c, "test_value_c"_sv },
+		{ enum_with_enumerators::another_value, "another_value"_sv }
+	}});
+}
+
+KM_RTTI_EXTEND_CPP_TYPE(base_class_a, t_type) { _rtti_base_class_a(t_type); }
+void _rtti_base_class_a(extensions::cpp_type_info_extender<base_class_a>& t_type)
+{
+	t_type.add_data<default_data::label>("Base struct A");
+	t_type.add_data<default_data::description>("Base struct for RTTI unit tests.");
+
+	t_type.add_variable<&base_class_a::m_a>("a"_sv);
+
+	if (auto function = t_type.add_function<&base_class_a::a>("a"_sv))
+	{
+		function.get_next_formal_argument().set_default_value(std::in_place_type<char>, 'c');
+	}
+}
+
+KM_RTTI_EXTEND_CPP_TYPE(base_class_b, t_type) { _rtti_base_class_b(t_type); }
+void _rtti_base_class_b(extensions::cpp_type_info_extender<base_class_b>& t_type)
+{
+	t_type.add_data<default_data::label>("Base struct B");
+	t_type.add_data<default_data::description>("Base struct for RTTI unit tests.");
+
+	t_type.add_variable<&base_class_b::m_b>("b"_sv);
+
+	if (auto function = t_type.add_function<&base_class_b::b>("b"_sv))
+	{
+		function.get_next_formal_argument();
+		function.get_next_formal_argument().set_default_value(std::in_place_type<int>, 2);
+	}
+}
+
+KM_RTTI_EXTEND_CPP_TYPE(derived_class, t_type) { _rtti_derived_class(t_type); }
+void _rtti_derived_class(extensions::cpp_type_info_extender<derived_class>& t_type)
+{
+	t_type.add_data<default_data::label>("Test Derived Struct");
+	t_type.add_data<default_data::description>("Derived struct for RTTI unit tests.");
+	t_type.set_base_classes<base_class_a, base_class_b>();
+
+	t_type.add_variable<&derived_class::m_b>("b"_sv);
+	t_type.add_variable<&derived_class::m_c>("c"_sv);
+
+	t_type.add_function<traits::get_overloaded_function<int>(&derived_class::b)>("b"_sv);
+	t_type.add_function<traits::get_overloaded_function<bool const&>(&derived_class::b)>("b"_sv);
+	t_type.add_function<&derived_class::c>("c"_sv);
+	t_type.add_function<&derived_class::d>("d"_sv);
+	t_type.add_function<&derived_class::e>("e"_sv);
+	t_type.add_function<&derived_class::f>("f"_sv);
+}
+
+KM_RTTI_EXTEND_CPP_TYPE(constructors_converters, t_type)
+{
+	if (auto constructor = t_type.add_constructor<int, float>("constructor.int.float"_sv))
+	{
+		constructor.get_next_formal_argument("a"_sv);
+		constructor.get_next_formal_argument("b"_sv);
+	}
+
+	if (auto constructor = t_type.add_constructor<int>("constructor.int"_sv))
+	{
+		constructor.get_next_formal_argument("a"_sv);
+	}
+
+	if (auto constructor = t_type.add_constructor<float>("constructor.float"_sv))
+	{
+		constructor.mark_as_converter();
+		constructor.get_next_formal_argument("b"_sv);
+	}
+
+	if (auto constructor = t_type.add_static_function<&constructors_converters::static_constructor>("static_constructor"_sv))
+	{
+		constructor.get_next_formal_argument("b"_sv);
+	}
+
+	if (auto constructor = t_type.add_static_function<&constructors_converters::static_converting_constructor>("static_converting_constructor"_sv))
+	{
+		constructor.mark_as_converter();
+		constructor.get_next_formal_argument("b"_sv);
+	}
+
+	t_type.add_function<&constructors_converters::get_a>("get_a"_sv);
+	t_type.add_function<&constructors_converters::get_b>("get_b"_sv);
+
+	if (auto function = t_type.add_function<&constructors_converters::operator bool>("operator bool"_sv))
+	{
+		function.mark_as_converter();
+	}
+
+	if (auto function = t_type.add_function<&constructors_converters::external_bool_converter>("external_bool_converter"_sv))
+	{
+		function.mark_as_converter();
+	}
+}
+
 }

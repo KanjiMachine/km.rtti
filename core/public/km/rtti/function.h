@@ -25,6 +25,7 @@ class formal_argument;
 class object;
 class registry;
 class type;
+class vector;
 }
 
 namespace km::rtti::info
@@ -43,6 +44,8 @@ class KM_RTTI_API function final
 {
 	friend class info::formal_argument_info;
 	friend class type;
+	friend class object;
+	friend class vector;
 
 public:
 	function(info::function_info* t_info = nullptr) noexcept;

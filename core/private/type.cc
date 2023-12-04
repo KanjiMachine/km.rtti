@@ -135,28 +135,6 @@ bool type::is_aligned() const noexcept
 	return m_info && m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::aligned_type);
 }
 
-bool type::can_use_object_local_storage() const noexcept
-{
-	if constexpr (object::has_local_storage())
-	{
-		// An object can be stored in local storage if the following conditions are met:
-		// - The type doesn't have the trait always_allocated_in_objects set (it disables the use of local storage for the type);
-		// - The storage satisfies the size and alignment requirements of the type;
-		// - The type is a destructible and move-constructible object type (moving object via std::move() requires local values to be move-constructed into the new object).
-		return
-			m_info &&
-			m_info->get_traits().has_all(info::type_trait::object_type | info::type_trait::destructible | info::type_trait::move_constructible) &&
-			!m_info->get_traits().has(info::type_trait::always_allocated_in_objects) &&
-			(m_info->get_size() <= object::local_storage_size) &&
-			(m_info->get_alignment() <= object::local_storage_alignment);
-	}
-	else
-	{
-		// Local storage is disabled.
-		return false;
-	}
-}
-
 const_string_view type::get_name() const noexcept
 {
 	if (m_info)

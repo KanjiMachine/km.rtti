@@ -84,7 +84,7 @@ void formal_argument_info::_update_function_traits() noexcept
 {
 	if (m_function.is_valid())
 	{
-		m_function.m_info->_update_traits();
+		m_function.m_info->_update_automatic_traits();
 	}
 }
 

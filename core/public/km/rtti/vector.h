@@ -50,7 +50,7 @@ constexpr bool vector_can_hold_value_v = vector_can_hold_value<T>::value;
 
 }
 
-//! @brief Dynamic array of type-erased values of the same actual type.
+//! @brief Dynamic array of type-erased values of the same actual type (RTTI vector).
 //! An RTTI vector stores its element contiguously and provides an API similar to 'std::vector'.
 //! Only aligned move-constructible object types can be stored in an RTTI vector.
 //! This class is non-copyable in the C++ sense because its element type may be non-copyable; it's still possible to copy an RTTI vector by using the 'copy()' method.
@@ -284,6 +284,13 @@ public:
 	//! @param t_value Pointer to an object of the same type as this vector's element type, from which the new element will be move-constructed.
 	//! @return true on success; false otherwise (e.g. t_value is nullptr).
 	KM_RTTI_API bool emplace_back(move_initialization_tag, void* t_element);
+
+	//! @brief Append a new element to this vector.
+	//! The new element is initialized through the invocation of a suitable custom constructor function using the provided arguments.
+	//! This operation is supported only if the vector's element type is constructible using the provided arguments.
+	//! @param t_arguments Span containing the argument objects to forward to the constructor function.
+	//! @return true on success; false otherwise (e.g. no suitable constructor found).
+	KM_RTTI_API bool emplace_back(custom_initialization_tag, span<object const> t_arguments);
 
 	//! @brief Remove the last element from this vector.
 	//! This operation is supported only if the vector is non-empty.

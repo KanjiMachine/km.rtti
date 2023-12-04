@@ -66,12 +66,6 @@ KM_TEST("km/rtti/type/query_same")
 	KM_TEST_REQUIRED(type_int_1 == type_int_2);
 }
 
-//! @brief Enum type for RTTI unit tests.
-enum class simple_enum : uint16_t {};
-
-//! @brief Class/struct type for RTTI unit tests.
-struct simple_struct_type {};
-
 // Test that multiple calls to query_type() with different types return different type objects.
 KM_TEST("km/rtti/type/query_different")
 {
@@ -226,13 +220,6 @@ KM_TEST("km/rtti/type/query_type_drops_cvr")
 	KM_TEST_REQUIRED(type_int_array_unbound == type_int_volatile_array_unbound);
 	KM_TEST_REQUIRED(type_int_array_unbound == type_int_const_volatile_array_unbound);
 }
-
-//! @brief Union type for RTTI unit tests.
-union simple_union
-{
-	int int_field;
-	float float_field;
-};
 
 // Test that the info provided by query_type<void>() is correct.
 KM_TEST("km/rtti/type/cpp_types_properties/void")
@@ -627,95 +614,6 @@ KM_TYPED_TEST(km_rtti_type_cpp_types_properties_unbounded_array, "km/rtti/type/c
 }
 KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_unbounded_array, int[])
 KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_unbounded_array, float[][4])
-
-//! @brief Struct used as base class for RTTI unit tests.
-class base_class_a
-{
-	friend void _rtti_base_class_a(extensions::cpp_type_info_extender<base_class_a>&);
-
-public:
-	void a(char = 'c') {}
-
-private:
-	double m_a;
-};
-
-KM_RTTI_EXTEND_CPP_TYPE(base_class_a, t_extender) { _rtti_base_class_a(t_extender); }
-void _rtti_base_class_a(extensions::cpp_type_info_extender<base_class_a>& t_extender)
-{
-	t_extender.add_data<default_data::label>("Base struct A");
-	t_extender.add_data<default_data::description>("Base struct for RTTI unit tests.");
-
-	t_extender.add_variable<&base_class_a::m_a>("a"_sv);
-
-	if (auto function_extender = t_extender.add_function<&base_class_a::a>("a"_sv))
-	{
-		function_extender.get_next_formal_argument().set_default_value(std::in_place_type<char>, 'c');
-	}
-}
-
-//! @brief Struct used as base class for RTTI unit tests.
-class base_class_b
-{
-	friend void _rtti_base_class_b(extensions::cpp_type_info_extender<base_class_b>&);
-
-public:
-	void b(int, int const& = 2) {}
-
-private:
-	float m_b;
-};
-
-KM_RTTI_EXTEND_CPP_TYPE(base_class_b, t_extender) { _rtti_base_class_b(t_extender); }
-void _rtti_base_class_b(extensions::cpp_type_info_extender<base_class_b>& t_extender)
-{
-	t_extender.add_data<default_data::label>("Base struct B");
-	t_extender.add_data<default_data::description>("Base struct for RTTI unit tests.");
-
-	t_extender.add_variable<&base_class_b::m_b>("b"_sv);
-
-	if (auto function_extender = t_extender.add_function<&base_class_b::b>("b"_sv))
-	{
-		function_extender.get_next_formal_argument();
-		function_extender.get_next_formal_argument().set_default_value(std::in_place_type<int>, 2);
-	}
-}
-
-//! @brief Derived struct for RTTI unit tests.
-class derived_class : public base_class_a, public base_class_b
-{
-	friend void _rtti_derived_class(extensions::cpp_type_info_extender<derived_class>&);
-
-public:
-	void b(int) {}
-	void b(bool const&) {}
-	void c() {}
-	void d(base_class_a) {}
-	void e(base_class_a&) {}
-	void f(base_class_a const&) {}
-
-private:
-	int m_b;
-	bool m_c;
-};
-
-KM_RTTI_EXTEND_CPP_TYPE(derived_class, t_extender) { _rtti_derived_class(t_extender); }
-void _rtti_derived_class(extensions::cpp_type_info_extender<derived_class>& t_extender)
-{
-	t_extender.add_data<default_data::label>("Test Derived Struct");
-	t_extender.add_data<default_data::description>("Derived struct for RTTI unit tests.");
-	t_extender.set_base_classes<base_class_a, base_class_b>();
-
-	t_extender.add_variable<&derived_class::m_b>("b"_sv);
-	t_extender.add_variable<&derived_class::m_c>("c"_sv);
-
-	t_extender.add_function<traits::get_overloaded_function<int>(&derived_class::b)>("b"_sv);
-	t_extender.add_function<traits::get_overloaded_function<bool const&>(&derived_class::b)>("b"_sv);
-	t_extender.add_function<&derived_class::c>("c"_sv);
-	t_extender.add_function<&derived_class::d>("d"_sv);
-	t_extender.add_function<&derived_class::e>("e"_sv);
-	t_extender.add_function<&derived_class::f>("f"_sv);
-}
 
 // Test that it's possible to add base types info for T and that the info can be retrieved correctly.
 KM_TEST("km/rtti/type/base_classes")
@@ -1285,104 +1183,6 @@ KM_TEST("km/rtti/type/find_functions")
 	})));
 }
 
-//! @brief Class with custom non-default constructors and converters for RTTI unit tests.
-class constructors_converters
-{
-public:
-	//! @brief Custom constructor.
-	explicit constructors_converters(int t_a, float t_b) :
-		m_a{ t_a },
-		m_b{ t_b }
-	{
-	}
-
-	//! @brief Non-converting constructor.
-	explicit constructors_converters(int t_a) :
-		m_a{ t_a },
-		m_b{}
-	{
-	}
-
-	//! @brief Converting constructor.
-	constructors_converters(float t_b) :
-		m_a{},
-		m_b{ t_b }
-	{
-	}
-
-	//! @brief Static member function acting as non-converting constructor.
-	static constructors_converters static_constructor(float t_b)
-	{
-		return constructors_converters{ t_b * .5f };
-	}
-
-	//! @brief Static member function acting as converting constructor.
-	static constructors_converters static_converting_constructor(float t_b)
-	{
-		return constructors_converters{ t_b * 2.f };
-	}
-
-	int get_a() const { return m_a; }
-	float get_b() const { return m_b; }
-
-	//! @brief Conversion operator.
-	explicit operator bool() const { return (m_a != 0) || (m_b != 0.f); }
-
-	//! @brief Conversion operator as external member function.
-	static bool external_bool_converter(constructors_converters const& t_this)
-	{
-		return (t_this.m_a == 1) && (t_this.m_b == 1.f);
-	}
-
-private:
-	int m_a;
-	float m_b;
-};
-
-KM_RTTI_EXTEND_CPP_TYPE(constructors_converters, t_extender)
-{
-	if (auto constructor_extender = t_extender.add_constructor<int, float>("constructor.int.float"_sv))
-	{
-		constructor_extender.get_next_formal_argument("a"_sv);
-		constructor_extender.get_next_formal_argument("b"_sv);
-	}
-
-	if (auto constructor_extender = t_extender.add_constructor<int>("constructor.int"_sv))
-	{
-		constructor_extender.get_next_formal_argument("a"_sv);
-	}
-
-	if (auto constructor_extender = t_extender.add_constructor<float>("constructor.float"_sv))
-	{
-		constructor_extender.mark_as_converter();
-		constructor_extender.get_next_formal_argument("b"_sv);
-	}
-
-	if (auto constructor_extender = t_extender.add_static_function<&constructors_converters::static_constructor>("static_constructor"_sv))
-	{
-		constructor_extender.get_next_formal_argument("b"_sv);
-	}
-
-	if (auto constructor_extender = t_extender.add_static_function<&constructors_converters::static_converting_constructor>("static_converting_constructor"_sv))
-	{
-		constructor_extender.mark_as_converter();
-		constructor_extender.get_next_formal_argument("b"_sv);
-	}
-
-	t_extender.add_function<&constructors_converters::get_a>("get_a"_sv);
-	t_extender.add_function<&constructors_converters::get_b>("get_b"_sv);
-
-	if (auto function_extender = t_extender.add_function<&constructors_converters::operator bool>("operator bool"_sv))
-	{
-		function_extender.mark_as_converter();
-	}
-
-	if (auto function_extender = t_extender.add_function<&constructors_converters::external_bool_converter>("external_bool_converter"_sv))
-	{
-		function_extender.mark_as_converter();
-	}
-}
-
 // Test that constructor functions are reflected correctly and can be retrieved with get_constructors().
 KM_TEST("km/rtti/type/constructors")
 {
@@ -1871,28 +1671,6 @@ KM_TEST("km/rtti/type/find_conversion_operators")
 		std::vector<function> const result = type_constructors_converters.find_conversion_operators(query_type<float>());
 		KM_TEST_REQUIRED(result.empty());
 	}
-}
-
-//! @brief Enum type with enumerators used in RTTI unit tests.
-enum class enum_with_enumerators : int16_t
-{
-	test_value_a = 0,
-	test_value_b,
-	test_value_c = 42,
-	another_value,
-	unregistered_value = 127
-};
-
-KM_RTTI_EXTEND_CPP_TYPE(enum_with_enumerators, t_extender)
-{
-	t_extender.add_data<default_data::label>("Enum with Enumerators");
-	t_extender.add_data<default_data::description>("Enum type with enumerators used in RTTI unit tests.");
-	t_extender.add_enumerators({ {
-		{ enum_with_enumerators::test_value_a, "test_value_a"_sv },
-		{ enum_with_enumerators::test_value_b, "test_value_b"_sv },
-		{ enum_with_enumerators::test_value_c, "test_value_c"_sv },
-		{ enum_with_enumerators::another_value, "another_value"_sv }
-	} });
 }
 
 template<typename T>

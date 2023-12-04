@@ -8,9 +8,11 @@
 
 #include "assert.h"
 #include "details/function_invocation.h"
+#include "function.h"
 
 // km.common
 #include <km/format_string.h>
+#include <km/span_utils.h>
 
 namespace km::rtti
 {
@@ -351,6 +353,44 @@ bool vector::emplace_back(move_initialization_tag, void* t_value)
 		_grow(m_size + 1);
 		_create(old_size, m_size, move_initialization, t_value);
 		return true;
+	}
+	return false;
+}
+
+bool vector::emplace_back(custom_initialization_tag, span<object const> t_arguments)
+{
+	if (m_type.is_valid())
+	{
+		// Find a constructor function that accepts the given arguments.
+		std::vector<cvr_type> argument_types;
+		argument_types.reserve(t_arguments.get_size());
+		std::transform(
+			t_arguments.cbegin(),
+			t_arguments.cend(),
+			std::back_inserter(argument_types),
+			[](object const& t_object) { return t_object.get_cvr_type(); }
+		);
+
+		lookup_options constexpr options = lookup_option::actual_arguments | lookup_option::default_arguments;
+		function const constructor = m_type.find_constructor(to_span(argument_types), options);
+		if (constructor.is_invocable())
+		{
+			std::size_t const old_size = m_size;
+			_grow(m_size + 1);
+			std::byte* const new_element = _get_element(old_size);
+			[[maybe_unused]] bool const create_succeeded = function_helpers::invoke(
+				*constructor.m_info,
+				function_helpers::non_allocating_return_value{ new_element },
+				nullptr,
+				t_arguments
+			);
+			KM_RTTI_ASSERT(
+				create_succeeded,
+				"km::rtti::vector: Failed to create object of type '" KM_FMT_STRING_VIEW "' via custom initialization.",
+				KM_FMTARG_STRING_VIEW(m_type.get_name())
+			);
+			return true;
+		}
 	}
 	return false;
 }

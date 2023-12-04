@@ -151,7 +151,7 @@ public:
 	bool set_invoke_proxy(operations::function_invoke t_invoke_proxy) noexcept;
 
 private:
-	void _update_traits() noexcept;
+	void _update_automatic_traits() noexcept;
 	void on_token_removed(extensions::token const* t_token);
 
 private:

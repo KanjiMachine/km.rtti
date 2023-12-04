@@ -46,7 +46,7 @@ function_info::function_info(type t_object_type) :
 	}
 
 	extensions::signal_token_removed.connect(*this, &function_info::on_token_removed);
-	_update_traits();
+	_update_automatic_traits();
 }
 
 function_info::~function_info()
@@ -68,7 +68,7 @@ bool function_info::set_traits(function_traits t_traits) noexcept
 	{
 		m_traits.remove(function_trait::is_static | function_trait::is_const | function_trait::is_volatile | function_trait::should_be_converter);
 	}
-	_update_traits();
+	_update_automatic_traits();
 	return true;
 }
 
@@ -83,7 +83,7 @@ bool function_info::set_return_type(cvr_type t_return_type) noexcept
 	if (!t_return_type.is_valid() || t_return_type.get_unqualified_type().is_void() || t_return_type.get_unqualified_type().is_object())
 	{
 		m_return_type = t_return_type;
-		_update_traits();
+		_update_automatic_traits();
 		return true;
 	}
 	return false;
@@ -125,7 +125,7 @@ bool function_info::add_formal_argument(span<std::unique_ptr<formal_argument_inf
 			std::inserter(m_formal_arguments, m_formal_arguments.begin() + t_begin_index),
 			insert);
 	}
-	_update_traits();
+	_update_automatic_traits();
 	return true;
 }
 
@@ -140,14 +140,14 @@ bool function_info::remove_formal_arguments(std::size_t t_begin_index, std::size
 	}
 
 	m_formal_arguments.erase(m_formal_arguments.cbegin() + begin_index, m_formal_arguments.cbegin() + end_index);
-	_update_traits();
+	_update_automatic_traits();
 	return true;
 }
 
 bool function_info::set_invoke_proxy(operations::function_invoke t_invoke_proxy) noexcept
 {
 	m_invoke_proxy = t_invoke_proxy;
-	_update_traits();
+	_update_automatic_traits();
 	return true;
 }
 
@@ -172,7 +172,7 @@ static bool is_by_const_lvalue_reference(cvr_type t_argument_type) noexcept
 
 }
 
-void function_info::_update_traits() noexcept
+void function_info::_update_automatic_traits() noexcept
 {
 	m_traits.remove(function_trait::is_invocable | function_trait::is_member | function_trait::is_constructor | function_trait::can_be_converter);
 
@@ -231,7 +231,7 @@ void function_info::on_token_removed(extensions::token const* t_token)
 
 	auto const it = std::remove_if(m_formal_arguments.begin(), m_formal_arguments.end(), filter);
 	m_formal_arguments.erase(it, m_formal_arguments.end());
-	_update_traits();
+	_update_automatic_traits();
 }
 
 }

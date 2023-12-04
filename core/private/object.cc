@@ -18,6 +18,7 @@
 #include "assert.h"
 #include "variable.h"
 #include "details/allocation.h"
+#include "details/function_invocation.h"
 #include "info/type_info.h"
 
 namespace km::rtti
@@ -130,9 +131,22 @@ bool object::create(custom_initialization_tag, type t_type, span<object const> t
 			[](object const& t_object) { return t_object.get_cvr_type(); }
 		);
 
-		return m_type
-			.find_constructor(to_span(argument_types), lookup_option::actual_arguments | lookup_option::default_arguments)
-			.invoke(t_arguments, *this);
+		lookup_options constexpr options = lookup_option::actual_arguments | lookup_option::default_arguments;
+		function const constructor = t_type.find_constructor(to_span(argument_types), options);
+		if (constructor.is_invocable() && _allocate(t_type))
+		{
+			bool const invoke_successful = function_helpers::invoke(
+				*constructor.m_info,
+				function_helpers::non_allocating_return_value{ _get_data() },
+				nullptr,
+				t_arguments
+			);
+			if (invoke_successful)
+			{
+				return true;
+			}
+			_deallocate();
+		}
 	}
 	return false;
 }
@@ -666,24 +680,26 @@ void* object::_get_data() const noexcept
 
 bool object::_allocate(type t_type)
 {
-	if (t_type.can_use_object_local_storage())
+	if constexpr (has_local_storage())
 	{
-		m_traits.add(value_trait::local);
-	}
-	else
-	{
-		// Allocate memory for the object.
-		m_storage.pointer_data = t_type.allocate();
-		if (m_storage.pointer_data == nullptr)
+		if ((t_type.m_info->get_traits() & (info::type_trait::can_use_object_local_storage | info::type_trait::dont_use_object_local_storage)) == info::type_trait::can_use_object_local_storage)
 		{
-			// Allocation failed.
-			return false;
+			m_traits.add(value_trait::local);
+			m_type = t_type;
+			m_type.up();
+			return true;
 		}
 	}
 
-	m_type = t_type;
-	m_type.up();
-	return true;
+	// Allocate memory for the object.
+	m_storage.pointer_data = t_type.allocate();
+	if (m_storage.pointer_data)
+	{
+		m_type = t_type;
+		m_type.up();
+		return true;
+	}
+	return false;
 }
 
 void object::_deallocate() noexcept

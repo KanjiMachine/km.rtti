@@ -72,29 +72,31 @@ enum class type_trait : std::size_t
 	//! Array allocation is possible only for aligned types, because they can be allocated contiguously.
 	//! This trait cannot be modified via type_info::set_traits(); it's set automatically if the type info satisfies specific requirements.
 	aligned_type = bit_sz(1),
-	//! @brief The storage used by km::rtti::object for instances of this type must be always allocated, regardless of the type's size and alignment requirements.
-	//! It effectively disables use of km::rtti::object's local storage for this type.
-	always_allocated_in_objects = bit_sz(2),
+	//! @brief The type fits the requirement for using local storage in RTTI object.
+	//! This trait cannot be modified via type_info::set_traits(); it's set automatically if the type info satisfies specific requirements.
+	can_use_object_local_storage = bit_sz(2),
+	//! @brief The type must not use local storage in RTTI object, even if it fits the requirement for it.
+	dont_use_object_local_storage = bit_sz(3),
 	//! @brief The type is default constructible.
 	//! If the type has no custom default constructor, then it's trivially default constructible.
-	default_constructible = bit_sz(3),
+	default_constructible = bit_sz(4),
 	//! @brief The type is copy constructible.
 	//! If the type has no custom copy constructor, then it's trivially copy constructible.
-	copy_constructible = bit_sz(4),
+	copy_constructible = bit_sz(5),
 	//! @brief The type is move constructible.
 	//! If the type has no custom move constructor, then it's trivially move constructible.
-	move_constructible = bit_sz(5),
+	move_constructible = bit_sz(6),
 	//! @brief The type is destructible.
 	//! If the type has no custom destructor, then it's trivially destructible.
 	//! Non-destructible types cannot be created via the RTTI API, although it's possible to create references to such types.
 	//! Although C++ abstract types are destructible, they are not as far as RTTI is concerned, so this trait must be omitted in such case.
-	destructible = bit_sz(6),
+	destructible = bit_sz(7),
 	//! @brief The type is copy assignable.
 	//! If the type has no custom copy assignment operator, then it's trivially copy assignable.
-	copy_assignable = bit_sz(7),
+	copy_assignable = bit_sz(8),
 	//! @brief The type is move assignable.
 	//! If the type has no custom move assignment operator, then it's trivially move assignable.
-	move_assignable = bit_sz(8)
+	move_assignable = bit_sz(9)
 };
 KM_DEFINE_BIT_MASK_TYPE(type_traits, type_trait)
 
@@ -379,7 +381,7 @@ public:
 	bool set_element_type(type t_element_type);
 
 private:
-	void _update_size_alignment_traits();
+	void _update_automatic_traits();
 	void on_token_removed(extensions::token const* t_token);
 
 private:

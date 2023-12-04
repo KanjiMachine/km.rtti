@@ -63,6 +63,8 @@ KM_DEFINE_BIT_MASK_TYPE(lookup_options, lookup_option)
 //! @brief RTTI type identifier.
 class KM_RTTI_API type
 {
+	friend class object;
+
 public:
 	//! @brief Create a type identifier.
 	//! @param t_info The type info object that the identifier refers to.
@@ -152,10 +154,6 @@ public:
 	//! Aligned types are object types whose size is multiple of its alignment; such types can be allocated contiguously in an array.
 	//! @return true if it represents an aligned type; false otherwise (e.g. invalid identifier).
 	bool is_aligned() const noexcept;
-
-	//! @brief Check whether RTTI objects can use the local storage for objects of this type.
-	//! @return true if it's allowed; false otherwise.
-	bool can_use_object_local_storage() const noexcept;
 
 	//! @brief Get the type's name.
 	//! @return The type's name; an empty string if this is an invalid identifier.

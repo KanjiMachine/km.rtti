@@ -621,6 +621,20 @@ KM_TEST("km/rtti/vector/emplace_back")
 			KM_TEST_REQUIRED(other_test_vector.is_empty());
 		}
 	}
+
+	{
+		// Custom initialization.
+		vector other_vector;
+		KM_TEST_REQUIRED(other_vector.set_element_type<constructors_converters>());
+		KM_TEST_REQUIRED(other_vector.emplace_back(custom_initialization, to_span(make_object_array_by_copy(int(1), float(2.f)))));
+		KM_TEST_REQUIRED(other_vector.get_size() == 1);
+		object const o = other_vector[0];
+		KM_TEST_REQUIRED(!o.is_empty());
+		KM_TEST_REQUIRED(o.get_cvr_type() == query_cvr_type<constructors_converters&>());
+		KM_TEST_REQUIRED(o.get_raw_pointer() != nullptr);
+		KM_TEST_REQUIRED(static_cast<constructors_converters*>(o.get_raw_pointer())->get_a() == 1);
+		KM_TEST_REQUIRED(static_cast<constructors_converters*>(o.get_raw_pointer())->get_b() == 2.f);
+	}
 }
 
 // Test the 'reserve()' method of 'km::rtti::vector'.

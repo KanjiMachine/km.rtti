@@ -42,10 +42,10 @@ public:
 	KM_RTTI_API type_info_extender(type_info_extender&&) noexcept;
 	KM_RTTI_API ~type_info_extender();
 
-	//! @brief Request object of this type to be always allocated when stored in an RTTI object.
-	//! This method sets the trait always_allocated_in_object in the type info.
+	//! @brief Disable use of RTTI object's local storage for this type, even if it fits the requirements for it.
+	//! This trait is almost never needed, but when it's used, it's almost 100% together with a custom allocator/deallocator for the type.
 	//! @return true on success; false otherwise.
-	KM_RTTI_API bool force_allocation_in_objects();
+	KM_RTTI_API bool dont_use_object_local_storage();
 
 	//! @brief Specify the function that provides enumerators properties for this enum type.
 	//! @param t_enumerator_properties_function The new enumerators properties function.
