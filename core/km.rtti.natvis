@@ -19,7 +19,7 @@
 		<Intrinsic Name="get_types_count" Expression="get_state().m_types._Mypair._Myval2._Mylast - get_state().m_types._Mypair._Myval2._Myfirst" />
 		<Intrinsic Name="get_variables_count" Expression="get_state().m_variables._Mypair._Myval2._Mylast - get_state().m_variables._Mypair._Myval2._Myfirst" />
 		<Intrinsic Name="get_functions_count" Expression="get_state().m_functions._Mypair._Myval2._Mylast - get_state().m_functions._Mypair._Myval2._Myfirst" />
-		<DisplayString>km.rtti registry [ types: {get_types_count()} | variables: {get_variables_count()} | functions: {get_functions_count()} ]</DisplayString>
+		<DisplayString>km.rtti registry [ Types: {get_types_count()} | Variables: {get_variables_count()} | Functions: {get_functions_count()} ]</DisplayString>
 		<Expand>
 			<Item Name="Types">get_state().m_types</Item>
 			<Item Name="Variables">get_state().m_variables</Item>

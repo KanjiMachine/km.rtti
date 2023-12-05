@@ -19,7 +19,7 @@
 #include <km/rtti/type.h>
 #include <km/rtti/variable.h>
 
-#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARY
 // km.rtti unit tests external helper library
 #include <external_library.h>
 #endif
@@ -298,7 +298,7 @@ KM_TEST("km/rtti/variable/access")
 	}
 }
 
-#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARY
 
 // Verify that RTTI identifiers for the same variable are the same, even if they're obtained from different shared libraries.
 // This test assumes that km.rtti is compiled as shared library, and that the functions in the external_library namespace are provided by another shared library.

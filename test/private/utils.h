@@ -1,7 +1,7 @@
 //!
 //! @file   utils.h
 //! @author KanjiMachine
-//! @brief  Utility functions for unit tests.
+//! @brief  Generic utility functions for unit tests.
 //!
 
 #pragma once
@@ -54,6 +54,8 @@ private:
 //! @return true if the exception comes from the assert handler, false otherwise.
 bool is_assert_exception();
 
+// Various utility functions.
+
 template<typename ...Types>
 auto type_list_to_cvr_type_vector(traits::type_list<Types...>);
 
@@ -85,6 +87,8 @@ void dump_function(function t_function);
 
 template<typename Identifier>
 void dump_data(Identifier t_identifier);
+
+// Test types/variables/functions used in various RTTI tests.
 
 //! @brief Enum type for RTTI unit tests.
 enum class simple_enum : std::uint16_t {};

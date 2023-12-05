@@ -1,7 +1,7 @@
 //!
 //! @file   utils.cc
 //! @author KanjiMachine
-//! @brief  Utility functions for unit tests.
+//! @brief  Generic utility functions for unit tests.
 //!
 
 #include "utils.h"
@@ -9,6 +9,7 @@
 // C++
 #include <cstring>
 #include <exception>
+#include <filesystem>
 #include <iomanip>
 #include <memory>
 #include <stdexcept>

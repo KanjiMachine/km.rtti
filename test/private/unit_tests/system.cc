@@ -15,6 +15,9 @@
 #include <km/rtti/system.h>
 
 #include "utils.h"
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_PLUGIN
+#include "plugin_utils.h"
+#endif
 
 namespace km::rtti::test
 {
@@ -157,6 +160,30 @@ KM_TEST("km/rtti/system/query_without_system")
 	KM_TEST_REQUIRED(!global_registry::query_function<std::addressof(function_to_query)>().is_valid());
 }
 
+struct registry_info
+{
+	std::size_t types_count;
+	std::size_t variables_count;
+	std::size_t functions_count;
+};
+
+static constexpr registry_info get_global_registry_expected_info() noexcept
+{
+	registry_info info{};
+	// These numbers must be updated every time the number of types, variables and/or function registered with RTTI changes.
+	// The numbers outside the ifdef block are the types, variables and functions defined in the unit test module itself.
+	// The numbers inside the ifdef block are the types, variables and functions defined in the external shared library (which might not be available, it depends on the build configuration).
+	info.types_count = 60;
+	info.variables_count = 3;
+	info.functions_count = 4;
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARY
+	info.types_count += 0;
+	info.variables_count += 1;
+	info.functions_count += 2;
+#endif
+	return info;
+}
+
 // Dump the content of the global registry.
 // In addition, check that the number of types/variables/functions in the global registry is correct.
 KM_TEST("km/rtti/system/dump_global_registry")
@@ -166,27 +193,66 @@ KM_TEST("km/rtti/system/dump_global_registry")
 
 	dump_registry(global_registry::get());
 
-	// These numbers must be updated every time the number of types, variables and/or function registered with RTTI changes.
-	// Local: Types, variables and functions defined in the unit test module itself.
-	// External library: Types, variables and functions defined in the external shared library (which might not be available, it depends on the build configuration).
-	constexpr std::size_t local_types_count = 60;
-	constexpr std::size_t local_variables_count = 3;
-	constexpr std::size_t local_functions_count = 4;
-#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
-	constexpr std::size_t external_library_types_count = 0;
-	constexpr std::size_t external_library_variables_count = 1;
-	constexpr std::size_t external_library_functions_count = 2;
-#else
-	constexpr std::size_t external_library_types_count = 0;
-	constexpr std::size_t external_library_variables_count = 0;
-	constexpr std::size_t external_library_functions_count = 0;
-#endif
-	constexpr std::size_t total_types_count = local_types_count + external_library_types_count;
-	constexpr std::size_t total_variables_count = local_variables_count + external_library_variables_count;
-	constexpr std::size_t total_functions_count = local_functions_count + external_library_functions_count;
-	KM_TEST_REQUIRED(global_registry::get_types().get_size() == total_types_count);
-	KM_TEST_REQUIRED(global_registry::get_variables().get_size() == total_variables_count);
-	KM_TEST_REQUIRED(global_registry::get_functions().get_size() == total_functions_count);
+	registry_info constexpr expected_info = get_global_registry_expected_info();
+	KM_TEST_REQUIRED(global_registry::get_types().get_size() == expected_info.types_count);
+	KM_TEST_REQUIRED(global_registry::get_variables().get_size() == expected_info.variables_count);
+	KM_TEST_REQUIRED(global_registry::get_functions().get_size() == expected_info.functions_count);
 }
+
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_PLUGIN
+
+static constexpr registry_info get_global_registry_expected_info_with_plugin() noexcept
+{
+	registry_info info = get_global_registry_expected_info();
+	// These numbers must be updated every time the number of types, variables and/or function registered with RTTI by the helper plugin changes.
+	info.types_count += 1;
+	info.variables_count += 1;
+	info.functions_count += 1;
+	return info;
+}
+
+// Check that RTTI data provided by plugins loaded before initializing the RTTI system is correctly available.
+KM_TEST("km/rtti/system/external_plugin/before_system")
+{
+	external_plugin_scope const plugin_scope{ KM_RTTI_UNIT_TESTS_EXTERNAL_PLUGIN_NAME };
+	KM_TEST_REQUIRED(plugin_scope.is_loaded());
+
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
+
+	registry_info constexpr expected_info = get_global_registry_expected_info_with_plugin();
+	KM_TEST_REQUIRED(global_registry::get_types().get_size() == expected_info.types_count);
+	KM_TEST_REQUIRED(global_registry::get_variables().get_size() == expected_info.variables_count);
+	KM_TEST_REQUIRED(global_registry::get_functions().get_size() == expected_info.functions_count);
+}
+
+// Check that RTTI data provided by plugins loaded after initializing the RTTI system is correctly available.
+// Check also that the RTTI data is correctly removed when the plugin is unloaded.
+KM_TEST("km/rtti/system/external_plugin/after_system")
+{
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
+
+	registry_info constexpr expected_info = get_global_registry_expected_info();
+	KM_TEST_REQUIRED(global_registry::get_types().get_size() == expected_info.types_count);
+	KM_TEST_REQUIRED(global_registry::get_variables().get_size() == expected_info.variables_count);
+	KM_TEST_REQUIRED(global_registry::get_functions().get_size() == expected_info.functions_count);
+
+	{
+		external_plugin_scope const plugin_scope{ KM_RTTI_UNIT_TESTS_EXTERNAL_PLUGIN_NAME };
+		KM_TEST_REQUIRED(plugin_scope.is_loaded());
+
+		registry_info constexpr expected_info_with_plugin = get_global_registry_expected_info_with_plugin();
+		KM_TEST_REQUIRED(global_registry::get_types().get_size() == expected_info_with_plugin.types_count);
+		KM_TEST_REQUIRED(global_registry::get_variables().get_size() == expected_info_with_plugin.variables_count);
+		KM_TEST_REQUIRED(global_registry::get_functions().get_size() == expected_info_with_plugin.functions_count);
+	}
+
+	KM_TEST_REQUIRED(global_registry::get_types().get_size() == expected_info.types_count);
+	KM_TEST_REQUIRED(global_registry::get_variables().get_size() == expected_info.variables_count);
+	KM_TEST_REQUIRED(global_registry::get_functions().get_size() == expected_info.functions_count);
+}
+
+#endif
 
 }

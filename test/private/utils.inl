@@ -1,7 +1,7 @@
 //!
 //! @file   utils.inl
 //! @author KanjiMachine
-//! @brief  Utility functions for unit tests.
+//! @brief  Generic utility functions for unit tests.
 //!
 
 #pragma once

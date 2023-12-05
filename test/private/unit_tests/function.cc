@@ -7,7 +7,7 @@
 // C++
 #include <memory>
 #include <type_traits>
-#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARY
 #include <cmath>
 #endif
 
@@ -26,7 +26,7 @@
 #include <km/rtti/system.h>
 #include <km/rtti/type.h>
 
-#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARY
 // km.rtti unit tests external helper library
 #include <external_library.h>
 #endif
@@ -597,7 +597,7 @@ KM_TEST("km/rtti/function/invoke_default_arguments")
 	}
 }
 
-#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARIES
+#if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARY
 
 // Verify that RTTI identifiers for the same function are the same, even if they're obtained from different shared libraries.
 // This test assumes that km.rtti is compiled as shared library, and that the functions in the external_library namespace are provided by another shared library.
