@@ -319,34 +319,16 @@ bool type::create(void* t_memory_block, move_initialization_tag, void* t_value) 
 	return false;
 }
 
-bool type::create(void* t_memory_block, custom_initialization_tag, span<object const> t_arguments) const
+bool type::create(void* t_memory_block, custom_initialization_tag, function t_constructor, span<object const> t_arguments) const
 {
-	if (t_memory_block && is_destructible())
+	if (t_memory_block && t_constructor.is_constructor() && (*this == t_constructor.get_object_type()))
 	{
-		// Search for a constructor function compatible with the arguments types.
-		std::vector<cvr_type> arguments_types;
-		arguments_types.reserve(t_arguments.get_size());
-		std::transform(
-			t_arguments.cbegin(),
-			t_arguments.cend(),
-			std::back_inserter(arguments_types),
-			[](object const& t_object) { return t_object.get_cvr_type(); }
+		return function_helpers::invoke(
+			*t_constructor.m_info,
+			function_helpers::non_allocating_return_value{ t_memory_block },
+			nullptr,
+			t_arguments
 		);
-
-		lookup_options constexpr options = lookup_option::actual_arguments | lookup_option::default_arguments;
-		function const constructor = find_constructor(to_span(arguments_types), options);
-		arguments_types.clear();
-		if (constructor)
-		{
-			// Invoke the constructor.
-			return function_helpers::invoke(
-				*constructor.m_info,
-				function_helpers::non_allocating_return_value{ t_memory_block },
-				nullptr,
-				t_arguments
-			);
-		}
-		// A suitable constructor was not found.
 	}
 	return false;
 }
@@ -1389,7 +1371,7 @@ std::vector<function> type::get_converting_constructors() const
 	return result;
 }
 
-std::vector<function> type::get_conversion_operators() const
+std::vector<function> type::get_conversion_operators(lookup_options t_lookup_options) const
 {
 	std::vector<function> result;
 	if (is_valid())
@@ -1397,7 +1379,7 @@ std::vector<function> type::get_conversion_operators() const
 		_search_functions(
 			detail_type::multiple_result{ result },
 			detail_type::lookup_conversion_operator{},
-			lookup_option::none
+			t_lookup_options & lookup_option::base_classes
 		);
 	}
 	return result;
@@ -1523,7 +1505,7 @@ function type::find_conversion_operator(cvr_type t_type, lookup_options t_lookup
 		_search_functions(
 			detail_type::best_result<detail_type::least_qualified_conversion_operator, function>{ result },
 			detail_type::lookup_conversion_operator_by_type{ t_type },
-			t_lookup_options.without(lookup_option::base_classes)
+			t_lookup_options
 		);
 	}
 	return result;
@@ -1537,7 +1519,7 @@ std::vector<function> type::find_conversion_operators(cvr_type t_type, lookup_op
 		_search_functions(
 			detail_type::multiple_result{ result },
 			detail_type::lookup_conversion_operator_by_type{ t_type },
-			t_lookup_options.without(lookup_option::base_classes)
+			t_lookup_options
 		);
 	}
 	return result;
@@ -1758,6 +1740,7 @@ bool cvr_type::can_cast(cvr_type t_target_type) const
 				}
 			}
 			lookup_options const options =
+				lookup_option::base_classes |
 				(lookup_option::const_this * is_const()) |
 				(lookup_option::volatile_this * is_volatile());
 			function const converter = m_unqualified_type.find_conversion_operator(t_target_type, options);

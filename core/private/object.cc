@@ -18,7 +18,6 @@
 #include "assert.h"
 #include "variable.h"
 #include "details/allocation.h"
-#include "details/function_invocation.h"
 #include "info/type_info.h"
 
 namespace km::rtti
@@ -133,19 +132,9 @@ bool object::create(custom_initialization_tag, type t_type, span<object const> t
 
 		lookup_options constexpr options = lookup_option::actual_arguments | lookup_option::default_arguments;
 		function const constructor = t_type.find_constructor(to_span(arguments_types), options);
-		if (constructor.is_invocable() && _allocate(t_type))
+		if (constructor.is_invocable())
 		{
-			bool const invoke_successful = function_helpers::invoke(
-				*constructor.m_info,
-				function_helpers::non_allocating_return_value{ _get_data() },
-				nullptr,
-				t_arguments
-			);
-			if (invoke_successful)
-			{
-				return true;
-			}
-			_deallocate();
+			return _create_value(custom_initialization, t_type, constructor, t_arguments);
 		}
 	}
 	return false;
@@ -526,6 +515,7 @@ object object::_convert(cvr_type t_type) const
 	if (result.is_empty())
 	{
 		lookup_options const options =
+			lookup_option::base_classes |
 			(lookup_option::const_this * is_const()) |
 			(lookup_option::volatile_this * is_volatile());
 		function const converter = m_type.find_conversion_operator(t_type, options);

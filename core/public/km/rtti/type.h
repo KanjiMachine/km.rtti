@@ -272,15 +272,17 @@ public:
 	//! @return true on success; false otherwise.
 	KM_RTTI_API bool create(void* t_memory_block, move_initialization_tag, void* t_value) const noexcept;
 
-	//! @brief Create an object of this type by invoking a custom constructor.
+	//! @brief Create an object of this type by invoking the provided constructor.
 	//! On success, the created object MUST be destroyed later with 'destroy()'.
 	//! Creation will fail if:
-	//! - This type is not constructible from the provided arguments.
+	//! - The provided function is not a constructor for this type.
+	//! - The provided function is not invocable with the provided arguments.
 	//! - The memory block is nullptr;
 	//! @param t_memory_block Pointer to a suitable block of memory where the object will be created.
+	//! @param t_constructor The constructor function to invoke.
 	//! @param t_arguments Arguments to forward to the constructor function.
 	//! @return true on success; false otherwise.
-	KM_RTTI_API bool create(void* t_memory_block, custom_initialization_tag, span<object const> t_arguments) const;
+	KM_RTTI_API bool create(void* t_memory_block, custom_initialization_tag, function t_constructor, span<object const> t_arguments) const;
 
 	//! @brief Destroy an object of this type previously created with 'create()'.
 	//! It doesn't free the value's memory.
@@ -460,8 +462,9 @@ public:
 	KM_RTTI_API std::vector<function> get_converting_constructors() const;
 
 	//! @brief Get all the conversion operators for this type.
+	//! @param t_lookup_options Options that affect the lookup process; options except 'base_classes' are ignored.
 	//! @return A vector containing all the conversion operator functions for this type.
-	KM_RTTI_API std::vector<function> get_conversion_operators() const;
+	KM_RTTI_API std::vector<function> get_conversion_operators(lookup_options t_lookup_options = lookup_option::none) const;
 
 	//! @brief Find a member function by name.
 	//! @param t_member_function_name The name of the member function to find.
@@ -515,13 +518,13 @@ public:
 
 	//! @brief Find a conversion operator to the given type.
 	//! @param t_type The type to convert to.
-	//! @param t_lookup_options Options that affect the lookup process; options except 'const_this' and 'volatile_this' are ignored.
+	//! @param t_lookup_options Options that affect the lookup process; options except 'base_classes', 'const_this' and 'volatile_this' are ignored.
 	//! @return The first conversion operator function that converts to 't_type' on success; an invalid function otherwise.
 	KM_RTTI_API function find_conversion_operator(cvr_type t_type, lookup_options t_lookup_options = lookup_option::none) const;
 
 	//! @brief Find conversion operators to the given type.
 	//! @param t_type The type to convert to.
-	//! @param t_lookup_options Options that affect the lookup process; options except 'const_this' and 'volatile_this' are ignored.
+	//! @param t_lookup_options Options that affect the lookup process; options except 'base_classes', 'const_this' and 'volatile_this' are ignored.
 	//! @return A vector containing all the conversion operator functions that convert to 't_type' on success; an empty vector otherwise.
 	KM_RTTI_API std::vector<function> find_conversion_operators(cvr_type t_type, lookup_options t_lookup_options = lookup_option::none) const;
 

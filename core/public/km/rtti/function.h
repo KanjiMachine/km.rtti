@@ -43,8 +43,6 @@ class function
 {
 	friend class info::formal_argument_info;
 	friend class type;
-	friend class object;
-	friend class vector;
 
 public:
 	//! @brief Create a function identifier.

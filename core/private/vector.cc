@@ -7,7 +7,6 @@
 #include "vector.h"
 
 #include "assert.h"
-#include "details/function_invocation.h"
 #include "function.h"
 
 // km.common
@@ -377,18 +376,7 @@ bool vector::emplace_back(custom_initialization_tag, span<object const> t_argume
 		{
 			std::size_t const old_size = m_size;
 			_grow(m_size + 1);
-			std::byte* const new_element = _get_element(old_size);
-			[[maybe_unused]] bool const create_succeeded = function_helpers::invoke(
-				*constructor.m_info,
-				function_helpers::non_allocating_return_value{ new_element },
-				nullptr,
-				t_arguments
-			);
-			KM_RTTI_ASSERT(
-				create_succeeded,
-				"km::rtti::vector: Failed to create object of type '" KM_FMT_STRING_VIEW "' via custom initialization.",
-				KM_FMTARG_STRING_VIEW(m_type.get_name())
-			);
+			_create(old_size, m_size, custom_initialization, constructor, t_arguments);
 			return true;
 		}
 	}
@@ -472,6 +460,11 @@ static constexpr char const* _get_initialization_tag_name(copy_initialization_ta
 static constexpr char const* _get_initialization_tag_name(move_initialization_tag) noexcept
 {
 	return "move";
+}
+
+static constexpr char const* _get_initialization_tag_name(custom_initialization_tag) noexcept
+{
+	return "custom";
 }
 
 }
