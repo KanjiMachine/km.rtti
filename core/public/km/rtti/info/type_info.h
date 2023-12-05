@@ -122,6 +122,7 @@ public:
 	//! @brief Create a type info.
 	//! @param t_category The type's category.
 	KM_RTTI_API explicit type_info(type_category t_category);
+
 	KM_RTTI_API ~type_info();
 
 	//! @brief Get the type's category.
@@ -361,24 +362,24 @@ public:
 	//! @brief Get the argument types of this function type.
 	//! Access to this property is not guarded; call this method only if this type is a function type.
 	//! @return The vector containing the arguments types of this function type.
-	std::vector<cvr_type> const& get_argument_types() const noexcept { return m_category_specific_info.function_specific.argument_types; }
+	std::vector<cvr_type> const& get_arguments_types() const noexcept { return m_category_specific_info.function_specific.arguments_types; }
 
 	//! @brief Set the argument types of this function type.
-	//! @param t_argument_types The new arguments types.
+	//! @param t_arguments_types The new arguments types.
 	//! @return true on success; false otherwise.
-	KM_RTTI_API bool set_argument_types(span<cvr_type const> t_argument_types);
+	KM_RTTI_API bool set_arguments_types(span<cvr_type const> t_arguments_types);
 
 	// Array-specific methods.
 
 	//! @brief Get the element type of this array type.
 	//! Access to this property is not guarded; call this method only if this type is an array type.
 	//! @return The element type of this array type.
-	type const& get_element_type() const noexcept { return m_category_specific_info.array_specific.element_type; }
+	type const& get_array_element_type() const noexcept { return m_category_specific_info.array_specific.element_type; }
 
 	//! @brief Set the element type of this array type.
 	//! @param t_element_type The new element type.
 	//! @return true on success; false otherwise.
-	KM_RTTI_API bool set_element_type(type t_element_type);
+	KM_RTTI_API bool set_array_element_type(type t_element_type);
 
 private:
 	void _update_automatic_traits();
@@ -413,7 +414,7 @@ private:
 			struct
 			{
 				cvr_type return_type;
-				std::vector<cvr_type> argument_types;
+				std::vector<cvr_type> arguments_types;
 			} function_specific;
 
 			struct

@@ -81,7 +81,7 @@ type_info::~type_info()
 	signal_type_removed(this);
 
 	// Unregister this type from the global registry.
-	KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "type info object cannot be destroyed if the RTTI system is not available.");
+	KM_RTTI_ASSERT_NOEXCEPT(detail_rtti::global_registry != nullptr, "type info object cannot be destroyed if the RTTI system is not available.");
 	detail_rtti::global_registry->remove_type({ this });
 }
 
@@ -439,12 +439,12 @@ bool type_info::set_return_type(cvr_type t_return_type)
 	return false;
 }
 
-bool type_info::set_argument_types(span<cvr_type const> t_argument_types)
+bool type_info::set_arguments_types(span<cvr_type const> t_arguments_types)
 {
 	if (m_category_specific_info.category == type_category::function_type)
 	{
 		// Check that all the argument types are valid before replacing the current ones.
-		for (cvr_type const& argument_type : t_argument_types)
+		for (cvr_type const& argument_type : t_arguments_types)
 		{
 			if (!argument_type.get_unqualified_type().is_object())
 			{
@@ -452,15 +452,15 @@ bool type_info::set_argument_types(span<cvr_type const> t_argument_types)
 			}
 		}
 
-		m_category_specific_info.function_specific.argument_types.clear();
-		m_category_specific_info.function_specific.argument_types.reserve(t_argument_types.get_size());
-		std::copy(t_argument_types.cbegin(), t_argument_types.cend(), std::back_inserter(m_category_specific_info.function_specific.argument_types));
+		m_category_specific_info.function_specific.arguments_types.clear();
+		m_category_specific_info.function_specific.arguments_types.reserve(t_arguments_types.get_size());
+		std::copy(t_arguments_types.cbegin(), t_arguments_types.cend(), std::back_inserter(m_category_specific_info.function_specific.arguments_types));
 		return true;
 	}
 	return false;
 }
 
-bool type_info::set_element_type(type t_element_type)
+bool type_info::set_array_element_type(type t_element_type)
 {
 	if (m_category_specific_info.category == type_category::array_type)
 	{
@@ -540,7 +540,7 @@ type_info::_category_specific_info::_category_specific_info(type_category t_cate
 
 	case type_category::function_type:
 		detail_type_info::initialize(function_specific.return_type);
-		detail_type_info::initialize(function_specific.argument_types);
+		detail_type_info::initialize(function_specific.arguments_types);
 		break;
 
 	default:
@@ -570,7 +570,7 @@ type_info::_category_specific_info::~_category_specific_info()
 
 	case type_category::function_type:
 		detail_type_info::destroy(function_specific.return_type);
-		detail_type_info::destroy(function_specific.argument_types);
+		detail_type_info::destroy(function_specific.arguments_types);
 		break;
 
 	default:

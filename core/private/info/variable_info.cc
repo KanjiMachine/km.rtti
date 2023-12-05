@@ -44,7 +44,7 @@ variable_info::~variable_info()
 	if (!m_object_type.is_valid())
 	{
 		// This is a global variable. Remove it from the global registry.
-		KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "variable info object cannot be destroyed if the RTTI system is not available.");
+		KM_RTTI_ASSERT_NOEXCEPT(detail_rtti::global_registry != nullptr, "variable info object cannot be destroyed if the RTTI system is not available.");
 		detail_rtti::global_registry->remove_variable({ this });
 	}
 }

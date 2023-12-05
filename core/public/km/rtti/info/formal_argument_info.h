@@ -35,11 +35,15 @@ class function_info;
 namespace km::rtti::info
 {
 
-//! @brief Low-level class describing a function's formal argument in the RTTI system.
+//! @brief Low-level class describing a function formal argument in the RTTI system.
 class formal_argument_info : public basic_info
 {
 public:
+	//! @brief Create a formal argument info.
+	//! The new info is not added automatically to the owner function's info object; you must call 'function_info::add_formal_argumentss()' later.
+	//! @param t_function The function that owns this formal argument.
 	KM_RTTI_API explicit formal_argument_info(function t_function);
+
 	KM_RTTI_API ~formal_argument_info();
 
 	//! @brief Get the function owning this formal argument.

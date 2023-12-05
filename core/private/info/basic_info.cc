@@ -34,7 +34,7 @@ basic_info::basic_info() :
 
 basic_info::~basic_info()
 {
-	KM_RTTI_ASSERT(get_usage_counter() == 0, "km::rtti::info::basic_info: Cannot destroy an info object that is still in use.");
+	KM_RTTI_ASSERT_NOEXCEPT(get_usage_counter() == 0, "km::rtti::info::basic_info: Cannot destroy an info object that is still in use.");
 }
 
 std::size_t basic_info::get_usage_counter() const noexcept

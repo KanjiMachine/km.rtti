@@ -30,19 +30,25 @@ class formal_argument_info;
 namespace km::rtti
 {
 
-//! @brief Identifier for a function formal argument.
-//! It's a lightweight reference to the underlying formal argument info object
-//! and provides a read-only API to access the information stored within.
+//! @brief RTTI function formal argument identifier.
+//! It's a lightweight reference to the underlying formal argument info object, and it provides a safe, read-only API to access the information stored within.
 class formal_argument
 {
 public:
+	//! @brief Create a formal argument identifier.
+	//! @param t_info The formal argument info object that the identifier refers to.
 	KM_RTTI_API formal_argument(info::formal_argument_info* t_info = nullptr) noexcept;
+
 	formal_argument(formal_argument const&) noexcept = default;
 	KM_RTTI_API formal_argument(formal_argument&&) noexcept;
 	~formal_argument() noexcept = default;
 
-	static formal_argument invalid() noexcept { return formal_argument(); }
+	//! @brief Create an invalid identifier.
+	//! @return An invalid identifier.
+	static formal_argument invalid() noexcept { return {}; }
 
+	//! @brief Check whether this identifier is valid or not.
+	//! @return true if it's valid; false otherwise.
 	bool is_valid() const noexcept { return (m_info != nullptr); }
 
 	//! @brief Get the formal argument's name.

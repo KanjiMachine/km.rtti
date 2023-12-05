@@ -281,99 +281,61 @@ bool type::create(void* t_memory_block, value_initialization_tag) const
 	return false;
 }
 
-bool type::create(void* t_memory_block, copy_initialization_tag, object const& t_other) const
+bool type::create(void* t_memory_block, copy_initialization_tag, void const* t_value) const
 {
-	if (t_memory_block && is_copy_constructible())
+	if (t_memory_block && t_value && is_copy_constructible())
 	{
-		object const other_object = t_other.cast(cvr_type::const_lvalue_reference(*this));
-		void const* const other_value = other_object.get_raw_const_pointer();
-		if (other_value)
+		// Invoke the custom copy constructor if available.
+		if (operations::copy_constructor const constructor = m_info->get_copy_constructor())
 		{
-			_create_copy(t_memory_block, other_value);
-			return true;
+			constructor(*m_info, t_memory_block, t_value);
 		}
-	}
-	return false;
-}
-
-bool type::create(void* t_memory_block, copy_initialization_tag, void const* t_other) const
-{
-	if (t_memory_block && t_other && is_copy_constructible())
-	{
-		_create_copy(t_memory_block, t_other);
+		else
+		{
+			// Use std::memcpy() for trivially copy constructible types.
+			std::memcpy(t_memory_block, t_value, m_info->get_size());
+		}
 		return true;
 	}
 	return false;
 }
 
-void type::_create_copy(void* t_memory_block, void const* t_other) const
+bool type::create(void* t_memory_block, move_initialization_tag, void* t_value) const noexcept
 {
-	// Invoke the custom copy constructor if available.
-	if (operations::copy_constructor const constructor = m_info->get_copy_constructor())
+	if (t_memory_block && t_value && is_move_constructible())
 	{
-		constructor(*m_info, t_memory_block, t_other);
-	}
-	else
-	{
-		// Use std::memcpy() for trivially copy constructible types.
-		std::memcpy(t_memory_block, t_other, m_info->get_size());
-	}
-}
-
-bool type::create(void* t_memory_block, move_initialization_tag, object const& t_other) const
-{
-	if (t_memory_block && is_move_constructible())
-	{
-		object const other_object = t_other.cast(cvr_type::rvalue_reference(*this));
-		void* const other_value = other_object.get_raw_pointer();
-		if (other_value)
+		// Invoke the custom move constructor if available.
+		if (operations::move_constructor const constructor = m_info->get_move_constructor())
 		{
-			_create_move(t_memory_block, other_value);
-			return true;
+			constructor(*m_info, t_memory_block, t_value);
 		}
-	}
-	return false;
-}
-
-bool type::create(void* t_memory_block, move_initialization_tag, void* t_other) const noexcept
-{
-	if (t_memory_block && t_other && is_move_constructible())
-	{
-		_create_move(t_memory_block, t_other);
+		else
+		{
+			// Use std::memcpy() for trivially move constructible types.
+			std::memcpy(t_memory_block, t_value, m_info->get_size());
+		}
 		return true;
 	}
 	return false;
 }
 
-void type::_create_move(void* t_memory_block, void* t_other) const noexcept
-{
-	// Invoke the custom move constructor if available.
-	if (operations::move_constructor const constructor = m_info->get_move_constructor())
-	{
-		constructor(*m_info, t_memory_block, t_other);
-	}
-	else
-	{
-		// Use std::memcpy() for trivially move constructible types.
-		std::memcpy(t_memory_block, t_other, m_info->get_size());
-	}
-}
-
-bool type::create(void* t_memory_block, custom_initialization_tag, span<object const> t_args) const
+bool type::create(void* t_memory_block, custom_initialization_tag, span<object const> t_arguments) const
 {
 	if (t_memory_block && is_destructible())
 	{
 		// Search for a constructor function compatible with the arguments types.
-		std::vector<cvr_type> argument_types;
-		argument_types.reserve(t_args.get_size());
+		std::vector<cvr_type> arguments_types;
+		arguments_types.reserve(t_arguments.get_size());
 		std::transform(
-			t_args.cbegin(),
-			t_args.cend(),
-			std::back_inserter(argument_types),
-			[](object const& t_object) { return t_object.get_cvr_type(); });
+			t_arguments.cbegin(),
+			t_arguments.cend(),
+			std::back_inserter(arguments_types),
+			[](object const& t_object) { return t_object.get_cvr_type(); }
+		);
 
-		function const constructor = find_constructor(to_span(argument_types), lookup_option::actual_arguments | lookup_option::default_arguments);
-		argument_types.clear();
+		lookup_options constexpr options = lookup_option::actual_arguments | lookup_option::default_arguments;
+		function const constructor = find_constructor(to_span(arguments_types), options);
+		arguments_types.clear();
 		if (constructor)
 		{
 			// Invoke the constructor.
@@ -381,7 +343,7 @@ bool type::create(void* t_memory_block, custom_initialization_tag, span<object c
 				*constructor.m_info,
 				function_helpers::non_allocating_return_value{ t_memory_block },
 				nullptr,
-				t_args
+				t_arguments
 			);
 		}
 		// A suitable constructor was not found.
@@ -389,14 +351,14 @@ bool type::create(void* t_memory_block, custom_initialization_tag, span<object c
 	return false;
 }
 
-bool type::destroy(void* t_object) const noexcept
+bool type::destroy(void* t_value) const noexcept
 {
-	if (t_object && is_destructible())
+	if (t_value && is_destructible())
 	{
 		// Invoke the custom destructor if available.
 		if (operations::destructor const destructor = m_info->get_destructor())
 		{
-			destructor(*m_info, t_object);
+			destructor(*m_info, t_value);
 		}
 		// Nothing to do for trivially destructible types.
 		return true;
@@ -404,90 +366,50 @@ bool type::destroy(void* t_object) const noexcept
 	return false;
 }
 
-bool type::assign(void* t_object, copy_initialization_tag, object const& t_other) const
+bool type::assign(void* t_value, copy_initialization_tag, void const* t_other_value) const
 {
-	if (t_object && is_copy_assignable())
+	if (t_value && t_other_value && is_copy_assignable())
 	{
-		object const other_object = t_other.cast(cvr_type::const_lvalue_reference(*this));
-		void const* const other_value = other_object.get_raw_const_pointer();
-		if (other_value)
+		if (operations::copy_assignment_operator assignment_operator = m_info->get_copy_assignment_operator())
 		{
-			_assign_copy(t_object, other_value);
-			return true;
+			// Use copy assignment operator.
+			assignment_operator(*m_info, t_value, t_other_value);
 		}
-	}
-	return false;
-}
-
-bool type::assign(void* t_object, copy_initialization_tag, void const* t_other) const
-{
-	if (t_object && t_other && is_copy_assignable())
-	{
-		_assign_copy(t_object, t_other);
+		else
+		{
+			// The type is trivially copy assignable; use std::memcpy.
+			// Guard against self-assignment.
+			if (t_value != t_other_value)
+			{
+				std::memcpy(t_value, t_other_value, m_info->get_size());
+			}
+		}
 		return true;
 	}
 	return false;
 }
 
-void type::_assign_copy(void* t_object, void const* t_other) const
+bool type::assign(void* t_value, move_initialization_tag, void* t_other_value) const noexcept
 {
-	if (operations::copy_assignment_operator assignment_operator = m_info->get_copy_assignment_operator())
+	if (t_value && t_other_value && is_move_assignable())
 	{
-		// Use copy assignment operator.
-		assignment_operator(*m_info, t_object, t_other);
-	}
-	else
-	{
-		// The type is trivially copy assignable; use std::memcpy.
-		// Guard against self-assignment.
-		if (t_object != t_other)
+		if (operations::move_assignment_operator assignment_operator = m_info->get_move_assignment_operator())
 		{
-			std::memcpy(t_object, t_other, m_info->get_size());
+			// Use move assignment operator.
+			assignment_operator(*m_info, t_value, t_other_value);
 		}
-	}
-}
-
-bool type::assign(void* t_object, move_initialization_tag, object const& t_other) const
-{
-	if (t_object && is_move_assignable())
-	{
-		object const other_object = t_other.cast(cvr_type::rvalue_reference(*this));
-		void* const other_value = other_object.get_raw_pointer();
-		if (other_value)
+		else
 		{
-			_assign_move(t_object, other_value);
-			return true;
+			// The type is trivially move assignable; use std::memcpy.
+			// Guard against self-assignment.
+			if (t_value != t_other_value)
+			{
+				std::memcpy(t_value, t_other_value, m_info->get_size());
+			}
 		}
-	}
-	return false;
-}
-
-bool type::assign(void* t_object, move_initialization_tag, void* t_other) const noexcept
-{
-	if (t_object && t_other && is_move_assignable())
-	{
-		_assign_move(t_object, t_other);
 		return true;
 	}
 	return false;
-}
-
-void type::_assign_move(void* t_object, void* t_other) const noexcept
-{
-	if (operations::move_assignment_operator assignment_operator = m_info->get_move_assignment_operator())
-	{
-		// Use move assignment operator.
-		assignment_operator(*m_info, t_object, t_other);
-	}
-	else
-	{
-		// The type is trivially move assignable; use std::memcpy.
-		// Guard against self-assignment.
-		if (t_object != t_other)
-		{
-			std::memcpy(t_object, t_other, m_info->get_size());
-		}
-	}
 }
 
 cvr_type type::get_pointee_type() const noexcept
@@ -505,41 +427,41 @@ bool type::can_be_dereferenced() const noexcept
 	return is_pointer() && m_info->get_pointee_type().is_valid() && (m_info->get_dereference_operator() != nullptr);
 }
 
-void* type::dereference(void const* t_pointer) const
+void* type::dereference(void const* t_value) const
 {
 	if (can_be_dereferenced() && !m_info->get_pointee_type().is_const() && !m_info->get_pointee_type().is_volatile())
 	{
-		return const_cast<void*>(m_info->get_dereference_operator()(*m_info, t_pointer));
+		return const_cast<void*>(m_info->get_dereference_operator()(*m_info, t_value));
 	}
 
 	return nullptr;
 }
 
-void const* type::dereference_const(void const* t_pointer) const
+void const* type::dereference_const(void const* t_value) const
 {
 	if (can_be_dereferenced() && !m_info->get_pointee_type().is_volatile())
 	{
-		return const_cast<void const*>(m_info->get_dereference_operator()(*m_info, t_pointer));
+		return const_cast<void const*>(m_info->get_dereference_operator()(*m_info, t_value));
 	}
 
 	return nullptr;
 }
 
-void volatile* type::dereference_volatile(void const* t_pointer) const
+void volatile* type::dereference_volatile(void const* t_value) const
 {
 	if (can_be_dereferenced() && !m_info->get_pointee_type().is_const())
 	{
-		return const_cast<void volatile*>(m_info->get_dereference_operator()(*m_info, t_pointer));
+		return const_cast<void volatile*>(m_info->get_dereference_operator()(*m_info, t_value));
 	}
 
 	return nullptr;
 }
 
-void const volatile* type::dereference_const_volatile(void const* t_pointer) const
+void const volatile* type::dereference_const_volatile(void const* t_value) const
 {
 	if (can_be_dereferenced())
 	{
-		return m_info->get_dereference_operator()(*m_info, t_pointer);
+		return m_info->get_dereference_operator()(*m_info, t_value);
 	}
 
 	return nullptr;
@@ -650,15 +572,15 @@ type type::get_base_class(std::size_t t_index) const noexcept
 	return {};
 }
 
-void* type::upcast(type t_type, void* t_object, bool t_direct_cast_only) const
+void* type::upcast(type t_type, void* t_value, bool t_direct_cast_only) const
 {
-	return const_cast<void*>(upcast(t_type, const_cast<void const*>(t_object), t_direct_cast_only));
+	return const_cast<void*>(upcast(t_type, const_cast<void const*>(t_value), t_direct_cast_only));
 }
 
-void const* type::upcast(type t_type, void const* t_object, bool t_direct_cast_only) const
+void const* type::upcast(type t_type, void const* t_value, bool t_direct_cast_only) const
 {
 	void const* result = nullptr;
-	if (_upcast(result, t_type, t_object, t_direct_cast_only))
+	if (_upcast(result, t_type, t_value, t_direct_cast_only))
 	{
 		return result;
 	}
@@ -666,14 +588,14 @@ void const* type::upcast(type t_type, void const* t_object, bool t_direct_cast_o
 	return nullptr;
 }
 
-bool type::_upcast(void const*& t_result, type t_type, void const* t_object, bool t_direct_cast_only) const
+bool type::_upcast(void const*& t_result, type t_type, void const* t_value, bool t_direct_cast_only) const
 {
 	if (is_object())
 	{
 		if (*this == t_type)
 		{
 			// Upcast to same type is supported for any object type.
-			t_result = t_object;
+			t_result = t_value;
 			return true;
 		}
 		if (is_class() && t_type.is_class())
@@ -685,7 +607,7 @@ bool type::_upcast(void const*& t_result, type t_type, void const* t_object, boo
 				{
 					if (type_cast)
 					{
-						t_result = type_cast(*m_info, t_type, false, t_object);
+						t_result = type_cast(*m_info, t_type, false, t_value);
 					}
 					return true;
 				}
@@ -698,7 +620,7 @@ bool type::_upcast(void const*& t_result, type t_type, void const* t_object, boo
 				{
 					if (type_cast)
 					{
-						if (base_class._upcast(t_result, t_type, type_cast(*m_info, base_class, false, t_object), true))
+						if (base_class._upcast(t_result, t_type, type_cast(*m_info, base_class, false, t_value), true))
 						{
 							return true;
 						}
@@ -713,15 +635,15 @@ bool type::_upcast(void const*& t_result, type t_type, void const* t_object, boo
 	return false;
 }
 
-void* type::downcast(type t_type, void* t_object, bool t_direct_cast_only) const
+void* type::downcast(type t_type, void* t_value, bool t_direct_cast_only) const
 {
-	return const_cast<void*>(downcast(t_type, const_cast<void const*>(t_object), t_direct_cast_only));
+	return const_cast<void*>(downcast(t_type, const_cast<void const*>(t_value), t_direct_cast_only));
 }
 
-void const* type::downcast(type t_type, void const* t_object, bool t_direct_cast_only) const
+void const* type::downcast(type t_type, void const* t_value, bool t_direct_cast_only) const
 {
 	void const* result = nullptr;
-	if (_downcast(result, t_type, t_object, t_direct_cast_only))
+	if (_downcast(result, t_type, t_value, t_direct_cast_only))
 	{
 		return result;
 	}
@@ -729,14 +651,14 @@ void const* type::downcast(type t_type, void const* t_object, bool t_direct_cast
 	return nullptr;
 }
 
-bool type::_downcast(void const*& t_result, type t_type, void const* t_object, bool t_direct_cast_only) const
+bool type::_downcast(void const*& t_result, type t_type, void const* t_value, bool t_direct_cast_only) const
 {
 	if (is_object())
 	{
 		if (*this == t_type)
 		{
 			// Downcast to same type is supported for any object type.
-			t_result = t_object;
+			t_result = t_value;
 			return true;
 		}
 		else if (is_class() && t_type.is_class())
@@ -748,7 +670,7 @@ bool type::_downcast(void const*& t_result, type t_type, void const* t_object, b
 				{
 					if (type_cast)
 					{
-						t_result = type_cast(*t_type.m_info, *this, true, t_object);
+						t_result = type_cast(*t_type.m_info, *this, true, t_value);
 					}
 					return true;
 				}
@@ -761,7 +683,7 @@ bool type::_downcast(void const*& t_result, type t_type, void const* t_object, b
 				{
 					if (type_cast)
 					{
-						if (base_class._upcast(t_result, *this, t_object, true))
+						if (base_class._upcast(t_result, *this, t_value, true))
 						{
 							t_result = type_cast(*t_type.m_info, base_class, true, t_result);
 							return true;
@@ -1037,15 +959,15 @@ private:
 class lookup_by_arguments
 {
 public:
-	explicit lookup_by_arguments(span<cvr_type const> t_argument_types) noexcept :
-		m_argument_types{ t_argument_types }
+	explicit lookup_by_arguments(span<cvr_type const> t_arguments_types) noexcept :
+		m_arguments_types{ t_arguments_types }
 	{
 	}
 
 	bool is_ok(info::function_info const& t_info, lookup_options t_lookup_options) const
 	{
 		// Check compatibility on number of arguments.
-		std::size_t const arguments_count = m_argument_types.get_size();
+		std::size_t const arguments_count = m_arguments_types.get_size();
 		std::size_t const formal_arguments_count = t_info.get_formal_arguments().size();
 		if (t_lookup_options & lookup_option::default_arguments)
 		{
@@ -1080,7 +1002,7 @@ public:
 		{
 			for (std::size_t i = 0; i < arguments_count; ++i)
 			{
-				cvr_type const argument_type = m_argument_types[i];
+				cvr_type const argument_type = m_arguments_types[i];
 				cvr_type const formal_argument_type = t_info.get_formal_arguments()[i].data->get_type();
 				if (!argument_type.can_cast(formal_argument_type))
 				{
@@ -1092,7 +1014,7 @@ public:
 		{
 			for (std::size_t i = 0; i < arguments_count; ++i)
 			{
-				cvr_type const argument_type = m_argument_types[i];
+				cvr_type const argument_type = m_arguments_types[i];
 				cvr_type const formal_argument_type = t_info.get_formal_arguments()[i].data->get_type();
 				// Search by formal arguments type requires an exact match.
 				if (argument_type != formal_argument_type)
@@ -1106,7 +1028,7 @@ public:
 	}
 
 private:
-	span<cvr_type const> m_argument_types;
+	span<cvr_type const> m_arguments_types;
 };
 
 //! @brief Implementation of the "Function Lookup Policy" concept that accepts all the functions except non-static ones that aren't cv-compatible with 'this'.
@@ -1179,9 +1101,9 @@ public:
 class lookup_this_by_name_and_arguments : private lookup_this_by_name, private lookup_by_arguments
 {
 public:
-	explicit lookup_this_by_name_and_arguments(const_string_view t_name, span<cvr_type const> t_argument_types) noexcept :
+	explicit lookup_this_by_name_and_arguments(const_string_view t_name, span<cvr_type const> t_arguments_types) noexcept :
 		lookup_this_by_name{ t_name },
-		lookup_by_arguments{ t_argument_types }
+		lookup_by_arguments{ t_arguments_types }
 	{
 	}
 
@@ -1197,9 +1119,9 @@ public:
 class lookup_constructor_by_arguments : private lookup_constructor, private lookup_by_arguments
 {
 public:
-	explicit lookup_constructor_by_arguments(span<cvr_type const> t_argument_types) noexcept :
+	explicit lookup_constructor_by_arguments(span<cvr_type const> t_arguments_types) noexcept :
 		lookup_constructor{},
-		lookup_by_arguments{ t_argument_types }
+		lookup_by_arguments{ t_arguments_types }
 	{
 	}
 
@@ -1495,14 +1417,14 @@ function type::find_function(const_string_view t_member_function_name, lookup_op
 	return result;
 }
 
-function type::find_function(const_string_view t_member_function_name, span<cvr_type const> t_argument_types, lookup_options t_lookup_options) const
+function type::find_function(const_string_view t_member_function_name, span<cvr_type const> t_arguments_types, lookup_options t_lookup_options) const
 {
 	function result;
 	if (is_valid())
 	{
 		_search_functions(
-			detail_type::best_result<detail_type::least_qualified_function_and_arguments, function>{ result, t_argument_types },
-			detail_type::lookup_this_by_name_and_arguments{ t_member_function_name, t_argument_types },
+			detail_type::best_result<detail_type::least_qualified_function_and_arguments, function>{ result, t_arguments_types },
+			detail_type::lookup_this_by_name_and_arguments{ t_member_function_name, t_arguments_types },
 			t_lookup_options
 		);
 	}
@@ -1523,42 +1445,42 @@ std::vector<function> type::find_functions(const_string_view t_member_function_n
 	return result;
 }
 
-std::vector<function> type::find_functions(const_string_view t_member_function_name, span<cvr_type const> t_argument_types, lookup_options t_lookup_options) const
+std::vector<function> type::find_functions(const_string_view t_member_function_name, span<cvr_type const> t_arguments_types, lookup_options t_lookup_options) const
 {
 	std::vector<function> result;
 	if (is_valid())
 	{
 		_search_functions(
 			detail_type::multiple_result{ result },
-			detail_type::lookup_this_by_name_and_arguments{ t_member_function_name, t_argument_types },
+			detail_type::lookup_this_by_name_and_arguments{ t_member_function_name, t_arguments_types },
 			t_lookup_options
 		);
 	}
 	return result;
 }
 
-function type::find_constructor(span<cvr_type const> t_argument_types, lookup_options t_lookup_options) const
+function type::find_constructor(span<cvr_type const> t_arguments_types, lookup_options t_lookup_options) const
 {
 	function result;
 	if (is_valid())
 	{
 		_search_functions(
-			detail_type::best_result<detail_type::least_qualified_function_and_arguments, function>{ result, t_argument_types },
-			detail_type::lookup_constructor_by_arguments{ t_argument_types },
+			detail_type::best_result<detail_type::least_qualified_function_and_arguments, function>{ result, t_arguments_types },
+			detail_type::lookup_constructor_by_arguments{ t_arguments_types },
 			t_lookup_options.without(lookup_option::base_classes)
 		);
 	}
 	return result;
 }
 
-std::vector<function> type::find_constructors(span<cvr_type const> t_argument_types, lookup_options t_lookup_options) const
+std::vector<function> type::find_constructors(span<cvr_type const> t_arguments_types, lookup_options t_lookup_options) const
 {
 	std::vector<function> result;
 	if (is_valid())
 	{
 		_search_functions(
 			detail_type::multiple_result{ result },
-			detail_type::lookup_constructor_by_arguments{ t_argument_types },
+			detail_type::lookup_constructor_by_arguments{ t_arguments_types },
 			t_lookup_options.without(lookup_option::base_classes)
 		);
 	}
@@ -1631,73 +1553,73 @@ cvr_type type::get_return_type() const noexcept
 	return {};
 }
 
-span<cvr_type const> type::get_argument_types() const noexcept
+span<cvr_type const> type::get_arguments_types() const noexcept
 {
 	if (is_function())
 	{
-		return to_span(m_info->get_argument_types());
+		return to_span(m_info->get_arguments_types());
 	}
 
 	return {};
 }
 
-type type::get_element_type() const noexcept
+type type::get_array_element_type() const noexcept
 {
 	if (is_array())
 	{
-		return m_info->get_element_type();
+		return m_info->get_array_element_type();
 	}
 	return {};
 }
 
-std::size_t type::get_extent() const noexcept
+std::size_t type::get_array_extent() const noexcept
 {
-	if (is_array() && (m_info->get_element_type().get_size() > 0))
+	if (is_array() && (m_info->get_array_element_type().get_size() > 0))
 	{
-		return m_info->get_size() / m_info->get_element_type().get_size();
+		return m_info->get_size() / m_info->get_array_element_type().get_size();
 	}
 	return 0;
 }
 
-std::size_t type::get_rank() const noexcept
+std::size_t type::get_array_rank() const noexcept
 {
 	if (is_array())
 	{
-		return 1 + m_info->get_element_type().get_rank();
+		return 1 + m_info->get_array_element_type().get_array_rank();
 	}
 	return 0;
 }
 
 bool type::can_access_elements() const noexcept
 {
-	return is_bounded_array() && m_info->get_element_type().is_object();
+	return is_bounded_array() && m_info->get_array_element_type().is_object();
 }
 
-void* type::access_element(void* t_array, std::size_t t_index) const
+void* type::access_element(void* t_value, std::size_t t_index) const
 {
-	return reinterpret_cast<void*>(_access_element(reinterpret_cast<std::uintptr_t>(t_array), t_index));
+	return reinterpret_cast<void*>(_access_element(reinterpret_cast<std::uintptr_t>(t_value), t_index));
 }
 
-void const* type::access_element(void const* t_array, std::size_t t_index) const
+void const* type::access_element(void const* t_value, std::size_t t_index) const
 {
-	return reinterpret_cast<void const*>(_access_element(reinterpret_cast<std::uintptr_t>(t_array), t_index));
+	return reinterpret_cast<void const*>(_access_element(reinterpret_cast<std::uintptr_t>(t_value), t_index));
 }
 
-void volatile* type::access_element(void volatile* t_array, std::size_t t_index) const
+void volatile* type::access_element(void volatile* t_value, std::size_t t_index) const
 {
-	return reinterpret_cast<void volatile*>(_access_element(reinterpret_cast<std::uintptr_t>(t_array), t_index));
+	return reinterpret_cast<void volatile*>(_access_element(reinterpret_cast<std::uintptr_t>(t_value), t_index));
 }
 
-void const volatile* type::access_element(void const volatile* t_array, std::size_t t_index) const
+void const volatile* type::access_element(void const volatile* t_value, std::size_t t_index) const
 {
-	return reinterpret_cast<void const volatile*>(_access_element(reinterpret_cast<std::uintptr_t>(t_array), t_index));
+	return reinterpret_cast<void const volatile*>(_access_element(reinterpret_cast<std::uintptr_t>(t_value), t_index));
 }
 
 std::uintptr_t type::_access_element(std::uintptr_t t_first_element_address, std::size_t t_index) const
 {
-	if (can_access_elements() && (t_index < get_extent()))
+	if (can_access_elements() && (t_index < get_array_extent()))
 	{
-		return t_first_element_address + (t_index * m_info->get_element_type().get_size());
+		return t_first_element_address + (t_index * m_info->get_array_element_type().get_size());
 	}
 	return {};
 }

@@ -238,7 +238,7 @@ bool function::invoke(object const& t_this, span<object const> t_arguments, obje
 
 bool function::invoke_raw(span<void* const> t_arguments, void* t_return_value) const
 {
-	if (is_invocable() && !function_info_helpers::is_non_static_member(*m_info))
+	if (t_return_value && is_invocable() && !function_info_helpers::is_non_static_member(*m_info) && (t_arguments.size() == m_info->get_formal_arguments().size()))
 	{
 		return function_helpers::invoke_raw(
 			*m_info,
@@ -259,7 +259,7 @@ bool function::invoke_raw(void* t_this, span<void* const> t_arguments, void* t_r
 		return invoke_raw(t_arguments, t_return_value);
 	}
 
-	if (t_this && is_invocable())
+	if (t_return_value && t_this && is_invocable() && (t_arguments.size() == m_info->get_formal_arguments().size()))
 	{
 		return function_helpers::invoke_raw(
 			*m_info,

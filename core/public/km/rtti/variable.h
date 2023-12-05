@@ -32,49 +32,71 @@ class variable_info;
 namespace km::rtti
 {
 
+//! @brief RTTI variable identifier.
+//! It's a lightweight reference to the underlying variable info object, and it provides a safe, read-only API to access the information stored within.
 class variable
 {
 public:
+	//! @brief Create a variable identifier.
+	//! @param t_info The variable info object that the identifier refers to.
 	KM_RTTI_API variable(info::variable_info* t_info = nullptr) noexcept;
+
 	variable(variable const&) noexcept = default;
 	KM_RTTI_API variable(variable&&) noexcept;
 	~variable() noexcept = default;
 
+	//! @brief Create an invalid identifier.
+	//! @return An invalid identifier.
 	static variable invalid() noexcept { return variable(); }
 
+	//! @brief Check whether this identifier is valid or not.
+	//! @return true if it's valid; false otherwise.
 	bool is_valid() const noexcept { return (m_info != nullptr); }
 
+	//! @brief Check if this variable's value is accessible or not.
+	//! @return true if it's accessible; false otherwise.
 	KM_RTTI_API bool can_access() const noexcept;
 
+	//! @brief Check if this variable is a global variable or not.
+	//! @return true if it's a global variable; false otherwise.
 	KM_RTTI_API bool is_global() const noexcept;
 
+	//! @brief Check if this variable is a member variable or not.
+	//! @return true if it's a member variable; false otherwise.
 	KM_RTTI_API bool is_member() const noexcept;
 
+	//! @brief Check if this variable is a static member variable or not.
+	//! @return true if it's a static member variable; false otherwise.
 	KM_RTTI_API bool is_static_member() const noexcept;
 
+	//! @brief Check if this variable is a non-static member variable or not.
+	//! @return true if it's a non-static member variable; false otherwise.
 	KM_RTTI_API bool is_non_static_member() const noexcept;
 
-	//! @brief Get the variable's name.
-	//! @return The variable's name.
+	//! @brief Get this variable's name.
+	//! @return This variable's name.
 	KM_RTTI_API const_string_view get_name() const noexcept;
 
-	//! @brief Get the variable's type.
-	//! @return The variable's type.
+	//! @brief Get this variable's type.
+	//! @return This variable's type.
 	KM_RTTI_API cvr_type get_type() const noexcept;
 
 	//! @brief Get the type of the class owning this variable.
 	//! @return The owner class' type.
 	KM_RTTI_API type get_object_type() const noexcept;
 
-	//! @brief Access the global or static member variable.
-	//! @return An object containing a (potentially const) reference to the variable's value on success; an empty object otherwise (e.g. variable is non-static member).
+	//! @brief Access this global or static member variable.
+	//! Variable access fails if:
+	//! - This variable is not accessible.
+	//! @return An RTTI object containing a (potentially const) reference to the variable's value on success; an empty object otherwise.
 	KM_RTTI_API object access() const;
 
-	//! @brief Access the variable.
-	//! If the variable is a non-static member, then t_object must contain a value that can be upcasted to the variable's object type.
-	//! For non-static member variables, if the object's value is cv-qualified then those qualifiers will be added to the returned object too.
-	//! Accessing non-static member variables of volatile objects is not supported.
-	//! @param t_object The object on which to perform non-static member access.
+	//! @brief Access this variable.
+	//! Variable access fails if:
+	//! - This variable is not accessible.
+	//! - This variable is a non-static member variable, and the 'this' argument's content is volatile-qualified.
+	//! - This variable is a non-static member variable, and the 'this' argument cannot be casted to this variable's object type.
+	//! @param t_object The 'this' argument, used for non-static member variable access; it can be empty in other cases.
 	//! @return A (potentially cv-qualified) reference to the variable on success; an invalid object otherwise.
 	KM_RTTI_API object access(object const& t_this) const;
 

@@ -85,7 +85,7 @@ public:
 	KM_RTTI_API function_info();
 
 	//! @brief Create a member function info.
-	//! The member function must be added explicitly with type_info::add_functions().
+	//! The new info is not added automatically to the object type's info object; you must call 'type_info::add_functions()' later.
 	//! @param t_object_type The owning object's type.
 	KM_RTTI_API explicit function_info(type t_object_type);
 
@@ -133,7 +133,7 @@ public:
 	//! @param t_token The extension token that owns the new formal arguments.
 	//! @param t_begin_index Where to insert the new formal arguments; if the value exceeds the current formal arguments count then the formal arguments will be added at the end.
 	//! @return true on success; false otherwise.
-	KM_RTTI_API bool add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extensions::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
+	KM_RTTI_API bool add_formal_arguments(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extensions::token const* t_token = nullptr, std::size_t t_begin_index = std::numeric_limits<std::size_t>::max());
 
 	//! @brief Remove formal arguments from this function.
 	//! @param t_begin_index Low end of the range of formal arguments to remove.

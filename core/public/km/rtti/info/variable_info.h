@@ -37,7 +37,7 @@ public:
 	KM_RTTI_API variable_info();
 
 	//! @brief Create a member variable info.
-	//! The member variable must be added explicitly with type_info::add_variables().
+	//! The new info is not added automatically to the object type's info object; you must call 'type_info::add_variables()' later.
 	//! @param t_object_type The owning object's type.
 	KM_RTTI_API explicit variable_info(type t_object_type);
 

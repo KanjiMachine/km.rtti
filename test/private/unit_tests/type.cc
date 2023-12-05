@@ -264,10 +264,10 @@ KM_TEST("km/rtti/type/cpp_types_properties/void")
 	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
 	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
 	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
-	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
-	KM_TEST_REQUIRED(!test_type.get_element_type().is_valid());
-	KM_TEST_REQUIRED(test_type.get_extent() == 0);
-	KM_TEST_REQUIRED(test_type.get_rank() == 0);
+	KM_TEST_REQUIRED(test_type.get_arguments_types().is_empty());
+	KM_TEST_REQUIRED(!test_type.get_array_element_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_array_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_array_rank() == 0);
 	KM_TEST_REQUIRED(!test_type.can_access_elements());
 }
 
@@ -309,10 +309,10 @@ KM_TYPED_TEST(km_rtti_type_cpp_types_properties_arithmetic, "km/rtti/type/cpp_ty
 	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
 	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
 	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
-	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
-	KM_TEST_REQUIRED(!test_type.get_element_type().is_valid());
-	KM_TEST_REQUIRED(test_type.get_extent() == 0);
-	KM_TEST_REQUIRED(test_type.get_rank() == 0);
+	KM_TEST_REQUIRED(test_type.get_arguments_types().is_empty());
+	KM_TEST_REQUIRED(!test_type.get_array_element_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_array_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_array_rank() == 0);
 	KM_TEST_REQUIRED(!test_type.can_access_elements());
 }
 KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_arithmetic, char)
@@ -370,10 +370,10 @@ KM_TYPED_TEST(km_rtti_type_cpp_types_properties_class_union, "km/rtti/type/cpp_t
 	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
 	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
 	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
-	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
-	KM_TEST_REQUIRED(!test_type.get_element_type().is_valid());
-	KM_TEST_REQUIRED(test_type.get_extent() == 0);
-	KM_TEST_REQUIRED(test_type.get_rank() == 0);
+	KM_TEST_REQUIRED(test_type.get_arguments_types().is_empty());
+	KM_TEST_REQUIRED(!test_type.get_array_element_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_array_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_array_rank() == 0);
 	KM_TEST_REQUIRED(!test_type.can_access_elements());
 }
 KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_class_union, simple_struct_type)
@@ -417,10 +417,10 @@ KM_TYPED_TEST(km_rtti_type_cpp_types_properties_pointer, "km/rtti/type/cpp_types
 	KM_TEST_REQUIRED(test_type.can_be_dereferenced() == (traits::is_object_pointer_v<Type> && !std::is_void_v<std::remove_pointer_t<Type>>));
 	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
 	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
-	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
-	KM_TEST_REQUIRED(!test_type.get_element_type().is_valid());
-	KM_TEST_REQUIRED(test_type.get_extent() == 0);
-	KM_TEST_REQUIRED(test_type.get_rank() == 0);
+	KM_TEST_REQUIRED(test_type.get_arguments_types().is_empty());
+	KM_TEST_REQUIRED(!test_type.get_array_element_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_array_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_array_rank() == 0);
 	KM_TEST_REQUIRED(!test_type.can_access_elements());
 }
 KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_pointer, int*)
@@ -465,10 +465,10 @@ KM_TYPED_TEST(km_rtti_type_cpp_types_properties_enum, "km/rtti/type/cpp_types_pr
 	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
 	KM_TEST_REQUIRED(test_type.get_underlying_type() == query_type<std::underlying_type_t<Type>>());
 	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
-	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
-	KM_TEST_REQUIRED(!test_type.get_element_type().is_valid());
-	KM_TEST_REQUIRED(test_type.get_extent() == 0);
-	KM_TEST_REQUIRED(test_type.get_rank() == 0);
+	KM_TEST_REQUIRED(test_type.get_arguments_types().is_empty());
+	KM_TEST_REQUIRED(!test_type.get_array_element_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_array_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_array_rank() == 0);
 	KM_TEST_REQUIRED(!test_type.can_access_elements());
 }
 KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_enum, simple_enum)
@@ -512,10 +512,10 @@ KM_TYPED_TEST(km_rtti_type_cpp_types_properties_function, "km/rtti/type/cpp_type
 	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
 	using function_traits = traits::function_traits<std::decay_t<Type>>;
 	KM_TEST_REQUIRED(test_type.get_return_type() == query_cvr_type<typename function_traits::return_type>());
-	KM_TEST_REQUIRED(are_spans_equal(test_type.get_argument_types(), to_const_span(type_list_to_cvr_type_vector(typename function_traits::argument_types{}))));
-	KM_TEST_REQUIRED(!test_type.get_element_type().is_valid());
-	KM_TEST_REQUIRED(test_type.get_extent() == 0);
-	KM_TEST_REQUIRED(test_type.get_rank() == 0);
+	KM_TEST_REQUIRED(are_spans_equal(test_type.get_arguments_types(), to_const_span(type_list_to_cvr_type_vector(typename function_traits::arguments_types{}))));
+	KM_TEST_REQUIRED(!test_type.get_array_element_type().is_valid());
+	KM_TEST_REQUIRED(test_type.get_array_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_array_rank() == 0);
 	KM_TEST_REQUIRED(!test_type.can_access_elements());
 }
 KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_function, bool(int))
@@ -562,10 +562,10 @@ KM_TYPED_TEST(km_rtti_type_cpp_types_properties_bounded_array, "km/rtti/type/cpp
 	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
 	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
 	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
-	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
-	KM_TEST_REQUIRED(test_type.get_element_type() == query_type<std::remove_extent_t<Type>>());
-	KM_TEST_REQUIRED(test_type.get_extent() == std::extent_v<Type>);
-	KM_TEST_REQUIRED(test_type.get_rank() == std::rank_v<Type>);
+	KM_TEST_REQUIRED(test_type.get_arguments_types().is_empty());
+	KM_TEST_REQUIRED(test_type.get_array_element_type() == query_type<std::remove_extent_t<Type>>());
+	KM_TEST_REQUIRED(test_type.get_array_extent() == std::extent_v<Type>);
+	KM_TEST_REQUIRED(test_type.get_array_rank() == std::rank_v<Type>);
 	KM_TEST_REQUIRED(test_type.can_access_elements());
 }
 KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_bounded_array, int[3])
@@ -611,10 +611,10 @@ KM_TYPED_TEST(km_rtti_type_cpp_types_properties_unbounded_array, "km/rtti/type/c
 	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
 	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
 	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
-	KM_TEST_REQUIRED(test_type.get_argument_types().is_empty());
-	KM_TEST_REQUIRED(test_type.get_element_type() == query_type<std::remove_extent_t<Type>>());
-	KM_TEST_REQUIRED(test_type.get_extent() == 0);
-	KM_TEST_REQUIRED(test_type.get_rank() == std::rank_v<Type>);
+	KM_TEST_REQUIRED(test_type.get_arguments_types().is_empty());
+	KM_TEST_REQUIRED(test_type.get_array_element_type() == query_type<std::remove_extent_t<Type>>());
+	KM_TEST_REQUIRED(test_type.get_array_extent() == 0);
+	KM_TEST_REQUIRED(test_type.get_array_rank() == std::rank_v<Type>);
 	KM_TEST_REQUIRED(!test_type.can_access_elements());
 }
 KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_unbounded_array, int[])

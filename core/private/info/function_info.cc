@@ -56,7 +56,7 @@ function_info::~function_info()
 	if (!m_object_type.is_valid())
 	{
 		// This is a global function. Remove it from the global registry.
-		KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "Function info object cannot be destroyed if the RTTI system is not available.");
+		KM_RTTI_ASSERT_NOEXCEPT(detail_rtti::global_registry != nullptr, "Function info object cannot be destroyed if the RTTI system is not available.");
 		detail_rtti::global_registry->remove_function({ this });
 	}
 }
@@ -89,7 +89,7 @@ bool function_info::set_return_type(cvr_type t_return_type) noexcept
 	return false;
 }
 
-bool function_info::add_formal_argument(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extensions::token const* t_token, std::size_t t_begin_index)
+bool function_info::add_formal_arguments(span<std::unique_ptr<formal_argument_info>> t_formal_arguments, extensions::token const* t_token, std::size_t t_begin_index)
 {
 	// Check that all the formal arguments to add are valid.
 	for (std::unique_ptr<formal_argument_info> const& argument_info : t_formal_arguments)

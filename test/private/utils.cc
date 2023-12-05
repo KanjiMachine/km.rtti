@@ -183,9 +183,9 @@ std::string get_base_classes(type t_type)
 //! @param t_type The type from which to extract the argument types as string.
 //! @param t_inline If true then surrounding quotes are omitted and an empty string is returned if the argument types list is empty.
 //! @return A string with the list of argument types for t_type.
-std::string get_argument_types(type t_type, bool t_inline = false)
+std::string get_arguments_types(type t_type, bool t_inline = false)
 {
-	span<cvr_type const> const argumentTypes = t_type.get_argument_types();
+	span<cvr_type const> const argumentTypes = t_type.get_arguments_types();
 	if (argumentTypes.is_empty())
 	{
 		return t_inline ? "" : "<none>";
@@ -336,14 +336,14 @@ void dump_type(type t_type)
 	if (t_type.is_function() || t_type.is_member_function_pointer())
 	{
 		log() << "Return type: " << get_type_name(t_type.get_return_type());
-		log() << "Argument types: " << get_argument_types(t_type);
+		log() << "Argument types: " << get_arguments_types(t_type);
 	}
 	if (t_type.is_array())
 	{
-		log() << "Element type: " << get_type_name(t_type.get_element_type());
+		log() << "Element type: " << get_type_name(t_type.get_array_element_type());
 		log() << "Can access elements? " << yes_or_no(t_type.can_access_elements());
-		log() << "Extent: " << t_type.get_extent();
-		log() << "Rank: " << t_type.get_rank();
+		log() << "Extent: " << t_type.get_array_extent();
+		log() << "Rank: " << t_type.get_array_rank();
 	}
 
 	size_t const functions_count = t_type.get_functions_count();
@@ -405,21 +405,21 @@ void dump_function(function t_function)
 	}
 	else
 	{
-		std::string argument_types_with_names;
+		std::string arguments_types_with_names;
 		for (std::size_t i = 0; i < t_function.get_formal_arguments_count(); ++i)
 		{
-			if (!argument_types_with_names.empty())
+			if (!arguments_types_with_names.empty())
 			{
-				argument_types_with_names.append(", ");
+				arguments_types_with_names.append(", ");
 			}
 
 			formal_argument const argument = t_function.get_formal_argument(i);
-			argument_types_with_names.append(get_type_name(argument.get_type(), true));
+			arguments_types_with_names.append(get_type_name(argument.get_type(), true));
 			const_string_view const argument_name = argument.get_name();
 			if (!argument_name.empty())
 			{
-				argument_types_with_names.append(" ");
-				argument_types_with_names.append(argument_name.get_data(), argument_name.get_length());
+				arguments_types_with_names.append(" ");
+				arguments_types_with_names.append(argument_name.get_data(), argument_name.get_length());
 			}
 		}
 
@@ -428,7 +428,7 @@ void dump_function(function t_function)
 			// Display constructors differently.
 			log() <<
 				get_type_name(t_function.get_object_type(), true) <<
-				"(" << argument_types_with_names << ")" <<
+				"(" << arguments_types_with_names << ")" <<
 				(t_function.is_noexcept() ? " noexcept" : "");
 		}
 		else
@@ -436,32 +436,32 @@ void dump_function(function t_function)
 			log() <<
 				(t_function.is_static_member() ? "static " : "") <<
 				get_type_name(t_function.get_return_type(), true) << " " <<
-				t_function.get_name() << "(" << argument_types_with_names << ")" <<
+				t_function.get_name() << "(" << arguments_types_with_names << ")" <<
 				(t_function.is_const() ? " const" : "") <<
 				(t_function.is_volatile() ? " volatile" : "") <<
 				(t_function.is_noexcept() ? " noexcept" : "");
 		}
 	}
 
-	std::string argument_types;
+	std::string arguments_types;
 	for (std::size_t i = 0; i < t_function.get_formal_arguments_count(); ++i)
 	{
-		if (!argument_types.empty())
+		if (!arguments_types.empty())
 		{
-			argument_types.append(", ");
+			arguments_types.append(", ");
 		}
 
-		argument_types.append(get_type_name(t_function.get_formal_argument(i).get_type()));
+		arguments_types.append(get_type_name(t_function.get_formal_argument(i).get_type()));
 	}
-	if (argument_types.empty())
+	if (arguments_types.empty())
 	{
-		argument_types = "<none>";
+		arguments_types = "<none>";
 	}
 
 	log_indent const function_scope;
 	log() << "Name: '" << t_function.get_name() << "'";
 	log() << "Return type: " << get_type_name(t_function.get_return_type());
-	log() << "Argument types: " << argument_types;
+	log() << "Argument types: " << arguments_types;
 	log() << "Object type: " << get_type_name(t_function.get_object_type());
 	log() << "Object cv-type: " << get_type_name(t_function.get_object_cv_type());
 	log() << "Is global? " << yes_or_no(t_function.is_global());

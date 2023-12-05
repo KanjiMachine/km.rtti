@@ -1,7 +1,7 @@
 //!
 //! @file   km/rtti/interface.h
 //! @author KanjiMachine
-//! @brief  Typed interface container.
+//! @brief  Typed interface container (RTTI interface).
 //!
 
 #pragma once
@@ -15,10 +15,10 @@
 namespace km::rtti
 {
 
-//! @brief Typed interface container.
-//! This container can be used in order to have direct access to the value stored in an object through a specific base type.
-//! Only non-reference object types can be used with this container.
-//! RTTI interfaces are not copyable, because the stored value might not be copyable.
+//! @brief Typed interface container (RTTI interface).
+//! RTTI interfaces provide convenient access to the contained object's value through one of its base classes (which must be known at compile-time).
+//! RTTI interfaces store an RTTI object internally, which is then upcasted to the interface's type.
+//! RTTI interfaces are not copyable in the C++ sense, because they store and RTTI object.
 template<typename T>
 class interface : no_copy
 {
@@ -29,20 +29,14 @@ public:
 	interface() noexcept;
 
 	interface(interface&&);
-
-	//! @brief Convert an object into a typed interface.
-	//! @param t_object The object.
 	interface(object&& t_object);
-
-	//! @brief Convert a typed interface into another typed interface with a different type.
-	//! @param t_other The interface to convert.
 	template<typename U>
 	interface(interface<U>&& t_other);
-
 	~interface();
 
 	//! @brief Check whether this interface is valid or not.
-	//! An invalid interface can still contain a valid object (non-empty); however such object is not compatible with the interface's type.
+	//! A valid interface contains an object whose value can be upcasted to the interface's type.
+	//! An invalid interface can still contain a valid object.
 	//! @return true if it's valid; false otherwise.
 	bool is_valid() const noexcept { return m_value != nullptr; }
 
@@ -60,50 +54,37 @@ public:
 	//! @return The object owned by this interface.
 	object const& get_object() const noexcept { return m_object; }
 
-	//! @brief Access the interface object.
-	//! Calling this function causes undefined behaviour if the interface is not valid.
+	//! @brief Access the interface's value.
+	//! Precondition: The interface is valid.
 	//! @return The interface object.
 	T& get_value() const noexcept { return *m_value; }
 
-	//! @brief Get a pointer to the interface object.
-	//! @return A pointer to the interface object if the interface is valid; nullptr otherwise.
+	//! @brief Get a pointer to the interface's value.
+	//! @return A pointer to the interface's value if the interface is valid; nullptr otherwise.
 	T* get_pointer() const noexcept { return m_value; }
 
-	//! @brief Clear the content of this interface.
-	//! @return The object previously owned by the interface.
+	//! @brief Reset the content of this interface.
+	//! @return The RTTI object previously owned by this interface.
 	object reset() noexcept;
 
-	//! @brief Assign a new object to this interface.
-	//! @param t_object The new object that will be assigned to the interface.
-	//! @return The object previously owned by the interface.
+	//! @brief Assign a new RTTI object to this interface.
+	//! @param t_object The new RTTI object that will be assigned to the interface.
+	//! @return The RTTI object previously owned by this interface.
 	object reset(object&& t_object);
 
 	interface& operator=(interface&&);
-
-	//! @brief Assign a new object to this typed interface.
-	//! @param t_object The object to wrap into an interface.
-	//! @return this.
 	interface& operator=(object&& t_object);
-
-	//! @brief Assign a typed interface to another typed interface with a different type.
-	//! @param t_other The interface to assign.
-	//! @return this.
 	template<typename U>
 	interface& operator=(interface<U>&& t_other);
-
 	T& operator*() const noexcept { return get_value(); }
 	T* operator->() const noexcept{ return get_pointer(); }
 	explicit operator bool() const noexcept { return is_valid(); }
 
 private:
-	//! @brief Update the internal interface object pointer from the object itself.
 	void _update();
 
 private:
-	//! @brief The object owned by this interface.
 	object m_object;
-
-	//! @brief Typed pointer to the object; if it's nullptr then the interface is invalid.
 	T* m_value;
 };
 

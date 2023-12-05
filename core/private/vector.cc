@@ -362,17 +362,17 @@ bool vector::emplace_back(custom_initialization_tag, span<object const> t_argume
 	if (m_type.is_valid())
 	{
 		// Find a constructor function that accepts the given arguments.
-		std::vector<cvr_type> argument_types;
-		argument_types.reserve(t_arguments.get_size());
+		std::vector<cvr_type> arguments_types;
+		arguments_types.reserve(t_arguments.get_size());
 		std::transform(
 			t_arguments.cbegin(),
 			t_arguments.cend(),
-			std::back_inserter(argument_types),
+			std::back_inserter(arguments_types),
 			[](object const& t_object) { return t_object.get_cvr_type(); }
 		);
 
 		lookup_options constexpr options = lookup_option::actual_arguments | lookup_option::default_arguments;
-		function const constructor = m_type.find_constructor(to_span(argument_types), options);
+		function const constructor = m_type.find_constructor(to_span(arguments_types), options);
 		if (constructor.is_invocable())
 		{
 			std::size_t const old_size = m_size;
@@ -513,16 +513,28 @@ object vector::operator[](std::size_t t_index) const noexcept
 	return access_element(t_index);
 }
 
+//! @brief Get a pointer to the memory block occupied by the element at a specific index.
+//! Precondition: The vector is valid and 0 <= index <= size().
+//! @param t_index The element's index.
+//! @return A pointer to the memory block of the element at t_index.
 std::byte* vector::_get_element(std::size_t t_index) const noexcept
 {
 	return static_cast<std::byte*>(m_data) + (t_index * m_type.get_size());
 }
 
+//! @brief Get a pointer to the memory block occupied by the first element.
+//! Precondition: The vector is non-empty.
+//! @param t_index The element's index.
+//! @return A pointer to the first element's memory block.
 std::byte* vector::_get_first_element() const noexcept
 {
 	return static_cast<std::byte*>(m_data);
 }
 
+//! @brief Set the vector's element type.
+//! This method ensures that the type is "up"-ed and "down"-ed correctly, nothing else.
+//! Precondition: The vector is empty and t_type is a valid element type.
+//! @param t_type The new element type.
 void vector::_set_element_type(type t_type) noexcept
 {
 	m_type.down();
@@ -530,11 +542,19 @@ void vector::_set_element_type(type t_type) noexcept
 	m_type.up();
 }
 
+//! @brief Set the vector's element type to be const.
+//! Precondition: The vector is valid.
 void vector::_set_const() noexcept
 {
 	m_traits.add(values_trait::is_const);
 }
 
+//! @brief Initialize elements in the given index range.
+//! Precondition: The index range is valid for the vector, and the objects in the range are uninitialized.
+//! @tparam InitializationTag The initialization tag to forward to type::create().
+//! @param t_from Index of the first object to initialize.
+//! @param t_to One past the index of the last object to initialize.
+//! @param ...t_type_create_args Additional arguments to forward to type::create() after the initialization tag.
 template<typename InitializationTag, typename ...Args>
 void vector::_create(std::size_t t_from, std::size_t t_to, InitializationTag, Args&& ...t_type_create_args)
 {
@@ -553,6 +573,10 @@ void vector::_create(std::size_t t_from, std::size_t t_to, InitializationTag, Ar
 	}
 }
 
+//! @brief Destroy elements in the given index range.
+//! Precondition: The index range is valid for the vector, and the objects in the range are initialized.
+//! @param t_from Index of the first object to destroy.
+//! @param t_to One past the index of the last object to destroy.
 void vector::_destroy(std::size_t t_from, std::size_t t_to) noexcept
 {
 	std::byte* element = _get_element(t_to);
@@ -569,13 +593,19 @@ void vector::_destroy(std::size_t t_from, std::size_t t_to) noexcept
 	}
 }
 
-
+//! @brief Increase the size of this vector.
+//! Precondition: The vector is valid, and the new size is greater than the current one.
+//! @param t_size The new size.
 void vector::_grow(std::size_t t_size)
 {
 	_reserve(t_size);
 	m_size = t_size;
 }
 
+//! @brief Reduce the size of this vector.
+//! The exceeding elements will be destroyed.
+//! Precondition: The vector is valid, and the new size is smaller than the current one.
+//! @param t_size The new size.
 void vector::_shrink(std::size_t t_size) noexcept
 {
 	_destroy(t_size, m_size);
@@ -592,6 +622,10 @@ static float round_to_even(float t_value) noexcept
 
 }
 
+//! @brief Ensure that the vector's storage can fit enough elements.
+//! If the storage is too small, then it will be re-allocated to be at least as big as the amount of elements.
+//! Precondition: The vector is valid.
+//! @param t_count The amount of elements that the storage must be able to hold.
 void vector::_reserve(std::size_t t_count)
 {
 	if (m_capacity < t_count)
@@ -602,6 +636,10 @@ void vector::_reserve(std::size_t t_count)
 	}
 }
 
+//! @brief Allocate storage.
+//! Precondition: The vector is valid.
+//! @param t_size The amount of elements that the storage must hold.
+//! @return A pointer to the allocated storage it t_size > 0; nullptr otherwise.
 void* vector::_allocate_storage(std::size_t t_size)
 {
 	void* storage = nullptr;
@@ -618,6 +656,9 @@ void* vector::_allocate_storage(std::size_t t_size)
 	return storage;
 }
 
+//! @brief Re-allocate the internal storage.
+//! Precondition: The vector is valid.
+//! @param t_size The amount of elements that the new storage must hold.
 void vector::_reallocate_storage(std::size_t t_size)
 {
 	void* const new_storage = _allocate_storage(t_size);
@@ -649,15 +690,8 @@ void vector::_reallocate_storage(std::size_t t_size)
 	m_capacity = t_size;
 }
 
-void vector::_clear_and_release_storage() noexcept
-{
-	if (m_data)
-	{
-		_destroy(0, m_size);
-		_release_storage();
-	}
-}
-
+//! @brief Release the allocated storage.
+//! Precondition: The vector must have a valid storage, and all the objects have been already destroyed.
 void vector::_release_storage() noexcept
 {
 	[[maybe_unused]] bool const deallocate_succeeded = m_type.deallocate(m_data);
@@ -666,6 +700,18 @@ void vector::_release_storage() noexcept
 		"km::rtti::vector: Failed to de-allocate storage for elements of type '" KM_FMT_STRING_VIEW "'.",
 		KM_FMTARG_STRING_VIEW(m_type.get_name())
 	);
+}
+
+//! @brief Destroy all the objects, then release the allocated storage.
+//! The pointer to the storage is not reset.
+//! Precondition: None.
+void vector::_clear_and_release_storage() noexcept
+{
+	if (m_data)
+	{
+		_destroy(0, m_size);
+		_release_storage();
+	}
 }
 
 }

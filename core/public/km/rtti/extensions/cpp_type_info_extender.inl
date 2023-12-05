@@ -146,7 +146,7 @@ operations::function_invoke cpp_type_info_extender<T>::make_non_static_invoke_pr
 	>;
 	using object_cv_type = std::remove_reference_t<object_cvr_type>;
 	using return_type = typename function_traits::return_type;
-	static_assert(std::is_same_v<traits::type_list<Args...>, typename function_traits::argument_types>);
+	static_assert(std::is_same_v<traits::type_list<Args...>, typename function_traits::arguments_types>);
 
 	constexpr bool is_member = std::is_member_function_pointer_v<function_pointer_type>;
 
@@ -270,8 +270,8 @@ info::function_info* cpp_type_info_extender<T>::add_function_info(const_string_v
 		(info::function_trait::is_noexcept * function_traits::is_noexcept)
 	);
 	function_info->set_return_type(query_cvr_type<typename function_traits::return_type>());
-	_cpp_fun::init_formal_arguments_info(*function_info, typename function_traits::argument_types{});
-	function_info->set_invoke_proxy(make_non_static_invoke_proxy<F>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{}));
+	_cpp_fun::init_formal_arguments_info(*function_info, typename function_traits::arguments_types{});
+	function_info->set_invoke_proxy(make_non_static_invoke_proxy<F>(typename function_traits::arguments_types{}, std::make_index_sequence<function_traits::arguments_types::size>{}));
 
 	return type_info_extender::add_function_info(std::move(function_info));
 }
@@ -296,8 +296,8 @@ info::function_info* cpp_type_info_extender<T>::add_static_function_info(const_s
 		(info::function_trait::is_noexcept * function_traits::is_noexcept)
 	);
 	function_info->set_return_type(query_cvr_type<typename function_traits::return_type>());
-	_cpp_fun::init_formal_arguments_info(*function_info, typename function_traits::argument_types{});
-	function_info->set_invoke_proxy(_cpp_fun::make_invoke_proxy<F>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{}));
+	_cpp_fun::init_formal_arguments_info(*function_info, typename function_traits::arguments_types{});
+	function_info->set_invoke_proxy(_cpp_fun::make_invoke_proxy<F>(typename function_traits::arguments_types{}, std::make_index_sequence<function_traits::arguments_types::size>{}));
 
 	return type_info_extender::add_function_info(std::move(function_info));
 }

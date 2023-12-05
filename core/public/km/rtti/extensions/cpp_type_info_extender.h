@@ -53,7 +53,7 @@ struct external_member_function_traits<ReturnType(*)(Object&, Args...)>
 	using object_type = std::remove_cv_t<Object>;
 	using object_cvr_type = std::add_lvalue_reference_t<Object>;
 	using return_type = ReturnType;
-	using argument_types = traits::type_list<Args...>;
+	using arguments_types = traits::type_list<Args...>;
 	using function_type = ReturnType(Args...);
 	static constexpr bool is_noexcept = false;
 };
@@ -66,7 +66,7 @@ struct external_member_function_traits<ReturnType(*)(Object&&, Args...)>
 	using object_type = std::remove_cv_t<Object>;
 	using object_cvr_type = std::add_rvalue_reference_t<Object>;
 	using return_type = ReturnType;
-	using argument_types = traits::type_list<Args...>;
+	using arguments_types = traits::type_list<Args...>;
 	using function_type = ReturnType(Args...);
 	static constexpr bool is_noexcept = false;
 };
@@ -79,7 +79,7 @@ struct external_member_function_traits<ReturnType(*)(Object&, Args...) noexcept>
 	using object_type = std::remove_cv_t<Object>;
 	using object_cvr_type = std::add_lvalue_reference_t<Object>;
 	using return_type = ReturnType;
-	using argument_types = traits::type_list<Args...>;
+	using arguments_types = traits::type_list<Args...>;
 	using function_type = ReturnType(Args...);
 	static constexpr bool is_noexcept = true;
 };
@@ -92,7 +92,7 @@ struct external_member_function_traits<ReturnType(*)(Object&&, Args...) noexcept
 	using object_type = std::remove_cv_t<Object>;
 	using object_cvr_type = std::add_rvalue_reference_t<Object>;
 	using return_type = ReturnType;
-	using argument_types = traits::type_list<Args...>;
+	using arguments_types = traits::type_list<Args...>;
 	using function_type = ReturnType(Args...);
 	static constexpr bool is_noexcept = true;
 };

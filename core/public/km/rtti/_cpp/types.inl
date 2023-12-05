@@ -404,12 +404,12 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 		{
 			using function_traits = traits::function_traits<std::decay_t<T>>;
 			t_info.set_return_type(query_cvr_type<typename function_traits::return_type>());
-			t_info.set_argument_types(to_span(type_list_to_cvr_type_array(typename function_traits::argument_types{})));
+			t_info.set_arguments_types(to_span(type_list_to_cvr_type_array(typename function_traits::arguments_types{})));
 		}
 		else if constexpr (std::is_array_v<T>)
 		{
 			using element_type = std::remove_extent_t<T>;
-			t_info.set_element_type(query_type<element_type>());
+			t_info.set_array_element_type(query_type<element_type>());
 		}
 	}
 }

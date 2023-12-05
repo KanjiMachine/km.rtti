@@ -143,13 +143,13 @@ void _cpp_fun::init_formal_arguments_info(info::function_info& t_info, traits::t
 		{
 			arguments[i] = std::make_unique<info::formal_argument_info>(&t_info);
 		}
-		t_info.add_formal_argument(arguments);
+		t_info.add_formal_arguments(arguments);
 
-		cvr_type const argument_types[] = { query_cvr_type<Types>()... };
+		cvr_type const arguments_types[] = { query_cvr_type<Types>()... };
 		for (std::size_t i = 0; i < arguments_count; ++i)
 		{
 			info::formal_argument_info* const argument_info = t_info.get_formal_arguments()[i].data.get();
-			argument_info->set_type(argument_types[i]);
+			argument_info->set_type(arguments_types[i]);
 		}
 	}
 }
@@ -162,7 +162,7 @@ operations::function_invoke _cpp_fun::make_invoke_proxy(traits::type_list<Args..
 
 	using function_traits = traits::function_traits<function_pointer_type>;
 	using function_return_type = typename function_traits::return_type;
-	static_assert(std::is_same_v<traits::type_list<Args...>, typename function_traits::argument_types>);
+	static_assert(std::is_same_v<traits::type_list<Args...>, typename function_traits::arguments_types>);
 
 	return [](info::function_info const&, void* t_return_value, void* /*t_this*/, span<void* const> t_arguments) -> void const volatile*
 	{
@@ -224,8 +224,8 @@ void _cpp_fun::node<F>::init_info(info::function_info& t_info)
 	t_info.set_name(fun_id::of<F>().to_string());
 	t_info.set_traits(info::function_trait::is_noexcept * function_traits::is_noexcept);
 	t_info.set_return_type(query_cvr_type<typename function_traits::return_type>());
-	init_formal_arguments_info(t_info, typename function_traits::argument_types{});
-	t_info.set_invoke_proxy(make_invoke_proxy<F>(typename function_traits::argument_types{}, std::make_index_sequence<function_traits::argument_types::size>{}));
+	init_formal_arguments_info(t_info, typename function_traits::arguments_types{});
+	t_info.set_invoke_proxy(make_invoke_proxy<F>(typename function_traits::arguments_types{}, std::make_index_sequence<function_traits::arguments_types::size>{}));
 }
 
 }

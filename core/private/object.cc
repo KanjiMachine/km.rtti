@@ -122,17 +122,17 @@ bool object::create(custom_initialization_tag, type t_type, span<object const> t
 	if (is_empty() && t_type.is_destructible())
 	{
 		// Find a constructor function that accepts the given arguments.
-		std::vector<cvr_type> argument_types;
-		argument_types.reserve(t_arguments.get_size());
+		std::vector<cvr_type> arguments_types;
+		arguments_types.reserve(t_arguments.get_size());
 		std::transform(
 			t_arguments.cbegin(),
 			t_arguments.cend(),
-			std::back_inserter(argument_types),
+			std::back_inserter(arguments_types),
 			[](object const& t_object) { return t_object.get_cvr_type(); }
 		);
 
 		lookup_options constexpr options = lookup_option::actual_arguments | lookup_option::default_arguments;
-		function const constructor = t_type.find_constructor(to_span(argument_types), options);
+		function const constructor = t_type.find_constructor(to_span(arguments_types), options);
 		if (constructor.is_invocable() && _allocate(t_type))
 		{
 			bool const invoke_successful = function_helpers::invoke(
@@ -422,6 +422,12 @@ object object::cast(cvr_type t_type) const
 	return result;
 }
 
+//! @brief Cast this object to its own type, but with potentially different cvr-qualifiers.
+//! If the target type is non-reference, then a copy or a move will be performed.
+//! Precondition: The object is non-empty, the target type is not volatile non-reference, and the unqualified target type is the same as the object type.
+//! @param t_qualifiers The target type.
+//! @param t_dont_move If true, then copy will be attempted even when a move should be preferred.
+//! @return A (potentially cvr-qualified) object on success; an empty object otherwise.
 object object::_self_cast(cvr_type t_qualifiers, bool t_dont_move) const
 {
 	// This logic block must stay in sync with 'cvr_type::can_cast()'.
@@ -452,6 +458,11 @@ object object::_self_cast(cvr_type t_qualifiers, bool t_dont_move) const
 	return result;
 }
 
+//! @brief Perform upcasting of this object's value to one of its base classes.
+//! If the target type is non-reference, then a copy will be performed.
+//! Precondition: The object is non-empty, and the target type is not volatile non-reference.
+//! @param t_type The target type.
+//! @return A (potentially cvr-qualified) object on success; an empty object otherwise.
 object object::_upcast(cvr_type t_type) const
 {
 	// This logic block must stay in sync with 'cvr_type::can_cast()'.
@@ -488,6 +499,12 @@ object object::_upcast(cvr_type t_type) const
 	return result;
 }
 
+//! @brief Perform conversion of this object's value by invoking either a suitable converting constructor or a suitable conversion operator.
+//! If the target type is reference, then the conversion might return either a reference or a value, depending on the chosen conversion function.
+//! If the target type is non-reference, then the conversion ensures that a value is returned; if a conversion operator that yields a reference is used, then a copy is performed to produce the result.
+//! Precondition: The object is non-empty, and the target type is not volatile non-reference.
+//! @param t_type The target type.
+//! @return A (potentially cvr-qualified) object on success; an empty object otherwise.
 object object::_convert(cvr_type t_type) const
 {
 	// This logic block must stay in sync with 'cvr_type::can_cast()'.
@@ -588,12 +605,12 @@ bool object::invoke(const_string_view t_member_function_name, span<object const>
 	if (!is_empty())
 	{
 		// Find a suitable function by checking against the arguments types.
-		std::vector<cvr_type> argument_types;
-		argument_types.reserve(t_arguments.get_size());
+		std::vector<cvr_type> arguments_types;
+		arguments_types.reserve(t_arguments.get_size());
 		std::transform(
 			t_arguments.cbegin(),
 			t_arguments.cend(),
-			std::back_inserter(argument_types),
+			std::back_inserter(arguments_types),
 			[](object const& t_object) { return t_object.get_cvr_type(); }
 		);
 
@@ -605,7 +622,7 @@ bool object::invoke(const_string_view t_member_function_name, span<object const>
 			(lookup_option::volatile_this * is_volatile());
 
 		return m_type
-			.find_function(t_member_function_name, to_span(argument_types), options)
+			.find_function(t_member_function_name, to_span(arguments_types), options)
 			.invoke(*this, t_arguments, t_return_value);
 	}
 

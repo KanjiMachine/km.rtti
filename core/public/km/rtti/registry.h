@@ -23,13 +23,17 @@ class variable;
 namespace km::rtti
 {
 
-//! @brief Collection of RTTI identifiers.
+//! @brief Dynamic collection of RTTI identifiers (types, variables and functions).
+//! An RTTI registry doesn't store invalid identifiers; if an identifier is invalidated (because the corresponding info object is deleted),
+//! then it's automatically removed from the registry.
 class registry
 {
 	class state;
 
 public:
+	//! @brief Create an empty registry.
 	KM_RTTI_API registry();
+
 	KM_RTTI_API ~registry();
 
 	//! @brief Check whether this is the global registry or not.
