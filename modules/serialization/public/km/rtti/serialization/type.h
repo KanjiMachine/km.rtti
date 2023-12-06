@@ -18,13 +18,17 @@ namespace km::rtti
 {
 
 //! @brief Serialization save function for RTTI type identifiers.
-//! Only RTTI types with a valid serialization ID can be serialized.
+//! The save function succeeds if the identifier meets one of the following requirements:
+//! - The identifier is invalid.
+//! - The identifier refers to a type with a valid serialization ID (km::rtti::serialization::id).
 //! @param t_object The RTTI type identifier to serialize.
 //! @param t_archive The serialization archive.
 KM_RTTI_SERIALIZATION_API void save(serialization::archive& t_archive, type const& t_object);
 
 //! @brief Serialization restore function for RTTI type identifiers.
-//! Only RTTI types with a valid serialization ID can be serialized.
+//! The restore function succeeds if the serialized data comes from an identifier that meets one of the following requirements:
+//! - The identifier is invalid.
+//! - The identifier refers to a type with a valid serialization ID (km::rtti::serialization::id).
 //! @param t_object The RTTI type identifier to serialize.
 //! @param t_archive The serialization archive.
 KM_RTTI_SERIALIZATION_API void restore(serialization::archive& t_archive, type& t_object);

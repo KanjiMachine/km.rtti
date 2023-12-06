@@ -291,6 +291,7 @@
 	<Intrinsic Name="type_is_std_u8string_view" Expression='(t_type.m_info != nullptr) &amp;&amp; (strncmp(t_type.m_info->m_name.m_begin, "class std::basic_string_view&lt;char8_t,struct std::char_traits&lt;char8_t&gt; &gt; ", t_type.m_info->m_name.m_size) == 0)'><Parameter Name="t_type" Type="km::rtti::type const&amp;"/></Intrinsic>
 	<Intrinsic Name="type_is_std_u16string_view" Expression='(t_type.m_info != nullptr) &amp;&amp; (strncmp(t_type.m_info->m_name.m_begin, "class std::basic_string_view&lt;char16_t,struct std::char_traits&lt;char16_t&gt; &gt; ", t_type.m_info->m_name.m_size) == 0)'><Parameter Name="t_type" Type="km::rtti::type const&amp;"/></Intrinsic>
 	<Intrinsic Name="type_is_std_u32string_view" Expression='(t_type.m_info != nullptr) &amp;&amp; (strncmp(t_type.m_info->m_name.m_begin, "class std::basic_string_view&lt;char32_t,struct std::char_traits&lt;char32_t&gt; &gt; ", t_type.m_info->m_name.m_size) == 0)'><Parameter Name="t_type" Type="km::rtti::type const&amp;"/></Intrinsic>
+	<Intrinsic Name="type_is_km_rtti_serialization_id" Expression='(t_type.m_info != nullptr) &amp;&amp; (strncmp(t_type.m_info->m_name.m_begin, "class km::rtti::serialization::id", t_type.m_info->m_name.m_size) == 0)'><Parameter Name="t_type" Type="km::rtti::type const&amp;"/></Intrinsic>
 
 	<Type Name="km::rtti::object">
 		<Intrinsic Name="is_empty" Expression="m_type.m_info == nullptr" />
@@ -365,6 +366,8 @@
 		<DisplayString Condition="type_is_std_u8string_view(m_type)" Optional="true">[std::u8string_view] {*(std::u8string_view*)get_data()}</DisplayString>
 		<DisplayString Condition="type_is_std_u16string_view(m_type)" Optional="true">[std::u16string_view] {*(std::u16string_view*)get_data()}</DisplayString>
 		<DisplayString Condition="type_is_std_u32string_view(m_type)" Optional="true">[std::u32string_view] {*(std::u32string_view*)get_data()}</DisplayString>
+		<DisplayString Condition="type_is_km_rtti_serialization_id(m_type)" Optional="true">[km::rtti::serialization::id] {*(km.rtti.serialization-d.dll!km::rtti::serialization::id*)get_data()}</DisplayString>
+		<DisplayString Condition="type_is_km_rtti_serialization_id(m_type)" Optional="true">[km::rtti::serialization::id] {*(km.rtti.serialization.dll!km::rtti::serialization::id*)get_data()}</DisplayString>
 		<DisplayString Condition="!is_empty()">Object [{m_type}]</DisplayString>
 		<Expand>
 			<Item Name="Type" Condition="!is_empty()">m_type</Item>
@@ -438,6 +441,8 @@
 			<Item Name="Data" Condition="type_is_std_u8string_view(m_type)" Optional="true">*(std::u8string_view*)get_data()</Item>
 			<Item Name="Data" Condition="type_is_std_u16string_view(m_type)" Optional="true">*(std::u16string_view*)get_data()</Item>
 			<Item Name="Data" Condition="type_is_std_u32string_view(m_type)" Optional="true">*(std::u32string_view*)get_data()</Item>
+			<Item Name="Data" Condition="type_is_km_rtti_serialization_id(m_type)" Optional="true">*(km.rtti.serialization-d.dll!km::rtti::serialization::id*)get_data()</Item>
+			<Item Name="Data" Condition="type_is_km_rtti_serialization_id(m_type)" Optional="true">*(km.rtti.serialization.dll!km::rtti::serialization::id*)get_data()</Item>
 		</Expand>
 	</Type>
 
@@ -525,6 +530,7 @@
 		<DisplayString Condition="type_is_std_u8string_view(m_type) &amp;&amp; is_empty()" Optional="true">[std::u8string_view] &lt;empty&gt;</DisplayString>
 		<DisplayString Condition="type_is_std_u16string_view(m_type) &amp;&amp; is_empty()" Optional="true">[std::u16string_view] &lt;empty&gt;</DisplayString>
 		<DisplayString Condition="type_is_std_u32string_view(m_type) &amp;&amp; is_empty()" Optional="true">[std::u32string_view] &lt;empty&gt;</DisplayString>
+		<DisplayString Condition="type_is_km_rtti_serialization_id(m_type) &amp;&amp; is_empty()" Optional="true">[km::rtti::serialization::id] &lt;empty&gt;</DisplayString>
 		<!-- Valid and non-empty display string for each "pre-defined type". -->
 		<DisplayString Condition="is_valid() &amp;&amp; is_empty()">[{m_type}] &lt;empty&gt;</DisplayString>
 		<DisplayString Condition="type_is_bool(m_type) &amp;&amp; !is_empty()" Optional="true">[bool] {{ Size={m_size} }}</DisplayString>
@@ -594,6 +600,7 @@
 		<DisplayString Condition="type_is_std_u8string_view(m_type) &amp;&amp; !is_empty()" Optional="true">[std::u8string_view] {{ Size={m_size} }}</DisplayString>
 		<DisplayString Condition="type_is_std_u16string_view(m_type) &amp;&amp; !is_empty()" Optional="true">[std::u16string_view] {{ Size={m_size} }}</DisplayString>
 		<DisplayString Condition="type_is_std_u32string_view(m_type) &amp;&amp; !is_empty()" Optional="true">[std::u32string_view] {{ Size={m_size} }}</DisplayString>
+		<DisplayString Condition="type_is_km_rtti_serialization_id(m_type) &amp;&amp; !is_empty()" Optional="true">[km::rtti::serialization::id] {{ Size={m_size} }}</DisplayString>
 		<DisplayString Condition="is_valid() &amp;&amp; !is_empty()">[{m_type}] {{ Size={m_size} }}</DisplayString>
 		<Expand>
 			<Item Name="Type">m_type</Item>
@@ -668,6 +675,8 @@
 			<ArrayItems Condition="type_is_std_u8string_view(m_type)" Optional="true"><Size>m_size</Size><ValuePointer>(std::u8string_view*)m_data</ValuePointer></ArrayItems>
 			<ArrayItems Condition="type_is_std_u16string_view(m_type)" Optional="true"><Size>m_size</Size><ValuePointer>(std::u16string_view*)m_data</ValuePointer></ArrayItems>
 			<ArrayItems Condition="type_is_std_u32string_view(m_type)" Optional="true"><Size>m_size</Size><ValuePointer>(std::u32string_view*)m_data</ValuePointer></ArrayItems>
+			<ArrayItems Condition="type_is_km_rtti_serialization_id(m_type)" Optional="true"><Size>m_size</Size><ValuePointer>(km.rtti.serialization-d.dll!km::rtti::serialization::id*)m_data</ValuePointer></ArrayItems>
+			<ArrayItems Condition="type_is_km_rtti_serialization_id(m_type)" Optional="true"><Size>m_size</Size><ValuePointer>(km.rtti.serialization.dll!km::rtti::serialization::id*)m_data</ValuePointer></ArrayItems>
 		</Expand>
 	</Type>
 
