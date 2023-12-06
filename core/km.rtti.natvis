@@ -79,7 +79,7 @@
 				<Item Name="Rank">(unsigned __int64)_rank</Item>
 			</CustomListItems>
 			<Item Name="Return type" Condition="is_function()">m_category_specific_info.function_specific.return_type</Item>
-			<Item Name="Argument types" Condition="is_function()">_this()->m_category_specific_info.function_specific.argument_types</Item>
+			<Item Name="Argument types" Condition="is_function()">_this()->m_category_specific_info.function_specific.arguments_types</Item>
 			<Item Name="Base classes" Condition="is_class()">_this()->m_category_specific_info.class_specific.base_classes</Item>
 			<Item Name="Variables" Condition="is_class()">_this()->m_category_specific_info.class_specific.variables</Item>
 			<Item Name="Functions">_this()->m_functions</Item>
