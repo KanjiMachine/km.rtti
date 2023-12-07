@@ -1,0 +1,36 @@
+//!
+//! @file   km/rtti/serialization/variable.h
+//! @author KanjiMachine
+//! @brief  Serialization of RTTI variable identifiers.
+//!
+
+#pragma once
+
+// km.rtti
+#include <km/rtti/variable.h>
+
+namespace km::serialization
+{
+class archive;
+}
+
+namespace km::rtti
+{
+
+//! @brief Serialization save function for RTTI variable identifiers.
+//! The save function succeeds if the identifier meets one of the following requirements:
+//! - The identifier is invalid.
+//! - The identifier refers to a variable with a valid serialization ID (km::rtti::serialization::id).
+//! @param t_object The RTTI variable identifier to serialize.
+//! @param t_archive The serialization archive.
+KM_RTTI_SERIALIZATION_API void save(serialization::archive& t_archive, variable const& t_object);
+
+//! @brief Serialization restore function for RTTI variable identifiers.
+//! The restore function succeeds if the serialized data comes from an identifier that meets one of the following requirements:
+//! - The identifier is invalid.
+//! - The identifier refers to a variable with a valid serialization ID (km::rtti::serialization::id).
+//! @param t_object The RTTI variable identifier to serialize.
+//! @param t_archive The serialization archive.
+KM_RTTI_SERIALIZATION_API void restore(serialization::archive& t_archive, variable& t_object);
+
+}

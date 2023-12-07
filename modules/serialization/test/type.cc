@@ -12,6 +12,7 @@
 #include <km/rtti/data.h>
 #include <km/rtti/extension_framework.h>
 #include <km/rtti/info/type_info.h>
+#include <km/rtti/system.h>
 #include <km/rtti/type.h>
 
 // km.rtti.serialization
@@ -26,55 +27,10 @@
 // km.test
 #include <km/test/framework.h>
 
+#include "utils/assert_handler.h"
+
 namespace km::rtti::serialization::unit_tests
 {
-
-//! @brief Custom exception class thrown by the assert handler.
-class assert_handler_exception : public std::runtime_error
-{
-public:
-	assert_handler_exception() :
-		std::runtime_error{ "KM_RTTI_ASSERT" }
-	{
-	}
-};
-
-//! @brief RAII class that installs a custom assert handler.
-//! The assert handler will throw an exception, which will cause the current test to fail.
-//! The old handler is restored on destruction.
-class scoped_assert_handler
-{
-public:
-	scoped_assert_handler() :
-		m_previous_handler{ install_assert_handler(&_handler) }
-	{
-	}
-
-	~scoped_assert_handler()
-	{
-		install_assert_handler(std::move(m_previous_handler));
-	}
-
-private:
-	static void _handler(assert_info const& t_info)
-	{
-		// Print the assert's details.
-		test::log() << "An assert has been triggered inside km.rtti! Here are the details:";
-		test::log() << "  File:      " << t_info.file_name;
-		test::log() << "  Line:      " << t_info.line_number;
-		test::log() << "  Condition: " << t_info.condition;
-		if (!t_info.message.empty())
-		{
-			test::log() << "  Message:   " << t_info.message;
-		}
-
-		// The test is failed.
-		throw assert_handler_exception{};
-	}
-
-private:
-	assert_handler m_previous_handler;
-};
 
 KM_RTTI_EXTEND_CPP_TYPE(int, t_type)
 {
@@ -89,7 +45,7 @@ KM_RTTI_EXTEND_CPP_TYPE(bool, t_type)
 //! @brief Test that an RTTI type with a valid serialization ID can be serialized back and forth.
 KM_TEST("km/rtti/serialization/type/round_trip")
 {
-	scoped_assert_handler const rtti_assert_scope;
+	assert_handler_scope const rtti_assert_scope;
 	system const rtti_system;
 
 	// Type 'int' has a valid serialization ID.
@@ -131,7 +87,7 @@ KM_TEST("km/rtti/serialization/type/round_trip")
 //! @brief Test that serialization of an RTTI type that doesn't have a valid serialization ID fails with a serialization run-time error.
 KM_TEST("km/rtti/serialization/type/no_id")
 {
-	scoped_assert_handler const rtti_assert_scope;
+	assert_handler_scope const rtti_assert_scope;
 	system const rtti_system;
 
 	// Type 'float' doesn't have a serialization ID.
@@ -165,7 +121,7 @@ KM_TEST("km/rtti/serialization/type/no_id")
 //! @brief Test that deserialization of an RTTI type identifier that doesn't map to a valid type fails with a serialization run-time error.
 KM_TEST("km/rtti/serialization/type/invalid_input")
 {
-	scoped_assert_handler const rtti_assert_scope;
+	assert_handler_scope const rtti_assert_scope;
 	system const rtti_system;
 
 	buffer_stream text_buffer;

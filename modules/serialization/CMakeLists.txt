@@ -44,7 +44,9 @@ target_link_libraries(
 set(
 	PUBLIC_SOURCES
 	"data.h"
+	"function.h"
 	"type.h"
+	"variable.h"
 )
 list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 
@@ -52,9 +54,11 @@ list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 set(
 	PRIVATE_SOURCES
 	"data.cc"
+	"function.cc"
 	"id_map.cc"
 	"id_map.h"
 	"type.cc"
+	"variable.cc"
 )
 list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 
@@ -128,7 +132,12 @@ if(BUILD_TESTING)
 	# Private sources.
 	set(
 		PRIVATE_SOURCES
+		"function.cc"
 		"type.cc"
+		"variable.cc"
+		# Unit tests utilities.
+		"utils/assert_handler.cc"
+		"utils/assert_handler.h"
 	)
 	list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 
