@@ -44,7 +44,10 @@ target_link_libraries(
 set(
 	PUBLIC_SOURCES
 	"data.h"
+	"data.inl"
 	"function.h"
+	"object.h"
+	"object.inl"
 	"type.h"
 	"variable.h"
 )
@@ -55,6 +58,7 @@ set(
 	PRIVATE_SOURCES
 	"data.cc"
 	"function.cc"
+	"object.cc"
 	"id_map.cc"
 	"id_map.h"
 	"type.cc"
@@ -133,6 +137,7 @@ if(BUILD_TESTING)
 	set(
 		PRIVATE_SOURCES
 		"function.cc"
+		"object.cc"
 		"type.cc"
 		"variable.cc"
 		# Unit tests utilities.
