@@ -1,4 +1,4 @@
-km_dependency(km.common GIT_COMMIT e9236d647f5c12cf106cbd9a1bd312a9c429883b)
-km_dependency(km.serialization GIT_COMMIT e885bc05584de86f45cd05b8d0258d9fe3dea2dd)
-km_dependency(km.test GIT_COMMIT 7363d729eec9a5c0c8a2cb7cae3fe61dfe2546a2)
-km_dependency(km.type_id GIT_COMMIT a6cb1cba0ac89229c45438429716f9d49455cb7e)
+km_dependency(km.common GIT_COMMIT d7d6966bf7d78e93799e9b46cf800b98879ce6fe)
+km_dependency(km.serialization GIT_COMMIT b3ef6b0297da27a8f20dc0435a446c409974fd52)
+km_dependency(km.test GIT_COMMIT c3ad1e390f55e32a1bddd68e672c753fb3f23280)
+km_dependency(km.type_id GIT_COMMIT bca8f96819bf19a591da9ab52042c4a135f8069a)

@@ -33,4 +33,16 @@ KM_RTTI_SERIALIZATION_API void save(serialization::archive& t_archive, type cons
 //! @param t_archive The serialization archive.
 KM_RTTI_SERIALIZATION_API void restore(serialization::archive& t_archive, type& t_object);
 
+//! @brief Serialization save function for cvr-qualified RTTI type identifiers.
+//! The requirements for unqualified RTTI type identifiers apply here as well.
+//! @param t_object The cvr-qualified RTTI type identifier to serialize.
+//! @param t_archive The serialization archive.
+KM_RTTI_SERIALIZATION_API void save(serialization::archive& t_archive, cvr_type const& t_object);
+
+//! @brief Serialization restore function for cvr-qualified RTTI type identifiers.
+//! The requirements for unqualified RTTI type identifiers apply here as well.
+//! @param t_object The cvr-qualified RTTI type identifier to serialize.
+//! @param t_archive The serialization archive.
+KM_RTTI_SERIALIZATION_API void restore(serialization::archive& t_archive, cvr_type& t_object);
+
 }
