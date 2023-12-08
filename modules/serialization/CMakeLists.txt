@@ -43,6 +43,7 @@ target_link_libraries(
 # Public sources.
 set(
 	PUBLIC_SOURCES
+	"context.h"
 	"data.h"
 	"data.inl"
 	"function.h"

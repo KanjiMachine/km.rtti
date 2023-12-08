@@ -14,10 +14,12 @@
 
 // km.serialization
 #include <km/serialization/archive.h>
+#include <km/serialization/context.h>
 #include <km/serialization/error.h>
 #include <km/serialization/interfaces/any.h>
 #include <km/serialization/traits.h>
 
+#include "context.h"
 #include "data.h"
 #include "type.h"
 
@@ -28,9 +30,10 @@ namespace km::rtti::serialization::detail_object
 class _any_impl : public serialization::any
 {
 public:
-	explicit _any_impl(object& t_object) :
+	explicit _any_impl(object& t_object, archive& t_archive) :
 		m_object{ t_object },
-		m_set_const{}
+		m_set_const{},
+		m_context{ t_archive }
 	{
 	}
 
@@ -57,14 +60,30 @@ public:
 			m_object.destroy();
 			if (object_type.is_valid())
 			{
-				if (!m_object.create(default_initialization, object_type.get_unqualified_type()))
+				type const unqualified_object_type = object_type.get_unqualified_type();
+				if (!m_context.get_context())
 				{
-					const_string_view const type_name = object_type.get_unqualified_type().get_name();
-					throw runtime_error{
-						t_archive,
-						"Cannot restore RTTI object; failed to default-initialize a value of type '" KM_FMT_STRING_VIEW "'.",
-						KM_FMTARG_STRING_VIEW(type_name)
-					};
+					if (!m_object.create(default_initialization, unqualified_object_type))
+					{
+						const_string_view const type_name = unqualified_object_type.get_name();
+						throw runtime_error{
+							t_archive,
+							"Cannot restore RTTI object; failed default initialization of a value of type '" KM_FMT_STRING_VIEW "'.",
+							KM_FMTARG_STRING_VIEW(type_name)
+						};
+					}
+				}
+				else
+				{
+					if (!m_object.create(custom_initialization, unqualified_object_type, m_context.get_context()->arguments))
+					{
+						const_string_view const type_name = unqualified_object_type.get_name();
+						throw runtime_error{
+							t_archive,
+							"Cannot restore RTTI object; failed custom initialization of a value of type '" KM_FMT_STRING_VIEW "'.",
+							KM_FMTARG_STRING_VIEW(type_name)
+						};
+					}
 				}
 
 				// If the serialized type is const, then we must apply const-ness after serializing the value.
@@ -103,6 +122,7 @@ public:
 private:
 	object& m_object;
 	bool m_set_const;
+	exclusive_context_access<custom_initialization_context const> m_context;
 };
 
 }
@@ -114,7 +134,7 @@ namespace km::rtti
 
 void serialize(serialization::archive& t_archive, object& t_object)
 {
-	t_archive(serialization::detail_object::_any_impl{ t_object });
+	t_archive(serialization::detail_object::_any_impl{ t_object, t_archive });
 }
 
 namespace serialization::detail_object
