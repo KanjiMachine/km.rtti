@@ -47,6 +47,8 @@ set(
 	"data.h"
 	"data.inl"
 	"function.h"
+	"interface.h"
+	"interface.inl"
 	"object.h"
 	"object.inl"
 	"type.h"
@@ -138,6 +140,7 @@ if(BUILD_TESTING)
 	set(
 		PRIVATE_SOURCES
 		"function.cc"
+		"interface.cc"
 		"object.cc"
 		"type.cc"
 		"variable.cc"

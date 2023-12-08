@@ -34,6 +34,7 @@ KM_TEST("km/rtti/interface/empty")
 	system const rtti_system;
 
 	interface<simple_struct> const interface;
+	KM_TEST_REQUIRED(interface.is_empty());
 	KM_TEST_REQUIRED(!interface.is_valid());
 	KM_TEST_REQUIRED(!interface);
 	KM_TEST_REQUIRED(!interface.get_type().is_valid());
@@ -50,6 +51,7 @@ KM_TEST("km/rtti/interface/same_class")
 	system const rtti_system;
 
 	interface<simple_struct> const interface{ object::make<simple_struct>(default_initialization) };
+	KM_TEST_REQUIRED(!interface.is_empty());
 	KM_TEST_REQUIRED(interface.is_valid());
 	KM_TEST_REQUIRED(interface);
 	KM_TEST_REQUIRED(interface.get_type() == query_type<simple_struct>());
@@ -71,6 +73,7 @@ KM_TEST("km/rtti/interface/unrelated_types")
 	system const rtti_system;
 
 	interface<simple_struct> const interface{ object::make<another_struct>(default_initialization) };
+	KM_TEST_REQUIRED(!interface.is_empty());
 	KM_TEST_REQUIRED(!interface.is_valid());
 	KM_TEST_REQUIRED(!interface);
 	KM_TEST_REQUIRED(!interface.get_type().is_valid());
@@ -128,6 +131,7 @@ KM_TEST("km/rtti/interface/derived_class")
 
 	{
 		interface<simple_interface> const interface{ object::make<simple_implementation_a>(default_initialization) };
+		KM_TEST_REQUIRED(!interface.is_empty());
 		KM_TEST_REQUIRED(interface.is_valid());
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface.get_type() == query_type<simple_implementation_a>());
@@ -143,6 +147,7 @@ KM_TEST("km/rtti/interface/derived_class")
 
 	{
 		interface<simple_interface> const interface{ object::make<simple_implementation_b>(default_initialization) };
+		KM_TEST_REQUIRED(!interface.is_empty());
 		KM_TEST_REQUIRED(interface.is_valid());
 		KM_TEST_REQUIRED(interface);
 		KM_TEST_REQUIRED(interface.get_type() == query_type<simple_implementation_b>());

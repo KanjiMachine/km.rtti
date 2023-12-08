@@ -43,7 +43,7 @@ using namespace km::serialization;
 //! - (Input only) The object's content is const-qualified.
 //! - The object's content is not serializable (the content type doesn't have a valid serialization proxy) or it fails serialization.
 //! @param t_object The RTTI object to serialize.
-//! @return A decorator of implementation-defined type that serializes only the object's value.
+//! @return A decorator of implementation-defined type that serializes only the object's content.
 auto value_only(object const& t_object) noexcept;
 
 }

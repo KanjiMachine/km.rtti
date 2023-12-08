@@ -34,9 +34,14 @@ public:
 	interface(interface<U>&& t_other);
 	~interface();
 
+	//! @brief Check whether this interface holds a value or not.
+	//! An empty interface is always invalid, but the opposite is not always true.
+	//! @return true if it's empty; false otherwise.
+	bool is_empty() const noexcept { return m_object.is_empty(); }
+
 	//! @brief Check whether this interface is valid or not.
 	//! A valid interface contains an object whose value can be upcasted to the interface's type.
-	//! An invalid interface can still contain a valid object.
+	//! An invalid interface can still be non-empty.
 	//! @return true if it's valid; false otherwise.
 	bool is_valid() const noexcept { return m_value != nullptr; }
 
