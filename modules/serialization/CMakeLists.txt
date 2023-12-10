@@ -147,6 +147,8 @@ if(BUILD_TESTING)
 		# Unit tests utilities.
 		"utils/assert_handler.cc"
 		"utils/assert_handler.h"
+		"utils/test_types.cc"
+		"utils/test_types.h"
 	)
 	list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 

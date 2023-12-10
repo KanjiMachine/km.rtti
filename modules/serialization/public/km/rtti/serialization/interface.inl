@@ -39,17 +39,17 @@ namespace detail_interface
 
 //! @brief Decorator class that serializes only the value of an RTTI interface.
 template<typename T>
-class _value_only
+class _content_only
 {
 public:
-	explicit _value_only(interface<T> const& t_interface) noexcept :
+	explicit _content_only(interface<T> const& t_interface) noexcept :
 		m_interface{ t_interface }
 	{
 	}
 
 	void serialize(archive& t_archive)
 	{
-		t_archive(value_only(m_interface.get_object()));
+		t_archive(content_only(m_interface.get_object()));
 	}
 
 private:
@@ -59,9 +59,9 @@ private:
 }
 
 template<typename T>
-auto value_only(interface<T> const& t_object) noexcept
+auto content_only(interface<T> const& t_object) noexcept
 {
-	return detail_object::_value_only{ t_object };
+	return detail_object::_content_only{ t_object };
 }
 
 }
@@ -69,4 +69,4 @@ auto value_only(interface<T> const& t_object) noexcept
 }
 
 template<typename T>
-KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::rtti::serialization::detail_interface::_value_only<T>))
+KM_SERIALIZATION_TRANSPARENT_DECORATOR_TEMPLATE((km::rtti::serialization::detail_interface::_content_only<T>))

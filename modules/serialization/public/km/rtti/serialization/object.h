@@ -19,15 +19,13 @@ namespace km::rtti
 
 //! @brief Serialization function for RTTI objects.
 //! This function serializes RTTI objects through the any interface (km::serialization::any); the object's identity (the type information) and value are serialized.
-//! Input serialization fails (with a serialization exception) if:
-//! - The object's content type cannot be restored.
-//! - The restored object's content type is valid, but not default-constructible.
-//! - The restored object's content type is a reference or it's volatile-qualified.
-//! - The restored object's value is not serializable (the value type doesn't have a valid serialization proxy) or it cannot be restored.
-//! Output serialization fails (with a serialization exception) if:
-//! - The object is non-empty, and its content is either a reference or it's volatile-qualified.
-//! - The object is non-empty, and its type is not serializable (the value type doesn't have a valid serialization ID).
-//! - The object is non-empty, and its value is not serializable (the value type doesn't have a valid serialization proxy).
+//! Serialization of this decorator uses the following serialization contexts in exclusive access mode:
+//! - 'km::rtti::serialization::custom_initialization_context': If a context of this type is available, then custom initialization is used when initializing the object; otherwise, default initialization is used.
+//! Serialization fails if:
+//! - (Input only) The object's content cannot be initialized.
+//! - The object's content type is a reference or it's volatile-qualified.
+//! - The object's content type is not serializable.
+//! - The object's content type doesn't have a valid serialization proxy.
 //! @param t_object The RTTI object to serialize.
 //! @param t_archive The serialization archive.
 KM_RTTI_SERIALIZATION_API void serialize(serialization::archive& t_archive, object& t_object);
@@ -37,14 +35,15 @@ namespace serialization
 
 using namespace km::serialization;
 
-//! @brief Create a decorator object that serializes only the value of an RTTI object (its identity is preserved).
-//! Serialization of the RTTI object's value fails if:
+//! @brief Create a decorator object that serializes only the content of an RTTI object.
+//! Serialization of this decorator doesn't use any serialization context.
+//! Serialization fails if:
 //! - The object's content is volatile-qualified.
 //! - (Input only) The object's content is const-qualified.
-//! - The object's content is not serializable (the content type doesn't have a valid serialization proxy) or it fails serialization.
+//! - The object's content type doesn't have a valid serialization proxy.
 //! @param t_object The RTTI object to serialize.
-//! @return A decorator of implementation-defined type that serializes only the object's content.
-auto value_only(object const& t_object) noexcept;
+//! @return An implementation-defined decorator object that must be passed to archive::operator().
+auto content_only(object const& t_object) noexcept;
 
 }
 

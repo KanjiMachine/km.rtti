@@ -9,7 +9,6 @@
 
 // km.rtti
 #include <km/rtti/data.h>
-#include <km/rtti/extension_framework.h>
 #include <km/rtti/function.h>
 #include <km/rtti/info/function_info.h>
 #include <km/rtti/system.h>
@@ -27,47 +26,21 @@
 #include <km/test/framework.h>
 
 #include "utils/assert_handler.h"
+#include "utils/test_types.h"
 
 namespace km::rtti::serialization::unit_tests
 {
 
-static bool serializable_function(int t_value)
-{
-	return false;
-}
-
-static bool non_serializable_function_1(int t_value)
-{
-	return false;
-}
-
-static bool non_serializable_function_2(int t_value)
-{
-	return false;
-}
-
-KM_RTTI_EXTEND_CPP_FUNCTION(serializable_function, t_function)
-{
-	t_function.add_data<id>("9a75fd1c-3cd7-446a-b741-2a9b3f518e08"_uuid);
-}
-
-KM_RTTI_EXTEND_CPP_FUNCTION(non_serializable_function_2, t_function)
-{
-	t_function.add_data<id>(uuid::nil());
-}
-
-//! @brief Test that an RTTI function with a valid serialization ID can be serialized back and forth.
-KM_TEST("km/rtti/serialization/function/round_trip")
+// Test that an RTTI function with a valid serialization ID can be serialized back and forth.
+KM_TEST("km/rtti/serialization/function/serializable")
 {
 	assert_handler_scope const rtti_assert_scope;
 	system const rtti_system;
 
-	// Variable 'serializable_variable' has a valid serialization ID.
+	// Serializable function.
 	function const serializable_function_identifier = query_function<std::addressof(serializable_function)>();
 	KM_TEST_REQUIRED(query_data<id>(serializable_function_identifier) != nullptr);
 	KM_TEST_REQUIRED(query_data<id>(serializable_function_identifier)->get_uuid() != uuid::nil());
-
-	// Test round-trip serialization for function 'serializable_function'.
 	// Uncaught serialization exceptions will make the test fail.
 	buffer_stream text_buffer;
 	{
@@ -82,7 +55,7 @@ KM_TEST("km/rtti/serialization/function/round_trip")
 		KM_TEST_REQUIRED(input_function == serializable_function_identifier);
 	}
 
-	// Test round-trip serialization for the invalid identifier.
+	// Invalid identifier.
 	function const invalid_function = function::invalid();
 	text_buffer.clear_buffer();
 	{
@@ -98,41 +71,40 @@ KM_TEST("km/rtti/serialization/function/round_trip")
 	}
 }
 
-//! @brief Test that serialization of an RTTI function that doesn't have a valid serialization ID fails with a serialization run-time error.
-KM_TEST("km/rtti/serialization/function/no_id")
+// Test that serialization of an RTTI function that doesn't have a valid serialization ID fails with a serialization run-time error.
+KM_TEST("km/rtti/serialization/function/non_serializable")
 {
 	assert_handler_scope const rtti_assert_scope;
 	system const rtti_system;
 
-	// Function 'non_serializable_function_1' doesn't have a serialization ID.
-	function const non_serializable_function_1_identifier = query_function<std::addressof(non_serializable_function_1)>();
-	KM_TEST_REQUIRED(query_data<id>(non_serializable_function_1_identifier) == nullptr);
-
-	// Function 'non_serializable_function_2' has a serialization ID, but it's invalid.
-	function const non_serializable_function_2_identifier = query_function<std::addressof(non_serializable_function_2)>();
-	KM_TEST_REQUIRED(query_data<id>(non_serializable_function_2_identifier) != nullptr);
-	KM_TEST_REQUIRED(query_data<id>(non_serializable_function_2_identifier)->get_uuid() == uuid::nil());
-
+	// Function without a serialization ID.
+	function const function_without_id_identifier = query_function<std::addressof(function_without_id)>();
+	KM_TEST_REQUIRED(query_data<id>(function_without_id_identifier) == nullptr);
 	buffer_stream text_buffer;
 	try
 	{
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
-		archive(non_serializable_function_1_identifier);
+		archive(function_without_id_identifier);
 		KM_TEST_FAILED;
 	}
 	catch (runtime_error const&) {}
+
+	// Function with an invalid serialization ID.
+	function const function_with_invalid_id_identifier = query_function<std::addressof(function_with_invalid_id)>();
+	KM_TEST_REQUIRED(query_data<id>(function_with_invalid_id_identifier) != nullptr);
+	KM_TEST_REQUIRED(query_data<id>(function_with_invalid_id_identifier)->get_uuid() == uuid::nil());
 
 	text_buffer.seek(0, seek_mode::start);
 	try
 	{
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
-		archive(non_serializable_function_2_identifier);
+		archive(function_with_invalid_id_identifier);
 		KM_TEST_FAILED;
 	}
 	catch (runtime_error const&) {}
 }
 
-//! @brief Test that deserialization of an RTTI function identifier that doesn't map to a valid function fails with a serialization run-time error.
+// Test that deserialization of an RTTI function identifier that doesn't map to a valid function fails with a serialization run-time error.
 KM_TEST("km/rtti/serialization/function/invalid_input")
 {
 	assert_handler_scope const rtti_assert_scope;

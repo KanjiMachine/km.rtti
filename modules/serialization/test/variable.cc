@@ -9,7 +9,6 @@
 
 // km.rtti
 #include <km/rtti/data.h>
-#include <km/rtti/extension_framework.h>
 #include <km/rtti/info/variable_info.h>
 #include <km/rtti/system.h>
 #include <km/rtti/variable.h>
@@ -27,36 +26,21 @@
 #include <km/test/framework.h>
 
 #include "utils/assert_handler.h"
+#include "utils/test_types.h"
 
 namespace km::rtti::serialization::unit_tests
 {
 
-static int serializable_variable;
-static int non_serializable_variable_1;
-static int non_serializable_variable_2;
-
-KM_RTTI_EXTEND_CPP_VARIABLE(serializable_variable, t_variable)
-{
-	t_variable.add_data<id>("2aa1de21-e054-487c-bdfd-b067113647a3"_uuid);
-}
-
-KM_RTTI_EXTEND_CPP_VARIABLE(non_serializable_variable_2, t_variable)
-{
-	t_variable.add_data<id>(uuid::nil());
-}
-
-//! @brief Test that an RTTI variable with a valid serialization ID can be serialized back and forth.
-KM_TEST("km/rtti/serialization/variable/round_trip")
+// Test that an RTTI variable with a valid serialization ID can be serialized back and forth.
+KM_TEST("km/rtti/serialization/variable/serializable")
 {
 	assert_handler_scope const rtti_assert_scope;
 	system const rtti_system;
 
-	// Variable 'serializable_variable' has a valid serialization ID.
+	// Serializable variable identifier.
 	variable const serializable_variable_identifier = query_variable<std::addressof(serializable_variable)>();
 	KM_TEST_REQUIRED(query_data<id>(serializable_variable_identifier) != nullptr);
 	KM_TEST_REQUIRED(query_data<id>(serializable_variable_identifier)->get_uuid() != uuid::nil());
-
-	// Test round-trip serialization for variable 'serializable_variable'.
 	// Uncaught serialization exceptions will make the test fail.
 	buffer_stream text_buffer;
 	{
@@ -71,7 +55,7 @@ KM_TEST("km/rtti/serialization/variable/round_trip")
 		KM_TEST_REQUIRED(input_variable == serializable_variable_identifier);
 	}
 
-	// Test round-trip serialization for the invalid identifier.
+	// Invalid identifier.
 	variable const invalid_variable = variable::invalid();
 	text_buffer.clear_buffer();
 	{
@@ -87,41 +71,40 @@ KM_TEST("km/rtti/serialization/variable/round_trip")
 	}
 }
 
-//! @brief Test that serialization of an RTTI variable that doesn't have a valid serialization ID fails with a serialization run-time error.
-KM_TEST("km/rtti/serialization/variable/no_id")
+// Test that serialization of an RTTI variable that doesn't have a valid serialization ID fails with a serialization run-time error.
+KM_TEST("km/rtti/serialization/variable/non_serializable")
 {
 	assert_handler_scope const rtti_assert_scope;
 	system const rtti_system;
 
-	// Variable 'non_serializable_variable_1' doesn't have a serialization ID.
-	variable const non_serializable_variable_1_identifier = query_variable<std::addressof(non_serializable_variable_1)>();
-	KM_TEST_REQUIRED(query_data<id>(non_serializable_variable_1_identifier) == nullptr);
-
-	// Variable 'non_serializable_variable_2' has a serialization ID, but it's invalid.
-	variable const non_serializable_variable_2_identifier = query_variable<std::addressof(non_serializable_variable_2)>();
-	KM_TEST_REQUIRED(query_data<id>(non_serializable_variable_2_identifier) != nullptr);
-	KM_TEST_REQUIRED(query_data<id>(non_serializable_variable_2_identifier)->get_uuid() == uuid::nil());
-
+	// Variable without a serialization ID.
+	variable const variable_without_id_identifier = query_variable<std::addressof(variable_without_id)>();
+	KM_TEST_REQUIRED(query_data<id>(variable_without_id_identifier) == nullptr);
 	buffer_stream text_buffer;
 	try
 	{
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
-		archive(non_serializable_variable_1_identifier);
+		archive(variable_without_id_identifier);
 		KM_TEST_FAILED;
 	}
 	catch (runtime_error const&) {}
+
+	// Variable with an invalid serialization ID.
+	variable const variable_with_invalid_id_identifier = query_variable<std::addressof(variable_with_invalid_id)>();
+	KM_TEST_REQUIRED(query_data<id>(variable_with_invalid_id_identifier) != nullptr);
+	KM_TEST_REQUIRED(query_data<id>(variable_with_invalid_id_identifier)->get_uuid() == uuid::nil());
 
 	text_buffer.seek(0, seek_mode::start);
 	try
 	{
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
-		archive(non_serializable_variable_2_identifier);
+		archive(variable_with_invalid_id_identifier);
 		KM_TEST_FAILED;
 	}
 	catch (runtime_error const&) {}
 }
 
-//! @brief Test that deserialization of an RTTI variable identifier that doesn't map to a valid variable fails with a serialization run-time error.
+// Test that deserialization of an RTTI variable identifier that doesn't map to a valid variable fails with a serialization run-time error.
 KM_TEST("km/rtti/serialization/variable/invalid_input")
 {
 	assert_handler_scope const rtti_assert_scope;

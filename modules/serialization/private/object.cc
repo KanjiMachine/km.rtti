@@ -27,7 +27,7 @@ namespace km::rtti::serialization::detail_object
 {
 
 //! @brief Implementation of the 'any' serialization interface for 'km::rtti::object'.
-class _any_impl : public serialization::any
+class _any_impl : public any
 {
 public:
 	explicit _any_impl(object& t_object, archive& t_archive) :
@@ -61,7 +61,7 @@ public:
 			if (object_type.is_valid())
 			{
 				type const unqualified_object_type = object_type.get_unqualified_type();
-				if (!m_context.get_context())
+				if (!m_context)
 				{
 					if (!m_object.create(default_initialization, unqualified_object_type))
 					{
@@ -75,7 +75,7 @@ public:
 				}
 				else
 				{
-					if (!m_object.create(custom_initialization, unqualified_object_type, m_context.get_context()->arguments))
+					if (!m_object.create(custom_initialization, unqualified_object_type, m_context->arguments))
 					{
 						const_string_view const type_name = unqualified_object_type.get_name();
 						throw runtime_error{
@@ -97,21 +97,23 @@ public:
 		else
 		{
 			cvr_type const object_type = m_object.get_cvr_type();
-			if (object_type.is_reference() || object_type.is_volatile())
+			if (!object_type.is_reference() && !object_type.is_volatile())
+			{
+				t_archive(object_type);
+			}
+			else
 			{
 				throw runtime_error{
 					t_archive,
 					"Cannot save RTTI object; the object contains either a reference or its content is volatile-qualified."
 				};
 			}
-
-			t_archive(object_type);
 		}
 	}
 
 	virtual void serialize_value(archive& t_archive) override
 	{
-		t_archive(value_only(m_object));
+		t_archive(content_only(m_object));
 		if (t_archive.is_input() && m_set_const)
 		{
 			m_object.set_const();
@@ -140,19 +142,22 @@ void serialize(serialization::archive& t_archive, object& t_object)
 namespace serialization::detail_object
 {
 
-void _value_only::serialize(archive& t_archive)
+void _content_only::serialize(archive& t_archive)
 {
 	proxy const* const serialization_proxy = query_data<proxy>(m_object.get_type());
 	if (serialization_proxy)
 	{
 		(*serialization_proxy)(t_archive, m_object);
-		return;
 	}
-
-	throw runtime_error{
-		t_archive,
-		"Cannot serialize RTTI object because its value type is not serializable (serialization proxy not found)."
-	};
+	else
+	{
+		const_string_view const type_name = m_object.get_type().get_name();
+		throw runtime_error{
+			t_archive,
+			"Cannot serialize RTTI object because its value type '" KM_FMT_STRING_VIEW "' is not serializable (serialization proxy not found).",
+			KM_FMTARG_STRING_VIEW(type_name)
+		};
+	}
 }
 
 }

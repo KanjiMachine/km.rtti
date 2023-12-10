@@ -54,7 +54,7 @@ using namespace km::serialization;
 //! @param t_object The RTTI interface to serialize.
 //! @return A decorator of implementation-defined type that serializes only the interface's actual content.
 template<typename T>
-auto value_only(interface<T> const& t_object) noexcept;
+auto content_only(interface<T> const& t_object) noexcept;
 
 }
 

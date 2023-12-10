@@ -1,4 +1,4 @@
 km_dependency(km.common GIT_COMMIT d7d6966bf7d78e93799e9b46cf800b98879ce6fe)
-km_dependency(km.serialization GIT_COMMIT b3ef6b0297da27a8f20dc0435a446c409974fd52)
+km_dependency(km.serialization GIT_COMMIT bf6c61cafe9dfff3a2030321601596faf56691ba)
 km_dependency(km.test GIT_COMMIT c3ad1e390f55e32a1bddd68e672c753fb3f23280)
 km_dependency(km.type_id GIT_COMMIT bca8f96819bf19a591da9ab52042c4a135f8069a)
