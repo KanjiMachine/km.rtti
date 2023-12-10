@@ -9,6 +9,8 @@
 // km.common
 #include <km/traits.h>
 
+#include "../data.h"
+#include "cpp_data.h"
 #include "function_info_extender.h"
 
 namespace km::rtti::extensions
@@ -20,6 +22,15 @@ class cpp_function_info_extender : protected function_info_extender
 {
 	static_assert(traits::is_function_pointer_v<std::remove_reference_t<decltype(F)>>, "Function must be a pointer to non-member function.");
 
+	template<typename DataDefinition, typename ...Arguments>
+	static constexpr bool _is_data_definition_constructible_with_arguments_v = std::conjunction_v<
+		traits::is_data_definition<DataDefinition>,
+		std::disjunction<
+			std::is_constructible<typename DataDefinition::data_type, implicit_function_argument_tag<F>&&, Arguments&&...>,
+			std::is_constructible<typename DataDefinition::data_type, Arguments&&...>
+		>
+	>;
+
 public:
 	//! @brief Create a native function info extender.
 	//! @param t_token The token that the extender will use.
@@ -28,9 +39,16 @@ public:
 	cpp_function_info_extender(cpp_function_info_extender const&) = default;
 	cpp_function_info_extender(cpp_function_info_extender&&) noexcept;
 
+	//! @brief Attach data based on a data definition.
+	//! An additional argument of type 'implicit_function_argument_tag<F>' will be forwarded as first argument if the data type's constructor supports it.
+	//! @tparam DataDefinition The data definition to use.
+	//! @param t_arguments Parameters to forward to the data object constructor.
+	//! @return true on success; false otherwise.
+	template<typename DataDefinition, typename ...Arguments, typename = std::enable_if_t<_is_data_definition_constructible_with_arguments_v<DataDefinition, Arguments...>>>
+	bool add_data(Arguments&& ...t_arguments);
+
 	using function_info_extender::get_next_formal_argument;
 	using function_info_extender::is_valid;
-	using function_info_extender::add_data;
 	using function_info_extender::add_custom_data;
 	using function_info_extender::operator bool;
 

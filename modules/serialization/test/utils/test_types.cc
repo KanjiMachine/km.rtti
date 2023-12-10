@@ -27,7 +27,7 @@ void serializable_struct::serialize(archive& t_archive)
 KM_RTTI_EXTEND_CPP_TYPE(serializable_struct, t_type)
 {
 	t_type.add_data<id>("6e5f7f0b-31cf-4551-b75b-e2483e56ced2"_uuid);
-	t_type.add_data<proxy>(std::in_place_type<serializable_struct>);
+	t_type.add_data<proxy>();
 }
 
 void struct_without_id::serialize(archive& t_archive)
@@ -37,7 +37,7 @@ void struct_without_id::serialize(archive& t_archive)
 
 KM_RTTI_EXTEND_CPP_TYPE(struct_without_id, t_type)
 {
-	t_type.add_data<proxy>(std::in_place_type<struct_without_id>);
+	t_type.add_data<proxy>();
 }
 
 void struct_with_invalid_id::serialize(archive& t_archive)
@@ -48,7 +48,7 @@ void struct_with_invalid_id::serialize(archive& t_archive)
 KM_RTTI_EXTEND_CPP_TYPE(struct_with_invalid_id, t_type)
 {
 	t_type.add_data<id>(uuid::nil());
-	t_type.add_data<proxy>(std::in_place_type<struct_with_invalid_id>);
+	t_type.add_data<proxy>();
 }
 
 KM_RTTI_EXTEND_CPP_TYPE(struct_without_proxy, t_type)
@@ -103,7 +103,7 @@ void non_default_constructible_class::set_my_char(char t_value) noexcept
 KM_RTTI_EXTEND_CPP_TYPE(non_default_constructible_class, t_type)
 {
 	t_type.add_data<id>("a0ad3672-f2cf-4e33-87ff-d9b635daec74"_uuid);
-	t_type.add_data<proxy>(std::in_place_type<non_default_constructible_class>);
+	t_type.add_data<proxy>();
 	if (auto constructor = t_type.add_constructor<int, float, char>("constructor.int.float.char"_sv))
 	{
 		constructor.get_next_formal_argument("t_my_int"_sv);
@@ -145,7 +145,7 @@ void serializable_derived_class::serialize(archive& t_archive)
 KM_RTTI_EXTEND_CPP_TYPE(serializable_derived_class, t_type)
 {
 	t_type.add_data<id>("378e2c2f-032c-4b5a-b8b6-111194dbf321"_uuid);
-	t_type.add_data<proxy>(std::in_place_type<serializable_derived_class>);
+	t_type.add_data<proxy>();
 	t_type.set_base_classes<non_serializable_base_class>();
 }
 

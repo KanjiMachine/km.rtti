@@ -16,6 +16,7 @@
 
 // km.rtti
 #include <km/rtti/data.h>
+#include <km/rtti/extensions/cpp_data.h>
 
 namespace km::serialization
 {
@@ -86,7 +87,7 @@ public:
 	//! @brief Create a serialization proxy for a C++ type.
 	//! @tparam T The type.
 	template<typename T>
-	explicit proxy(std::in_place_type_t<T>) noexcept;
+	explicit proxy(extensions::implicit_type_argument_tag<T>) noexcept;
 
 	proxy(proxy const&) noexcept = default;
 	KM_RTTI_SERIALIZATION_API proxy(proxy&&) noexcept;

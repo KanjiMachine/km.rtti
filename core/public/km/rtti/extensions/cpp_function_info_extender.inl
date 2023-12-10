@@ -26,6 +26,20 @@ cpp_function_info_extender<F>::cpp_function_info_extender(cpp_function_info_exte
 }
 
 template<auto F>
+template<typename DataDefinition, typename ...Arguments, typename>
+bool cpp_function_info_extender<F>::add_data(Arguments&& ...t_arguments)
+{
+	if constexpr (std::is_constructible_v<typename DataDefinition::data_type, implicit_function_argument_tag<F>&&, Arguments&&...>)
+	{
+		return function_info_extender::add_data<DataDefinition>(implicit_function_argument_tag<F>{}, std::forward<Arguments>(t_arguments)...);
+	}
+	else
+	{
+		return function_info_extender::add_data<DataDefinition>(std::forward<Arguments>(t_arguments)...);
+	}
+}
+
+template<auto F>
 cpp_function_info_extender<F>& cpp_function_info_extender<F>::operator=(cpp_function_info_extender&& t_other) noexcept
 {
 	function_info_extender::operator=(std::move(t_other));

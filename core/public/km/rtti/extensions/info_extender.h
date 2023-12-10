@@ -37,6 +37,12 @@ namespace km::rtti::extensions
 //! Not all the information stored in an info object has an owner, so it's possible that some extensions added through the extender won't be removed upon destruction.
 class info_extender
 {
+	template<typename DataDefinition, typename ...Arguments>
+	static constexpr bool _is_data_definition_constructible_with_arguments_v = std::conjunction_v<
+		traits::is_data_definition<DataDefinition>,
+		std::is_constructible<typename DataDefinition::data_type, Arguments&&...>
+	>;
+
 public:
 	//! @brief Create an info extender.
 	//! @param t_token The token that the extender will use.
@@ -54,10 +60,10 @@ public:
 
 	//! @brief Attach data based on a data definition.
 	//! @tparam DataDefinition The data definition to use.
-	//! @param t_args Parameters to forward to the data object constructor.
+	//! @param t_arguments Parameters to forward to the data object constructor.
 	//! @return true on success; false otherwise.
-	template<typename DataDefinition, typename ...Args, typename = std::enable_if_t<std::conjunction_v<traits::is_data_definition<DataDefinition>, std::is_constructible<typename DataDefinition::data_type, Args...>>>>
-	bool add_data(Args&& ...t_args);
+	template<typename DataDefinition, typename ...Arguments, typename = std::enable_if_t<_is_data_definition_constructible_with_arguments_v<DataDefinition, Arguments...>>>
+	bool add_data(Arguments&& ...t_arguments);
 
 	//! @brief Attach custom data.
 	//! @param t_uuid Unique identifier for the data to add.

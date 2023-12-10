@@ -22,7 +22,7 @@ namespace km::rtti::serialization
 {
 
 template<typename T>
-proxy::proxy(std::in_place_type_t<T>) noexcept :
+proxy::proxy(extensions::implicit_type_argument_tag<T>) noexcept :
 	proxy{ &_proxy_impl<T> }
 {
 }

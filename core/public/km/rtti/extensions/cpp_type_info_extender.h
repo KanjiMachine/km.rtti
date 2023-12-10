@@ -15,6 +15,8 @@
 #include <km/string_view.h>
 #include <km/traits.h>
 
+#include "../data.h"
+#include "cpp_data.h"
 #include "type_info_extender.h"
 
 namespace km::rtti::info
@@ -210,8 +212,18 @@ template<typename T>
 class cpp_type_info_extender final : protected type_info_extender
 {
 	static_assert(
-		std::is_same_v<T, traits::remove_cvref_t<T>>,
-		"km::rtti::extensions::cpp_type_info_extender requires a non-cvr-qualified type.");
+		traits::is_unqualified_v<T>,
+		"km::rtti::extensions::cpp_type_info_extender requires an unqualified type."
+	);
+
+	template<typename DataDefinition, typename ...Arguments>
+	static constexpr bool _is_data_definition_constructible_with_arguments_v = std::conjunction_v<
+		traits::is_data_definition<DataDefinition>,
+		std::disjunction<
+			std::is_constructible<typename DataDefinition::data_type, implicit_type_argument_tag<T>&&, Arguments&&...>,
+			std::is_constructible<typename DataDefinition::data_type, Arguments&&...>
+		>
+	>;
 
 public:
 	//! @brief Create a native type info extender.
@@ -273,9 +285,16 @@ public:
 	template<typename ...Args, typename U = T, typename = std::enable_if_t<traits::can_add_constructor_v<U, Args...>>>
 	function_info_extender add_constructor(const_string_view t_name);
 
+	//! @brief Attach data based on a data definition.
+	//! An additional argument of type 'implicit_type_argument_tag<T>' will be forwarded as first argument if the data type's constructor supports it.
+	//! @tparam DataDefinition The data definition to use.
+	//! @param t_arguments Parameters to forward to the data object constructor.
+	//! @return true on success; false otherwise.
+	template<typename DataDefinition, typename ...Arguments, typename = std::enable_if_t<_is_data_definition_constructible_with_arguments_v<DataDefinition, Arguments...>>>
+	bool add_data(Arguments&& ...t_arguments);
+
 	using type_info_extender::dont_use_object_local_storage;
 	using type_info_extender::is_valid;
-	using type_info_extender::add_data;
 	using type_info_extender::add_custom_data;
 	using type_info_extender::operator bool;
 

@@ -98,6 +98,20 @@ function_info_extender cpp_type_info_extender<T>::add_constructor(const_string_v
 }
 
 template<typename T>
+template<typename DataDefinition, typename ...Arguments, typename>
+bool cpp_type_info_extender<T>::add_data(Arguments&& ...t_arguments)
+{
+	if constexpr (std::is_constructible_v<typename DataDefinition::data_type, implicit_type_argument_tag<T>&&, Arguments&&...>)
+	{
+		return type_info_extender::add_data<DataDefinition>(implicit_type_argument_tag<T>{}, std::forward<Arguments>(t_arguments)...);
+	}
+	else
+	{
+		return type_info_extender::add_data<DataDefinition>(std::forward<Arguments>(t_arguments)...);
+	}
+}
+
+template<typename T>
 cpp_type_info_extender<T>& cpp_type_info_extender<T>::operator=(cpp_type_info_extender&& t_other) noexcept
 {
 	type_info_extender::operator=(std::move(t_other));

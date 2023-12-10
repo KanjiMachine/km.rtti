@@ -26,6 +26,20 @@ cpp_variable_info_extender<V>::cpp_variable_info_extender(cpp_variable_info_exte
 }
 
 template<auto V>
+template<typename DataDefinition, typename ...Arguments, typename>
+bool cpp_variable_info_extender<V>::add_data(Arguments&& ...t_arguments)
+{
+	if constexpr (std::is_constructible_v<typename DataDefinition::data_type, implicit_variable_argument_tag<V>&&, Arguments&&...>)
+	{
+		return variable_info_extender::add_data<DataDefinition>(implicit_variable_argument_tag<V>{}, std::forward<Arguments>(t_arguments)...);
+	}
+	else
+	{
+		return variable_info_extender::add_data<DataDefinition>(std::forward<Arguments>(t_arguments)...);
+	}
+}
+
+template<auto V>
 cpp_variable_info_extender<V>& cpp_variable_info_extender<V>::operator=(cpp_variable_info_extender&& t_other) noexcept
 {
 	variable_info_extender::operator=(std::move(t_other));

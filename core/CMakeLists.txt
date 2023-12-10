@@ -77,6 +77,7 @@ set(
 	"_cpp/types.inl"
 	"_cpp/variables.h"
 	"_cpp/variables.inl"
+	"extensions/cpp_data.h"
 	"extensions/cpp_function_info_extender.h"
 	"extensions/cpp_function_info_extender.inl"
 	"extensions/cpp_type_info_extender.h"
