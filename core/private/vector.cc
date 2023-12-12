@@ -234,6 +234,42 @@ bool vector::resize(std::size_t t_count, copy_initialization_tag, void const* t_
 	}
 }
 
+bool vector::resize(std::size_t t_count, custom_initialization_tag, span<object const> t_arguments)
+{
+	if (t_count > m_size)
+	{
+		// Find a constructor function that accepts the given arguments.
+		std::vector<cvr_type> arguments_types;
+		arguments_types.reserve(t_arguments.get_size());
+		std::transform(
+			t_arguments.cbegin(),
+			t_arguments.cend(),
+			std::back_inserter(arguments_types),
+			[](object const& t_object) { return t_object.get_cvr_type(); }
+		);
+
+		lookup_options constexpr options = lookup_option::actual_arguments | lookup_option::default_arguments;
+		function const constructor = m_type.find_constructor(to_span(arguments_types), options);
+		if (constructor.is_invocable())
+		{
+			std::size_t const old_size = m_size;
+			_grow(t_count);
+			_create(old_size, m_size, custom_initialization, constructor, t_arguments);
+			return true;
+		}
+		return false;
+	}
+	else if (t_count < m_size)
+	{
+		_shrink(t_count);
+		return true;
+	}
+	else
+	{
+		return true;
+	}
+}
+
 bool vector::reserve(std::size_t t_count)
 {
 	if (is_valid())

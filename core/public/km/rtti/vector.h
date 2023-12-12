@@ -205,6 +205,14 @@ public:
 	//! @return true on success; false otherwise (e.g. the vector would grow and t_value is nullptr).
 	KM_RTTI_API bool resize(std::size_t t_count, copy_initialization_tag, void const* t_value);
 
+	//! @brief Resize this vector.
+	//! The vector can grow through this operation only if its element type has a suitable constructor function that accepts the provided arguments.
+	//! If the vector grows as the result of this operation, then the new elements will be initialized using the constructor; otherwise, the arguments will be ignored.
+	//! @param t_count The amount of elements that the vector will contain.
+	//! @param t_arguments Span containing the argument objects to forward to the constructor function.
+	//! @return true on success; false otherwise (e.g. the vector would grow and no suitable constructor was found).
+	KM_RTTI_API bool resize(std::size_t t_count, custom_initialization_tag, span<object const> t_arguments);
+
 	//! @brief Increase the capacity of this vector.
 	//! If a value less than the current capacity is provided, then nothing happens, but the function will return true.
 	//! This operation is supported only if the vector's element type is valid.

@@ -53,6 +53,8 @@ set(
 	"object.inl"
 	"type.h"
 	"variable.h"
+	"vector.h"
+	"vector.inl"
 )
 list(TRANSFORM PUBLIC_SOURCES PREPEND "${PUBLIC_PREFIX}/")
 
@@ -66,6 +68,7 @@ set(
 	"id_map.h"
 	"type.cc"
 	"variable.cc"
+	"vector.cc"
 )
 list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 
@@ -144,6 +147,7 @@ if(BUILD_TESTING)
 		"object.cc"
 		"type.cc"
 		"variable.cc"
+		"vector.cc"
 		# Unit tests utilities.
 		"utils/assert_handler.cc"
 		"utils/assert_handler.h"

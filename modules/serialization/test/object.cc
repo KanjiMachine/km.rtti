@@ -87,7 +87,7 @@ KM_TEST("km/rtti/serialization/object/serializable")
 	}
 }
 
-// Test that it's possible to serialize back and forth a non-default-constructible type as long as it as a custom constructor and a valid custom initialization context is provided.
+// Test that it's possible to serialize back and forth a RTTI object with non-default-constructible type if there's a custom initialization context that picks a valid constructor.
 KM_TEST("km/rtti/serialization/object/custom_initialization")
 {
 	assert_handler_scope const rtti_assert_scope;
@@ -100,6 +100,19 @@ KM_TEST("km/rtti/serialization/object/custom_initialization")
 		// The context is not required for output serialization.
 		archive(my_custom_object);
 	}
+
+	// Restore without context.
+	text_buffer.seek(0, seek_mode::start);
+	try
+	{
+		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
+		object input_object;
+		archive(input_object);
+		KM_TEST_FAILED;
+	}
+	catch (runtime_error const&) {}
+
+	// Restore with right context.
 	text_buffer.seek(0, seek_mode::start);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
