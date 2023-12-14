@@ -52,7 +52,7 @@ constexpr bool vector_can_hold_value_v = vector_can_hold_value<T>::value;
 
 //! @brief Dynamic array of type-erased values of the same actual type (RTTI vector).
 //! An RTTI vector stores its element contiguously and provides an API similar to 'std::vector'.
-//! Only aligned move-constructible object types can be stored in an RTTI vector.
+//! Only aligned move-constructible object types can be stored in an RTTI vector (they're called vector-friendly types).
 //! This class is non-copyable in the C++ sense because its element type may be non-copyable; it's still possible to copy an RTTI vector by using the 'copy()' method.
 //! An RTTI vector isn't equivalent to a vector of RTTI objects (e.g. std::vector<km::rtti::object>), for many reasons:
 //! - In a vector of RTTI objects, the object themselves are contiguous, but their values might not (if their memory is dynamically allocated, then each value is allocated independently);
@@ -111,12 +111,16 @@ public:
 
 	//! @brief Change the vector's element type.
 	//! If this operation changes the vector's element type, then it will clear the vector as well.
+	//! This operation fails if:
+	//! - The new element type is not a vector-friendly type.
 	//! @param t_element_type The vector's new element type.
 	//! @return true on success; false otherwise.
 	KM_RTTI_API bool set_element_type(type t_element_type) noexcept;
 
 	//! @brief Change the vector's element type.
 	//! If this operation changes the vector's element type, then it will clear the vector as well.
+	//! This operation fails if:
+	//! - The new element type is not a vector-friendly type.
 	//! @tparam T The vector's new element type.
 	//! @return true on success; false otherwise.
 	template<typename T, typename = std::enable_if_t<traits::vector_can_hold_value_v<T>>>
@@ -124,14 +128,18 @@ public:
 
 	//! @brief Change the vector's element type.
 	//! If this operation changes the vector's element type or removes its constness, then it will clear the vector as well.
-	//! Volatile and reference types are not allowed.
+	//! This operation fails if:
+	//! - The new element type is not a vector-friendly type.
+	//! - The new element type is volatile-qualified or it's a reference type.
 	//! @param t_element_type The vector's new element type.
 	//! @return true on success; false otherwise.
 	KM_RTTI_API bool set_element_cvr_type(cvr_type t_element_type) noexcept;
 
 	//! @brief Change the vector's element type.
 	//! If this operation changes the vector's element type or removes its constness, then it will clear the vector as well.
-	//! Volatile and reference types are not allowed.
+	//! This operation fails if:
+	//! - The new element type is not a vector-friendly type.
+	//! - The new element type is volatile-qualified or it's a reference type.
 	//! @tparam T The vector's new element type.
 	//! @return true on success; false otherwise.
 	template<typename T, typename = std::enable_if_t<traits::vector_can_hold_value_v<T>>>
@@ -142,7 +150,8 @@ public:
 	bool is_const() const noexcept;
 
 	//! @brief Set the elements in this vector to be const.
-	//! This operation is supported only if the vector's element type is valid.
+	//! This operation fails if:
+	//! - The vector is invalid.
 	//! @return true on success; false otherwise.
 	KM_RTTI_API bool set_const() noexcept;
 
@@ -171,165 +180,220 @@ public:
 	std::size_t capacity() const noexcept;
 
 	//! @brief Erase all the elements from this vector.
-	//! This operation is supported only if the vector's element type is valid.
+	//! This operation fails if:
+	//! - The vector is invalid.
 	//! @return true on success; false otherwise.
 	KM_RTTI_API bool clear() noexcept;
 
 	//! @brief Resize this vector.
-	//! The vector can grow through this operation only if its element type is default-constructible.
-	//! If the vector grows as the result of this operation, then the new elements will be default-initialized.
+	//! New elements are default-initialized.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The new size is greater than the current size and the vector's element type is not default-constructible.
 	//! @param t_count The amount of elements that the vector will contain.
-	//! @return true on success; false otherwise (e.g. the vector would grow and the element type is not default-constructible).
+	//! @return true on success; false otherwise.
 	KM_RTTI_API bool resize(std::size_t t_count, default_initialization_tag);
 
 	//! @brief Resize this vector.
-	//! The vector can grow through this operation only if its element type is default-constructible.
-	//! If the vector grows as the result of this operation, then the new elements will be value-initialized.
+	//! New elements are value-initialized.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The new size is greater than the current size and the vector's element type is not default-constructible.
 	//! @param t_count The amount of elements that the vector will contain.
-	//! @return true on success; false otherwise (e.g. the vector would grow and the element type is not default-constructible).
+	//! @return true on success; false otherwise.
 	KM_RTTI_API bool resize(std::size_t t_count, value_initialization_tag);
 
 	//! @brief Resize this vector.
-	//! The vector can grow through this operation only if its element type is copy-constructible.
-	//! If the vector grows as the result of this operation, then the new elements will be copy-initialized from the argument value; otherwise, the argument value will be ignored.
+	//! New elements are copy-initialized from the argument object.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The new size is greater than the current size and the vector's element type is not copy-constructible from the argument object.
 	//! @param t_count The amount of elements that the vector will contain.
 	//! @param t_value Object from which the new elements will be copy-constructed.
-	//! @return true on success; false otherwise (e.g. the vector would grow and t_value is not convertible (via object::cast()) to this vector's element type).
+	//! @return true on success; false otherwise.
 	KM_RTTI_API bool resize(std::size_t t_count, copy_initialization_tag, object const& t_value);
 
 	//! @brief Resize this vector.
-	//! The vector can grow through this operation only if its element type is copy-constructible.
-	//! If the vector grows as the result of this operation, then the new elements will be copy-initialized from the argument value; otherwise, the argument value will be ignored.
+	//! New elements are copy-initialized from the argument value.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The new size is greater than the current size and the vector's element type is not copy-constructible.
+	//! - The new size is greater than the current size and the argument value is nullptr.
 	//! @param t_count The amount of elements that the vector will contain.
 	//! @param t_value Pointer to an object of the same type as this vector's element type, from which the new elements will be copy-constructed.
 	//! @return true on success; false otherwise (e.g. the vector would grow and t_value is nullptr).
 	KM_RTTI_API bool resize(std::size_t t_count, copy_initialization_tag, void const* t_value);
 
 	//! @brief Resize this vector.
-	//! The vector can grow through this operation only if its element type has a suitable constructor function that accepts the provided arguments.
-	//! If the vector grows as the result of this operation, then the new elements will be initialized using the constructor; otherwise, the arguments will be ignored.
+	//! New elements are initialized by invoking a suitable constructor function that accepts the provided arguments.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The new size is greater than the current size and the vector's element type is not constructible from the provided arguments.
 	//! @param t_count The amount of elements that the vector will contain.
 	//! @param t_arguments Span containing the argument objects to forward to the constructor function.
 	//! @return true on success; false otherwise (e.g. the vector would grow and no suitable constructor was found).
 	KM_RTTI_API bool resize(std::size_t t_count, custom_initialization_tag, span<object const> t_arguments);
 
 	//! @brief Increase the capacity of this vector.
-	//! If a value less than the current capacity is provided, then nothing happens, but the function will return true.
-	//! This operation is supported only if the vector's element type is valid.
+	//! If a value less than the current capacity is provided, then nothing happens.
+	//! This operation fails if:
+	//! - The vector is invalid.
 	//! @param t_count The new capacity value.
 	//! @return true on success; false otherwise.
 	KM_RTTI_API bool reserve(std::size_t t_count);
 
 	//! @brief Reduce the vector's capacity to match its current size.
-	//! This operation is supported only if the vector's element type is valid.
+	//! If this vector's capacity is equal to its size, then nothing happens.
+	//! This operation fails if:
+	//! - The vector is invalid.
 	//! @return true on success; false otherwise.
 	KM_RTTI_API bool shrink_to_fit();
 
 	//! @brief Push a new element at the end of this vector.
-	//! The element is copy-initialized from the argument object.
-	//! This operation is supported only if the vector's element type is copy constructible.
+	//! The new element is copy-initialized from the argument object.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The vector's element type is not copy-constructible from the argument object.
 	//! @param t_value Object from which the new element will be copy-constructed.
 	//! @return true on success; false otherwise (e.g. t_value is not convertible (via object::cast()) to this vector's element type).
 	KM_RTTI_API bool push_back(copy_initialization_tag, object const& t_value);
 
 	//! @brief Push a new element at the end of this vector.
-	//! The element is copy-initialized from the argument object.
-	//! This operation is supported only if the vector's element type is copy constructible.
+	//! The new element is copy-initialized from the argument value.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The vector's element type is not copy-constructible.
+	//! - The argument value is nullptr.
 	//! @param t_value Pointer to an object of the same type as this vector's element type, from which the new elements will be copy-constructed.
 	//! @return true on success; false otherwise (e.g. t_value is nullptr).
 	KM_RTTI_API bool push_back(copy_initialization_tag, void const* t_value);
 
 	//! @brief Push a new element at the end of this vector.
-	//! The element is move-initialized from the argument object.
-	//! This operation is supported only if the vector's element type is move constructible.
+	//! The new element is move-initialized from the argument object.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The vector's element type is not move-constructible from the argument object.
 	//! @param t_value Object from which the new element will be move-constructed.
 	//! @return true on success; false otherwise (e.g. t_value is not convertible (via object::cast()) to this vector's element type).
 	KM_RTTI_API bool push_back(move_initialization_tag, object const& t_value);
 
 	//! @brief Push a new element at the end of this vector.
-	//! The element is move-initialized from the argument object.
-	//! This operation is supported only if the vector's element type is move constructible.
+	//! The new element is move-initialized from the argument value.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The vector's element type is not move-constructible.
+	//! - The argument value is nullptr.
 	//! @param t_value Pointer to an object of the same type as this vector's element type, from which the new element will be move-constructed.
 	//! @return true on success; false otherwise (e.g. t_value is nullptr).
 	KM_RTTI_API bool push_back(move_initialization_tag, void* t_value);
 
 	//! @brief Append a new element to this vector.
 	//! The new element is default-initialized.
-	//! This operation is supported only if the vector's element type is default constructible.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The vector's element type is not default-constructible.
 	//! @return true on success; false otherwise.
 	KM_RTTI_API bool emplace_back(default_initialization_tag);
 
 	//! @brief Append a new element to this vector.
 	//! The new element is value-initialized.
-	//! This operation is supported only if the vector's element type is default constructible.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The vector's element type is not default-constructible.
 	//! @return true on success; false otherwise.
 	KM_RTTI_API bool emplace_back(value_initialization_tag);
 
 	//! @brief Append a new element to this vector.
 	//! The new element is copy-initialized from the argument object.
-	//! This operation is supported only if the vector's element type is copy-constructible.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The vector's element type is not copy-constructible from the argument object.
 	//! @param t_value Object from which the new element will be copy-constructed.
 	//! @return true on success; false otherwise (e.g. t_value is not convertible (via object::cast()) to this vector's element type).
 	KM_RTTI_API bool emplace_back(copy_initialization_tag, object const& t_element);
 
 	//! @brief Append a new element to this vector.
-	//! The new element is copy-initialized from the argument object.
-	//! This operation is supported only if the vector's element type is copy-constructible.
+	//! The new element is copy-initialized from the argument value.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The vector's element type is not copy-constructible.
+	//! - The argument value is nullptr.
 	//! @param t_value Pointer to an object of the same type as this vector's element type, from which the new elements will be copy-constructed.
 	//! @return true on success; false otherwise (e.g. t_value is nullptr).
 	KM_RTTI_API bool emplace_back(copy_initialization_tag, void const* t_element);
 
 	//! @brief Append a new element to this vector.
 	//! The new element is move-initialized from the argument object.
-	//! This operation is supported only if the vector's element type is move-constructible.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The vector's element type is not move-constructible from the argument object.
 	//! @param t_value Object from which the new element will be move-constructed.
 	//! @return true on success; false otherwise (e.g. t_value is not convertible (via object::cast()) to this vector's element type).
 	KM_RTTI_API bool emplace_back(move_initialization_tag, object const& t_element);
 
 	//! @brief Append a new element to this vector.
-	//! The new element is move-initialized from the argument object.
-	//! This operation is supported only if the vector's element type is move-constructible.
+	//! The new element is move-initialized from the argument value.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The vector's element type is not move-constructible.
+	//! - The argument value is nullptr.
 	//! @param t_value Pointer to an object of the same type as this vector's element type, from which the new element will be move-constructed.
 	//! @return true on success; false otherwise (e.g. t_value is nullptr).
 	KM_RTTI_API bool emplace_back(move_initialization_tag, void* t_element);
 
 	//! @brief Append a new element to this vector.
-	//! The new element is initialized through the invocation of a suitable custom constructor function using the provided arguments.
-	//! This operation is supported only if the vector's element type is constructible using the provided arguments.
+	//! The new element is initialized by invoking a suitable constructor function that accepts the provided arguments.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The vector's element type is not constructible from the provided arguments.
 	//! @param t_arguments Span containing the argument objects to forward to the constructor function.
 	//! @return true on success; false otherwise (e.g. no suitable constructor found).
 	KM_RTTI_API bool emplace_back(custom_initialization_tag, span<object const> t_arguments);
 
 	//! @brief Remove the last element from this vector.
-	//! This operation is supported only if the vector is non-empty.
+	//! This operation fails if:
+	//! - The vector is invalid or empty.
 	//! @return true on success; false otherwise.
 	KM_RTTI_API bool pop_back() noexcept;
 
-	//! @brief Access an element of this vector.
+	//! @brief Access an element in this vector.
+	//! This operation fails if:
+	//! - The vector is invalid or empty.
+	//! - The requested index is out of range for this vector.
 	//! @param t_index The index of the element to access.
-	//! @return A (potentially const) reference object that refers to the element on success; an empty object otherwise (e.g. index out of range).
+	//! @return A (potentially const) reference object that refers to the element on success; an empty object otherwise.
 	KM_RTTI_API object access_element(std::size_t t_index) const noexcept;
 
 	//! @brief Access the first element of this vector.
-	//! @return A (potentially const) reference object that refers to the first element on success; an empty object otherwise (e.g. empty or invalid vector).
+	//! This operation fails if:
+	//! - The vector is invalid or empty.
+	//! @return A (potentially const) reference object that refers to the first element on success; an empty object otherwise.
 	KM_RTTI_API object get_front() const noexcept;
 
 	//! @brief Access the first element of this vector.
-	//! @return A (potentially const) reference object that refers to the first element on success; an empty object otherwise (e.g. empty or invalid vector).
+	//! This operation fails if:
+	//! - The vector is invalid or empty.
+	//! @return A (potentially const) reference object that refers to the first element on success; an empty object otherwise.
 	KM_RTTI_API object front() const noexcept;
 
 	//! @brief Access the last element of this vector.
-	//! @return A (potentially const) reference object that refers to the last element on success; an empty object otherwise (e.g. empty or invalid vector).
+	//! This operation fails if:
+	//! - The vector is invalid or empty.
+	//! @return A (potentially const) reference object that refers to the last element on success; an empty object otherwise.
 	KM_RTTI_API object get_back() const noexcept;
 
 	//! @brief Access the last element of this vector.
+	//! This operation fails if:
+	//! - The vector is invalid or empty.
 	//! @return A (potentially const) reference object that refers to the last element on success; an empty object otherwise (e.g. empty or invalid vector).
 	KM_RTTI_API object back() const noexcept;
 
 	//! @brief Create a copy of this vector.
 	//! The new vector's elements will be copy-constructed from this vector's elements.
-	//! The new vector's element type will be non-const.
-	//! This operation is supported only if the vector's element type is copy constructible.
+	//! The new vector's element type will be non-const, regardless of the constness of this vector's element type.
+	//! This operation fails if:
+	//! - The vector is invalid.
+	//! - The vector's element type is not copy-constructible.
 	//! @return A copy of this vector with non-const elements on success; an invalid vector otherwise.
 	KM_RTTI_API vector copy() const;
 
@@ -344,8 +408,11 @@ public:
 	KM_RTTI_API vector& operator=(vector&&) noexcept;
 
 	//! @brief Access an element in this vector.
+	//! This operation fails if:
+	//! - The vector is invalid or empty.
+	//! - The requested index is out of range for this vector.
 	//! @param t_index The index of the element to access.
-	//! @return A (potentially const) reference object that refers to the element on success; an empty object otherwise (e.g. index out of range).
+	//! @return A (potentially const) reference object that refers to the element on success; an empty object otherwise.
 	KM_RTTI_API object operator[](std::size_t t_index) const noexcept;
 
 private:

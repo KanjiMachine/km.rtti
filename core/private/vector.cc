@@ -125,9 +125,12 @@ bool vector::set_const() noexcept
 
 bool vector::clear() noexcept
 {
-	if (is_valid() && !is_empty())
+	if (is_valid())
 	{
-		_shrink(0);
+		if (!is_empty())
+		{
+			_shrink(0);
+		}
 		return true;
 	}
 	return false;
