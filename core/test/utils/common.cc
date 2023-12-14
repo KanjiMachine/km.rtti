@@ -1,10 +1,10 @@
 //!
-//! @file   utils.cc
+//! @file   utils/common.cc
 //! @author KanjiMachine
 //! @brief  Generic utility functions for unit tests.
 //!
 
-#include "utils.h"
+#include "utils/common.h"
 
 // C++
 #include <cstring>

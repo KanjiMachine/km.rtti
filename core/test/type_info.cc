@@ -1,5 +1,5 @@
 //!
-//! @file   unit_tests/type_info.cc
+//! @file   type_info.cc
 //! @author KanjiMachine
 //! @brief  Unit tests for km::rtti::info::type_info.
 //!
@@ -18,7 +18,7 @@
 #include <km/rtti/system.h>
 #include <km/rtti/type.h>
 
-#include "utils.h"
+#include "utils/common.h"
 
 namespace km::rtti::test
 {

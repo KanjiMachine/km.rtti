@@ -1,5 +1,5 @@
 //!
-//! @file   utils.h
+//! @file   utils/common.h
 //! @author KanjiMachine
 //! @brief  Generic utility functions for unit tests.
 //!
@@ -328,4 +328,4 @@ bool function_pointer_test(int);
 
 }
 
-#include "utils.inl"
+#include "common.inl"

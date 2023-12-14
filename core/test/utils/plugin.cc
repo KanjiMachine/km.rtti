@@ -1,5 +1,5 @@
 //!
-//! @file   plugin_utils.cc
+//! @file   utils/plugin.cc
 //! @author KanjiMachine
 //! @brief  Utility functions for unit tests that are specific to plugin management.
 //!
@@ -9,7 +9,7 @@
 #define _GNU_SOURCE
 #endif
 
-#include "plugin_utils.h"
+#include "utils/plugin.h"
 
 // C++
 #include <filesystem>

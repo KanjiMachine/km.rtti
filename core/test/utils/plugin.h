@@ -1,5 +1,5 @@
 //!
-//! @file   plugin_utils.h
+//! @file   utils/plugin.h
 //! @author KanjiMachine
 //! @brief  Utility functions for unit tests that are specific to plugin management.
 //!

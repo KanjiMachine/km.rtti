@@ -1,5 +1,5 @@
 //!
-//! @file   unit_tests/function.cc
+//! @file   function.cc
 //! @author KanjiMachine
 //! @brief  Unit tests for km::rtti::function.
 //!
@@ -31,7 +31,7 @@
 #include <external_library.h>
 #endif
 
-#include "utils.h"
+#include "utils/common.h"
 
 namespace km::rtti::test
 {

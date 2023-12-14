@@ -1,5 +1,5 @@
 //!
-//! @file   unit_tests/system.cc
+//! @file   system.cc
 //! @author KanjiMachine
 //! @brief  Unit tests for km::rtti::system.
 //!
@@ -14,9 +14,9 @@
 #include <km/rtti/assert.h>
 #include <km/rtti/system.h>
 
-#include "utils.h"
+#include "utils/common.h"
 #if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_PLUGIN
-#include "plugin_utils.h"
+#include "utils/plugin.h"
 #endif
 
 namespace km::rtti::test

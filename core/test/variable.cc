@@ -1,5 +1,5 @@
 //!
-//! @file   unit_tests/variable.cc
+//! @file   variable.cc
 //! @author KanjiMachine
 //! @brief  Unit tests for km::rtti::variable.
 //!
@@ -24,7 +24,7 @@
 #include <external_library.h>
 #endif
 
-#include "utils.h"
+#include "utils/common.h"
 
 namespace km::rtti::test
 {

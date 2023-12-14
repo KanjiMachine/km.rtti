@@ -1,5 +1,5 @@
 //!
-//! @file   unit_tests/interface.cc
+//! @file   interface.cc
 //! @author KanjiMachine
 //! @brief  Unit tests for km::rtti::interface.
 //!
@@ -13,7 +13,7 @@
 #include <km/rtti/object.h>
 #include <km/rtti/system.h>
 
-#include "utils.h"
+#include "utils/common.h"
 
 namespace km::rtti::test
 {

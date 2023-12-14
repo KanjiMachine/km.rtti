@@ -1,12 +1,12 @@
 //!
-//! @file   utils.inl
+//! @file   utils/common.inl
 //! @author KanjiMachine
 //! @brief  Generic utility functions for unit tests.
 //!
 
 #pragma once
 
-#include "utils.h"
+#include "common.h"
 
 // C++
 #include <string>

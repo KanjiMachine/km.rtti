@@ -100,6 +100,11 @@ source_group(
 	FILES ${PRIVATE_SOURCES}
 )
 
+add_dependencies(
+	km_rtti_serialization
+	km_cmake
+)
+
 km_install_target(
 	km_rtti_serialization
 	EXPORT_NAME km::rtti::serialization
@@ -122,6 +127,8 @@ if(BUILD_TESTING)
 		OUTPUT_NAME "km.rtti.serialization.unit_tests"
 		LIBRARY_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/${_DEFAULT_UNIT_TESTS_DIRECTORY_NAME}"
 		PDB_OUTPUT_DIRECTORY "${CMAKE_PDB_OUTPUT_DIRECTORY}/${_DEFAULT_UNIT_TESTS_DIRECTORY_NAME}"
+		# Build this module as part of the default build process.
+		EXCLUDE_FROM_ALL FALSE
 	)
 
 	# Make project headers accessible by specifying their path from the source directory.
@@ -171,21 +178,16 @@ if(BUILD_TESTING)
 
 	if(TARGET km::tools::test_console_runner)
 
-		# This custom target will bring a dependency to the km.test console runner target for the current project.
-		# This ensures the console runner target will be available when unit tests are built.
-		add_custom_target(
-			km_rtti_serialization_unit_tests_deps ALL
-		)
-		add_dependencies(
-			km_rtti_serialization_unit_tests_deps
-			km::tools::test_console_runner
-			km_rtti_serialization_unit_tests # Enforce re-building unit tests if necessary.
-		)
-		set_target_properties(
-			km_rtti_serialization_unit_tests_deps PROPERTIES
-			PROJECT_LABEL "km.rtti.serialization unit tests"
-			FOLDER "km/tools/console runner dependencies"
-		)
+		# If the console runner can be built, then build it as part of the default build process.
+		# When building the console runner, this module is built as well.
+		get_target_property(_ALIASED_TARGET km::tools::test_console_runner ALIASED_TARGET)
+		if(_ALIASED_TARGET)
+			set_property(
+				TARGET "${_ALIASED_TARGET}"
+				PROPERTY EXCLUDE_FROM_ALL FALSE
+			)
+			add_dependencies("${_ALIASED_TARGET}" km_rtti_serialization_unit_tests)
+		endif()
 		add_test(
 			NAME "km.rtti.serialization.unit_tests"
 			COMMAND km::tools::test_console_runner -m "$<TARGET_FILE:km_rtti_serialization_unit_tests>"

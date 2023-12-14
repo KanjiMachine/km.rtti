@@ -1,5 +1,5 @@
 //!
-//! @file   unit_tests/vector.cc
+//! @file   vector.cc
 //! @author KanjiMachine
 //! @brief  Unit tests for km::rtti::vector.
 //!
@@ -22,7 +22,7 @@
 #include <km/rtti/type.h>
 #include <km/rtti/vector.h>
 
-#include "utils.h"
+#include "utils/common.h"
 
 namespace km::rtti::test
 {
