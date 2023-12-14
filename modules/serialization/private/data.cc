@@ -109,6 +109,45 @@ void proxy::operator()(archive& t_archive, object const& t_object) const
 	};
 }
 
+use_enum_rtti_data::use_enum_rtti_data(type_id t_type_id, type t_type) noexcept :
+	m_type_id{ t_type_id },
+	m_type{ t_type }
+{
+	if (!register_enumerator_provider(t_type_id, enumerator_provider_priority, this))
+	{
+		m_type_id = type_id::invalid();
+		m_type = type::invalid();
+	}
+}
+
+use_enum_rtti_data::~use_enum_rtti_data()
+{
+	if (m_type_id.is_valid())
+	{
+		unregister_enumerator_provider(m_type_id, this);
+	}
+}
+
+std::size_t use_enum_rtti_data::get_enumerators_count() const noexcept
+{
+	return m_type.get_enumerators_count();
+}
+
+const_string_view use_enum_rtti_data::get_enumerator_name(std::size_t t_index) const
+{
+	return m_type.get_enumerator_name(t_index);
+}
+
+void use_enum_rtti_data::get_enumerator_value(std::size_t t_index, void* t_out_value) const
+{
+	object const enumerator_value = m_type.get_enumerator_value(t_index);
+	void const* const enumerator_value_pointer = enumerator_value.get_raw_const_pointer();
+	if (enumerator_value_pointer)
+	{
+		m_type.assign(t_out_value, copy_initialization, enumerator_value_pointer);
+	}
+}
+
 void rebuild_id_map()
 {
 	id_map::get_instance().rebuild();

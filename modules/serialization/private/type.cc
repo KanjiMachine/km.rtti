@@ -92,6 +92,14 @@ enum class cvr_qualifier : std::uint8_t
 };
 KM_DEFINE_BIT_MASK_TYPE(cvr_qualifiers, cvr_qualifier)
 
+KM_SERIALIZATION_ENUMERATION_BEGIN((cvr_qualifier))
+KM_SERIALIZATION_ENUMERATOR((cvr_qualifier::none), "none")
+KM_SERIALIZATION_ENUMERATOR((cvr_qualifier::is_const), "const")
+KM_SERIALIZATION_ENUMERATOR((cvr_qualifier::is_volatile), "volatile")
+KM_SERIALIZATION_ENUMERATOR((cvr_qualifier::is_lvalue_reference), "reference")
+KM_SERIALIZATION_ENUMERATOR((cvr_qualifier::is_rvalue_reference), "rvalue_reference")
+KM_SERIALIZATION_ENUMERATION_END()
+
 }
 
 void save(serialization::archive& t_archive, cvr_type const& t_object)
@@ -131,11 +139,3 @@ void restore(serialization::archive& t_archive, cvr_type& t_object)
 }
 
 }
-
-KM_SERIALIZATION_ENUMERATION_BEGIN(km::rtti::serialization::cvr_qualifier)
-KM_SERIALIZATION_ENUMERATOR(km::rtti::serialization::cvr_qualifier::none, "none")
-KM_SERIALIZATION_ENUMERATOR(km::rtti::serialization::cvr_qualifier::is_const, "const")
-KM_SERIALIZATION_ENUMERATOR(km::rtti::serialization::cvr_qualifier::is_volatile, "volatile")
-KM_SERIALIZATION_ENUMERATOR(km::rtti::serialization::cvr_qualifier::is_lvalue_reference, "reference")
-KM_SERIALIZATION_ENUMERATOR(km::rtti::serialization::cvr_qualifier::is_rvalue_reference, "rvalue_reference")
-KM_SERIALIZATION_ENUMERATION_END()

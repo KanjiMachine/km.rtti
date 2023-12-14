@@ -149,6 +149,18 @@ KM_RTTI_EXTEND_CPP_TYPE(serializable_derived_class, t_type)
 	t_type.set_base_classes<non_serializable_base_class>();
 }
 
+KM_RTTI_EXTEND_CPP_TYPE(serializable_enum, t_type)
+{
+	t_type.add_data<id>("537ae389-0b62-409a-bd46-ce3811b0a79e"_uuid);
+	t_type.add_data<proxy>();
+	t_type.add_data<use_enum_rtti_data>();
+	t_type.add_enumerators({{
+		{ serializable_enum::first_value, "first_value" },
+		{ serializable_enum::second_value, "second_value" },
+		{ serializable_enum::third_value, "third_value" }
+	}});
+}
+
 int serializable_variable;
 
 KM_RTTI_EXTEND_CPP_VARIABLE(serializable_variable, t_variable)

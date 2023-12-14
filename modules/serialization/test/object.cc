@@ -22,6 +22,7 @@
 #include <km/serialization/archives/text_output_archive.h>
 #include <km/serialization/context.h>
 #include <km/serialization/streams/buffer_stream.h>
+#include <km/serialization/types/enum.h>
 
 // km.test
 #include <km/test/framework.h>

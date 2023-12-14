@@ -94,6 +94,14 @@ private:
 	int m_my_int;
 };
 
+//! @brief Test serializable enum type.
+enum class serializable_enum
+{
+	first_value,
+	second_value,
+	third_value
+};
+
 extern int serializable_variable;
 extern int variable_without_id;
 extern int variable_with_invalid_id;

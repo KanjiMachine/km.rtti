@@ -52,4 +52,10 @@ void proxy::_proxy_impl(archive& t_archive, void* t_value, type t_type)
 	}
 }
 
+template<typename T, typename>
+use_enum_rtti_data::use_enum_rtti_data(extensions::implicit_type_argument_tag<T>) :
+	use_enum_rtti_data{ type_id::of<T>(), query_type<T>() }
+{
+}
+
 }

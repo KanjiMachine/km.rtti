@@ -18,6 +18,9 @@
 #include <km/rtti/data.h>
 #include <km/rtti/extensions/cpp_data.h>
 
+// km.serialization
+#include <km/serialization/types/enum.h>
+
 namespace km::serialization
 {
 class archive;
@@ -109,6 +112,40 @@ private:
 	function_type m_function;
 };
 static_assert(traits::is_data_definition_v<proxy>);
+
+//! @brief RTTI data that installs an enumerator proxy for the enum type based on RTTI information.
+//! Attaching this data to a C++ enum type will make serialization use RTTI enumerators information, and KM_SERIALIZATION_ENUMERATION_BEGIN() will not be necessary anymore.
+//! Attaching this data to any other type has no effect.
+//! @remark The entire class is exported to circumvent what it seems to be a MSVC-specific issue: the delegating constructor looks for the 'vftable' symbol, which is not exported unless the API macro is applied to the class itself.
+//!         This seems to happen only when the move constructor is deleted, but even if removing inheritance from 'no_copy_no_move', it's still looking for the symbols of the re-implemented virtual functions.
+class KM_RTTI_SERIALIZATION_API KM_HINT_EBCO use_enum_rtti_data : public data_definition, private enumerator_provider, private no_copy_no_move
+{
+public:
+	static constexpr uuid data_uuid = "74b3d509-549f-4261-b8d1-06a4dc4b6dcc"_uuid;
+	using data_type = use_enum_rtti_data;
+
+	static std::size_t constexpr enumerator_provider_priority = default_enum_provider_priority + 1;
+
+public:
+	template<typename T, typename = std::enable_if_t<std::is_enum_v<T>>>
+	explicit use_enum_rtti_data(extensions::implicit_type_argument_tag<T>);
+
+	~use_enum_rtti_data();
+
+private:
+	explicit use_enum_rtti_data(type_id t_type_id, type t_type) noexcept;
+
+	// enumerator_provider
+	virtual std::size_t get_enumerators_count() const noexcept override;
+	virtual const_string_view get_enumerator_name(std::size_t t_index) const override;
+	virtual void get_enumerator_value(std::size_t t_index, void* t_out_value) const override;
+	// ~enumerator_provider
+
+private:
+	type_id m_type_id;
+	type m_type;
+};
+static_assert(traits::is_data_definition_v<use_enum_rtti_data>);
 
 //! @brief Rebuild the internal ID map.
 //! This operation is performed automatically when necessary, but it can also be done in advance.

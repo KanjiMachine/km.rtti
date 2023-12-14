@@ -130,6 +130,32 @@ KM_TEST("km/rtti/serialization/type/invalid_input")
 	catch (runtime_error const&) {}
 }
 
+// Test that if an enum type has RTTI data 'use_enum_rtti_data' attached to it, then serialization of a value of such type will use the RTTI enumerators information.
+KM_TEST("km/rtti/serialization/type/use_enum_rtti_data")
+{
+	assert_handler_scope const rtti_assert_scope;
+	system const rtti_system;
+
+	buffer_stream text_buffer;
+	{
+		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
+		serializable_enum value = serializable_enum::second_value;
+		archive(value);
+		const_string_view const text_buffer_content{
+			reinterpret_cast<char*>(text_buffer.get_buffer().get_data()),
+			text_buffer.get_buffer().get_size()
+		};
+		KM_TEST_REQUIRED(text_buffer_content == "second_value"_sv);
+	}
+	text_buffer.seek(0, seek_mode::start);
+	{
+		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
+		serializable_enum input_value = serializable_enum::first_value;
+		archive(input_value);
+		KM_TEST_REQUIRED(input_value == serializable_enum::second_value);
+	}
+}
+
 // Test that a cvr-qualified RTTI type with a valid serialization ID can be serialized back and forth.
 KM_TEST("km/rtti/serialization/cvr_type/serializable")
 {
