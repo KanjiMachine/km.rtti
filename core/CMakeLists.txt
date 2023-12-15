@@ -245,6 +245,10 @@ if(BUILD_TESTING)
 		FILES ${PRIVATE_SOURCES}
 	)
 
+	if(TARGET km::tools::test_console_runner)
+		km_add_console_runner_test("km.rtti.unit_tests" km_rtti_unit_tests)
+	endif()
+
 	get_target_property(_KM_RTTI_CORE_LIBRARY_TYPE km::rtti::core TYPE)
 	if(_KM_RTTI_CORE_LIBRARY_TYPE STREQUAL "SHARED_LIBRARY")
 
@@ -314,6 +318,7 @@ if(BUILD_TESTING)
 		include(CheckIncludeFileCXX)
 		check_include_file_cxx("dlfcn.h" HAS_POSIX_DLFCN_H)
 		if (HAS_POSIX_DLFCN_H)
+
 			# Go the POSIX way.
 			target_compile_definitions(
 				km_rtti_unit_tests
@@ -327,9 +332,13 @@ if(BUILD_TESTING)
 			)
 			set(_ENABLE_PLUGIN_UNIT_TESTS TRUE)
 			message(VERBOSE "Using POSIX dlopen()/dlclose() for the plugin unit tests.")
+
 		else()
+
 			check_include_file_cxx("Windows.h" HAS_WINDOWS_H)
+
 			if(HAS_WINDOWS_H)
+
 				# Go the WinAPI way.
 				target_compile_definitions(
 					km_rtti_unit_tests
@@ -338,10 +347,14 @@ if(BUILD_TESTING)
 				)
 				set(_ENABLE_PLUGIN_UNIT_TESTS TRUE)
 				message(VERBOSE "Using WinAPI LoadLibrary()/FreeLibrary() for the plugin unit tests.")
+
 			else()
+
 				set(_ENABLE_PLUGIN_UNIT_TESTS FALSE)
 				message(VERBOSE "Couldn't determine how to (un)load the helper plugin at run-time. The plugin unit tests will be skipped.")
+
 			endif()
+
 		endif()
 
 		if(_ENABLE_PLUGIN_UNIT_TESTS)
@@ -418,32 +431,7 @@ if(BUILD_TESTING)
 		unset(_ENABLE_PLUGIN_UNIT_TESTS)
 
 	else()
-
 		message(VERBOSE "The RTTI core library isn't compiled as shared library. Shared library and plugin unit tests will be skipped.'")
-
-	endif()
-
-	unset(_KM_RTTI_CORE_LIBRARY_TYPE)
-	unset(_DEFAULT_UNIT_TESTS_DIRECTORY_NAME)
-
-	if(TARGET km::tools::test_console_runner)
-
-		# If the console runner can be built, then build it as part of the default build process.
-		# When building the console runner, this module is built as well.
-		get_target_property(_ALIASED_TARGET km::tools::test_console_runner ALIASED_TARGET)
-		if(_ALIASED_TARGET)
-			set_property(
-				TARGET "${_ALIASED_TARGET}"
-				PROPERTY EXCLUDE_FROM_ALL FALSE
-			)
-			add_dependencies("${_ALIASED_TARGET}" km_rtti_unit_tests)
-		endif()
-		add_test(
-			NAME "km.rtti.unit_tests"
-			COMMAND km::tools::test_console_runner -m "$<TARGET_FILE:km_rtti_unit_tests>"
-			WORKING_DIRECTORY "$<TARGET_FILE_DIR:km::tools::test_console_runner>"
-		)
-
 	endif()
 
 endif()

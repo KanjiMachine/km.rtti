@@ -108,6 +108,7 @@ add_dependencies(
 km_install_target(
 	km_rtti_serialization
 	EXPORT_NAME km::rtti::serialization
+	COMPONENT serialization
 )
 
 if(BUILD_TESTING)
@@ -177,23 +178,7 @@ if(BUILD_TESTING)
 	)
 
 	if(TARGET km::tools::test_console_runner)
-
-		# If the console runner can be built, then build it as part of the default build process.
-		# When building the console runner, this module is built as well.
-		get_target_property(_ALIASED_TARGET km::tools::test_console_runner ALIASED_TARGET)
-		if(_ALIASED_TARGET)
-			set_property(
-				TARGET "${_ALIASED_TARGET}"
-				PROPERTY EXCLUDE_FROM_ALL FALSE
-			)
-			add_dependencies("${_ALIASED_TARGET}" km_rtti_serialization_unit_tests)
-		endif()
-		add_test(
-			NAME "km.rtti.serialization.unit_tests"
-			COMMAND km::tools::test_console_runner -m "$<TARGET_FILE:km_rtti_serialization_unit_tests>"
-			WORKING_DIRECTORY "$<TARGET_FILE_DIR:km::tools::test_console_runner>"
-		)
-
+		km_add_console_runner_test("km.rtti.serialization.unit_tests" km_rtti_serialization_unit_tests)
 	endif()
 
 endif()
