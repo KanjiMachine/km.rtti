@@ -1,7 +1,7 @@
 //!
-//! @file   utils/assert_handler.h
-//! @author KanjiMachine
-//! @brief  RTTI assert handler.
+//! \file   utils/assert_handler.h
+//! \author KanjiMachine
+//! \brief  RTTI assert handler.
 //!
 
 // km.rtti
@@ -10,8 +10,8 @@
 namespace km::rtti::serialization::unit_tests
 {
 
-//! @brief RAII class that installs a custom RTTI assert handler.
-//! The assert handler will throw an exception, which will cause the current test to fail.
+//! \brief RAII class that installs a custom RTTI assert handler.
+//! \details The assert handler will throw an exception, which will cause the current test to fail.
 //! The previous handler (if present) is restored on destruction.
 class assert_handler_scope
 {

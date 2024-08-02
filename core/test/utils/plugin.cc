@@ -1,7 +1,7 @@
 //!
-//! @file   utils/plugin.cc
-//! @author KanjiMachine
-//! @brief  Utility functions for unit tests that are specific to plugin management.
+//! \file   utils/plugin.cc
+//! \author KanjiMachine
+//! \brief  Utility functions for unit tests that are specific to plugin management.
 //!
 
 #if KM_RTTI_UNIT_TESTS_PLUGIN_LOAD_USE_POSIX_DLFCN

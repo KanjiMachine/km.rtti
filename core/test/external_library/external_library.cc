@@ -1,7 +1,7 @@
 //!
-//! @file   external_library.cc
-//! @author KanjiMachine
-//! @brief  km.rtti unit tests external helper library public API.
+//! \file   external_library.cc
+//! \author KanjiMachine
+//! \brief  km.rtti unit tests external helper library public API.
 //!
 
 #include "external_library.h"

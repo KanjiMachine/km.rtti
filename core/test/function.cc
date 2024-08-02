@@ -1,7 +1,7 @@
 //!
-//! @file   function.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for km::rtti::function.
+//! \file   function.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for km::rtti::function.
 //!
 
 // C++
@@ -49,24 +49,24 @@ KM_TEST("km/rtti/function/invalid")
 	KM_TEST_REQUIRED(invalid_function == invalid_function_2);
 }
 
-//! @brief Flag used to detect whether global_routine() has been invoked or not.
+//! \brief Flag used to detect whether global_routine() has been invoked or not.
 static bool global_routine_invoked = false;
 
-//! @brief Test global function with void return type and parameters with different types and cvr qualifiers.
+//! \brief Test global function with void return type and parameters with different types and cvr qualifiers.
 void global_routine(int /*t_my_int_param*/, float& /*t_my_float_reference_param*/, char const& /*t_my_char_const_reference_param*/) noexcept
 {
 	global_routine_invoked = true;
 }
 
-//! @brief Test global function (without side effects) with a default value parameter and that returns by value.
-//! The use of constexpr should not make any difference.
+//! \brief Test global function (without side effects) with a default value parameter and that returns by value.
+//! \note The use of constexpr should not make any difference.
 constexpr int global_function_return_by_value(int t_a, int t_b = 3)
 {
 	return (2 * t_a) + (4 * t_a * t_b);
 }
 
-//! @brief Test global function without parameters that returns by reference.
-//! The use of static should not make any difference.
+//! \brief Test global function without parameters that returns by reference.
+//! \note The use of static should not make any difference.
 static bool& global_function_return_by_reference()
 {
 	static bool value = true;
@@ -196,24 +196,24 @@ KM_TEST("km/rtti/function/global")
 	KM_TEST_REQUIRED(function_global_function_return_by_reference != function_global_function_return_by_value);
 }
 
-//! @brief Struct type with member functions for RTTI unit tests.
+//! \brief Struct type with member functions for RTTI unit tests.
 struct member_functions
 {
 	int value = 33;
 
-	//! @brief Reflected non-static non-const method with non-defaulted parameter.
+	//! \brief Reflected non-static non-const method with non-defaulted parameter.
 	void set_value(int t_value)
 	{
 		value = t_value;
 	}
 
-	//! @brief Reflected non-static const function that returns by reference and has no parameters.
+	//! \brief Reflected non-static const function that returns by reference and has no parameters.
 	const int& get_value() const
 	{
 		return value;
 	}
 
-	//! @brief Reflected static function that returns by value and has a parameter with a default value.
+	//! \brief Reflected static function that returns by value and has a parameter with a default value.
 	static float random(bool t_even = false)
 	{
 		return t_even ? 42 : 3;

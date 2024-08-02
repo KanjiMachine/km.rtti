@@ -1,7 +1,7 @@
 //!
-//! @file   _cpp/variables.cc
-//! @author KanjiMachine
-//! @brief  RTTI implementation details - C++ global variables.
+//! \file   _cpp/variables.cc
+//! \author KanjiMachine
+//! \brief  RTTI implementation details - C++ global variables.
 //!
 
 #include "_cpp/variables.h"

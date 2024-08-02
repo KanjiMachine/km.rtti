@@ -1,7 +1,7 @@
 //!
-//! @file   _cpp/common.cc
-//! @author KanjiMachine
-//! @brief  Shared implementation details for C++ RTTI.
+//! \file   _cpp/common.cc
+//! \author KanjiMachine
+//! \brief  Shared implementation details for C++ RTTI.
 //!
 
 #include "_cpp/common.h"
@@ -11,10 +11,10 @@
 namespace km::rtti::_cpp
 {
 
-//! @brief First node of the static linked list.
+//! \brief First node of the static linked list.
 static basic_node* first_node = nullptr;
 
-//! @brief Last node of the static linked list.
+//! \brief Last node of the static linked list.
 static basic_node* last_node = nullptr;
 
 basic_node::basic_node() :

@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/_cpp/types.inl
-//! @author KanjiMachine
-//! @brief  RTTI implementation details - C++ types.
+//! \file   km/rtti/_cpp/types.inl
+//! \author KanjiMachine
+//! \brief  RTTI implementation details - C++ types.
 //!
 
 #pragma once
@@ -248,7 +248,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 						using element_type = std::remove_all_extents_t<T>;
 						if (t_value_initialize)
 						{
-							for_each_array_element(t_address, [](element_type* element) { ::new (element) element_type{}; });
+							for_each_array_element(t_address, [](element_type* element) { ::new (element) element_type(); });
 						}
 						else
 						{
@@ -265,7 +265,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 					{
 						using element_type = std::remove_all_extents_t<T>;
 						element_type const* other_element = static_cast<element_type const*>(t_other);
-						for_each_array_element(t_address, [&](element_type* element) { ::new (element) element_type{ *(other_element++) }; });
+						for_each_array_element(t_address, [&](element_type* element) { ::new (element) element_type(*(other_element++)); });
 					}
 				);
 			}
@@ -277,7 +277,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 					{
 						using element_type = std::remove_all_extents_t<T>;
 						element_type* other_element = static_cast<element_type*>(t_other);
-						for_each_array_element(t_address, [&](element_type* element) noexcept { ::new (element) element_type{ std::move(*(other_element++)) }; });
+						for_each_array_element(t_address, [&](element_type* element) noexcept { ::new (element) element_type(std::move(*(other_element++))); });
 					}
 				);
 			}
@@ -324,7 +324,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 				t_info.set_default_constructor(
 					[](info::type_info const&, void* t_address, bool t_value_initialize)
 					{
-						t_value_initialize ? ::new (t_address) T{} : ::new (t_address) T;
+						t_value_initialize ? ::new (t_address) T() : ::new (t_address) T;
 					}
 				);
 			}
@@ -334,7 +334,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 				t_info.set_copy_constructor(
 					[](info::type_info const&, void* t_address, void const* t_other)
 					{
-						::new (t_address) T{ *static_cast<T const*>(t_other) };
+						::new (t_address) T(*static_cast<T const*>(t_other));
 					}
 				);
 			}
@@ -344,7 +344,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 				t_info.set_move_constructor(
 					[](info::type_info const&, void* t_address, void* t_other) noexcept
 					{
-						::new (t_address) T{ std::move(*static_cast<T*>(t_other)) };
+						::new (t_address) T(std::move(*static_cast<T*>(t_other)));
 					}
 				);
 			}
@@ -415,7 +415,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 }
 
 template<typename T>
-template<typename Visitor, typename U, typename>
+template<typename Visitor, typename U, std::enable_if_t<traits::is_bounded_array_v<U>>*>
 void _cpp_type::node<T>::for_each_array_element(void* t_array, Visitor&& t_visitor) noexcept(noexcept(std::declval<Visitor&>()(std::declval<std::remove_all_extents_t<U>*>())))
 {
 	using element_type = std::remove_all_extents_t<T>;

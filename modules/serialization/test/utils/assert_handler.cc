@@ -1,7 +1,7 @@
 //!
-//! @file   utils/assert_handler.cc
-//! @author KanjiMachine
-//! @brief  RTTI assert handler.
+//! \file   utils/assert_handler.cc
+//! \author KanjiMachine
+//! \brief  RTTI assert handler.
 //!
 
 #include "assert_handler.h"
@@ -15,7 +15,7 @@
 namespace km::rtti::serialization::unit_tests
 {
 
-//! @brief Custom exception class thrown by the assert handler.
+//! \brief Custom exception class thrown by the assert handler.
 class assert_handler_exception : public std::runtime_error
 {
 public:

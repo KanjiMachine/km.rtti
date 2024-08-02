@@ -1,7 +1,7 @@
 //!
-//! @file   system.cc
-//! @author KanjiMachine
-//! @brief  RTTI system and global registry API.
+//! \file   system.cc
+//! \author KanjiMachine
+//! \brief  RTTI system and global registry API.
 //!
 
 #include "system.h"
@@ -19,15 +19,15 @@ namespace km::rtti
 namespace detail_rtti
 {
 
-//! @brief Struct that holds a pair of startup/shutdown functions.
+//! \brief Struct that holds a pair of startup/shutdown functions.
 struct startup_shutdown_functions
 {
 	system_function startup_function;
 	system_function shutdown_function;
 };
 
-//! @brief Get the vector that stores all the injected startup and shutdown functions.
-//! @return The vector of startup/shutdown functions.
+//! \brief Get the vector that stores all the injected startup and shutdown functions.
+//! \return The vector of startup/shutdown functions.
 auto& get_startup_shutdown_functions()
 {
 	static std::vector<startup_shutdown_functions> functions;

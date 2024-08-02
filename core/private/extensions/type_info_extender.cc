@@ -1,7 +1,7 @@
 //!
-//! @file   extensions/type_info_extender.cc
-//! @author KanjiMachine
-//! @brief  Extender for types.
+//! \file   extensions/type_info_extender.cc
+//! \author KanjiMachine
+//! \brief  Extender for types.
 //!
 
 #include "extensions/type_info_extender.h"

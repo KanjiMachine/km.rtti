@@ -1,7 +1,7 @@
 //!
-//! @file   _cpp/functions.cc
-//! @author KanjiMachine
-//! @brief  RTTI implementation details - C++ global functions.
+//! \file   _cpp/functions.cc
+//! \author KanjiMachine
+//! \brief  RTTI implementation details - C++ global functions.
 //!
 
 #include "_cpp/functions.h"

@@ -1,7 +1,7 @@
 //!
-//! @file   interface.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for serialization of RTTI interfaces.
+//! \file   interface.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for serialization of RTTI interfaces.
 //!
 
 // km.common
@@ -45,7 +45,7 @@ KM_TEST("km/rtti/serialization/interface/round_trip")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(non_serializable_base_class_interface);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		interface<non_serializable_base_class> input_interface;
@@ -61,7 +61,7 @@ KM_TEST("km/rtti/serialization/interface/round_trip")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(empty_interface);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		interface<non_serializable_base_class> input_interface = non_serializable_base_class_interface.get_object().reference();

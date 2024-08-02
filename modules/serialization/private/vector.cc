@@ -1,7 +1,7 @@
 //!
-//! @file   vector.cc
-//! @author KanjiMachine
-//! @brief  Serialization of RTTI vectors.
+//! \file   vector.cc
+//! \author KanjiMachine
+//! \brief  Serialization of RTTI vectors.
 //!
 
 #include "vector.h"
@@ -16,7 +16,7 @@
 #include <km/serialization/archive.h>
 #include <km/serialization/context.h>
 #include <km/serialization/error.h>
-#include <km/serialization/interfaces/any.h>
+#include <km/serialization/interfaces/variant.h>
 #include <km/serialization/interfaces/container.h>
 #include <km/serialization/traits.h>
 
@@ -28,20 +28,20 @@
 namespace km::rtti::serialization::detail_vector
 {
 
-//! @brief Implementation of the 'any' serialization interface for 'km::rtti::vector'.
-class _any_impl : public any
+//! \brief Implementation of the 'variant' serialization interface for 'km::rtti::vector'.
+class _variant_impl : public variant
 {
 public:
-	explicit _any_impl(vector& t_vector) :
+	explicit _variant_impl(vector& t_vector) :
 		m_vector{ t_vector },
 		m_set_const{}
 	{
 	}
 
-	// any
-	virtual bool is_empty() const noexcept override
+	// variant
+	virtual bool has_value() const noexcept override
 	{
-		return !m_vector.is_valid();
+		return m_vector.is_valid();
 	}
 
 	virtual void serialize_type(archive& t_archive) override
@@ -84,7 +84,7 @@ public:
 			m_vector.set_const();
 		}
 	}
-	// ~any
+	// ~variant
 
 private:
 	vector& m_vector;
@@ -210,7 +210,7 @@ private:
 
 }
 
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION((km::rtti::serialization::detail_vector::_any_impl), (km::serialization::any))
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION((km::rtti::serialization::detail_vector::_variant_impl), (km::serialization::variant))
 KM_SERIALIZATION_INTERFACE_IMPLEMENTATION((km::rtti::serialization::detail_vector::_container_impl), (km::serialization::container))
 
 namespace km::rtti
@@ -218,7 +218,7 @@ namespace km::rtti
 
 void serialize(serialization::archive& t_archive, vector& t_object)
 {
-	t_archive(serialization::detail_vector::_any_impl{ t_object });
+	t_archive(serialization::detail_vector::_variant_impl{ t_object });
 }
 
 namespace serialization::detail_vector

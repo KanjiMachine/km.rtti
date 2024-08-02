@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/extension_framework.inl
-//! @author KanjiMachine
-//! @brief  Info extension framework for C++ types/variables/functions.
+//! \file   km/rtti/extension_framework.inl
+//! \author KanjiMachine
+//! \brief  Info extension framework for C++ types/variables/functions.
 //!
 
 #pragma once

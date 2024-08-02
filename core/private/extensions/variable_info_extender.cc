@@ -1,7 +1,7 @@
 //!
-//! @file   extensions/variable_info_extender.cc
-//! @author KanjiMachine
-//! @brief  Extender for variables.
+//! \file   extensions/variable_info_extender.cc
+//! \author KanjiMachine
+//! \brief  Extender for variables.
 //!
 
 #include "extensions/variable_info_extender.h"

@@ -1,7 +1,7 @@
 //!
-//! @file   info/variable_info.cc
-//! @author KanjiMachine
-//! @brief  Description of a variable.
+//! \file   info/variable_info.cc
+//! \author KanjiMachine
+//! \brief  Description of a variable.
 //!
 
 #include "info/variable_info.h"

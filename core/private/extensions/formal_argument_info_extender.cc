@@ -1,7 +1,7 @@
 //!
-//! @file   extensions/formal_argument_info_extender.cc
-//! @author KanjiMachine
-//! @brief  Extender for formal arguments.
+//! \file   extensions/formal_argument_info_extender.cc
+//! \author KanjiMachine
+//! \brief  Extender for formal arguments.
 //!
 
 #include "extensions/formal_argument_info_extender.h"

@@ -1,7 +1,7 @@
 //!
-//! @file   utils/common.h
-//! @author KanjiMachine
-//! @brief  Generic utility functions for unit tests.
+//! \file   utils/common.h
+//! \author KanjiMachine
+//! \brief  Generic utility functions for unit tests.
 //!
 
 #pragma once
@@ -36,8 +36,8 @@ namespace km::rtti::test
 
 using namespace km::test;
 
-//! @brief RAII class that installs a custom assert handler.
-//! The assert handler will throw an exception, which will cause the current test to fail.
+//! \brief RAII class that installs a custom assert handler.
+//! \details The assert handler will throw an exception, which will cause the current test to fail.
 //! The old handler is restored on destruction.
 class scoped_assert_handler
 {
@@ -49,9 +49,9 @@ private:
 	assert_handler m_previous_handler;
 };
 
-//! @brief Check if the current exception has been thrown by the assert handler (that is, an assert has been triggered).
-//! Call this function inside the catch clause.
-//! @return true if the exception comes from the assert handler, false otherwise.
+//! \brief Check if the current exception has been thrown by the assert handler (that is, an assert has been triggered).
+//! \details Call this function inside the catch clause.
+//! \return true if the exception comes from the assert handler, false otherwise.
 bool is_assert_exception();
 
 // Various utility functions.
@@ -90,10 +90,10 @@ void dump_data(Identifier t_identifier);
 
 // Test types/variables/functions used in various RTTI tests.
 
-//! @brief Enum type for RTTI unit tests.
+//! \brief Enum type for RTTI unit tests.
 enum class simple_enum : std::uint16_t {};
 
-//! @brief Enum type with enumerators used in RTTI unit tests.
+//! \brief Enum type with enumerators used in RTTI unit tests.
 enum class enum_with_enumerators : std::int16_t
 {
 	test_value_a = 0,
@@ -103,17 +103,17 @@ enum class enum_with_enumerators : std::int16_t
 	unregistered_value = 127
 };
 
-//! @brief Class/struct type for RTTI unit tests.
+//! \brief Class/struct type for RTTI unit tests.
 struct simple_struct_type {};
 
-//! @brief Union type for RTTI unit tests.
+//! \brief Union type for RTTI unit tests.
 union simple_union
 {
 	int int_field;
 	float float_field;
 };
 
-//! @brief Non-default-constructible test type.
+//! \brief Non-default-constructible test type.
 class non_default_constructible
 {
 public:
@@ -126,7 +126,7 @@ public:
 };
 static_assert(!std::is_default_constructible_v<non_default_constructible>, "km::rtti::test::non_default_constructible must be non-default-constructible.");
 
-//! @brief Non-copy-constructible test type.
+//! \brief Non-copy-constructible test type.
 class non_copy_constructible
 {
 public:
@@ -139,7 +139,7 @@ public:
 };
 static_assert(!std::is_copy_constructible_v<non_copy_constructible>, "km::rtti::test::non_copy_constructible must be non-copy-constructible.");
 
-//! @brief Non-move-constructible test type.
+//! \brief Non-move-constructible test type.
 class non_move_constructible
 {
 public:
@@ -152,8 +152,8 @@ public:
 };
 static_assert(!std::is_move_constructible_v<non_move_constructible>, "km::rtti::test::non_move_constructible must be non-move-constructible.");
 
-//! @brief Non-destructible test type.
-//! The type has a destructor, but since it's private it cannot be destroyed from outside the class, so it will appear as non-destructible.
+//! \brief Non-destructible test type.
+//! \details The type has a destructor, but since it's private it cannot be destroyed from outside the class, so it will appear as non-destructible.
 class non_destructible
 {
 public:
@@ -182,7 +182,7 @@ private:
 };
 static_assert(!std::is_destructible_v<non_destructible>, "km::rtti::test::non_destructible must be non-destructible.");
 
-//! @brief Abstract types are not destructible in RTTI.
+//! \brief Abstract types are not destructible in RTTI.
 class abstract
 {
 public:
@@ -227,7 +227,7 @@ public:
 };
 static_assert(!std::is_move_assignable_v<non_move_assignable>, "km::rtti::test::non_move_assignable must be non-move-assignable.");
 
-//! @brief Struct used as base class for RTTI unit tests.
+//! \brief Struct used as base class for RTTI unit tests.
 class base_class_a
 {
 	friend void _rtti_base_class_a(extensions::cpp_type_info_extender<base_class_a>&);
@@ -239,7 +239,7 @@ private:
 	double m_a;
 };
 
-//! @brief Struct used as base class for RTTI unit tests.
+//! \brief Struct used as base class for RTTI unit tests.
 class base_class_b
 {
 	friend void _rtti_base_class_b(extensions::cpp_type_info_extender<base_class_b>&);
@@ -251,7 +251,7 @@ private:
 	float m_b{};
 };
 
-//! @brief Derived struct for RTTI unit tests.
+//! \brief Derived struct for RTTI unit tests.
 class derived_class : public base_class_a, public base_class_b
 {
 	friend void _rtti_derived_class(extensions::cpp_type_info_extender<derived_class>&);
@@ -269,38 +269,38 @@ private:
 	bool m_c{};
 };
 
-//! @brief Class with custom non-default constructors and converters for RTTI unit tests.
+//! \brief Class with custom non-default constructors and converters for RTTI unit tests.
 class constructors_converters
 {
 public:
-	//! @brief Custom constructor.
+	//! \brief Custom constructor.
 	explicit constructors_converters(int t_a, float t_b) :
 		m_a{ t_a },
 		m_b{ t_b }
 	{
 	}
 
-	//! @brief Non-converting constructor.
+	//! \brief Non-converting constructor.
 	explicit constructors_converters(int t_a) :
 		m_a{ t_a },
 		m_b{}
 	{
 	}
 
-	//! @brief Converting constructor.
+	//! \brief Converting constructor.
 	constructors_converters(float t_b) :
 		m_a{},
 		m_b{ t_b }
 	{
 	}
 
-	//! @brief Static member function acting as non-converting constructor.
+	//! \brief Static member function acting as non-converting constructor.
 	static constructors_converters static_constructor(float t_b)
 	{
 		return constructors_converters{ t_b * .5f };
 	}
 
-	//! @brief Static member function acting as converting constructor.
+	//! \brief Static member function acting as converting constructor.
 	static constructors_converters static_converting_constructor(float t_b)
 	{
 		return constructors_converters{ t_b * 2.f };
@@ -309,10 +309,10 @@ public:
 	int get_a() const { return m_a; }
 	float get_b() const { return m_b; }
 
-	//! @brief Conversion operator.
+	//! \brief Conversion operator.
 	explicit operator bool() const { return (m_a != 0) || (m_b != 0.f); }
 
-	//! @brief Conversion operator as external member function.
+	//! \brief Conversion operator as external member function.
 	static bool external_bool_converter(constructors_converters const& t_this)
 	{
 		return (t_this.m_a == 1) && (t_this.m_b == 1.f);
@@ -323,7 +323,7 @@ private:
 	float m_b;
 };
 
-//! @brief Test function used in RTTI unit tests for pointer types.
+//! \brief Test function used in RTTI unit tests for pointer types.
 bool function_pointer_test(int);
 
 }

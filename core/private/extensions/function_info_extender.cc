@@ -1,7 +1,7 @@
 //!
-//! @file   extensions/function_info_extender.cc
-//! @author KanjiMachine
-//! @brief  Extender for functions.
+//! \file   extensions/function_info_extender.cc
+//! \author KanjiMachine
+//! \brief  Extender for functions.
 //!
 
 #include "extensions/function_info_extender.h"

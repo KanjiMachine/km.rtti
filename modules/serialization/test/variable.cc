@@ -1,7 +1,7 @@
 //!
-//! @file   variable.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for serialization of RTTI variable identifiers.
+//! \file   variable.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for serialization of RTTI variable identifiers.
 //!
 
 // km.common
@@ -47,7 +47,7 @@ KM_TEST("km/rtti/serialization/variable/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(serializable_variable_identifier);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		variable input_variable;
@@ -62,7 +62,7 @@ KM_TEST("km/rtti/serialization/variable/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(invalid_variable);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		variable input_variable = serializable_variable_identifier;
@@ -94,7 +94,7 @@ KM_TEST("km/rtti/serialization/variable/non_serializable")
 	KM_TEST_REQUIRED(query_data<id>(variable_with_invalid_id_identifier) != nullptr);
 	KM_TEST_REQUIRED(query_data<id>(variable_with_invalid_id_identifier)->get_uuid() == uuid::nil());
 
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	try
 	{
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
@@ -119,7 +119,7 @@ KM_TEST("km/rtti/serialization/variable/invalid_input")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(temporary_variable_identifier);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	try
 	{
 		variable input_variable;

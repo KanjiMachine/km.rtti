@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/serialization/interface.inl
-//! @author KanjiMachine
-//! @brief  Serialization of RTTI interfaces.
+//! \file   km/rtti/serialization/interface.inl
+//! \author KanjiMachine
+//! \brief  Serialization of RTTI interfaces.
 //!
 
 #pragma once
@@ -37,7 +37,7 @@ namespace serialization
 namespace detail_interface
 {
 
-//! @brief Decorator class that serializes only the value of an RTTI interface.
+//! \brief Decorator class that serializes only the value of an RTTI interface.
 template<typename T>
 class _content_only
 {

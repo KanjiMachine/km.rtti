@@ -1,7 +1,7 @@
 //!
-//! @file   info/type_info.cc
-//! @author KanjiMachine
-//! @brief  Description of a type.
+//! \file   info/type_info.cc
+//! \author KanjiMachine
+//! \brief  Description of a type.
 //!
 
 #include "info/type_info.h"
@@ -28,22 +28,22 @@ namespace km::rtti::info
 namespace detail_type_info
 {
 
-//! @brief Check if the given category is an 'object' category (non-void and non-function type).
-//! @param t_category The type category to check.
-//! @return true if it's an object category; false otherwise.
+//! \brief Check if the given category is an 'object' category (non-void and non-function type).
+//! \param t_category The type category to check.
+//! \return true if it's an object category; false otherwise.
 static bool is_object_category(type_category t_category) noexcept
 {
 	return (t_category != type_category::void_type) && (t_category != type_category::function_type);
 }
 
-//! @brief Perform in-place value initialization of t_object.
+//! \brief Perform in-place value initialization of t_object.
 template<typename T>
 static void initialize(T& t_object)
 {
 	::new (&t_object) T{};
 }
 
-//! @brief Perform in-place destruction of t_object.
+//! \brief Perform in-place destruction of t_object.
 template<typename T>
 static void destroy(T& t_object)
 {

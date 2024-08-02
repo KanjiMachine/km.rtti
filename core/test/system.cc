@@ -1,7 +1,7 @@
 //!
-//! @file   system.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for km::rtti::system.
+//! \file   system.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for km::rtti::system.
 //!
 
 // C++
@@ -140,13 +140,13 @@ KM_TEST("km/rtti/system/global_registry_without_system")
 	}
 }
 
-//! @brief Test type used in the query_without_system test.
+//! \brief Test type used in the query_without_system test.
 struct type_to_query {};
 
-//! @brief Test global variable used in the query_without_system test.
+//! \brief Test global variable used in the query_without_system test.
 static bool variable_to_query;
 
-//! @brief Test global function used in the query_without_system test.
+//! \brief Test global function used in the query_without_system test.
 void function_to_query() {}
 
 // Verify that calling the query_...() functions without the RTTI system ready will return invalid identifiers.

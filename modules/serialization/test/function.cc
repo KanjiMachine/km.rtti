@@ -1,7 +1,7 @@
 //!
-//! @file   function.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for serialization of RTTI function identifiers.
+//! \file   function.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for serialization of RTTI function identifiers.
 //!
 
 // km.common
@@ -47,7 +47,7 @@ KM_TEST("km/rtti/serialization/function/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(serializable_function_identifier);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		function input_function;
@@ -62,7 +62,7 @@ KM_TEST("km/rtti/serialization/function/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(invalid_function);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		function input_function = serializable_function_identifier;
@@ -94,7 +94,7 @@ KM_TEST("km/rtti/serialization/function/non_serializable")
 	KM_TEST_REQUIRED(query_data<id>(function_with_invalid_id_identifier) != nullptr);
 	KM_TEST_REQUIRED(query_data<id>(function_with_invalid_id_identifier)->get_uuid() == uuid::nil());
 
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	try
 	{
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
@@ -119,7 +119,7 @@ KM_TEST("km/rtti/serialization/function/invalid_input")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(temporary_function_identifier);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	try
 	{
 		function input_function;

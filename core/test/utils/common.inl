@@ -1,7 +1,7 @@
 //!
-//! @file   utils/common.inl
-//! @author KanjiMachine
-//! @brief  Generic utility functions for unit tests.
+//! \file   utils/common.inl
+//! \author KanjiMachine
+//! \brief  Generic utility functions for unit tests.
 //!
 
 #pragma once

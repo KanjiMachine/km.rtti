@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/extensions/cpp_function_info_extender.inl
-//! @author KanjiMachine
-//! @brief  Extender for native non-member C++ functions.
+//! \file   km/rtti/extensions/cpp_function_info_extender.inl
+//! \author KanjiMachine
+//! \brief  Extender for native non-member C++ functions.
 //!
 
 #pragma once
@@ -26,7 +26,7 @@ cpp_function_info_extender<F>::cpp_function_info_extender(cpp_function_info_exte
 }
 
 template<auto F>
-template<typename DataDefinition, typename ...Arguments, typename>
+template<typename DataDefinition, typename ...Arguments, std::enable_if_t<traits::is_data_definition_for_function_constructible_with_arguments_v<F, DataDefinition, Arguments...>>*>
 bool cpp_function_info_extender<F>::add_data(Arguments&& ...t_arguments)
 {
 	if constexpr (std::is_constructible_v<typename DataDefinition::data_type, implicit_function_argument_tag<F>&&, Arguments&&...>)

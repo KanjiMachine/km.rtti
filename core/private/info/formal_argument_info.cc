@@ -1,7 +1,7 @@
 //!
-//! @file   info/formal_argument_info.cc
-//! @author KanjiMachine
-//! @brief  Description of a function's formal argument.
+//! \file   info/formal_argument_info.cc
+//! \author KanjiMachine
+//! \brief  Description of a function's formal argument.
 //!
 
 #include "info/formal_argument_info.h"

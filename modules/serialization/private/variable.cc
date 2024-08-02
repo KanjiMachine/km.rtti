@@ -1,7 +1,7 @@
 //!
-//! @file   variable.cc
-//! @author KanjiMachine
-//! @brief  Serialization of RTTI variable identifiers.
+//! \file   variable.cc
+//! \author KanjiMachine
+//! \brief  Serialization of RTTI variable identifiers.
 //!
 
 #include "variable.h"

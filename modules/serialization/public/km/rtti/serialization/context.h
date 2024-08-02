@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/serialization/context.h
-//! @author KanjiMachine
-//! @brief  Serialization contexts used by RTTI serialization.
+//! \file   km/rtti/serialization/context.h
+//! \author KanjiMachine
+//! \brief  Serialization contexts used by RTTI serialization.
 //!
 
 #pragma once
@@ -21,10 +21,10 @@ namespace km::rtti::serialization
 
 using namespace km::serialization;
 
-//! @brief Serialization context that allows to use custom initialization instead of default initialization when serializing RTTI objects.
+//! \brief Serialization context that allows to use custom initialization instead of default initialization when serializing RTTI objects.
 struct custom_initialization_context
 {
-	//! @brief The arguments to forward to the value type's custom constructor.
+	//! \brief The arguments to forward to the value type's custom constructor.
 	span<object const> arguments;
 };
 

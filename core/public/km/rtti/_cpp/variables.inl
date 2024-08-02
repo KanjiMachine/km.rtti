@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/_cpp/variables.inl
-//! @author KanjiMachine
-//! @brief  RTTI implementation details - C++ global variables.
+//! \file   km/rtti/_cpp/variables.inl
+//! \author KanjiMachine
+//! \brief  RTTI implementation details - C++ global variables.
 //!
 
 #pragma once
@@ -10,6 +10,9 @@
 
 // C++
 #include <utility>
+
+// km.common
+#include <km/constexpr_utils.h>
 
 #include "../info/variable_info.h"
 #include "../system.h"
@@ -76,11 +79,11 @@ constexpr _cpp_var::var_id::var_id(void const* m_handle) noexcept :
 }
 
 constexpr _cpp_var::var_id::var_id(var_id&& t_other) noexcept :
-	m_handle{ std::exchange(t_other.m_handle, nullptr) }
+	m_handle{ km::exchange(t_other.m_handle, nullptr) }
 {
 }
 
-template<auto V, typename>
+template<auto V, std::enable_if_t<traits::is_object_pointer_v<std::remove_reference_t<decltype(V)>>>*>
 _cpp_var::var_id _cpp_var::var_id::of()
 {
 	return var_id{ info<V>::get_handle() };
@@ -96,7 +99,7 @@ inline const_string_view _cpp_var::var_id::to_string() const
 	return handle_to_name(m_handle);
 }
 
-template<typename Hash, typename>
+template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>*>
 void _cpp_var::var_id::hash(Hash& t_hash) const noexcept
 {
 	hashing::process(t_hash, hashing::object, m_handle);
@@ -104,7 +107,7 @@ void _cpp_var::var_id::hash(Hash& t_hash) const noexcept
 
 constexpr _cpp_var::var_id& _cpp_var::var_id::operator=(var_id t_other) noexcept
 {
-	m_handle = std::exchange(t_other.m_handle, nullptr);
+	m_handle = km::exchange(t_other.m_handle, nullptr);
 	return *this;
 }
 
@@ -118,7 +121,7 @@ constexpr bool _cpp_var::var_id::operator!=(var_id t_other) const noexcept
 	return !operator==(t_other);
 }
 
-template<auto V, typename>
+template<auto V, std::enable_if_t<traits::is_object_pointer_v<std::remove_reference_t<decltype(V)>>>*>
 variable _cpp_var::get()
 {
 	return { get_info<V>() };

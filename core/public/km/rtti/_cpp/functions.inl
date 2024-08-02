@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/_cpp/functions.inl
-//! @author KanjiMachine
-//! @brief  RTTI implementation details - C++ global functions.
+//! \file   km/rtti/_cpp/functions.inl
+//! \author KanjiMachine
+//! \brief  RTTI implementation details - C++ global functions.
 //!
 
 #pragma once
@@ -10,6 +10,9 @@
 
 // C++
 #include <utility>
+
+// km.common
+#include <km/constexpr_utils.h>
 
 #include "../info/formal_argument_info.h"
 #include "../info/function_info.h"
@@ -77,11 +80,11 @@ constexpr _cpp_fun::fun_id::fun_id(void const* m_handle) noexcept :
 }
 
 constexpr _cpp_fun::fun_id::fun_id(fun_id&& t_other) noexcept :
-	m_handle{ std::exchange(t_other.m_handle, nullptr) }
+	m_handle{ km::exchange(t_other.m_handle, nullptr) }
 {
 }
 
-template<auto F, typename>
+template<auto F, std::enable_if_t<traits::is_function_pointer_v<std::remove_reference_t<decltype(F)>>>*>
 _cpp_fun::fun_id _cpp_fun::fun_id::of()
 {
 	return fun_id{ info<F>::get_handle() };
@@ -97,7 +100,7 @@ inline const_string_view _cpp_fun::fun_id::to_string() const
 	return handle_to_name(m_handle);
 }
 
-template<typename Hash, typename>
+template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>*>
 void _cpp_fun::fun_id::hash(Hash& t_hash) const noexcept
 {
 	hashing::process(t_hash, hashing::object, m_handle);
@@ -105,7 +108,7 @@ void _cpp_fun::fun_id::hash(Hash& t_hash) const noexcept
 
 constexpr _cpp_fun::fun_id& _cpp_fun::fun_id::operator=(fun_id t_other) noexcept
 {
-	m_handle = std::exchange(t_other.m_handle, nullptr);
+	m_handle = km::exchange(t_other.m_handle, nullptr);
 	return *this;
 }
 
@@ -119,7 +122,7 @@ constexpr bool _cpp_fun::fun_id::operator!=(fun_id t_other) const noexcept
 	return !operator==(t_other);
 }
 
-template<auto F, typename>
+template<auto F, std::enable_if_t<traits::is_function_pointer_v<std::remove_reference_t<decltype(F)>>>*>
 function _cpp_fun::get()
 {
 	return { get_info<F>() };

@@ -1,7 +1,7 @@
 //!
-//! @file   external_plugin.cc
-//! @author KanjiMachine
-//! @brief  km.rtti unit tests external helper plugin implementation.
+//! \file   external_plugin.cc
+//! \author KanjiMachine
+//! \brief  km.rtti unit tests external helper plugin implementation.
 //!
 
 // km.rtti

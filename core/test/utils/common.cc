@@ -1,7 +1,7 @@
 //!
-//! @file   utils/common.cc
-//! @author KanjiMachine
-//! @brief  Generic utility functions for unit tests.
+//! \file   utils/common.cc
+//! \author KanjiMachine
+//! \brief  Generic utility functions for unit tests.
 //!
 
 #include "utils/common.h"
@@ -35,7 +35,7 @@ namespace km::rtti::test
 namespace
 {
 
-//! @brief Custom exception class thrown by the assert handler.
+//! \brief Custom exception class thrown by the assert handler.
 class assert_handler_exception : public std::runtime_error
 {
 public:
@@ -63,9 +63,9 @@ void _assert_handler(assert_info const& t_info)
 }
 
 //! Extract the type's name.
-//! @param t_type The type from which to extract the name.
-//! @param t_inline If true then surrounding quotes are omitted.
-//! @return The type's name.
+//! \param t_type The type from which to extract the name.
+//! \param t_inline If true then surrounding quotes are omitted.
+//! \return The type's name.
 std::string get_type_name(type t_type, bool t_inline = false)
 {
 	if (!t_type.is_valid())
@@ -88,9 +88,9 @@ std::string get_type_name(type t_type, bool t_inline = false)
 }
 
 //! Extract the type's name, including its cvr (const/volatile/reference) qualifiers.
-//! @param t_type The type from which to extract the name.
-//! @param t_inline If true then surrounding quotes are omitted.
-//! @return The cvr-qualified type's name.
+//! \param t_type The type from which to extract the name.
+//! \param t_inline If true then surrounding quotes are omitted.
+//! \return The cvr-qualified type's name.
 std::string get_type_name(cvr_type t_type, bool t_inline = false)
 {
 	if (!t_type.is_valid())
@@ -128,15 +128,15 @@ std::string get_type_name(cvr_type t_type, bool t_inline = false)
 	return name;
 }
 
-//! @brief Display a boolean value as YES/NO.
-//! @param t_value The boolean value to display.
-//! @return Either the string "YES" or "NO", depending on t_value.
+//! \brief Display a boolean value as YES/NO.
+//! \param t_value The boolean value to display.
+//! \return Either the string "YES" or "NO", depending on t_value.
 char const* yes_or_no(bool t_value)
 {
 	return t_value ? "YES" : "NO";
 }
 
-//! @return A string with the list of enumerators for t_type.
+//! \return A string with the list of enumerators for t_type.
 std::string get_enumerators(type t_type)
 {
 	std::size_t const count = t_type.get_enumerators_count();
@@ -158,7 +158,7 @@ std::string get_enumerators(type t_type)
 	return list;
 }
 
-//! @return A string with the list of base types for t_type.
+//! \return A string with the list of base types for t_type.
 std::string get_base_classes(type t_type)
 {
 	std::size_t const count = t_type.get_base_classes_count();
@@ -179,10 +179,10 @@ std::string get_base_classes(type t_type)
 	return list;
 }
 
-//! Extract the list of argument types as a single string.
-//! @param t_type The type from which to extract the argument types as string.
-//! @param t_inline If true then surrounding quotes are omitted and an empty string is returned if the argument types list is empty.
-//! @return A string with the list of argument types for t_type.
+//! \brief Extract the list of argument types as a single string.
+//! \param t_type The type from which to extract the argument types as string.
+//! \param t_inline If true then surrounding quotes are omitted and an empty string is returned if the argument types list is empty.
+//! \return A string with the list of argument types for t_type.
 std::string get_arguments_types(type t_type, bool t_inline = false)
 {
 	span<cvr_type const> const argumentTypes = t_type.get_arguments_types();

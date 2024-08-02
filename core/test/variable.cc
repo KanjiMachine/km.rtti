@@ -1,7 +1,7 @@
 //!
-//! @file   variable.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for km::rtti::variable.
+//! \file   variable.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for km::rtti::variable.
 //!
 
 // C++
@@ -42,10 +42,10 @@ KM_TEST("km/rtti/variable/invalid")
 	KM_TEST_REQUIRED(invalid_variable_1 == invalid_variable_2);
 }
 
-//! @brief Global non-const variable for unit tests.
+//! \brief Global non-const variable for unit tests.
 int global_variable = 1;
 
-//! @brief Global const variable for unit tests.
+//! \brief Global const variable for unit tests.
 int const global_const_variable = 2;
 
 KM_RTTI_EXTEND_CPP_VARIABLE(global_variable, t_extender)
@@ -89,7 +89,7 @@ KM_TEST("km/rtti/variable/global")
 	KM_TEST_REQUIRED(variable_global_const_variable != variable_global_variable);
 }
 
-//! @brief Struct type with member variables for RTTI unit tests.
+//! \brief Struct type with member variables for RTTI unit tests.
 struct member_variables
 {
 	int non_static_member = 17;

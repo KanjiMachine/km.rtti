@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/system.inl
-//! @author KanjiMachine
-//! @brief  RTTI system and global registry API.
+//! \file   km/rtti/system.inl
+//! \author KanjiMachine
+//! \brief  RTTI system and global registry API.
 //!
 
 #pragma once
@@ -46,13 +46,13 @@ cvr_type query_cvr_type()
 	};
 }
 
-template<auto V, typename>
+template<auto V, std::enable_if_t<traits::is_object_pointer_v<std::remove_reference_t<decltype(V)>>>*>
 variable query_variable()
 {
 	return _cpp::get_variable<V>();
 }
 
-template<auto F, typename>
+template<auto F, std::enable_if_t<traits::is_function_pointer_v<std::remove_reference_t<decltype(F)>>>*>
 function query_function()
 {
 	return _cpp::get_function<F>();

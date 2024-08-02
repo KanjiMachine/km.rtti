@@ -1,7 +1,7 @@
 //!
-//! @file   variable.cc
-//! @author KanjiMachine
-//! @brief  Lightweight reference to a variable info object.
+//! \file   variable.cc
+//! \author KanjiMachine
+//! \brief  Lightweight reference to a variable info object.
 //!
 
 #include "variable.h"

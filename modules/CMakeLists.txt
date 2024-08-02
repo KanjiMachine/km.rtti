@@ -1,5 +1,5 @@
 # OPTION_KM_RTTI_SERIALIZATION
-set(OPTION_KM_RTTI_SERIALIZATION "IGNORE" CACHE STRING "Enable building the serialization support library for km.rtti.")
+set(OPTION_KM_RTTI_SERIALIZATION "IGNORE" CACHE STRING "Build the optional module 'km.rtti.serialization' (serialization support library for km.rtti).")
 set_property(
 	CACHE OPTION_KM_RTTI_SERIALIZATION
 	PROPERTY STRINGS
@@ -19,6 +19,6 @@ if(OPTION_KM_RTTI_SERIALIZATION IN_LIST _OPTION_KM_RTTI_SERIALIZATION_VALUES)
 	else()
 		set(_LIBRARY_TYPE_MSG "library according to BUILD_SHARED_LIBS")
 	endif()
-	message(STATUS "Building km.rtti.serialization as ${_LIBRARY_TYPE_MSG}.")
+	message(STATUS "Building 'km.rtti.serialization' as ${_LIBRARY_TYPE_MSG}.")
   add_subdirectory("serialization")
 endif()

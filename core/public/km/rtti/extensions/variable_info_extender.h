@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/extensions/variable_info_extender.h
-//! @author KanjiMachine
-//! @brief  Extender for variables.
+//! \file   km/rtti/extensions/variable_info_extender.h
+//! \author KanjiMachine
+//! \brief  Extender for variables.
 //!
 
 #pragma once
@@ -16,13 +16,13 @@ class variable_info;
 namespace km::rtti::extensions
 {
 
-//! @brief Extender for variables.
+//! \brief Extender for variables.
 class variable_info_extender : protected info_extender
 {
 public:
-	//! @brief Create a variable info extender.
-	//! @param t_token The token that the extender will use.
-	//! @param t_info The variable info object to extend.
+	//! \brief Create a variable info extender.
+	//! \param t_token The token that the extender will use.
+	//! \param t_info The variable info object to extend.
 	KM_RTTI_API explicit variable_info_extender(token const& t_token, info::variable_info* t_info);
 
 	KM_RTTI_API variable_info_extender(variable_info_extender const&);

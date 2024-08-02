@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/serialization/object.inl
-//! @author KanjiMachine
-//! @brief  Serialization of RTTI objects.
+//! \file   km/rtti/serialization/object.inl
+//! \author KanjiMachine
+//! \brief  Serialization of RTTI objects.
 //!
 
 #pragma once
@@ -17,7 +17,7 @@ namespace km::rtti::serialization
 namespace detail_object
 {
 
-//! @brief Decorator class that serializes only the content of an RTTI object.
+//! \brief Decorator class that serializes only the content of an RTTI object.
 class _content_only
 {
 public:

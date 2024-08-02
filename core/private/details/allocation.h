@@ -1,7 +1,7 @@
 //!
-//! @file   details/allocation.h
-//! @author KanjiMachine
-//! @brief  Memory (de)allocation functions for types.
+//! \file   details/allocation.h
+//! \author KanjiMachine
+//! \brief  Memory (de)allocation functions for types.
 //!
 
 #pragma once
@@ -14,10 +14,10 @@
 namespace km::rtti::type_helpers
 {
 
-//! @brief Allocate memory for an object or an array of objects.
-//! @param t_info The type info of the object to allocate memory for.
-//! @param t_count How many objects to allocate memory for.
-//! @return A pointer to the allocated memory block on success; nullptr otherwise.
+//! \brief Allocate memory for an object or an array of objects.
+//! \param t_info The type info of the object to allocate memory for.
+//! \param t_count How many objects to allocate memory for.
+//! \return A pointer to the allocated memory block on success; nullptr otherwise.
 static void* allocate(info::type_info const& t_info, std::size_t t_count)
 {
 	std::size_t const block_size = t_info.get_size() * t_count;
@@ -38,10 +38,10 @@ static void* allocate(info::type_info const& t_info, std::size_t t_count)
 	}
 }
 
-//! @brief Deallocate memory previously allocated with allocate().
-//! @param t_info The type info of the object whose memory will be dellocated.
-//! @param t_data Pointer to the memory to deallocate.
-//! @param t_count How many objects the memory was allocated for.
+//! \brief Deallocate memory previously allocated with allocate().
+//! \param t_info The type info of the object whose memory will be dellocated.
+//! \param t_data Pointer to the memory to deallocate.
+//! \param t_count How many objects the memory was allocated for.
 static void deallocate(info::type_info const& t_info, void* t_data, std::size_t t_count) noexcept
 {
 	if (t_info.get_deallocator())

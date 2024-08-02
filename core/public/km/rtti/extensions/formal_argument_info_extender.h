@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/extensions/formal_argument_info_extender.h
-//! @author KanjiMachine
-//! @brief  Extender for formal arguments.
+//! \file   km/rtti/extensions/formal_argument_info_extender.h
+//! \author KanjiMachine
+//! \brief  Extender for formal arguments.
 //!
 
 #pragma once
@@ -28,34 +28,34 @@ class formal_argument_info;
 namespace km::rtti::extensions
 {
 
-//! @brief Extender for formal arguments.
+//! \brief Extender for formal arguments.
 class formal_argument_info_extender : protected info_extender
 {
 public:
-	//! @brief Create a formal argument info extender.
-	//! @param t_token The token that the extender will use.
-	//! @param t_info The formal argument info object to extend.
+	//! \brief Create a formal argument info extender.
+	//! \param t_token The token that the extender will use.
+	//! \param t_info The formal argument info object to extend.
 	KM_RTTI_API explicit formal_argument_info_extender(token const& t_token, info::formal_argument_info* t_info);
 
 	KM_RTTI_API formal_argument_info_extender(formal_argument_info_extender const&);
 	KM_RTTI_API formal_argument_info_extender(formal_argument_info_extender&&) noexcept;
 	KM_RTTI_API ~formal_argument_info_extender();
 
-	//! @brief Set the name of the formal argument.
-	//! @param t_name The name of the formal argument.
-	//! @return true on success; false otherwise.
+	//! \brief Set the name of the formal argument.
+	//! \param t_name The name of the formal argument.
+	//! \return true on success; false otherwise.
 	KM_RTTI_API bool set_name(const_string_view t_name);
 
-	//! @brief Set the default value for the formal argument.
-	//! @param t_default_value An object containing the default value for the formal argument.
-	//! @return true on success; false otherwise.
+	//! \brief Set the default value for the formal argument.
+	//! \param t_default_value An object containing the default value for the formal argument.
+	//! \return true on success; false otherwise.
 	KM_RTTI_API bool set_default_value(object&& t_default_value);
 
-	//! @brief Set the default value for the formal argument.
-	//! The value will be constructed in place.
-	//! @tparam T The actual type of the argument's default value.
-	//! @param t_args The arguments forwarded to the default value's constructor.
-	//! @return true on success; false otherwise.
+	//! \brief Set the default value for the formal argument.
+	//! \details The value will be constructed in place.
+	//! \tparam T The actual type of the argument's default value.
+	//! \param t_args The arguments forwarded to the default value's constructor.
+	//! \return true on success; false otherwise.
 	template<typename T, typename ...Args>
 	bool set_default_value(std::in_place_type_t<T>, Args&& ...t_args);
 

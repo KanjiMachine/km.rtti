@@ -1,7 +1,7 @@
 //!
-//! @file   vector.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for serialization of RTTI vectors.
+//! \file   vector.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for serialization of RTTI vectors.
 //!
 
 // km.common
@@ -54,7 +54,7 @@ KM_TEST("km/rtti/serialization/vector/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(serializable_struct_vector);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		vector input_vector;
@@ -76,7 +76,7 @@ KM_TEST("km/rtti/serialization/vector/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(serializable_struct_vector);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		vector input_vector;
@@ -98,7 +98,7 @@ KM_TEST("km/rtti/serialization/vector/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(invalid_vector);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		vector input_vector = serializable_struct_vector.copy();
@@ -133,7 +133,7 @@ KM_TEST("km/rtti/serialization/vector/custom_initialization")
 	}
 
 	// Restore without context.
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	try
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
@@ -144,7 +144,7 @@ KM_TEST("km/rtti/serialization/vector/custom_initialization")
 	catch (runtime_error const&) {}
 
 	// Restore with right context.
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		vector input_vector;

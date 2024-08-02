@@ -1,7 +1,7 @@
 //!
-//! @file   registry.cc
-//! @author KanjiMachine
-//! @brief  RTTI registry.
+//! \file   registry.cc
+//! \author KanjiMachine
+//! \brief  RTTI registry.
 //!
 
 #include "registry.h"
@@ -22,7 +22,7 @@
 namespace km::rtti
 {
 
-//! @brief Internal state of the registry class (pImpl idiom).
+//! \brief Internal state of the registry class (pImpl idiom).
 class registry::state : public signal_receiver
 {
 public:
@@ -176,8 +176,8 @@ public:
 	}
 
 private:
-	//! @brief Check if this is the global registry's state.
-	//! @return true if it's the global registry's state; false otherwise.
+	//! \brief Check if this is the global registry's state.
+	//! \return true if it's the global registry's state; false otherwise.
 	bool is_global_registry_state() const noexcept
 	{
 		return detail_rtti::global_registry && (this == detail_rtti::global_registry->m_state);

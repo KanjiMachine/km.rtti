@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/vector.inl
-//! @author KanjiMachine
-//! @brief  Type-erased dynamic array (RTTI vector).
+//! \file   km/rtti/vector.inl
+//! \author KanjiMachine
+//! \brief  Type-erased dynamic array (RTTI vector).
 //!
 
 #pragma once
@@ -13,7 +13,7 @@
 namespace km::rtti
 {
 
-template<typename T, typename>
+template<typename T, std::enable_if_t<traits::vector_can_hold_value_v<T>>*>
 vector::vector(traits::type_identity<T>) :
 	vector{ query_cvr_type<T>() }
 {
@@ -34,13 +34,13 @@ inline cvr_type vector::get_element_cvr_type() const noexcept
 	return cvr_type{ m_type, is_const(), false, false, false };
 }
 
-template<typename T, typename>
+template<typename T, std::enable_if_t<traits::vector_can_hold_value_v<T>>*>
 inline bool vector::set_element_type()
 {
 	return set_element_type(query_type<T>());
 }
 
-template<typename T, typename>
+template<typename T, std::enable_if_t<traits::vector_can_hold_value_v<T>>*>
 inline bool vector::set_element_cvr_type()
 {
 	return set_element_cvr_type(query_cvr_type<T>());
@@ -148,6 +148,11 @@ inline bool vector::iterator::operator==(iterator const& t_other) const noexcept
 	return (m_vector == t_other.m_vector) && (m_index == t_other.m_index);
 }
 
+inline bool vector::iterator::operator!=(iterator const& t_other) const noexcept
+{
+	return !(*this == t_other);
+}
+
 inline vector::iterator vector::iterator::operator+(difference_type t_value) const noexcept
 {
 	return iterator{ *m_vector, static_cast<std::size_t>(m_index + t_value) };
@@ -245,6 +250,11 @@ inline vector::const_iterator& vector::const_iterator::operator=(iterator&& t_ot
 inline bool vector::const_iterator::operator==(const_iterator const& t_other) const noexcept
 {
 	return iterator::operator==(t_other);
+}
+
+inline bool vector::const_iterator::operator!=(const_iterator const& t_other) const noexcept
+{
+	return !(*this == t_other);
 }
 
 inline vector::const_iterator::pointer vector::const_iterator::operator*() const noexcept

@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/interface.inl
-//! @author KanjiMachine
-//! @brief  Typed interface container (RTTI interface).
+//! \file   km/rtti/interface.inl
+//! \author KanjiMachine
+//! \brief  Typed interface container (RTTI interface).
 //!
 
 #pragma once
@@ -110,7 +110,7 @@ interface<T>& interface<T>::operator=(interface<U>&& t_other)
 	reset(t_other.reset());
 }
 
-//! @brief Update the internal interface object pointer from the object itself.
+//! \brief Update the internal interface object pointer from the object itself.
 template<typename T>
 void interface<T>::_update()
 {

@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/serialization/data.inl
-//! @author KanjiMachine
-//! @brief  Data definitions used by RTTI serialization.
+//! \file   km/rtti/serialization/data.inl
+//! \author KanjiMachine
+//! \brief  Data definitions used by RTTI serialization.
 //!
 
 #pragma once
@@ -27,11 +27,11 @@ proxy::proxy(extensions::implicit_type_argument_tag<T>) noexcept :
 {
 }
 
-//! @brief Proxy serialization function implementation for C++ types.
-//! @tparam T The type.
-//! @param t_archive The serialization archive.
-//! @param t_value Pointer to the value of type 't_type' to serialize.
-//! @param t_type The type of the value to serialize.
+//! \brief Proxy serialization function implementation for C++ types.
+//! \tparam T The type.
+//! \param t_archive The serialization archive.
+//! \param t_value Pointer to the value of type 't_type' to serialize.
+//! \param t_type The type of the value to serialize.
 template<typename T>
 void proxy::_proxy_impl(archive& t_archive, void* t_value, type t_type)
 {
@@ -52,7 +52,7 @@ void proxy::_proxy_impl(archive& t_archive, void* t_value, type t_type)
 	}
 }
 
-template<typename T, typename>
+template<typename T, std::enable_if_t<std::is_enum_v<T>>*>
 use_enum_rtti_data::use_enum_rtti_data(extensions::implicit_type_argument_tag<T>) :
 	use_enum_rtti_data{ type_id::of<T>(), query_type<T>() }
 {

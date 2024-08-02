@@ -1,7 +1,7 @@
 //!
-//! @file   utils/test_types.cc
-//! @author KanjiMachine
-//! @brief  Types used in RTTI serialization unit tests.
+//! \file   utils/test_types.cc
+//! \author KanjiMachine
+//! \brief  Types used in RTTI serialization unit tests.
 //!
 
 #include "test_types.h"

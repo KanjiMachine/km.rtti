@@ -1,7 +1,7 @@
 //!
-//! @file   _cpp/extensions.cc
-//! @author KanjiMachine
-//! @brief  Extension nodes for C++ RTTI.
+//! \file   _cpp/extensions.cc
+//! \author KanjiMachine
+//! \brief  Extension nodes for C++ RTTI.
 //!
 
 #include "_cpp/extensions.h"

@@ -1,7 +1,7 @@
 //!
-//! @file   vector.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for km::rtti::vector.
+//! \file   vector.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for km::rtti::vector.
 //!
 
 // C++

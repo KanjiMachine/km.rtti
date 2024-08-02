@@ -1,7 +1,7 @@
 //!
-//! @file   _cpp/types.cc
-//! @author KanjiMachine
-//! @brief  RTTI implementation details - C++ types.
+//! \file   _cpp/types.cc
+//! \author KanjiMachine
+//! \brief  RTTI implementation details - C++ types.
 //!
 
 #include "_cpp/types.h"
@@ -39,7 +39,7 @@ static auto& get_info_map()
 	return info_map;
 }
 
-//! @brief Custom type info implementation for C++ enumeration types.
+//! \brief Custom type info implementation for C++ enumeration types.
 class enumeration_type_info final : public info::type_info
 {
 public:
@@ -51,9 +51,9 @@ public:
 		set_enumerator_properties_function(&enumeration_type_info::enumerator_properties);
 	}
 
-	//! @brief Add an enumerator to this type.
-	//! @param t_value Pointer to a value of this enumeration type (the enumerator's value).
-	//! @param t_name The enumerator's name.
+	//! \brief Add an enumerator to this type.
+	//! \param t_value Pointer to a value of this enumeration type (the enumerator's value).
+	//! \param t_name The enumerator's name.
 	void add_enumerator(void const* t_value, const_string_view t_name)
 	{
 		std::size_t const enum_size = get_size_checked();
@@ -67,12 +67,12 @@ public:
 	}
 
 private:
-	//! @brief Enumerator properties function.
-	//! @param t_info The enumeration type info (of type enumeration_type_info).
-	//! @param t_out Output parameter.
-	//! @param t_property The requested property.
-	//! @param t_index The index parameter, if required by the property.
-	//! @return true on success; false otherwise.
+	//! \brief Enumerator properties function.
+	//! \param t_info The enumeration type info (of type enumeration_type_info).
+	//! \param t_out Output parameter.
+	//! \param t_property The requested property.
+	//! \param t_index The index parameter, if required by the property.
+	//! \return true on success; false otherwise.
 	static bool enumerator_properties(info::type_info const& t_info, operations::enum_property t_property, std::size_t t_index, void* t_out)
 	{
 		auto const& info = static_cast<enumeration_type_info const&>(t_info);
@@ -97,8 +97,8 @@ private:
 		}
 	}
 
-	//! @brief Wrapper around get_size() that asserts that the size is valid.
-	//! @return get_size().
+	//! \brief Wrapper around get_size() that asserts that the size is valid.
+	//! \return get_size().
 	std::size_t get_size_checked() const
 	{
 		std::size_t const enum_size = get_size();
@@ -111,17 +111,17 @@ private:
 	}
 
 
-	//! @brief Get the number of enumerators.
-	//! @return The number of enumerators.
+	//! \brief Get the number of enumerators.
+	//! \return The number of enumerators.
 	std::size_t get_enumerators_count() const
 	{
 		return m_enumerators_names.size();
 	}
 
-	//! @brief Get an enumerator's value.
-	//! @param t_index The enumerator's index.
-	//! @param t_out Where to copy the enumerator's value.
-	//! @return true on success; false otherwise.
+	//! \brief Get an enumerator's value.
+	//! \param t_index The enumerator's index.
+	//! \param t_out Where to copy the enumerator's value.
+	//! \return true on success; false otherwise.
 	bool get_enumerator_value(std::size_t t_index, void* t_out) const
 	{
 		if (t_index < get_enumerators_count())
@@ -134,10 +134,10 @@ private:
 		return false;
 	}
 
-	//! @brief Get an enumerator's name.
-	//! @param t_index The enumerator's index.
-	//! @param t_out Where to copy the enumerator's name.
-	//! @return true on success; false otherwise.
+	//! \brief Get an enumerator's name.
+	//! \param t_index The enumerator's index.
+	//! \param t_out Where to copy the enumerator's name.
+	//! \return true on success; false otherwise.
 	bool get_enumerator_name(std::size_t t_index, const_string_view& t_out) const
 	{
 		if (t_index < get_enumerators_count())

@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/serialization/vector.inl
-//! @author KanjiMachine
-//! @brief  Serialization of RTTI vectors.
+//! \file   km/rtti/serialization/vector.inl
+//! \author KanjiMachine
+//! \brief  Serialization of RTTI vectors.
 //!
 
 #pragma once
@@ -17,7 +17,7 @@ namespace km::rtti::serialization
 namespace detail_vector
 {
 
-//! @brief Decorator class that serializes the size and content of an RTTI vector.
+//! \brief Decorator class that serializes the size and content of an RTTI vector.
 class _size_and_content
 {
 public:
@@ -40,7 +40,7 @@ private:
 	bool m_allow_input;
 };
 
-//! @brief Decorator class that serializes only the content of an RTTI vector.
+//! \brief Decorator class that serializes only the content of an RTTI vector.
 class _content_only
 {
 public:

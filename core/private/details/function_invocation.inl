@@ -1,7 +1,7 @@
 //!
-//! @file   details/function_invocation.inl
-//! @author KanjiMachine
-//! @brief  Function invocation helpers.
+//! \file   details/function_invocation.inl
+//! \author KanjiMachine
+//! \brief  Function invocation helpers.
 //!
 
 #pragma once
@@ -24,9 +24,9 @@
 namespace km::rtti::function_helpers
 {
 
-//! @brief Compute the range of actual arguments number that is valid for a given RTTI function.
-//! @param t_function The RTTI function.
-//! @return A pair containing the minimum and maximum number of actual arguments allowed.
+//! \brief Compute the range of actual arguments number that is valid for a given RTTI function.
+//! \param t_function The RTTI function.
+//! \return A pair containing the minimum and maximum number of actual arguments allowed.
 static std::pair<std::size_t, std::size_t> _get_actual_arguments_number_range(info::function_info const& t_function)
 {
 	std::size_t min_arguments_count = 0;
@@ -44,10 +44,10 @@ static std::pair<std::size_t, std::size_t> _get_actual_arguments_number_range(in
 	return { min_arguments_count, arguments_count };
 }
 
-//! @brief Resize the raw and materialized arguments vector in order to fit the needs of a specific RTTI function.
-//! @param t_raw_arguments The raw argument pointers vector to resize.
-//! @param t_materialized_arguments The materialized values vector to resize.
-//! @param t_function The RTTI function that will be invoked.
+//! \brief Resize the raw and materialized arguments vector in order to fit the needs of a specific RTTI function.
+//! \param t_raw_arguments The raw argument pointers vector to resize.
+//! \param t_materialized_arguments The materialized values vector to resize.
+//! \param t_function The RTTI function that will be invoked.
 static void _resize_arguments_vectors(
 	std::vector<void*>& t_raw_arguments,
 	std::vector<object>& t_materialized_values,
@@ -72,14 +72,14 @@ static void _resize_arguments_vectors(
 	t_materialized_values.resize(materialized_values_count);
 }
 
-//! @brief Prepare the arguments for the actual function invocation.
-//! This function generates the raw argument pointers (pointers to values of the same type as the corresponding formal argument) to pass to invoke_raw().
+//! \brief Prepare the arguments for the actual function invocation.
+//! \details This function generates the raw argument pointers (pointers to values of the same type as the corresponding formal argument) to pass to invoke_raw().
 //! If false is returned, then the RTTI function cannot be invoked.
-//! @param t_raw_arguments Span to fill with raw argument pointers; it must be big enough to fit all of them.
-//! @param t_materialized_arguments Span to fill with the temporary values materialized during the actual-to-formal-argument conversion process; it must be big enough to fit all the values that might be materialized (at most as many as the formal arguments).
-//! @param t_function The RTTI function that will be invoked.
-//! @param t_arguments Span containing the actual arguments; if it's smaller than the number of formal arguments, then the default values will be used for the remaining arguments.
-//! @return true if all the arguments (including default values) can be bound to their corresponding formal argument; false otherwise.
+//! \param t_raw_arguments Span to fill with raw argument pointers; it must be big enough to fit all of them.
+//! \param t_materialized_arguments Span to fill with the temporary values materialized during the actual-to-formal-argument conversion process; it must be big enough to fit all the values that might be materialized (at most as many as the formal arguments).
+//! \param t_function The RTTI function that will be invoked.
+//! \param t_arguments Span containing the actual arguments; if it's smaller than the number of formal arguments, then the default values will be used for the remaining arguments.
+//! \return true if all the arguments (including default values) can be bound to their corresponding formal argument; false otherwise.
 static bool _prepare_arguments(
 	span<void*> t_raw_arguments,
 	span<object> t_materialized_values,

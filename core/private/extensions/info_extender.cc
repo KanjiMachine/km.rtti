@@ -1,7 +1,7 @@
 //!
-//! @file   extensions/info_extender.cc
-//! @author KanjiMachine
-//! @brief  Info extension mechanism.
+//! \file   extensions/info_extender.cc
+//! \author KanjiMachine
+//! \brief  Info extension mechanism.
 //!
 
 #include "extensions/info_extender.h"

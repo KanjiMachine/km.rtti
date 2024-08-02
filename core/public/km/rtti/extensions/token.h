@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/extensions/token.h
-//! @author KanjiMachine
-//! @brief  Owner of info extensions.
+//! \file   km/rtti/extensions/token.h
+//! \author KanjiMachine
+//! \brief  Owner of info extensions.
 //!
 
 #pragma once
@@ -13,8 +13,8 @@
 namespace km::rtti::extensions
 {
 
-//! @brief Owner of info extensions.
-//! An extension token takes ownership of extensions that info extenders add to info objects.
+//! \brief Owner of info extensions.
+//! \details An extension token takes ownership of extensions that info extenders add to info objects.
 //! When a token is destroyed, all the extensions associated to it will be removed.
 class token : no_copy_no_move
 {
@@ -23,9 +23,9 @@ public:
 	KM_RTTI_API ~token();
 };
 
-//! @brief Global signal emitted when an extension token is destroyed.
-//! Info objects that contain extensions should connect to this signal to remove the associated extensions.
-//! @param t_token The extension token being removed.
+//! \brief Global signal emitted when an extension token is destroyed.
+//! \details Info objects that contain extensions should connect to this signal to remove the associated extensions.
+//! \param t_token The extension token being removed.
 KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_token_removed, (token const* /*t_token*/));
 
 }

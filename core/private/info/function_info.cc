@@ -1,7 +1,7 @@
 //!
-//! @file   info/function_info.cc
-//! @author KanjiMachine
-//! @brief  Description of a function.
+//! \file   info/function_info.cc
+//! \author KanjiMachine
+//! \brief  Description of a function.
 //!
 
 #include "info/function_info.h"
@@ -154,17 +154,17 @@ bool function_info::set_invoke_proxy(operations::function_invoke t_invoke_proxy)
 namespace detail_function_info
 {
 
-//! @brief Check if a type represents an argument/return value passed/returned by value or not.
-//! @param t_argument_type The formal argument's type.
-//! @return true if it's passed by value; false otherwise.
+//! \brief Check if a type represents an argument/return value passed/returned by value or not.
+//! \param t_argument_type The formal argument's type.
+//! \return true if it's passed by value; false otherwise.
 static bool is_by_value(cvr_type t_argument_type) noexcept
 {
 	return t_argument_type == t_argument_type.get_unqualified_type();
 }
 
-//! @brief Check if a type represents an argument/return value passed/returned by const lvalue reference or not.
-//! @param t_argument_type The formal argument's type.
-//! @return true if it's passed by const lvalue reference; false otherwise.
+//! \brief Check if a type represents an argument/return value passed/returned by const lvalue reference or not.
+//! \param t_argument_type The formal argument's type.
+//! \return true if it's passed by const lvalue reference; false otherwise.
 static bool is_by_const_lvalue_reference(cvr_type t_argument_type) noexcept
 {
 	return t_argument_type == cvr_type::const_lvalue_reference(t_argument_type.get_unqualified_type());

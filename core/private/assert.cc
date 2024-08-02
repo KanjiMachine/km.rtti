@@ -1,7 +1,7 @@
 //!
-//! @file   assert.cc
-//! @author KanjiMachine
-//! @brief  Library assert functions.
+//! \file   assert.cc
+//! \author KanjiMachine
+//! \brief  Library assert functions.
 //!
 
 #include "assert.h"
@@ -24,19 +24,19 @@ namespace km::rtti
 namespace detail_assert
 {
 
-//! @brief Size of the static message buffer used by the assert failure function.
-//! Messages longer than this value will use a dynamically allocated buffer.
+//! \brief Size of the static message buffer used by the assert failure function.
+//! \details Messages longer than this value will use a dynamically allocated buffer.
 static constexpr std::size_t static_message_buffer_max_length = 1024u;
 
-//! @brief The installed assert handler.
+//! \brief The installed assert handler.
 static rtti::assert_handler handler{};
 
-//! @brief Call the installed assert handler.
-//! If no handler is installed, then print the assert message to stderr.
-//! @param t_file_name The assert file name.
-//! @param t_line_number The assert line number.
-//! @param t_condition The assert condition.
-//! @param t_message The assert message.
+//! \brief Call the installed assert handler.
+//! \details If no handler is installed, then print the assert message to stderr.
+//! \param t_file_name The assert file name.
+//! \param t_line_number The assert line number.
+//! \param t_condition The assert condition.
+//! \param t_message The assert message.
 static void call_handler(const_string_view t_file_name, std::size_t t_line_number, const_string_view t_condition, bool t_is_noexcept_context, const_string_view t_message)
 {
 	if (handler)

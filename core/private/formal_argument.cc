@@ -1,7 +1,7 @@
 //!
-//! @file   formal_argument.cc
-//! @author KanjiMachine
-//! @brief  Formal argument identifier.
+//! \file   formal_argument.cc
+//! \author KanjiMachine
+//! \brief  Formal argument identifier.
 //!
 
 #include "formal_argument.h"

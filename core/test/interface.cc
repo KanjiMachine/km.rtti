@@ -1,7 +1,7 @@
 //!
-//! @file   interface.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for km::rtti::interface.
+//! \file   interface.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for km::rtti::interface.
 //!
 
 // km.test
@@ -18,13 +18,13 @@
 namespace km::rtti::test
 {
 
-//! @brief A simple struct.
+//! \brief A simple struct.
 struct simple_struct
 {
 	int a = 0;
 };
 
-//! @brief Another struct that is unrelated to simple_struct.
+//! \brief Another struct that is unrelated to simple_struct.
 struct another_struct {};
 
 // Test that a default constructed interface is "empty".
@@ -84,7 +84,7 @@ KM_TEST("km/rtti/interface/unrelated_types")
 	KM_TEST_REQUIRED(interface.get_object().upcast(query_cvr_type<simple_struct&>()).is_empty());
 }
 
-//! @brief Test interface class with a single pure virtual function.
+//! \brief Test interface class with a single pure virtual function.
 class simple_interface
 {
 public:
@@ -93,7 +93,7 @@ public:
 	virtual float function(float t_a, float t_b) = 0;
 };
 
-//! @brief An implementation of simple_interface.
+//! \brief An implementation of simple_interface.
 class simple_implementation_a : public simple_interface
 {
 public:
@@ -103,7 +103,7 @@ public:
 	}
 };
 
-//! @brief Another implementation of simple_interface.
+//! \brief Another implementation of simple_interface.
 class simple_implementation_b : public simple_interface
 {
 public:

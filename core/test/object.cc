@@ -1,7 +1,7 @@
 //!
-//! @file   object.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for km::rtti::object.
+//! \file   object.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for km::rtti::object.
 //!
 
 // C++
@@ -186,7 +186,7 @@ KM_TEST("km/rtti/object/move_initialization")
 	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(move_initialization, std::move(another_source)));
 }
 
-// @todo Tests for custom_construct.
+// \todo Tests for custom_construct.
 
 // Test that an object created as a reference to an existing value of
 // type T holds a reference of type T to that value, with the same constness
@@ -349,7 +349,7 @@ static bool custom_operations_destructor_invoked = false;
 static bool custom_operations_copy_assignment_operator_invoked = false;
 static bool custom_operations_move_assignment_operator_invoked = false;
 
-//! @brief Test type with custom default/copy/move constructor, destructor and copy/move assignment operator.
+//! \brief Test type with custom default/copy/move constructor, destructor and copy/move assignment operator.
 class custom_operations
 {
 public:
@@ -498,7 +498,7 @@ KM_TEST("km/rtti/object/custom_destructor_uninitialized")
 	KM_TEST_REQUIRED(!custom_operations_destructor_invoked);
 }
 
-// @todo Tests for Convert and dereference.
+// \todo Tests for Convert and dereference.
 
 // Test that object::set_const() marks the object as const.
 KM_TEST("km/rtti/object/set_const")
@@ -551,7 +551,7 @@ static bool check_object_value(object const& t_object, T const& t_value)
 	return (*object_value == t_value);
 }
 
-//! @brief Copy-assignable struct type for RTTI unit tests.
+//! \brief Copy-assignable struct type for RTTI unit tests.
 class copy_assignable
 {
 public:
@@ -576,7 +576,7 @@ private:
 };
 static_assert(std::is_copy_assignable_v<copy_assignable>, "km::rtti::test::copy_assignable must be copy-assignable.");
 
-//! @brief Move-assignable struct type for RTTI unit tests.
+//! \brief Move-assignable struct type for RTTI unit tests.
 class move_assignable
 {
 public:

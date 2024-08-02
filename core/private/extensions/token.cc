@@ -1,7 +1,7 @@
 //!
-//! @file   extensions/token.cc
-//! @author KanjiMachine
-//! @brief  Owner of info extensions.
+//! \file   extensions/token.cc
+//! \author KanjiMachine
+//! \brief  Owner of info extensions.
 //!
 
 #include "extensions/token.h"

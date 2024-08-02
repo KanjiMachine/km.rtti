@@ -1,7 +1,7 @@
 //!
-//! @file   id_map.h
-//! @author KanjiMachine
-//! @brief  ID -> RTTI identifier map for input serialization.
+//! \file   id_map.h
+//! \author KanjiMachine
+//! \brief  ID -> RTTI identifier map for input serialization.
 //!
 
 #include "id_map.h"

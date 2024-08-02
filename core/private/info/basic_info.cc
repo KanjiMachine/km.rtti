@@ -1,7 +1,7 @@
 //!
-//! @file   info/basic_info.cc
-//! @author KanjiMachine
-//! @brief  Common base class for info objects.
+//! \file   info/basic_info.cc
+//! \author KanjiMachine
+//! \brief  Common base class for info objects.
 //!
 
 #include "info/basic_info.h"

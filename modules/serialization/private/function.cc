@@ -1,7 +1,7 @@
 //!
-//! @file   function.cc
-//! @author KanjiMachine
-//! @brief  Serialization of RTTI function identifiers.
+//! \file   function.cc
+//! \author KanjiMachine
+//! \brief  Serialization of RTTI function identifiers.
 //!
 
 #include "function.h"

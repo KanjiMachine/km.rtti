@@ -1,7 +1,7 @@
 //!
-//! @file   type.cc
-//! @author KanjiMachine
-//! @brief  Lightweight reference to a type info object.
+//! \file   type.cc
+//! \author KanjiMachine
+//! \brief  Lightweight reference to a type info object.
 //!
 
 #include "type.h"
@@ -699,8 +699,8 @@ namespace
 // - bool check_next_base_class() const;
 //     This method should return true if the search should continue and evaluate the candidates in the next base class.
 
-//! @brief Implementation of the "Search Result" concept that accepts the first candidate, then ends the search immediately.
-//! @tparam T The result type.
+//! \brief Implementation of the "Search Result" concept that accepts the first candidate, then ends the search immediately.
+//! \tparam T The result type.
 template<typename T>
 class first_result
 {
@@ -726,10 +726,10 @@ private:
 	bool m_has_value;
 };
 
-//! @brief Implementation of the "Search Result" concept that accepts the best value in the current class, according to a Strategy functor.
-//! If a candidate is found in a class, then its base classes won't be considered.
-//! @tparam Strategy A callable type compatible with the following signature: 'bool(T const& t_candidate, T const& t_best)'.
-//! @tparam T The result type.
+//! \brief Implementation of the "Search Result" concept that accepts the best value in the current class, according to a Strategy functor.
+//! \details If a candidate is found in a class, then its base classes won't be considered.
+//! \tparam Strategy A callable type compatible with the following signature: 'bool(T const& t_candidate, T const& t_best)'.
+//! \tparam T The result type.
 template<typename Strategy, typename T>
 class best_result : private Strategy
 {
@@ -760,9 +760,9 @@ private:
 	bool m_has_value;
 };
 
-//! @brief Implementation of the "Search Result" concept that can accepts all the valid candidates.
-//! The search is never interrupted.
-//! @tparam T The result type.
+//! \brief Implementation of the "Search Result" concept that can accepts all the valid candidates.
+//! \details The search is never interrupted.
+//! \tparam T The result type.
 template<typename T>
 class multiple_result
 {
@@ -785,14 +785,14 @@ private:
 	std::vector<T>& m_values;
 };
 
-//! @brief Less-than comparison function for cvr-qualified types.
-//! This function establishes a partial order for cvr-qualified types, using the following criteria:
+//! \brief Less-than comparison function for cvr-qualified types.
+//! \details This function establishes a partial order for cvr-qualified types, using the following criteria:
 //! - Non-reference < reference.
 //! - Non-reference types are not comparable (the function always returns false).
 //! - Reference types are compared by counting their cv-qualifiers, then order them based on that.
-//! @param t_left The first type to compare.
-//! @param t_right The second type to compare.
-//! @return true if t_left < t_right according to the described criteria; false otherwise.
+//! \param t_left The first type to compare.
+//! \param t_right The second type to compare.
+//! \return true if t_left < t_right according to the described criteria; false otherwise.
 static bool _cvr_less(cvr_type t_left, cvr_type t_right) noexcept
 {
 	if (t_right.is_reference())
@@ -814,7 +814,7 @@ static bool _cvr_less(cvr_type t_left, cvr_type t_right) noexcept
 	return false;
 }
 
-//! @brief Strategy class that selects the function with the least qualified object type.
+//! \brief Strategy class that selects the function with the least qualified object type.
 class least_qualified_function
 {
 public:
@@ -826,7 +826,7 @@ public:
 	}
 };
 
-//! @brief Strategy class that selects the function with the least qualified object type and first N argument types.
+//! \brief Strategy class that selects the function with the least qualified object type and first N argument types.
 class least_qualified_function_and_arguments : private least_qualified_function
 {
 public:
@@ -879,7 +879,7 @@ private:
 	span<cvr_type const> m_arguments_to_check;
 };
 
-//! @brief Strategy class that selects the converting constructor with the least qualified argument type.
+//! \brief Strategy class that selects the converting constructor with the least qualified argument type.
 class least_qualified_converting_constructor
 {
 public:
@@ -891,7 +891,7 @@ public:
 	}
 };
 
-//! @brief Strategy class that selects the conversion operator with the least qualified object type and return value type.
+//! \brief Strategy class that selects the conversion operator with the least qualified object type and return value type.
 class least_qualified_conversion_operator : private least_qualified_function
 {
 public:
@@ -919,7 +919,7 @@ public:
 //     This method should return true if the function identified by t_info is "acceptable".
 //     t_lookup_options can be used to customize the search even further.
 
-//! @brief Implementation of the "Function Lookup Policy" concept that accepts functions with a specific name.
+//! \brief Implementation of the "Function Lookup Policy" concept that accepts functions with a specific name.
 class lookup_by_name
 {
 public:
@@ -937,7 +937,7 @@ private:
 	const_string_view m_name;
 };
 
-//! @brief Implementation of the "Function Lookup Policy" concept that accepts function with a compatible signature.
+//! \brief Implementation of the "Function Lookup Policy" concept that accepts function with a compatible signature.
 class lookup_by_arguments
 {
 public:
@@ -1013,7 +1013,7 @@ private:
 	span<cvr_type const> m_arguments_types;
 };
 
-//! @brief Implementation of the "Function Lookup Policy" concept that accepts all the functions except non-static ones that aren't cv-compatible with 'this'.
+//! \brief Implementation of the "Function Lookup Policy" concept that accepts all the functions except non-static ones that aren't cv-compatible with 'this'.
 class lookup_this
 {
 public:
@@ -1031,7 +1031,7 @@ public:
 	}
 };
 
-//! @brief Implementation of the "Function Lookup Policy" concept that accepts only constructor functions.
+//! \brief Implementation of the "Function Lookup Policy" concept that accepts only constructor functions.
 class lookup_constructor
 {
 public:
@@ -1041,7 +1041,7 @@ public:
 	}
 };
 
-//! @brief Implementation of the "Function Lookup Policy" concept that accepts only converting constructor functions.
+//! \brief Implementation of the "Function Lookup Policy" concept that accepts only converting constructor functions.
 class lookup_converting_constructor
 {
 public:
@@ -1051,7 +1051,7 @@ public:
 	}
 };
 
-//! @brief Implementation of the "Function Lookup Policy" concept that accepts only conversion operator functions.
+//! \brief Implementation of the "Function Lookup Policy" concept that accepts only conversion operator functions.
 class lookup_conversion_operator
 {
 public:
@@ -1061,7 +1061,7 @@ public:
 	}
 };
 
-//! @brief Implementation of the "Function Lookup Policy" concept that combines lookup_this and lookup_by_name.
+//! \brief Implementation of the "Function Lookup Policy" concept that combines lookup_this and lookup_by_name.
 class lookup_this_by_name : private lookup_this, private lookup_by_name
 {
 public:
@@ -1079,7 +1079,7 @@ public:
 	}
 };
 
-//! @brief Implementation of the "Function Lookup Policy" concept that combines lookup_this_by_name and lookup_by_arguments.
+//! \brief Implementation of the "Function Lookup Policy" concept that combines lookup_this_by_name and lookup_by_arguments.
 class lookup_this_by_name_and_arguments : private lookup_this_by_name, private lookup_by_arguments
 {
 public:
@@ -1097,7 +1097,7 @@ public:
 };
 
 
-//! @brief Implementation of the "Function Lookup Policy" concept that combines lookup_constructor and lookup_by_arguments.
+//! \brief Implementation of the "Function Lookup Policy" concept that combines lookup_constructor and lookup_by_arguments.
 class lookup_constructor_by_arguments : private lookup_constructor, private lookup_by_arguments
 {
 public:
@@ -1114,11 +1114,11 @@ public:
 	}
 };
 
-//! @brief Check if a value of a given type (the actual type) can bind to a value or reference of another type (the static type) without casting (upcasting or conversion).
-//! @todo This could be a public method of 'cvr_type' (e.g. can_bind_without_cast_to()).
-//! @param t_static_type The static type.
-//! @param t_actual_type The actual type.
-//! @return true if it can bind; false otherwise.
+//! \brief Check if a value of a given type (the actual type) can bind to a value or reference of another type (the static type) without casting (upcasting or conversion).
+//! \todo This could be a public method of 'cvr_type' (e.g. can_bind_without_cast_to()).
+//! \param t_static_type The static type.
+//! \param t_actual_type The actual type.
+//! \return true if it can bind; false otherwise.
 static bool can_bind_without_cast(cvr_type t_static_type, cvr_type t_actual_type) noexcept
 {
 	if (t_static_type.get_unqualified_type() == t_actual_type.get_unqualified_type())
@@ -1142,7 +1142,7 @@ static bool can_bind_without_cast(cvr_type t_static_type, cvr_type t_actual_type
 	return false;
 }
 
-//! @brief Implementation of the "Function Lookup Policy" concept that accepts only converting constructor functions that convert from a specific cvr-qualified type.
+//! \brief Implementation of the "Function Lookup Policy" concept that accepts only converting constructor functions that convert from a specific cvr-qualified type.
 class lookup_converting_constructor_by_type : private lookup_converting_constructor
 {
 public:
@@ -1163,7 +1163,7 @@ private:
 	cvr_type m_source_type;
 };
 
-//! @brief Implementation of the "Function Lookup Policy" concept that accepts only conversion operator functions that are cv-compatible with 'this' and convert to a specific cvr-qualified type.
+//! \brief Implementation of the "Function Lookup Policy" concept that accepts only conversion operator functions that are cv-compatible with 'this' and convert to a specific cvr-qualified type.
 class lookup_conversion_operator_by_type : private lookup_this, private lookup_conversion_operator
 {
 public:
@@ -1190,11 +1190,11 @@ private:
 
 }
 
-//! @brief Search variables with the given name.
-//! Precondition: m_info is valid and its category is class type.
-//! @param t_result The result object that will store the search results; different result types implement different continuation behaviours.
-//! @param t_member_variable_name The name of the function to search.
-//! @param t_lookup_options Options that affect the search process.
+//! \brief Search variables with the given name.
+//! \note Precondition: m_info is valid and its category is class type.
+//! \param t_result The result object that will store the search results; different result types implement different continuation behaviours.
+//! \param t_member_variable_name The name of the function to search.
+//! \param t_lookup_options Options that affect the search process.
 template<typename SearchResult>
 void type::_search_variables(SearchResult&& t_result, const_string_view t_member_variable_name, lookup_options t_lookup_options) const
 {
@@ -1233,11 +1233,11 @@ void type::_search_variables(SearchResult&& t_result, const_string_view t_member
 	}
 }
 
-//! @brief Search functions according to a lookup policy.
-//! Precondition: m_info is valid.
-//! @param t_result The result object that will store the search results; different result types implement different continuation behaviours.
-//! @param t_function_lookup_policy A policy object that determines which functions will be accepted; different policy types implement different search behaviours.
-//! @param t_lookup_options Options that affect the search process.
+//! \brief Search functions according to a lookup policy.
+//! \note Precondition: m_info is valid.
+//! \param t_result The result object that will store the search results; different result types implement different continuation behaviours.
+//! \param t_function_lookup_policy A policy object that determines which functions will be accepted; different policy types implement different search behaviours.
+//! \param t_lookup_options Options that affect the search process.
 template<typename SearchResult, typename FunctionLookupPolicy>
 void type::_search_functions(SearchResult&& t_result, FunctionLookupPolicy const& t_function_lookup_policy, lookup_options t_lookup_options) const
 {

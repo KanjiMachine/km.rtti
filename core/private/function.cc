@@ -1,7 +1,7 @@
 //!
-//! @file   function.cc
-//! @author KanjiMachine
-//! @brief  Function identifier.
+//! \file   function.cc
+//! \author KanjiMachine
+//! \brief  Function identifier.
 //!
 
 #include "function.h"

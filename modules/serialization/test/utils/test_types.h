@@ -1,7 +1,7 @@
 //!
-//! @file   utils/test_types.h
-//! @author KanjiMachine
-//! @brief  Types used in RTTI serialization unit tests.
+//! \file   utils/test_types.h
+//! \author KanjiMachine
+//! \brief  Types used in RTTI serialization unit tests.
 //!
 
 namespace km::serialization
@@ -17,8 +17,8 @@ using namespace km::serialization;
 namespace km::rtti::serialization::unit_tests
 {
 
-//! @brief Test struct with a valid serialization ID and proxy.
-//! This type is default-constructible.
+//! \brief Test struct with a valid serialization ID and proxy.
+//! \details This type is default-constructible.
 struct serializable_struct
 {
 	int value = 42;
@@ -26,7 +26,7 @@ struct serializable_struct
 	void serialize(archive& t_archive);
 };
 
-//! @brief Test struct without a serialization ID.
+//! \brief Test struct without a serialization ID.
 struct struct_without_id
 {
 	int value = 7;
@@ -34,7 +34,7 @@ struct struct_without_id
 	void serialize(archive& t_archive);
 };
 
-//! @brief Test struct with an invalid serialization ID.
+//! \brief Test struct with an invalid serialization ID.
 struct struct_with_invalid_id
 {
 	int value = 3;
@@ -42,14 +42,14 @@ struct struct_with_invalid_id
 	void serialize(archive& t_archive);
 };
 
-//! @brief Test struct without a serialization proxy.
+//! \brief Test struct without a serialization proxy.
 struct struct_without_proxy
 {
 	int value = 99;
 };
 
-//! @brief Test serializable class with a custom constructor.
-//! This type is not default-constructible and needs a custom initialization context for serialization.
+//! \brief Test serializable class with a custom constructor.
+//! \details This type is not default-constructible and needs a custom initialization context for serialization.
 class non_default_constructible_class
 {
 public:
@@ -69,7 +69,7 @@ private:
 	char m_my_char;
 };
 
-//! @brief Test non-serializable base class.
+//! \brief Test non-serializable base class.
 class non_serializable_base_class
 {
 public:
@@ -78,7 +78,7 @@ public:
 	virtual int get_my_int() const noexcept = 0;
 };
 
-//! @brief Test serializable derived class.
+//! \brief Test serializable derived class.
 class serializable_derived_class : public non_serializable_base_class
 {
 public:
@@ -94,7 +94,7 @@ private:
 	int m_my_int;
 };
 
-//! @brief Test serializable enum type.
+//! \brief Test serializable enum type.
 enum class serializable_enum
 {
 	first_value,

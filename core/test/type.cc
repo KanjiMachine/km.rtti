@@ -1,7 +1,7 @@
 //!
-//! @file   type.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for km::rtti::type.
+//! \file   type.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for km::rtti::type.
 //!
 
 // km.common
@@ -1820,7 +1820,7 @@ KM_TEST("km/rtti/type/external_library")
 
 #endif
 
-// @todo More cvr_type tests.
+// \todo More cvr_type tests.
 
 KM_TYPED_TEST(km_rtti_cvr_type_native_types_properties, "km/rtti/cvr_type/native_types_properties", Type)
 {

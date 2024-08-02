@@ -1,7 +1,7 @@
 //!
-//! @file   object.cc
-//! @author KanjiMachine
-//! @brief  Serialization of RTTI objects.
+//! \file   object.cc
+//! \author KanjiMachine
+//! \brief  Serialization of RTTI objects.
 //!
 
 #include "object.h"
@@ -16,7 +16,7 @@
 #include <km/serialization/archive.h>
 #include <km/serialization/context.h>
 #include <km/serialization/error.h>
-#include <km/serialization/interfaces/any.h>
+#include <km/serialization/interfaces/variant.h>
 #include <km/serialization/traits.h>
 
 #include "context.h"
@@ -26,21 +26,21 @@
 namespace km::rtti::serialization::detail_object
 {
 
-//! @brief Implementation of the 'any' serialization interface for 'km::rtti::object'.
-class _any_impl : public any
+//! \brief Implementation of the 'variant' serialization interface for 'km::rtti::object'.
+class _variant_impl : public variant
 {
 public:
-	explicit _any_impl(object& t_object, archive& t_archive) :
+	explicit _variant_impl(object& t_object, archive& t_archive) :
 		m_object{ t_object },
 		m_set_const{},
 		m_context{ t_archive }
 	{
 	}
 
-	// any
-	virtual bool is_empty() const noexcept override
+	// variant
+	virtual bool has_value() const noexcept override
 	{
-		return m_object.is_empty();
+		return !m_object.is_empty();
 	}
 
 	virtual void serialize_type(archive& t_archive) override
@@ -119,7 +119,7 @@ public:
 			m_object.set_const();
 		}
 	}
-	// ~any
+	// ~variant
 
 private:
 	object& m_object;
@@ -129,14 +129,14 @@ private:
 
 }
 
-KM_SERIALIZATION_INTERFACE_IMPLEMENTATION((km::rtti::serialization::detail_object::_any_impl), (km::serialization::any))
+KM_SERIALIZATION_INTERFACE_IMPLEMENTATION((km::rtti::serialization::detail_object::_variant_impl), (km::serialization::variant))
 
 namespace km::rtti
 {
 
 void serialize(serialization::archive& t_archive, object& t_object)
 {
-	t_archive(serialization::detail_object::_any_impl{ t_object, t_archive });
+	t_archive(serialization::detail_object::_variant_impl{ t_object, t_archive });
 }
 
 namespace serialization::detail_object

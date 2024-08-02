@@ -1,7 +1,7 @@
 //!
-//! @file   type.cc
-//! @author KanjiMachine
-//! @brief  Serialization of RTTI type identifiers.
+//! \file   type.cc
+//! \author KanjiMachine
+//! \brief  Serialization of RTTI type identifiers.
 //!
 
 #include "type.h"
@@ -81,7 +81,7 @@ void restore(serialization::archive& t_archive, type& t_object)
 namespace serialization
 {
 
-//! @brief Serializable bit mask enum type that contains the cvr-qualifiers of 'km::rtti::cvr_type'.
+//! \brief Serializable bit mask enum type that contains the cvr-qualifiers of 'km::rtti::cvr_type'.
 enum class cvr_qualifier : std::uint8_t
 {
 	none = 0,
@@ -90,7 +90,7 @@ enum class cvr_qualifier : std::uint8_t
 	is_lvalue_reference = bit_8(2),
 	is_rvalue_reference = is_lvalue_reference | bit_8(3)
 };
-KM_DEFINE_BIT_MASK_TYPE(cvr_qualifiers, cvr_qualifier)
+KM_DEFINE_BIT_MASK_TYPE(cvr_qualifiers, (cvr_qualifier))
 
 KM_SERIALIZATION_ENUMERATION_BEGIN((cvr_qualifier))
 KM_SERIALIZATION_ENUMERATOR((cvr_qualifier::none), "none")

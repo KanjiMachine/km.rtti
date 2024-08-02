@@ -1,7 +1,7 @@
 //!
-//! @file   type.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for serialization of RTTI type identifiers.
+//! \file   type.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for serialization of RTTI type identifiers.
 //!
 
 // km.common
@@ -48,7 +48,7 @@ KM_TEST("km/rtti/serialization/type/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(serializable_struct_type);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		type input_type;
@@ -63,7 +63,7 @@ KM_TEST("km/rtti/serialization/type/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(invalid_type);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		type input_type = serializable_struct_type;
@@ -94,7 +94,7 @@ KM_TEST("km/rtti/serialization/type/non_serializable")
 	type const struct_with_invalid_id_type = query_type<struct_with_invalid_id>();
 	KM_TEST_REQUIRED(query_data<id>(struct_with_invalid_id_type) != nullptr);
 	KM_TEST_REQUIRED(query_data<id>(struct_with_invalid_id_type)->get_uuid() == uuid::nil());
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	try
 	{
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
@@ -119,7 +119,7 @@ KM_TEST("km/rtti/serialization/type/invalid_input")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(temporary_type);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	try
 	{
 		type input_type;
@@ -147,7 +147,7 @@ KM_TEST("km/rtti/serialization/type/use_enum_rtti_data")
 		};
 		KM_TEST_REQUIRED(text_buffer_content == "second_value"_sv);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		serializable_enum input_value = serializable_enum::first_value;
@@ -171,7 +171,7 @@ KM_TEST("km/rtti/serialization/cvr_type/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(serializable_struct_const_reference_type);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		cvr_type input_type;
@@ -186,7 +186,7 @@ KM_TEST("km/rtti/serialization/cvr_type/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(invalid_type);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		cvr_type input_type = serializable_struct_const_reference_type;
@@ -217,7 +217,7 @@ KM_TEST("km/rtti/serialization/cvr_type/non_serializable")
 	cvr_type const struct_with_invalid_id_rvalue_reference_type = query_cvr_type<struct_with_invalid_id&&>();
 	KM_TEST_REQUIRED(query_data<id>(struct_with_invalid_id_rvalue_reference_type.get_unqualified_type()) != nullptr);
 	KM_TEST_REQUIRED(query_data<id>(struct_with_invalid_id_rvalue_reference_type.get_unqualified_type())->get_uuid() == uuid::nil());
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	try
 	{
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
@@ -227,7 +227,7 @@ KM_TEST("km/rtti/serialization/cvr_type/non_serializable")
 	catch (runtime_error const&) {}
 }
 
-//! @brief Test that deserialization of a cvr-qualified RTTI type identifier that doesn't map to a valid type fails with a serialization run-time error.
+// Test that deserialization of a cvr-qualified RTTI type identifier that doesn't map to a valid type fails with a serialization run-time error.
 KM_TEST("km/rtti/serialization/cvr_type/invalid_input")
 {
 	assert_handler_scope const rtti_assert_scope;
@@ -242,7 +242,7 @@ KM_TEST("km/rtti/serialization/cvr_type/invalid_input")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(temporary_type);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	try
 	{
 		cvr_type input_type;

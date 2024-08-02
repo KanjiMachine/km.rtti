@@ -1,7 +1,7 @@
 //!
-//! @file   km/rtti/extensions/info_extender.inl
-//! @author KanjiMachine
-//! @brief  Info extension mechanism.
+//! \file   km/rtti/extensions/info_extender.inl
+//! \author KanjiMachine
+//! \brief  Info extension mechanism.
 //!
 
 #pragma once
@@ -16,7 +16,7 @@
 namespace km::rtti::extensions
 {
 
-template<typename DataDefinition, typename ...Arguments, typename>
+template<typename DataDefinition, typename ...Arguments, std::enable_if_t<traits::is_data_definition_constructible_with_arguments_v<DataDefinition, Arguments... >>*>
 bool info_extender::add_data(Arguments&& ...t_arguments)
 {
 	using data_type = typename DataDefinition::data_type;

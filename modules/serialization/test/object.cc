@@ -1,7 +1,7 @@
 //!
-//! @file   object.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for serialization of RTTI objects.
+//! \file   object.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for serialization of RTTI objects.
 //!
 
 // km.common
@@ -46,7 +46,7 @@ KM_TEST("km/rtti/serialization/object/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(serializable_struct_object);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		object input_object;
@@ -63,7 +63,7 @@ KM_TEST("km/rtti/serialization/object/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(serializable_struct_object);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		object input_object;
@@ -79,7 +79,7 @@ KM_TEST("km/rtti/serialization/object/serializable")
 		text_output_archive archive{ text_archive_encoding::utf8, text_buffer };
 		archive(empty_object);
 	}
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		object input_object = object::make(copy_initialization, (unsigned int)3);
@@ -103,7 +103,7 @@ KM_TEST("km/rtti/serialization/object/custom_initialization")
 	}
 
 	// Restore without context.
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	try
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
@@ -114,7 +114,7 @@ KM_TEST("km/rtti/serialization/object/custom_initialization")
 	catch (runtime_error const&) {}
 
 	// Restore with right context.
-	text_buffer.seek(0, seek_mode::start);
+	text_buffer.seek(0, seek_mode::begin);
 	{
 		text_input_archive archive{ text_archive_encoding::utf8, text_buffer };
 		object input_object;

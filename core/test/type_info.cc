@@ -1,7 +1,7 @@
 //!
-//! @file   type_info.cc
-//! @author KanjiMachine
-//! @brief  Unit tests for km::rtti::info::type_info.
+//! \file   type_info.cc
+//! \author KanjiMachine
+//! \brief  Unit tests for km::rtti::info::type_info.
 //!
 
 // C++
