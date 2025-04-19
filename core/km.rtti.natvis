@@ -7,6 +7,7 @@
 		<!-- Debug and release DLL have different names, so we need two versions of the same function. Only one will be parsed correctly. -->
 		<Intrinsic Name="get_state" Expression="*((km.rtti-d.dll!km::rtti::system::state*)m_state)" Optional="true" />
 		<Intrinsic Name="get_state" Expression="*((km.rtti.dll!km::rtti::system::state*)m_state)" Optional="true" />
+		<Intrinsic Name="get_state" Expression="*((km::rtti::system::state*)m_state)" Optional="true" />
 		<DisplayString>km.rtti system</DisplayString>
 		<Expand>
 			<Item Name="Global registry">get_state().global_registry</Item>
@@ -16,6 +17,7 @@
 	<Type Name="km::rtti::registry">
 		<Intrinsic Name="get_state" Expression="*((km.rtti-d.dll!km::rtti::registry::state*)m_state)" Optional="true" />
 		<Intrinsic Name="get_state" Expression="*((km.rtti.dll!km::rtti::registry::state*)m_state)" Optional="true" />
+		<Intrinsic Name="get_state" Expression="*((km::rtti::registry::state*)m_state)" Optional="true" />
 		<Intrinsic Name="get_types_count" Expression="get_state().m_types._Mypair._Myval2._Mylast - get_state().m_types._Mypair._Myval2._Myfirst" />
 		<Intrinsic Name="get_variables_count" Expression="get_state().m_variables._Mypair._Myval2._Mylast - get_state().m_variables._Mypair._Myval2._Myfirst" />
 		<Intrinsic Name="get_functions_count" Expression="get_state().m_functions._Mypair._Myval2._Mylast - get_state().m_functions._Mypair._Myval2._Myfirst" />
@@ -48,6 +50,7 @@
 	<Type Name="km::rtti::info::type_info">
 		<Intrinsic Name="_this" Expression="(km.rtti-d.dll!km::rtti::info::type_info*)this" Optional="true" />
 		<Intrinsic Name="_this" Expression="(km.rtti.dll!km::rtti::info::type_info*)this" Optional="true" />
+		<Intrinsic Name="_this" Expression="(km::rtti::info::type_info*)this" Optional="true" />
 		<Intrinsic Name="is_pointer" Expression="m_category_specific_info.category == type_category::pointer_type" />
 		<Intrinsic Name="is_enum" Expression="m_category_specific_info.category == type_category::enumeration_type" />
 		<Intrinsic Name="is_class" Expression="m_category_specific_info.category == type_category::class_type" />
@@ -141,6 +144,7 @@
 	<Type Name="km::rtti::info::variable_info">
 		<Intrinsic Name="_this" Expression="(km.rtti-d.dll!km::rtti::info::variable_info*)this" Optional="true" />
 		<Intrinsic Name="_this" Expression="(km.rtti.dll!km::rtti::info::variable_info*)this" Optional="true" />
+		<Intrinsic Name="_this" Expression="(km::rtti::info::variable_info*)this" Optional="true" />
 		<Intrinsic Name="is_global" Expression="m_object_type.m_info == nullptr" />
 		<Intrinsic Name="is_member" Expression="m_object_type.m_info != nullptr" />
 		<Intrinsic Name="is_static_member" Expression="is_member() &amp;&amp; (m_traits.m_value &amp; variable_trait::is_static)" />
@@ -169,6 +173,7 @@
 	<Type Name="km::rtti::info::function_info">
 		<Intrinsic Name="_this" Expression="(km.rtti-d.dll!km::rtti::info::function_info*)this" Optional="true" />
 		<Intrinsic Name="_this" Expression="(km.rtti.dll!km::rtti::info::function_info*)this" Optional="true" />
+		<Intrinsic Name="_this" Expression="(km::rtti::info::function_info*)this" Optional="true" />
 		<Intrinsic Name="is_global" Expression="m_object_type.m_info == nullptr" />
 		<Intrinsic Name="is_member" Expression="m_object_type.m_info != nullptr" />
 		<Intrinsic Name="is_static_member" Expression="is_member() &amp;&amp; (m_traits.m_value &amp; function_trait::is_static)" />
@@ -210,6 +215,7 @@
 	<Type Name="km::rtti::info::formal_argument_info">
 		<Intrinsic Name="_this" Expression="(km.rtti-d.dll!km::rtti::info::formal_argument_info*)this" Optional="true" />
 		<Intrinsic Name="_this" Expression="(km.rtti.dll!km::rtti::info::formal_argument_info*)this" Optional="true" />
+		<Intrinsic Name="_this" Expression="(km::rtti::info::formal_argument_info*)this" Optional="true" />
 		<DisplayString>{m_name,s8b}</DisplayString>
 		<Expand>
 			<Item Name="Type">m_type</Item>
