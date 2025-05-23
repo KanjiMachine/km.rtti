@@ -38,7 +38,7 @@ template<typename T>
 cvr_type query_cvr_type()
 {
 	return cvr_type{
-		_cpp::get_type<traits::remove_cvref_t<T>>(),
+		_cpp::get_type<remove_cvref_t<T>>(),
 		std::is_const_v<std::remove_reference_t<T>>,
 		std::is_volatile_v<std::remove_reference_t<T>>,
 		std::is_reference_v<T>,
@@ -46,13 +46,13 @@ cvr_type query_cvr_type()
 	};
 }
 
-template<auto V, std::enable_if_t<traits::is_object_pointer_v<std::remove_reference_t<decltype(V)>>>*>
+template<auto V, std::enable_if_t<is_object_pointer_v<std::remove_reference_t<decltype(V)>>>*>
 variable query_variable()
 {
 	return _cpp::get_variable<V>();
 }
 
-template<auto F, std::enable_if_t<traits::is_function_pointer_v<std::remove_reference_t<decltype(F)>>>*>
+template<auto F, std::enable_if_t<is_function_pointer_v<std::remove_reference_t<decltype(F)>>>*>
 function query_function()
 {
 	return _cpp::get_function<F>();

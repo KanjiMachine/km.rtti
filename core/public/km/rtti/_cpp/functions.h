@@ -57,7 +57,7 @@ public:
 		//! \brief Construct an identifier for the given function.
 		//! \tparam F Address of the function whose identifier will be created.
 		//! \return An identifier for F.
-		template<auto F, std::enable_if_t<traits::is_function_pointer_v<std::remove_reference_t<decltype(F)>>>* = nullptr>
+		template<auto F, std::enable_if_t<is_function_pointer_v<std::remove_reference_t<decltype(F)>>>* = nullptr>
 		static fun_id of();
 
 		//! \brief Check whether this identifier is valid or not.
@@ -70,7 +70,7 @@ public:
 
 		//! \brief Compute the hash for this identifier.
 		//! \param t_hash The hash object to use.
-		template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>* = nullptr>
+		template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>* = nullptr>
 		void hash(Hash& t_hash) const noexcept;
 
 		constexpr fun_id& operator=(fun_id) noexcept;
@@ -91,7 +91,7 @@ public:
 	//! \brief Get the RTTI identifier of a C++ global function.
 	//! \tparam F The global function.
 	//! \return The global function's RTTI identifier.
-	template<auto F, std::enable_if_t<traits::is_function_pointer_v<std::remove_reference_t<decltype(F)>>>* = nullptr>
+	template<auto F, std::enable_if_t<is_function_pointer_v<std::remove_reference_t<decltype(F)>>>* = nullptr>
 	static function get();
 
 private:
@@ -105,13 +105,13 @@ private:
 	//! \tparam ...Types The formal arguments' types.
 	//! \param t_info The function info.
 	template<typename ...Types>
-	static void init_formal_arguments_info(info::function_info& t_info, traits::type_list<Types...>);
+	static void init_formal_arguments_info(info::function_info& t_info, type_list<Types...>);
 
 	//! \brief Create an invoke proxy function for a global function.
 	//! \tparam F The global function.
 	//! \return The invoke proxy function.
 	template<auto F, typename ...Args, std::size_t ...Indices>
-	static operations::function_invoke make_invoke_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>);
+	static operations::function_invoke make_invoke_proxy(type_list<Args...>, std::index_sequence<Indices...>);
 
 	//! \brief Basic variable node implementation.
 	class basic_node : public _cpp::basic_node

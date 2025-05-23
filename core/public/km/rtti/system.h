@@ -78,13 +78,13 @@ static cvr_type query_cvr_type();
 //! \brief Get an RTTI variable identifier for a specific global variable.
 //! \tparam V The address of the variable to get.
 //! \return An RTTI identifier for V.
-template<auto V, std::enable_if_t<traits::is_object_pointer_v<std::remove_reference_t<decltype(V)>>>* = nullptr>
+template<auto V, std::enable_if_t<is_object_pointer_v<std::remove_reference_t<decltype(V)>>>* = nullptr>
 static variable query_variable();
 
 //! \brief Get an RTTI function identifier for a specific global function.
 //! \tparam F The address of the function to get.
 //! \return An RTTI identifier for F.
-template<auto F, std::enable_if_t<traits::is_function_pointer_v<std::remove_reference_t<decltype(F)>>>* = nullptr>
+template<auto F, std::enable_if_t<is_function_pointer_v<std::remove_reference_t<decltype(F)>>>* = nullptr>
 static function query_function();
 
 }

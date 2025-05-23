@@ -584,7 +584,7 @@ public:
 
 	//! \brief Compute the hash for this identifier object.
 	//! \param t_hash The hash object to use.
-	template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>* = nullptr>
+	template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>* = nullptr>
 	void hash(Hash& t_hash) const noexcept;
 
 	type& operator=(type const&) noexcept = default;
@@ -715,7 +715,7 @@ public:
 
 	//! \brief Compute the hash for this identifier object.
 	//! \param t_hash The hash object to use.
-	template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>* = nullptr>
+	template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>* = nullptr>
 	void hash(Hash& t_hash) const noexcept;
 
 	bool operator==(cvr_type const& t_other) const noexcept { return (m_unqualified_type == t_other.m_unqualified_type) && (m_traits == t_other.m_traits); }
@@ -735,13 +735,13 @@ private:
 //! \param t_type Identifier of the type being removed.
 KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_type_removed, (type /*t_type*/));
 
-template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>*>
+template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>*>
 void type::hash(Hash& t_hash) const noexcept
 {
 	hashing::process(t_hash, hashing::object, m_info);
 }
 
-template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>*>
+template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>*>
 void cvr_type::hash(Hash& t_hash) const noexcept
 {
 	hashing::process(t_hash, hashing::object, m_unqualified_type);

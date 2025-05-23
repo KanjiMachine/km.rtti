@@ -117,7 +117,7 @@ public:
 
 	//! \brief Compute the hash for this identifier object.
 	//! \param t_hash The hash object to use.
-	template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>* = nullptr>
+	template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>* = nullptr>
 	void hash(Hash& t_hash) const noexcept;
 
 	variable& operator=(variable const&) noexcept = default;
@@ -138,7 +138,7 @@ protected:
 //! \param t_variable Identifier of the variable being removed.
 KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_variable_removed, (variable /*t_variable*/));
 
-template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>*>
+template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>*>
 void variable::hash(Hash& t_hash) const noexcept
 {
 	hashing::process(t_hash, hashing::object, m_info);

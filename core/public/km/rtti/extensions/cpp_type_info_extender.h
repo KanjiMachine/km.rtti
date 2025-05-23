@@ -33,10 +33,8 @@ class variable_info_extender;
 namespace km::rtti
 {
 
-namespace traits
+inline namespace traits
 {
-
-using namespace km::rtti;
 
 //! \brief Trait class for external member functions.
 //! \details External member functions are static member functions or global functions that take an explicit '*this' parameter as first argument by (lvalue or rvalue) reference.
@@ -55,7 +53,7 @@ struct external_member_function_traits<ReturnType(*)(Object&, Args...)>
 	using object_type = std::remove_cv_t<Object>;
 	using object_cvr_type = std::add_lvalue_reference_t<Object>;
 	using return_type = ReturnType;
-	using arguments_types = traits::type_list<Args...>;
+	using arguments_types = type_list<Args...>;
 	using function_type = ReturnType(Args...);
 	static constexpr bool is_noexcept = false;
 };
@@ -68,7 +66,7 @@ struct external_member_function_traits<ReturnType(*)(Object&&, Args...)>
 	using object_type = std::remove_cv_t<Object>;
 	using object_cvr_type = std::add_rvalue_reference_t<Object>;
 	using return_type = ReturnType;
-	using arguments_types = traits::type_list<Args...>;
+	using arguments_types = type_list<Args...>;
 	using function_type = ReturnType(Args...);
 	static constexpr bool is_noexcept = false;
 };
@@ -81,7 +79,7 @@ struct external_member_function_traits<ReturnType(*)(Object&, Args...) noexcept>
 	using object_type = std::remove_cv_t<Object>;
 	using object_cvr_type = std::add_lvalue_reference_t<Object>;
 	using return_type = ReturnType;
-	using arguments_types = traits::type_list<Args...>;
+	using arguments_types = type_list<Args...>;
 	using function_type = ReturnType(Args...);
 	static constexpr bool is_noexcept = true;
 };
@@ -94,7 +92,7 @@ struct external_member_function_traits<ReturnType(*)(Object&&, Args...) noexcept
 	using object_type = std::remove_cv_t<Object>;
 	using object_cvr_type = std::add_rvalue_reference_t<Object>;
 	using return_type = ReturnType;
-	using arguments_types = traits::type_list<Args...>;
+	using arguments_types = type_list<Args...>;
 	using function_type = ReturnType(Args...);
 	static constexpr bool is_noexcept = true;
 };
@@ -207,6 +205,7 @@ struct is_data_definition_for_type_constructible_with_arguments : std::conjuncti
 	is_data_definition<DataDefinition>,
 	std::disjunction<
 		std::is_constructible<typename DataDefinition::data_type, extensions::implicit_type_argument_tag<T>&&, Arguments&&...>,
+		is_aggregate_initializable<typename DataDefinition::data_type, Arguments&&...>,
 		std::is_constructible<typename DataDefinition::data_type, Arguments&&...>
 	>
 > {};
@@ -223,7 +222,7 @@ namespace extensions
 template<typename T>
 class cpp_type_info_extender final : protected type_info_extender
 {
-	static_assert(traits::is_unqualified_v<T>, "km::rtti::extensions::cpp_type_info_extender: T must be an unqualified type.");
+	static_assert(is_unqualified_v<T>, "km::rtti::extensions::cpp_type_info_extender: T must be an unqualified type.");
 
 public:
 	//! \brief Create a native type info extender.
@@ -242,7 +241,7 @@ public:
 	//! \brief Set the base classes of this class type.
 	//! \tparam ...BaseClasses The base classes; they must be (public) base classes of type T.
 	//! \return true on success; false otherwise.
-	template<typename ...BaseClasses, typename U = T, std::enable_if_t<traits::can_set_base_classes_v<U, BaseClasses...>>* = nullptr>
+	template<typename ...BaseClasses, typename U = T, std::enable_if_t<can_set_base_classes_v<U, BaseClasses...>>* = nullptr>
 	bool set_base_classes();
 
 	//! \brief Add a variable to this class type.
@@ -250,7 +249,7 @@ public:
 	//! \tparam V Pointer to the member variable to add.
 	//! \param t_name The name of the variable.
 	//! \return An extender for the variable on success; an invalid extender otherwise.
-	template<auto V, typename U = T, std::enable_if_t<traits::can_add_variable_v<U, V>>* = nullptr>
+	template<auto V, typename U = T, std::enable_if_t<can_add_variable_v<U, V>>* = nullptr>
 	variable_info_extender add_variable(const_string_view t_name);
 
 	//! \brief Add a static variable to this class type.
@@ -258,7 +257,7 @@ public:
 	//! \tparam V Pointer to the member variable to add.
 	//! \param t_name The name of the variable.
 	//! \return An extender for the variable on success; an invalid extender otherwise.
-	template<auto V, typename U = T, std::enable_if_t<traits::can_add_static_variable_v<U, V>>* = nullptr>
+	template<auto V, typename U = T, std::enable_if_t<can_add_static_variable_v<U, V>>* = nullptr>
 	variable_info_extender add_static_variable(const_string_view t_name);
 
 	//! \brief Add a non-static member function to this type.
@@ -266,7 +265,7 @@ public:
 	//! \tparam F Pointer to the non-static member function (either internal or external) to add.
 	//! \param t_name The name of the function.
 	//! \return An extender for the function on success; an invalid extender otherwise.
-	template<auto F, typename U = T, std::enable_if_t<traits::can_add_function_v<U, F>>* = nullptr>
+	template<auto F, typename U = T, std::enable_if_t<can_add_function_v<U, F>>* = nullptr>
 	function_info_extender add_function(const_string_view t_name);
 
 	//! \brief Add a static member function to this type.
@@ -274,7 +273,7 @@ public:
 	//! \tparam F Pointer to the static member function (either internal or external) to add.
 	//! \param t_name The name of the function.
 	//! \return An extender for the function on success; an invalid extender otherwise.
-	template<auto F, typename U = T, std::enable_if_t<traits::can_add_static_function_v<U, F>>* = nullptr>
+	template<auto F, typename U = T, std::enable_if_t<can_add_static_function_v<U, F>>* = nullptr>
 	function_info_extender add_static_function(const_string_view t_name);
 
 	//! \brief Add a constructor to this type.
@@ -282,7 +281,7 @@ public:
 	//! \tparam ...Args Types of the constructor arguments.
 	//! \param t_name The name of the function.
 	//! \return An extender for the function on success; an invalid extender otherwise.
-	template<typename ...Args, typename U = T, std::enable_if_t<traits::can_add_constructor_v<U, Args...>>* = nullptr>
+	template<typename ...Args, typename U = T, std::enable_if_t<can_add_constructor_v<U, Args...>>* = nullptr>
 	function_info_extender add_constructor(const_string_view t_name);
 
 	//! \brief Attach data based on a data definition.
@@ -290,7 +289,7 @@ public:
 	//! \tparam DataDefinition The data definition to use.
 	//! \param t_arguments Parameters to forward to the data object constructor.
 	//! \return true on success; false otherwise.
-	template<typename DataDefinition, typename ...Arguments, std::enable_if_t<traits::is_data_definition_for_type_constructible_with_arguments_v<T, DataDefinition, Arguments...>>* = nullptr>
+	template<typename DataDefinition, typename ...Arguments, std::enable_if_t<is_data_definition_for_type_constructible_with_arguments_v<T, DataDefinition, Arguments...>>* = nullptr>
 	bool add_data(Arguments&& ...t_arguments);
 
 	using type_info_extender::dont_use_object_local_storage;
@@ -309,24 +308,24 @@ private:
 	static operations::variable_access make_non_static_access_proxy();
 
 	template<auto F, typename ...Args, std::size_t ...Indices>
-	static operations::function_invoke make_non_static_invoke_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>);
+	static operations::function_invoke make_non_static_invoke_proxy(type_list<Args...>, std::index_sequence<Indices...>);
 
 	template<typename ...Args, std::size_t ...Indices>
-	static operations::function_invoke make_constructor_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>);
+	static operations::function_invoke make_constructor_proxy(type_list<Args...>, std::index_sequence<Indices...>);
 
-	template<auto V, typename U = T, std::enable_if_t<traits::can_add_variable_v<U, V>>* = nullptr>
+	template<auto V, typename U = T, std::enable_if_t<can_add_variable_v<U, V>>* = nullptr>
 	info::variable_info* add_variable_info(const_string_view t_name);
 
-	template<auto V, typename U = T, std::enable_if_t<traits::can_add_static_variable_v<U, V>>* = nullptr>
+	template<auto V, typename U = T, std::enable_if_t<can_add_static_variable_v<U, V>>* = nullptr>
 	info::variable_info* add_static_variable_info(const_string_view t_name);
 
-	template<auto F, typename U = T, std::enable_if_t<traits::can_add_function_v<U, F>>* = nullptr>
+	template<auto F, typename U = T, std::enable_if_t<can_add_function_v<U, F>>* = nullptr>
 	info::function_info* add_function_info(const_string_view t_name);
 
-	template<auto F, typename U = T, std::enable_if_t<traits::can_add_static_function_v<U, F>>* = nullptr>
+	template<auto F, typename U = T, std::enable_if_t<can_add_static_function_v<U, F>>* = nullptr>
 	info::function_info* add_static_function_info(const_string_view t_name);
 
-	template<typename ...Args, typename U = T, std::enable_if_t<traits::can_add_constructor_v<U, Args...>>* = nullptr>
+	template<typename ...Args, typename U = T, std::enable_if_t<can_add_constructor_v<U, Args...>>* = nullptr>
 	info::function_info* add_constructor_info(const_string_view t_name);
 };
 

@@ -537,8 +537,8 @@ void _rtti_derived_class(extensions::cpp_type_info_extender<derived_class>& t_ty
 	t_type.add_variable<&derived_class::m_b>("b"_sv);
 	t_type.add_variable<&derived_class::m_c>("c"_sv);
 
-	t_type.add_function<traits::get_overloaded_function<int>(&derived_class::b)>("b"_sv);
-	t_type.add_function<traits::get_overloaded_function<bool const&>(&derived_class::b)>("b"_sv);
+	t_type.add_function<get_overloaded_function<int>(&derived_class::b)>("b"_sv);
+	t_type.add_function<get_overloaded_function<bool const&>(&derived_class::b)>("b"_sv);
 	t_type.add_function<&derived_class::c>("c"_sv);
 	t_type.add_function<&derived_class::d>("d"_sv);
 	t_type.add_function<&derived_class::e>("e"_sv);

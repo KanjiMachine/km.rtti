@@ -391,8 +391,8 @@ KM_TYPED_TEST(km_rtti_type_cpp_types_properties_pointer, "km/rtti/type/cpp_types
 	KM_TEST_REQUIRED(!test_type.is_void());
 	KM_TEST_REQUIRED(!test_type.is_arithmetic());
 	KM_TEST_REQUIRED(test_type.is_pointer());
-	KM_TEST_REQUIRED(test_type.is_object_pointer() == traits::is_object_pointer_v<Type>);
-	KM_TEST_REQUIRED(test_type.is_function_pointer() == traits::is_function_pointer_v<Type>);
+	KM_TEST_REQUIRED(test_type.is_object_pointer() == is_object_pointer_v<Type>);
+	KM_TEST_REQUIRED(test_type.is_function_pointer() == is_function_pointer_v<Type>);
 	KM_TEST_REQUIRED(!test_type.is_enum());
 	KM_TEST_REQUIRED(!test_type.is_class());
 	KM_TEST_REQUIRED(!test_type.is_union());
@@ -414,7 +414,7 @@ KM_TYPED_TEST(km_rtti_type_cpp_types_properties_pointer, "km/rtti/type/cpp_types
 	KM_TEST_REQUIRED(test_type.get_size() == sizeof(Type));
 	KM_TEST_REQUIRED(test_type.get_alignment() == alignof(Type));
 	KM_TEST_REQUIRED(test_type.get_pointee_type() == query_cvr_type<std::remove_pointer_t<Type>>());
-	KM_TEST_REQUIRED(test_type.can_be_dereferenced() == (traits::is_object_pointer_v<Type> && !std::is_void_v<std::remove_pointer_t<Type>>));
+	KM_TEST_REQUIRED(test_type.can_be_dereferenced() == (is_object_pointer_v<Type> && !std::is_void_v<std::remove_pointer_t<Type>>));
 	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
 	KM_TEST_REQUIRED(!test_type.get_return_type().is_valid());
 	KM_TEST_REQUIRED(test_type.get_arguments_types().is_empty());
@@ -510,7 +510,7 @@ KM_TYPED_TEST(km_rtti_type_cpp_types_properties_function, "km/rtti/type/cpp_type
 	KM_TEST_REQUIRED(!test_type.get_pointee_type().is_valid());
 	KM_TEST_REQUIRED(!test_type.can_be_dereferenced());
 	KM_TEST_REQUIRED(!test_type.get_underlying_type().is_valid());
-	using function_traits = traits::function_traits<std::decay_t<Type>>;
+	using function_traits = function_traits<std::decay_t<Type>>;
 	KM_TEST_REQUIRED(test_type.get_return_type() == query_cvr_type<typename function_traits::return_type>());
 	KM_TEST_REQUIRED(are_spans_equal(test_type.get_arguments_types(), to_const_span(type_list_to_cvr_type_vector(typename function_traits::arguments_types{}))));
 	KM_TEST_REQUIRED(!test_type.get_array_element_type().is_valid());
@@ -523,7 +523,7 @@ KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_function, bool(int))
 // Test that the info provided by query_type<T>() for array types is correct.
 KM_TYPED_TEST(km_rtti_type_cpp_types_properties_bounded_array, "km/rtti/type/cpp_types_properties/bounded_array", Type)
 {
-	static_assert(traits::is_bounded_array_v<Type>);
+	static_assert(is_bounded_array_v<Type>);
 	using element_type = std::remove_all_extents_t<Type>;
 
 	scoped_assert_handler const use_assert_handler;
@@ -574,7 +574,7 @@ KM_TYPED_TEST_INSTANCE(km_rtti_type_cpp_types_properties_bounded_array, float[5]
 // Test that the info provided by query_type<T>() for array types is correct.
 KM_TYPED_TEST(km_rtti_type_cpp_types_properties_unbounded_array, "km/rtti/type/cpp_types_properties/unbounded_array", Type)
 {
-	static_assert(traits::is_unbounded_array_v<Type>);
+	static_assert(is_unbounded_array_v<Type>);
 
 	scoped_assert_handler const use_assert_handler;
 	system const rtti_system;

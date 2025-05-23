@@ -13,8 +13,8 @@
 namespace km::rtti
 {
 
-template<typename T, std::enable_if_t<traits::vector_can_hold_value_v<T>>*>
-vector::vector(traits::type_identity<T>) :
+template<typename T, std::enable_if_t<vector_can_hold_value_v<T>>*>
+vector::vector(type_identity<T>) :
 	vector{ query_cvr_type<T>() }
 {
 }
@@ -34,13 +34,13 @@ inline cvr_type vector::get_element_cvr_type() const noexcept
 	return cvr_type{ m_type, is_const(), false, false, false };
 }
 
-template<typename T, std::enable_if_t<traits::vector_can_hold_value_v<T>>*>
+template<typename T, std::enable_if_t<vector_can_hold_value_v<T>>*>
 inline bool vector::set_element_type()
 {
 	return set_element_type(query_type<T>());
 }
 
-template<typename T, std::enable_if_t<traits::vector_can_hold_value_v<T>>*>
+template<typename T, std::enable_if_t<vector_can_hold_value_v<T>>*>
 inline bool vector::set_element_cvr_type()
 {
 	return set_element_cvr_type(query_cvr_type<T>());

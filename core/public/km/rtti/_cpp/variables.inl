@@ -83,7 +83,7 @@ constexpr _cpp_var::var_id::var_id(var_id&& t_other) noexcept :
 {
 }
 
-template<auto V, std::enable_if_t<traits::is_object_pointer_v<std::remove_reference_t<decltype(V)>>>*>
+template<auto V, std::enable_if_t<is_object_pointer_v<std::remove_reference_t<decltype(V)>>>*>
 _cpp_var::var_id _cpp_var::var_id::of()
 {
 	return var_id{ info<V>::get_handle() };
@@ -99,7 +99,7 @@ inline const_string_view _cpp_var::var_id::to_string() const
 	return handle_to_name(m_handle);
 }
 
-template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>*>
+template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>*>
 void _cpp_var::var_id::hash(Hash& t_hash) const noexcept
 {
 	hashing::process(t_hash, hashing::object, m_handle);
@@ -121,7 +121,7 @@ constexpr bool _cpp_var::var_id::operator!=(var_id t_other) const noexcept
 	return !operator==(t_other);
 }
 
-template<auto V, std::enable_if_t<traits::is_object_pointer_v<std::remove_reference_t<decltype(V)>>>*>
+template<auto V, std::enable_if_t<is_object_pointer_v<std::remove_reference_t<decltype(V)>>>*>
 variable _cpp_var::get()
 {
 	return { get_info<V>() };

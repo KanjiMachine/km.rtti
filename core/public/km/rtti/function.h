@@ -219,7 +219,7 @@ public:
 
 	//! \brief Compute the hash for this identifier object.
 	//! \param t_hash The hash object to use.
-	template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>* = nullptr>
+	template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>* = nullptr>
 	void hash(Hash& t_hash) const noexcept;
 
 	function& operator=(function const&) noexcept = default;
@@ -240,7 +240,7 @@ private:
 //! \param t_function Identifier of the function being removed.
 KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_function_removed, (function /*t_function*/));
 
-template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>*>
+template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>*>
 void function::hash(Hash& t_hash) const noexcept
 {
 	hashing::process(t_hash, hashing::object, m_info);

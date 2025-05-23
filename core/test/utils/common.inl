@@ -27,13 +27,13 @@ namespace km::rtti::test
 {
 
 template<typename ...Types>
-auto type_list_to_cvr_type_vector(traits::type_list<Types...>)
+auto type_list_to_cvr_type_vector(type_list<Types...>)
 {
 	return std::vector<cvr_type>{ query_cvr_type<Types>()... };
 }
 
 template<typename ...Types>
-auto type_list_to_cvr_type_array(traits::type_list<Types...>)
+auto type_list_to_cvr_type_array(type_list<Types...>)
 {
 	return std::array<cvr_type, sizeof...(Types)>{ query_cvr_type<Types>()... };
 }
@@ -41,7 +41,7 @@ auto type_list_to_cvr_type_array(traits::type_list<Types...>)
 template<typename ...Types>
 auto make_cvr_type_array()
 {
-	return type_list_to_cvr_type_array(traits::type_list<Types...>{});
+	return type_list_to_cvr_type_array(type_list<Types...>{});
 }
 
 template<typename Container, typename Value>

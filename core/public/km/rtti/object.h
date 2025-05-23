@@ -24,10 +24,8 @@
 namespace km::rtti
 {
 
-namespace traits
+inline namespace traits
 {
-
-using namespace km::traits;
 
 //! \brief Trait class that determines if a reference to an object of a specific type can be stored in an RTTI object (km::rtti::object).
 //! \details Any object type can be stored as reference inside an RTTI object.
@@ -49,7 +47,7 @@ struct object_can_hold_value : std::conjunction<
 	// Volatile values can be stored in an RTTI object only by reference.
 	std::negation<std::is_volatile<std::remove_reference_t<T>>>,
 	// Unbounded array types are always incomplete types.
-	std::negation<traits::is_unbounded_array<std::remove_reference_t<T>>>,
+	std::negation<is_unbounded_array<std::remove_reference_t<T>>>,
 	// An RTTI object must be able to destroy its value.
 	std::is_destructible<std::remove_reference_t<T>>
 > {};
@@ -159,7 +157,7 @@ public:
 	//! - This object is non-empty.
 	//! \tparam T The value's type.
 	//! \return An object holding a value of type T on success; an empty object otherwise.
-	template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<T>, std::is_default_constructible<T>>>* = nullptr>
+	template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<T>, std::is_default_constructible<T>>>* = nullptr>
 	static object make(default_initialization_tag);
 
 	//! \brief Create an object that holds a value of the given type, via value-initialization.
@@ -167,7 +165,7 @@ public:
 	//! - This object is non-empty.
 	//! \tparam T The value's type.
 	//! \return An object holding a value of type T on success; an empty object otherwise.
-	template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<T>, std::is_default_constructible<T>>>* = nullptr>
+	template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<T>, std::is_default_constructible<T>>>* = nullptr>
 	static object make(value_initialization_tag);
 
 	//! \brief Create an object that holds a value of the given type, via copy-initialization from another value.
@@ -177,7 +175,7 @@ public:
 	//! \tparam T The value's type (usually deduced automatically).
 	//! \param t_value The argument value for copy-initialization.
 	//! \return An object holding a value of type T on success; an empty object otherwise.
-	template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<T>, std::is_copy_constructible<T>, std::negation<std::is_volatile<T>>>>* = nullptr>
+	template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<T>, std::is_copy_constructible<T>, std::negation<std::is_volatile<T>>>>* = nullptr>
 	static object make(copy_initialization_tag, T const& t_value);
 
 	//! \brief Create an object that holds a value of the given type, via move-initialization from another value.
@@ -187,7 +185,7 @@ public:
 	//! \tparam T The value's type (usually deduced automatically).
 	//! \param t_value The argument value for move-initialization.
 	//! \return An object holding a value of type T on success; an empty object otherwise.
-	template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<std::remove_reference_t<T>>, std::is_rvalue_reference<T&&>, std::is_move_constructible<std::remove_reference_t<T>>, std::negation<std::is_volatile<std::remove_reference_t<T>>>>>* = nullptr>
+	template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<std::remove_reference_t<T>>, std::is_rvalue_reference<T&&>, std::is_move_constructible<std::remove_reference_t<T>>, std::negation<std::is_volatile<std::remove_reference_t<T>>>>>* = nullptr>
 	static object make(move_initialization_tag, T&& t_value);
 
 	//! \brief Create an object that holds a reference to another value.
@@ -197,7 +195,7 @@ public:
 	//! \tparam T The value's type (usually deduced automatically).
 	//! \param t_value The value to reference.
 	//! \return An object holding a const (potentially cv-qualified) reference to t_value on success; an empty object otherwise.
-	template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>* = nullptr>
 	static object make(reference_initialization_tag, T& t_value);
 
 	//! \brief Create an object that holds a const reference to another value.
@@ -207,7 +205,7 @@ public:
 	//! \tparam T The value's type (usually deduced automatically).
 	//! \param t_value The value to reference.
 	//! \return An object holding a const (potentially volatile) reference to t_value on success; an empty object otherwise.
-	template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>* = nullptr>
 	static object make(const_reference_initialization_tag, T const& t_value);
 
 	//! \brief Create an object that holds a volatile reference to another value.
@@ -217,7 +215,7 @@ public:
 	//! \tparam T The value's type (usually deduced automatically).
 	//! \param t_value The value to reference.
 	//! \return An object holding a (potentially const) volatile reference to t_value on success; an empty object otherwise.
-	template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>* = nullptr>
 	static object make(volatile_reference_initialization_tag, T volatile& t_value);
 
 	//! \brief Create an object that holds a const volatile reference to another value.
@@ -226,7 +224,7 @@ public:
 	//! \tparam T The value's type (usually deduced automatically).
 	//! \param t_value The value to reference.
 	//! \return An object holding a const volatile reference to t_value on success; an empty object otherwise.
-	template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>* = nullptr>
 	static object make(const_volatile_reference_initialization_tag, T const volatile& t_value);
 
 	//! \brief Check if this object is empty (it doesn't contain a value or a reference) or not.
@@ -426,7 +424,7 @@ public:
 	//! - This object is non-empty.
 	//! \tparam T The value's type.
 	//! \return true if the value is successfully created; false otherwise.
-	template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<T>, std::is_default_constructible<T>>>* = nullptr>
+	template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<T>, std::is_default_constructible<T>>>* = nullptr>
 	bool create(default_initialization_tag);
 
 	//! \brief Create a value of the given type, via value-initialization.
@@ -434,7 +432,7 @@ public:
 	//! - This object is non-empty.
 	//! \tparam T The value's type.
 	//! \return true if the value is successfully created; false otherwise.
-	template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<T>, std::is_default_constructible<T>>>* = nullptr>
+	template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<T>, std::is_default_constructible<T>>>* = nullptr>
 	bool create(value_initialization_tag);
 
 	//! \brief Create a value of the given type, via copy-initialization from another value.
@@ -444,7 +442,7 @@ public:
 	//! \tparam T The value's type (usually deduced automatically).
 	//! \param t_value The argument value for copy-initialization.
 	//! \return true if the value is successfully created; false otherwise.
-	template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<T>, std::is_copy_constructible<T>, std::negation<std::is_volatile<T>>>>* = nullptr>
+	template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<T>, std::is_copy_constructible<T>, std::negation<std::is_volatile<T>>>>* = nullptr>
 	bool create(copy_initialization_tag, T const& t_value);
 
 	//! \brief Create a value of the given type, via move-initialization from another value.
@@ -454,7 +452,7 @@ public:
 	//! \tparam T The value's type (usually deduced automatically).
 	//! \param t_value The argument value for move-initialization.
 	//! \return true if the value is successfully created; false otherwise.
-	template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<std::remove_reference_t<T>>, std::is_rvalue_reference<T&&>, std::is_move_constructible<std::remove_reference_t<T>>, std::negation<std::is_volatile<std::remove_reference_t<T>>>>>* = nullptr>
+	template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<std::remove_reference_t<T>>, std::is_rvalue_reference<T&&>, std::is_move_constructible<std::remove_reference_t<T>>, std::negation<std::is_volatile<std::remove_reference_t<T>>>>>* = nullptr>
 	bool create(move_initialization_tag, T&& t_value);
 
 	//! \brief Create a reference to another value of the given type.
@@ -464,7 +462,7 @@ public:
 	//! \tparam T The value's type (usually deduced automatically).
 	//! \param t_value The value to reference.
 	//! \return true if the reference is successfully created; false otherwise.
-	template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>* = nullptr>
 	bool create(reference_initialization_tag, T& t_value);
 
 	//! \brief Create a const reference to another value of the given type.
@@ -474,7 +472,7 @@ public:
 	//! \tparam T The value's type (usually deduced automatically).
 	//! \param t_value The value to reference.
 	//! \return true if the reference is successfully created; false otherwise.
-	template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>* = nullptr>
 	bool create(const_reference_initialization_tag, T const& t_value);
 
 	//! \brief Create a volatile reference to another value of the given type.
@@ -484,7 +482,7 @@ public:
 	//! \tparam T The value's type (usually deduced automatically).
 	//! \param t_value The value to reference.
 	//! \return true if the reference is successfully created; false otherwise.
-	template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>* = nullptr>
 	bool create(volatile_reference_initialization_tag, T volatile& t_value);
 
 	//! \brief Create a const volatile reference to another value of the given type.
@@ -493,7 +491,7 @@ public:
 	//! \tparam T The value's type (usually deduced automatically).
 	//! \param t_value The value to reference.
 	//! \return true if the reference is successfully created; false otherwise.
-	template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>* = nullptr>
 	bool create(const_volatile_reference_initialization_tag, T const volatile& t_value);
 
 	//! \brief Destroy this object's content.
@@ -617,7 +615,7 @@ public:
 	//! - The target type is different than this object's type (ignoring cvr-qualifiers), and the target type is not a base class of this object's type.
 	//! \tparam T The target type.
 	//! \return An object that contains this object's content upcasted to T on success; an empty object otherwise.
-	template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>* = nullptr>
 	object upcast() const;
 
 	//! \brief Perform a conversion of this object's content to the given target type.
@@ -646,7 +644,7 @@ public:
 	//! - The target type is non-reference, the conversion operator used yields a reference, and a value cannot be created from that reference.
 	//! \tparam T The target type.
 	//! \return An object that contains this object's content converted to T on success; an empty object otherwise.
-	template<typename T, std::enable_if_t<traits::object_can_hold_value_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<object_can_hold_value_v<T>>* = nullptr>
 	object convert() const;
 
 	//! \brief Perform a cast of this object's content to the given target type.
@@ -667,7 +665,7 @@ public:
 	//! - Both upcasting and conversion to the target type fail.
 	//! \tparam T The target type.
 	//! \return An object that contains this object's content casted to T on success; an empty object otherwise.
-	template<typename T, std::enable_if_t<std::conditional_t<std::is_reference_v<T>, traits::object_can_hold_reference<T>, traits::object_can_hold_value<T>>::value>* = nullptr>
+	template<typename T, std::enable_if_t<std::conditional_t<std::is_reference_v<T>, object_can_hold_reference<T>, object_can_hold_value<T>>::value>* = nullptr>
 	object cast() const;
 
 	//! \brief Check if this object's content can be casted (via 'cast()') to the given target type.
@@ -678,7 +676,7 @@ public:
 	//! \brief Check if this object's content can be casted (via 'cast()') to the given target type.
 	//! \tparam T The target type.
 	//! \return true if the object's content can be casted to t_type; false otherwise.
-	template<typename T, std::enable_if_t<std::conditional_t<std::is_reference_v<T>, traits::object_can_hold_reference<T>, traits::object_can_hold_value<T>>::value>* = nullptr>
+	template<typename T, std::enable_if_t<std::conditional_t<std::is_reference_v<T>, object_can_hold_reference<T>, object_can_hold_value<T>>::value>* = nullptr>
 	bool can_cast() const;
 
 	//! \brief Dereference this object's pointer content.

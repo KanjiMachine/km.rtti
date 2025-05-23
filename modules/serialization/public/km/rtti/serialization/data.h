@@ -65,7 +65,7 @@ private:
 private:
 	uuid m_uuid;
 };
-static_assert(traits::is_data_definition_v<id>);
+static_assert(is_data_definition_v<id>);
 
 //! \brief RTTI type value serialization proxy.
 //! \details Attach this data to an RTTI type in order to make RTTI objects containing values of that type serializable.
@@ -111,7 +111,7 @@ private:
 private:
 	function_type m_function;
 };
-static_assert(traits::is_data_definition_v<proxy>);
+static_assert(is_data_definition_v<proxy>);
 
 //! \brief RTTI data that installs an enumerator proxy for the enum type based on RTTI information.
 //! \details Attaching this data to a C++ enum type will make serialization use RTTI enumerators information, and KM_SERIALIZATION_ENUMERATION_BEGIN() will not be necessary anymore.
@@ -145,7 +145,7 @@ private:
 	type_id m_type_id;
 	type m_type;
 };
-static_assert(traits::is_data_definition_v<use_enum_rtti_data>);
+static_assert(is_data_definition_v<use_enum_rtti_data>);
 
 //! \brief Rebuild the internal ID map.
 //! \note This operation is performed automatically when necessary, but it can also be done on demand.

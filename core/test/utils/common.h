@@ -57,10 +57,10 @@ bool is_assert_exception();
 // Various utility functions.
 
 template<typename ...Types>
-auto type_list_to_cvr_type_vector(traits::type_list<Types...>);
+auto type_list_to_cvr_type_vector(type_list<Types...>);
 
 template<typename ...Types>
-auto type_list_to_cvr_type_array(traits::type_list<Types...>);
+auto type_list_to_cvr_type_array(type_list<Types...>);
 
 template<typename ...Types>
 auto make_cvr_type_array();

@@ -18,7 +18,7 @@ constexpr bool object::has_local_storage() noexcept
 	return (local_storage_size > 0);
 }
 
-template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<T>, std::is_default_constructible<T>>>*>
+template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<T>, std::is_default_constructible<T>>>*>
 object object::make(default_initialization_tag)
 {
 	object new_object;
@@ -26,7 +26,7 @@ object object::make(default_initialization_tag)
 	return new_object;
 }
 
-template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<T>, std::is_default_constructible<T>>>*>
+template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<T>, std::is_default_constructible<T>>>*>
 object object::make(value_initialization_tag)
 {
 	object new_object;
@@ -34,7 +34,7 @@ object object::make(value_initialization_tag)
 	return new_object;
 }
 
-template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<T>, std::is_copy_constructible<T>, std::negation<std::is_volatile<T>>>>*>
+template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<T>, std::is_copy_constructible<T>, std::negation<std::is_volatile<T>>>>*>
 object object::make(copy_initialization_tag, T const& t_value)
 {
 	object new_object;
@@ -42,7 +42,7 @@ object object::make(copy_initialization_tag, T const& t_value)
 	return new_object;
 }
 
-template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<std::remove_reference_t<T>>, std::is_rvalue_reference<T&&>, std::is_move_constructible<std::remove_reference_t<T>>, std::negation<std::is_volatile<std::remove_reference_t<T>>>>>*>
+template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<std::remove_reference_t<T>>, std::is_rvalue_reference<T&&>, std::is_move_constructible<std::remove_reference_t<T>>, std::negation<std::is_volatile<std::remove_reference_t<T>>>>>*>
 object object::make(move_initialization_tag, T&& t_value)
 {
 	object new_object;
@@ -50,7 +50,7 @@ object object::make(move_initialization_tag, T&& t_value)
 	return new_object;
 }
 
-template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>*>
+template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>*>
 object object::make(reference_initialization_tag, T& t_value)
 {
 	object new_object;
@@ -58,7 +58,7 @@ object object::make(reference_initialization_tag, T& t_value)
 	return new_object;
 }
 
-template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>*>
+template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>*>
 object object::make(const_reference_initialization_tag, T const& t_value)
 {
 	object new_object;
@@ -66,7 +66,7 @@ object object::make(const_reference_initialization_tag, T const& t_value)
 	return new_object;
 }
 
-template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>*>
+template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>*>
 object object::make(volatile_reference_initialization_tag, T volatile& t_value)
 {
 	object new_object;
@@ -74,7 +74,7 @@ object object::make(volatile_reference_initialization_tag, T volatile& t_value)
 	return new_object;
 }
 
-template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>*>
+template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>*>
 object object::make(const_volatile_reference_initialization_tag, T const volatile& t_value)
 {
 	object new_object;
@@ -112,31 +112,31 @@ inline bool object::is_reference() const noexcept
 	return m_traits.has(value_trait::is_reference);
 }
 
-template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<T>, std::is_default_constructible<T>>>*>
+template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<T>, std::is_default_constructible<T>>>*>
 bool object::create(default_initialization_tag)
 {
 	return create(default_initialization, query_type<T>());
 }
 
-template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<T>, std::is_default_constructible<T>>>*>
+template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<T>, std::is_default_constructible<T>>>*>
 bool object::create(value_initialization_tag)
 {
 	return create(value_initialization, query_type<T>());
 }
 
-template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<T>, std::is_copy_constructible<T>, std::negation<std::is_volatile<T>>>>*>
+template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<T>, std::is_copy_constructible<T>, std::negation<std::is_volatile<T>>>>*>
 bool object::create(copy_initialization_tag, T const& t_value)
 {
 	return create(copy_initialization, query_type<T>(), &t_value);
 }
 
-template<typename T, std::enable_if_t<std::conjunction_v<traits::object_can_hold_value<std::remove_reference_t<T>>, std::is_rvalue_reference<T&&>, std::is_move_constructible<std::remove_reference_t<T>>, std::negation<std::is_volatile<std::remove_reference_t<T>>>>>*>
+template<typename T, std::enable_if_t<std::conjunction_v<object_can_hold_value<std::remove_reference_t<T>>, std::is_rvalue_reference<T&&>, std::is_move_constructible<std::remove_reference_t<T>>, std::negation<std::is_volatile<std::remove_reference_t<T>>>>>*>
 bool object::create(move_initialization_tag, T&& t_value)
 {
 	return create(move_initialization, query_type<T>(), &t_value);
 }
 
-template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>*>
+template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>*>
 bool object::create(reference_initialization_tag, T& t_value)
 {
 	type const object_type = query_type<T>();
@@ -164,7 +164,7 @@ bool object::create(reference_initialization_tag, T& t_value)
 	}
 }
 
-template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>*>
+template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>*>
 bool object::create(const_reference_initialization_tag, T const& t_value)
 {
 	type const object_type = query_type<T>();
@@ -178,7 +178,7 @@ bool object::create(const_reference_initialization_tag, T const& t_value)
 	}
 }
 
-template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>*>
+template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>*>
 bool object::create(volatile_reference_initialization_tag, T volatile& t_value)
 {
 	type const object_type = query_type<T>();
@@ -192,31 +192,31 @@ bool object::create(volatile_reference_initialization_tag, T volatile& t_value)
 	}
 }
 
-template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>*>
+template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>*>
 bool object::create(const_volatile_reference_initialization_tag, T const volatile& t_value)
 {
 	return create(const_volatile_reference_initialization, query_type<T>(), &t_value);
 }
 
-template<typename T, std::enable_if_t<traits::object_can_hold_reference_v<T>>*>
+template<typename T, std::enable_if_t<object_can_hold_reference_v<T>>*>
 object object::upcast() const
 {
 	return upcast(query_cvr_type<T>());
 }
 
-template<typename T, std::enable_if_t<traits::object_can_hold_value_v<T>>*>
+template<typename T, std::enable_if_t<object_can_hold_value_v<T>>*>
 object object::convert() const
 {
 	return convert(query_cvr_type<T>());
 }
 
-template<typename T, std::enable_if_t<std::conditional_t<std::is_reference_v<T>, traits::object_can_hold_reference<T>, traits::object_can_hold_value<T>>::value>*>
+template<typename T, std::enable_if_t<std::conditional_t<std::is_reference_v<T>, object_can_hold_reference<T>, object_can_hold_value<T>>::value>*>
 object object::cast() const
 {
 	return cast(query_cvr_type<T>());
 }
 
-template<typename T, std::enable_if_t<std::conditional_t<std::is_reference_v<T>, traits::object_can_hold_reference<T>, traits::object_can_hold_value<T>>::value>*>
+template<typename T, std::enable_if_t<std::conditional_t<std::is_reference_v<T>, object_can_hold_reference<T>, object_can_hold_value<T>>::value>*>
 bool object::can_cast() const
 {
 	return can_cast(query_cvr_type<T>());

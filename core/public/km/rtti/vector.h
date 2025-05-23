@@ -22,10 +22,8 @@
 namespace km::rtti
 {
 
-namespace traits
+inline namespace traits
 {
-
-using namespace km::traits;
 
 //! \brief Trait class that determines if objects of a specific type can be stored inside an RTTI vector (km::rtti::vector).
 //! \tparam T The type to check; reference qualifiers are ignored.
@@ -90,8 +88,8 @@ public:
 
 	//! \brief Create an empty vector.
 	//! \tparam T The vector's element type.
-	template<typename T, std::enable_if_t<traits::vector_can_hold_value_v<T>>* = nullptr>
-	explicit vector(traits::type_identity<T>);
+	template<typename T, std::enable_if_t<vector_can_hold_value_v<T>>* = nullptr>
+	explicit vector(type_identity<T>);
 
 	KM_RTTI_API vector(vector&&) noexcept;
 	KM_RTTI_API ~vector();
@@ -123,7 +121,7 @@ public:
 	//! - The new element type is not a vector-friendly type.
 	//! \tparam T The vector's new element type.
 	//! \return true on success; false otherwise.
-	template<typename T, std::enable_if_t<traits::vector_can_hold_value_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<vector_can_hold_value_v<T>>* = nullptr>
 	bool set_element_type();
 
 	//! \brief Change the vector's element type.
@@ -142,7 +140,7 @@ public:
 	//! - The new element type is volatile-qualified or it's a reference type.
 	//! \tparam T The vector's new element type.
 	//! \return true on success; false otherwise.
-	template<typename T, std::enable_if_t<traits::vector_can_hold_value_v<T>>* = nullptr>
+	template<typename T, std::enable_if_t<vector_can_hold_value_v<T>>* = nullptr>
 	bool set_element_cvr_type();
 
 	//! \brief Check whether the vector's elements are const or not.

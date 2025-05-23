@@ -13,7 +13,7 @@
 namespace km::rtti
 {
 
-template<typename DataDefinition, typename Identifier, std::enable_if_t<traits::is_data_definition_v<DataDefinition>>*>
+template<typename DataDefinition, typename Identifier, std::enable_if_t<is_data_definition_v<DataDefinition>>*>
 typename DataDefinition::data_type const* query_data(Identifier t_identifier)
 {
 	using data_type = typename DataDefinition::data_type;

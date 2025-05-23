@@ -55,7 +55,7 @@ bool cpp_type_info_extender<T>::add_enumerators(span<std::tuple<T, const_string_
 }
 
 template<typename T>
-template<typename ...BaseClasses, typename U, std::enable_if_t<traits::can_set_base_classes_v<U, BaseClasses...>>*>
+template<typename ...BaseClasses, typename U, std::enable_if_t<can_set_base_classes_v<U, BaseClasses...>>*>
 bool cpp_type_info_extender<T>::set_base_classes()
 {
 	const std::array<info::base_class_info, sizeof...(BaseClasses)> base_classes{ info::base_class_info{ query_type<BaseClasses>(), &type_cast<BaseClasses> }... };
@@ -63,42 +63,42 @@ bool cpp_type_info_extender<T>::set_base_classes()
 }
 
 template<typename T>
-template<auto V, typename U, std::enable_if_t<traits::can_add_variable_v<U, V>>*>
+template<auto V, typename U, std::enable_if_t<can_add_variable_v<U, V>>*>
 variable_info_extender cpp_type_info_extender<T>::add_variable(const_string_view t_name)
 {
 	return variable_info_extender{ get_token(), add_variable_info<V>(t_name) };
 }
 
 template<typename T>
-template<auto V, typename U, std::enable_if_t<traits::can_add_static_variable_v<U, V>>*>
+template<auto V, typename U, std::enable_if_t<can_add_static_variable_v<U, V>>*>
 variable_info_extender cpp_type_info_extender<T>::add_static_variable(const_string_view t_name)
 {
 	return variable_info_extender{ get_token(), add_static_variable_info<V>(t_name) };
 }
 
 template<typename T>
-template<auto F, typename U, std::enable_if_t<traits::can_add_function_v<U, F>>*>
+template<auto F, typename U, std::enable_if_t<can_add_function_v<U, F>>*>
 function_info_extender cpp_type_info_extender<T>::add_function(const_string_view t_name)
 {
 	return function_info_extender{ get_token(), add_function_info<F>(t_name) };
 }
 
 template<typename T>
-template<auto F, typename U, std::enable_if_t<traits::can_add_static_function_v<U, F>>*>
+template<auto F, typename U, std::enable_if_t<can_add_static_function_v<U, F>>*>
 function_info_extender cpp_type_info_extender<T>::add_static_function(const_string_view t_name)
 {
 	return function_info_extender{ get_token(), add_static_function_info<F>(t_name) };
 }
 
 template<typename T>
-template<typename ...Args, typename U, std::enable_if_t<traits::can_add_constructor_v<U, Args...>>*>
+template<typename ...Args, typename U, std::enable_if_t<can_add_constructor_v<U, Args...>>*>
 function_info_extender cpp_type_info_extender<T>::add_constructor(const_string_view t_name)
 {
 	return function_info_extender{ get_token(), add_constructor_info<Args...>(t_name) };
 }
 
 template<typename T>
-template<typename DataDefinition, typename ...Arguments, std::enable_if_t<traits::is_data_definition_for_type_constructible_with_arguments_v<T, DataDefinition, Arguments...>>*>
+template<typename DataDefinition, typename ...Arguments, std::enable_if_t<is_data_definition_for_type_constructible_with_arguments_v<T, DataDefinition, Arguments...>>*>
 bool cpp_type_info_extender<T>::add_data(Arguments&& ...t_arguments)
 {
 	if constexpr (std::is_constructible_v<typename DataDefinition::data_type, implicit_type_argument_tag<T>&&, Arguments&&...>)
@@ -147,10 +147,10 @@ operations::variable_access cpp_type_info_extender<T>::make_non_static_access_pr
 
 template<typename T>
 template<auto F, typename ...Args, std::size_t ...Indices>
-operations::function_invoke cpp_type_info_extender<T>::make_non_static_invoke_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>)
+operations::function_invoke cpp_type_info_extender<T>::make_non_static_invoke_proxy(type_list<Args...>, std::index_sequence<Indices...>)
 {
 	using function_pointer_type = std::decay_t<decltype(F)>;
-	using function_traits = traits::nonstatic_member_function_traits<function_pointer_type>;
+	using function_traits = nonstatic_member_function_traits<function_pointer_type>;
 
 	// object_cvr_type is forced to lvalue if it's not a reference type.
 	using object_cvr_type = std::conditional_t<
@@ -160,7 +160,7 @@ operations::function_invoke cpp_type_info_extender<T>::make_non_static_invoke_pr
 	>;
 	using object_cv_type = std::remove_reference_t<object_cvr_type>;
 	using return_type = typename function_traits::return_type;
-	static_assert(std::is_same_v<traits::type_list<Args...>, typename function_traits::arguments_types>);
+	static_assert(std::is_same_v<type_list<Args...>, typename function_traits::arguments_types>);
 
 	return [](info::function_info const&, void* t_return_value, void* t_this, span<void* const> t_arguments) -> void const volatile*
 	{
@@ -207,7 +207,7 @@ operations::function_invoke cpp_type_info_extender<T>::make_non_static_invoke_pr
 
 template<typename T>
 template<typename ...Args, std::size_t ...Indices>
-operations::function_invoke cpp_type_info_extender<T>::make_constructor_proxy(km::traits::type_list<Args...>, std::index_sequence<Indices...>)
+operations::function_invoke cpp_type_info_extender<T>::make_constructor_proxy(type_list<Args...>, std::index_sequence<Indices...>)
 {
 	return
 		[](info::function_info const&, void* t_return_value, void* t_this, span<void* const> t_arguments) -> void const volatile*
@@ -218,7 +218,7 @@ operations::function_invoke cpp_type_info_extender<T>::make_constructor_proxy(km
 }
 
 template<typename T>
-template<auto V, typename U, std::enable_if_t<traits::can_add_variable_v<U, V>>*>
+template<auto V, typename U, std::enable_if_t<can_add_variable_v<U, V>>*>
 info::variable_info* cpp_type_info_extender<T>::add_variable_info(const_string_view t_name)
 {
 	static_assert(V != nullptr, "V must be non-null.");
@@ -232,14 +232,14 @@ info::variable_info* cpp_type_info_extender<T>::add_variable_info(const_string_v
 	auto variable_info = std::make_unique<info::variable_info>(query_type<T>());
 	variable_info->set_name(t_name);
 	variable_info->set_traits(info::variable_trait::none);
-	variable_info->set_type(query_cvr_type<typename traits::member_object_traits<variable_pointer_type>::type>());
+	variable_info->set_type(query_cvr_type<typename member_object_traits<variable_pointer_type>::type>());
 	variable_info->set_access_proxy(make_non_static_access_proxy<V>());
 
 	return type_info_extender::add_variable_info(std::move(variable_info));
 }
 
 template<typename T>
-template<auto V, typename U, std::enable_if_t<traits::can_add_static_variable_v<U, V>>*>
+template<auto V, typename U, std::enable_if_t<can_add_static_variable_v<U, V>>*>
 info::variable_info* cpp_type_info_extender<T>::add_static_variable_info(const_string_view t_name)
 {
 	static_assert(V != nullptr, "V must be non-null.");
@@ -260,12 +260,12 @@ info::variable_info* cpp_type_info_extender<T>::add_static_variable_info(const_s
 }
 
 template<typename T>
-template<auto F, typename U, std::enable_if_t<traits::can_add_function_v<U, F>>*>
+template<auto F, typename U, std::enable_if_t<can_add_function_v<U, F>>*>
 info::function_info* cpp_type_info_extender<T>::add_function_info(const_string_view t_name)
 {
 	static_assert(F != nullptr, "F must be non-null.");
 	using function_pointer_type = std::decay_t<decltype(F)>;
-	using function_traits = traits::nonstatic_member_function_traits<function_pointer_type>;
+	using function_traits = nonstatic_member_function_traits<function_pointer_type>;
 
 	// The object type must match.
 	static_assert(std::is_same_v<typename function_traits::object_type, T>, "F is not a non-static member function of this type.");
@@ -290,12 +290,12 @@ info::function_info* cpp_type_info_extender<T>::add_function_info(const_string_v
 }
 
 template<typename T>
-template<auto F, typename U, std::enable_if_t<traits::can_add_static_function_v<U, F>>*>
+template<auto F, typename U, std::enable_if_t<can_add_static_function_v<U, F>>*>
 info::function_info* cpp_type_info_extender<T>::add_static_function_info(const_string_view t_name)
 {
 	static_assert(F != nullptr, "Function must be non-null.");
 	using function_pointer_type = std::decay_t<decltype(F)>;
-	using function_traits = traits::function_traits<function_pointer_type>;
+	using function_traits = function_traits<function_pointer_type>;
 
 	if (!is_valid())
 	{
@@ -316,10 +316,10 @@ info::function_info* cpp_type_info_extender<T>::add_static_function_info(const_s
 }
 
 template<typename T>
-template<typename ...Args, typename U, std::enable_if_t<traits::can_add_constructor_v<U, Args...>>*>
+template<typename ...Args, typename U, std::enable_if_t<can_add_constructor_v<U, Args...>>*>
 info::function_info* cpp_type_info_extender<T>::add_constructor_info(const_string_view t_name)
 {
-	using arguments_type_list = traits::type_list<Args...>;
+	using arguments_type_list = type_list<Args...>;
 
 	if (!is_valid())
 	{

@@ -23,7 +23,7 @@ namespace km::rtti
 template<typename T>
 type _cpp_type::get()
 {
-	using pure_type = traits::remove_cvref_t<T>;
+	using pure_type = remove_cvref_t<T>;
 	return { get_info<pure_type>() };
 }
 
@@ -35,7 +35,7 @@ info::type_info* _cpp_type::get_info()
 }
 
 template<typename ...Types>
-auto _cpp_type::type_list_to_cvr_type_array(traits::type_list<Types...>)
+auto _cpp_type::type_list_to_cvr_type_array(type_list<Types...>)
 {
 	return std::array<cvr_type, sizeof...(Types)>{ query_cvr_type<Types>()... };
 }
@@ -116,7 +116,7 @@ info::type_category _cpp_type::node<T>::get_category()
 	}
 	else
 	{
-		static_assert(traits::static_error_v<T>, "km::rtti::_cpp_type::node<T>::get_category(): The type T belongs to an unknown category.");
+		static_assert(static_error_v<T>, "km::rtti::_cpp_type::node<T>::get_category(): The type T belongs to an unknown category.");
 	}
 }
 
@@ -136,7 +136,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 			std::conditional_t<
 				std::is_array_v<T>,
 				std::conditional_t<
-					traits::is_bounded_array_v<T>,
+					is_bounded_array_v<T>,
 					std::remove_all_extents_t<T>,
 					void
 				>,
@@ -165,7 +165,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 
 		if constexpr (!std::is_function_v<T>)
 		{
-			if constexpr (!traits::is_unbounded_array_v<T>)
+			if constexpr (!is_unbounded_array_v<T>)
 			{
 				t_info.set_size(sizeof(T));
 			}
@@ -175,7 +175,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 		// Custom allocators and deallocators are useless if the type is not destructible, since they will never be used.
 		if constexpr (is_destructible)
 		{
-			if constexpr (traits::has_member_operator_new_v<T, std::align_val_t>)
+			if constexpr (has_member_operator_new_v<T, std::align_val_t>)
 			{
 				t_info.set_allocator(
 					[](info::type_info const&, std::size_t t_size, std::size_t t_alignment) -> void*
@@ -184,7 +184,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 					}
 				);
 			}
-			else if constexpr (traits::has_member_operator_new_v<T>)
+			else if constexpr (has_member_operator_new_v<T>)
 			{
 				// The class-specific allocator function has higher precedence than the alignment-aware global allocator function,
 				// even if there's no version accepting std::align_val_t. The reason is that the class-specific allocator is
@@ -198,7 +198,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 				);
 			}
 
-			if constexpr (traits::has_member_operator_delete_v<T, std::align_val_t>)
+			if constexpr (has_member_operator_delete_v<T, std::align_val_t>)
 			{
 				t_info.set_deallocator(
 					[](info::type_info const&, void* t_data, std::size_t /*t_size*/, std::size_t t_alignment) noexcept
@@ -207,7 +207,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 					}
 				);
 			}
-			else if constexpr (traits::has_member_operator_delete_v<T>)
+			else if constexpr (has_member_operator_delete_v<T>)
 			{
 				// See the comment about the alignment-unaware class-specific allocator.
 				t_info.set_deallocator(
@@ -217,7 +217,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 					}
 				);
 			}
-			else if constexpr (traits::has_member_operator_delete_v<T, std::size_t, std::align_val_t>)
+			else if constexpr (has_member_operator_delete_v<T, std::size_t, std::align_val_t>)
 			{
 				// The size-aware deallocator function has less precedence over the size-unaware one if both are defined, matching the resolution rules for operator delete.
 				t_info.set_deallocator(
@@ -227,7 +227,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 					}
 				);
 			}
-			else if constexpr (traits::has_member_operator_delete_v<T, std::size_t>)
+			else if constexpr (has_member_operator_delete_v<T, std::size_t>)
 			{
 				t_info.set_deallocator(
 					[](info::type_info const&, void* t_data, std::size_t t_size, std::size_t /*t_alignment*/) noexcept
@@ -385,7 +385,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 		{
 			t_info.set_pointee_type(query_cvr_type<std::remove_pointer_t<T>>());
 			// Only pointers to variable (except void*) are dereferenceable.
-			if constexpr (std::conjunction_v<traits::is_object_pointer<T>, std::negation<std::is_void<std::remove_pointer_t<T>>>>)
+			if constexpr (std::conjunction_v<is_object_pointer<T>, std::negation<std::is_void<std::remove_pointer_t<T>>>>)
 			{
 				t_info.set_dereference_operator(
 					[](info::type_info const&, void const* t_pointer) -> void const volatile*
@@ -402,7 +402,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 		}
 		else if constexpr (std::is_function_v<T>)
 		{
-			using function_traits = traits::function_traits<std::decay_t<T>>;
+			using function_traits = function_traits<std::decay_t<T>>;
 			t_info.set_return_type(query_cvr_type<typename function_traits::return_type>());
 			t_info.set_arguments_types(to_span(type_list_to_cvr_type_array(typename function_traits::arguments_types{})));
 		}
@@ -415,7 +415,7 @@ void _cpp_type::node<T>::init_info(info::type_info& t_info)
 }
 
 template<typename T>
-template<typename Visitor, typename U, std::enable_if_t<traits::is_bounded_array_v<U>>*>
+template<typename Visitor, typename U, std::enable_if_t<is_bounded_array_v<U>>*>
 void _cpp_type::node<T>::for_each_array_element(void* t_array, Visitor&& t_visitor) noexcept(noexcept(std::declval<Visitor&>()(std::declval<std::remove_all_extents_t<U>*>())))
 {
 	using element_type = std::remove_all_extents_t<T>;

@@ -16,15 +16,16 @@
 namespace km::rtti
 {
 
-namespace traits
+inline namespace traits
 {
 
 template<auto F, typename DataDefinition, typename ...Arguments>
 struct is_data_definition_for_function_constructible_with_arguments : std::conjunction<
 	is_data_definition<DataDefinition>,
 	std::disjunction<
-	std::is_constructible<typename DataDefinition::data_type, extensions::implicit_function_argument_tag<F>&&, Arguments&&...>,
-	std::is_constructible<typename DataDefinition::data_type, Arguments&&...>
+		std::is_constructible<typename DataDefinition::data_type, extensions::implicit_function_argument_tag<F>&&, Arguments&&...>,
+		is_aggregate_initializable<typename DataDefinition::data_type, Arguments&&...>,
+		std::is_constructible<typename DataDefinition::data_type, Arguments&&...>
 	>
 > {};
 
@@ -40,7 +41,7 @@ namespace extensions
 template<auto F>
 class cpp_function_info_extender : protected function_info_extender
 {
-	static_assert(traits::is_function_pointer_v<std::remove_reference_t<decltype(F)>>, "km::rtti::extensions::cpp_function_info_extender: F must be a pointer to non-member function.");
+	static_assert(is_function_pointer_v<std::remove_reference_t<decltype(F)>>, "km::rtti::extensions::cpp_function_info_extender: F must be a pointer to non-member function.");
 
 public:
 	//! \brief Create a native function info extender.
@@ -55,7 +56,7 @@ public:
 	//! \tparam DataDefinition The data definition to use.
 	//! \param t_arguments Parameters to forward to the data object constructor.
 	//! \return true on success; false otherwise.
-	template<typename DataDefinition, typename ...Arguments, std::enable_if_t<traits::is_data_definition_for_function_constructible_with_arguments_v<F, DataDefinition, Arguments...>>* = nullptr>
+	template<typename DataDefinition, typename ...Arguments, std::enable_if_t<is_data_definition_for_function_constructible_with_arguments_v<F, DataDefinition, Arguments...>>* = nullptr>
 	bool add_data(Arguments&& ...t_arguments);
 
 	using function_info_extender::get_next_formal_argument;

@@ -16,7 +16,7 @@
 namespace km::rtti
 {
 
-namespace traits
+inline namespace traits
 {
 
 template<auto V, typename DataDefinition, typename ...Arguments>
@@ -24,6 +24,7 @@ struct is_data_definition_for_variable_constructible_with_arguments : std::conju
 	is_data_definition<DataDefinition>,
 	std::disjunction<
 		std::is_constructible<typename DataDefinition::data_type, extensions::implicit_variable_argument_tag<V>&&, Arguments&&...>,
+		is_aggregate_initializable<typename DataDefinition::data_type, Arguments&&...>,
 		std::is_constructible<typename DataDefinition::data_type, Arguments&&...>
 	>
 > {};
@@ -40,7 +41,7 @@ namespace extensions
 template<auto V>
 class cpp_variable_info_extender : protected variable_info_extender
 {
-	static_assert(traits::is_object_pointer_v<std::remove_reference_t<decltype(V)>>, "km::rtti::extensions::cpp_function_info_extender: V must be a pointer to non-member variable.");
+	static_assert(is_object_pointer_v<std::remove_reference_t<decltype(V)>>, "km::rtti::extensions::cpp_function_info_extender: V must be a pointer to non-member variable.");
 
 public:
 	//! \brief Create a native variable info extender.
@@ -55,7 +56,7 @@ public:
 	//! \tparam DataDefinition The data definition to use.
 	//! \param t_arguments Parameters to forward to the data object constructor.
 	//! \return true on success; false otherwise.
-	template<typename DataDefinition, typename ...Arguments, std::enable_if_t<traits::is_data_definition_for_variable_constructible_with_arguments_v<V, DataDefinition, Arguments...>>* = nullptr>
+	template<typename DataDefinition, typename ...Arguments, std::enable_if_t<is_data_definition_for_variable_constructible_with_arguments_v<V, DataDefinition, Arguments...>>* = nullptr>
 	bool add_data(Arguments&& ...t_arguments);
 
 	using variable_info_extender::is_valid;

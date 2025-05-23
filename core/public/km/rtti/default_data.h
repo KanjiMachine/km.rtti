@@ -25,7 +25,7 @@ struct label : data_definition, namespace_class
 	static constexpr uuid data_uuid = "ba6a8c30-135d-4018-9001-05605eb6f5da"_uuid;
 	using data_type = std::string;
 };
-static_assert(traits::is_data_definition_v<label>);
+static_assert(is_data_definition_v<label>);
 
 //! \brief Custom data type that provides a description for the info it's attached to.
 struct description : data_definition, namespace_class
@@ -33,6 +33,6 @@ struct description : data_definition, namespace_class
 	static constexpr uuid data_uuid = "4cbe3efb-d788-4b8d-9bda-f38e57c420c5"_uuid;
 	using data_type = std::string;
 };
-static_assert(traits::is_data_definition_v<description>);
+static_assert(is_data_definition_v<description>);
 
 }

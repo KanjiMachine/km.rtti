@@ -80,7 +80,7 @@ public:
 
 	//! \brief Compute the hash for this identifier object.
 	//! \param t_hash The hash object to use.
-	template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>* = nullptr>
+	template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>* = nullptr>
 	void hash(Hash& t_hash) const noexcept;
 
 	formal_argument& operator=(formal_argument const&) noexcept = default;
@@ -101,7 +101,7 @@ private:
 //! \param t_formal_argument Identifier of the formal argument being removed.
 KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_formal_argument_removed, (formal_argument /*t_formal_argument*/));
 
-template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>*>
+template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>*>
 void formal_argument::hash(Hash& t_hash) const noexcept
 {
 	hashing::process(t_hash, hashing::object, m_info);

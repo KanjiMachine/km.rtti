@@ -84,7 +84,7 @@ constexpr _cpp_fun::fun_id::fun_id(fun_id&& t_other) noexcept :
 {
 }
 
-template<auto F, std::enable_if_t<traits::is_function_pointer_v<std::remove_reference_t<decltype(F)>>>*>
+template<auto F, std::enable_if_t<is_function_pointer_v<std::remove_reference_t<decltype(F)>>>*>
 _cpp_fun::fun_id _cpp_fun::fun_id::of()
 {
 	return fun_id{ info<F>::get_handle() };
@@ -100,7 +100,7 @@ inline const_string_view _cpp_fun::fun_id::to_string() const
 	return handle_to_name(m_handle);
 }
 
-template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>*>
+template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>*>
 void _cpp_fun::fun_id::hash(Hash& t_hash) const noexcept
 {
 	hashing::process(t_hash, hashing::object, m_handle);
@@ -122,7 +122,7 @@ constexpr bool _cpp_fun::fun_id::operator!=(fun_id t_other) const noexcept
 	return !operator==(t_other);
 }
 
-template<auto F, std::enable_if_t<traits::is_function_pointer_v<std::remove_reference_t<decltype(F)>>>*>
+template<auto F, std::enable_if_t<is_function_pointer_v<std::remove_reference_t<decltype(F)>>>*>
 function _cpp_fun::get()
 {
 	return { get_info<F>() };
@@ -136,9 +136,9 @@ info::function_info* _cpp_fun::get_info()
 }
 
 template<typename ...Types>
-void _cpp_fun::init_formal_arguments_info(info::function_info& t_info, traits::type_list<Types...>)
+void _cpp_fun::init_formal_arguments_info(info::function_info& t_info, type_list<Types...>)
 {
-	constexpr std::size_t arguments_count = traits::type_list<Types...>::size;
+	constexpr std::size_t arguments_count = type_list<Types...>::size;
 	if constexpr (arguments_count > 0)
 	{
 		std::unique_ptr<info::formal_argument_info> arguments[arguments_count];
@@ -158,14 +158,14 @@ void _cpp_fun::init_formal_arguments_info(info::function_info& t_info, traits::t
 }
 
 template<auto F, typename ...Args, std::size_t ...Indices>
-operations::function_invoke _cpp_fun::make_invoke_proxy(traits::type_list<Args...>, std::index_sequence<Indices...>)
+operations::function_invoke _cpp_fun::make_invoke_proxy(type_list<Args...>, std::index_sequence<Indices...>)
 {
 	using function_pointer_type = std::remove_reference_t<decltype(F)>;
-	static_assert(traits::is_function_pointer_v<function_pointer_type>, "Function must be a pointer to non-member function.");
+	static_assert(is_function_pointer_v<function_pointer_type>, "Function must be a pointer to non-member function.");
 
-	using function_traits = traits::function_traits<function_pointer_type>;
+	using function_traits = function_traits<function_pointer_type>;
 	using function_return_type = typename function_traits::return_type;
-	static_assert(std::is_same_v<traits::type_list<Args...>, typename function_traits::arguments_types>);
+	static_assert(std::is_same_v<type_list<Args...>, typename function_traits::arguments_types>);
 
 	return [](info::function_info const&, void* t_return_value, void* /*t_this*/, span<void* const> t_arguments) -> void const volatile*
 	{
@@ -222,7 +222,7 @@ template<auto F>
 void _cpp_fun::node<F>::init_info(info::function_info& t_info)
 {
 	using function_pointer_type = std::remove_reference_t<decltype(F)>;
-	using function_traits = traits::function_traits<function_pointer_type>;
+	using function_traits = function_traits<function_pointer_type>;
 
 	t_info.set_name(fun_id::of<F>().to_string());
 	t_info.set_traits(info::function_trait::is_noexcept * function_traits::is_noexcept);

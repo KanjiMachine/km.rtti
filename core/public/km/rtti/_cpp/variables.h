@@ -57,7 +57,7 @@ public:
 		//! \brief Construct an identifier for the given variable.
 		//! \tparam V Address of the variable whose identifier will be created.
 		//! \return An identifier for V.
-		template<auto V, std::enable_if_t<traits::is_object_pointer_v<std::remove_reference_t<decltype(V)>>>* = nullptr>
+		template<auto V, std::enable_if_t<is_object_pointer_v<std::remove_reference_t<decltype(V)>>>* = nullptr>
 		static var_id of();
 
 		//! \brief Check whether this identifier is valid or not.
@@ -70,7 +70,7 @@ public:
 
 		//! \brief Compute the hash for this identifier.
 		//! \param t_hash The hash object to use.
-		template<typename Hash, std::enable_if_t<hashing::traits::is_hash_v<Hash>>* = nullptr>
+		template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>* = nullptr>
 		void hash(Hash& t_hash) const noexcept;
 
 		constexpr var_id& operator=(var_id) noexcept;
@@ -91,7 +91,7 @@ public:
 	//! \brief Get the RTTI identifier of a C++ global variable.
 	//! \tparam V The global variable.
 	//! \return The global variable's RTTI identifier.
-	template<auto V, std::enable_if_t<traits::is_object_pointer_v<std::remove_reference_t<decltype(V)>>>* = nullptr>
+	template<auto V, std::enable_if_t<is_object_pointer_v<std::remove_reference_t<decltype(V)>>>* = nullptr>
 	static variable get();
 
 private:

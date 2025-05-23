@@ -55,7 +55,7 @@ private:
 	//! \tparam ...Types The list of types.
 	//! \return An std::array containing km::rtti::cvr_type identifiers corresponding to the types in Types.
 	template<typename ...Types>
-	static auto type_list_to_cvr_type_array(traits::type_list<Types...>);
+	static auto type_list_to_cvr_type_array(type_list<Types...>);
 
 	//! \brief Add an enumerator to an enumeration type info.
 	//! \param t_info The enumeration type info.
@@ -112,7 +112,7 @@ private:
 		//! \param t_info The type info object to initialize.
 		static void init_info(info::type_info& t_info);
 
-		template<typename Visitor, typename U = T, std::enable_if_t<traits::is_bounded_array_v<U>>* = nullptr>
+		template<typename Visitor, typename U = T, std::enable_if_t<is_bounded_array_v<U>>* = nullptr>
 		static void for_each_array_element(void* t_array, Visitor&& t_visitor) noexcept(noexcept(std::declval<Visitor&>()(std::declval<std::remove_all_extents_t<U>*>())));
 
 	private:

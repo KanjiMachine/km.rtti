@@ -26,7 +26,7 @@ cpp_variable_info_extender<V>::cpp_variable_info_extender(cpp_variable_info_exte
 }
 
 template<auto V>
-template<typename DataDefinition, typename ...Arguments, std::enable_if_t<traits::is_data_definition_for_variable_constructible_with_arguments_v<V, DataDefinition, Arguments...>>*>
+template<typename DataDefinition, typename ...Arguments, std::enable_if_t<is_data_definition_for_variable_constructible_with_arguments_v<V, DataDefinition, Arguments...>>*>
 bool cpp_variable_info_extender<V>::add_data(Arguments&& ...t_arguments)
 {
 	if constexpr (std::is_constructible_v<typename DataDefinition::data_type, implicit_variable_argument_tag<V>&&, Arguments&&...>)

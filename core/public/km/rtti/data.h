@@ -17,12 +17,7 @@ namespace km::rtti
 //! \brief Base class for data definitions.
 struct data_definition {};
 
-namespace traits
-{
-
-using namespace km::traits;
-
-namespace detail_traits
+namespace _traits
 {
 
 //! \brief Helper trait class that determines if a data definition's UUID is a random UUID (version 4, variant 1).
@@ -33,6 +28,9 @@ template<typename T>
 struct data_definition_uuid_is_random : std::bool_constant<T::data_uuid.is_random()> {};
 
 }
+
+inline namespace traits
+{
 
 //! \brief Type trait that determines if a type is a valid data definition.
 //! \details A valid data definition type satisifes the following requirements:
@@ -53,8 +51,8 @@ struct is_data_definition<
 		std::conjunction_v<
 			std::is_base_of<data_definition, T>,
 			std::is_same<decltype(T::data_uuid), uuid const>,
-			detail_traits::data_definition_uuid_is_random<T>,
-			traits::is_unqualified<typename T::data_type>
+			_traits::data_definition_uuid_is_random<T>,
+			is_unqualified<typename T::data_type>
 		>
 	>
 > : std::true_type {};
@@ -68,7 +66,7 @@ constexpr bool is_data_definition_v = is_data_definition<T>::value;
 //! \tparam DataDefinition The data definition to use.
 //! \param t_identifier The identifier to query.
 //! \return A valid const pointer to an object of type 'DataDefinition::data_type' on success; nullptr otherwise.
-template<typename DataDefinition, typename Identifier, std::enable_if_t<traits::is_data_definition_v<DataDefinition>>* = nullptr>
+template<typename DataDefinition, typename Identifier, std::enable_if_t<is_data_definition_v<DataDefinition>>* = nullptr>
 typename DataDefinition::data_type const* query_data(Identifier t_identifier);
 
 }
