@@ -13,8 +13,12 @@
 namespace km::rtti::info
 {
 
-namespace detail_formal_argument_info
+namespace _formal_argument_info
 {
+
+//! \brief Formal argument removed signal.
+//! \param t_formal_argument Identifier of the formal argument being removed.
+static signal<formal_argument /*t_formal_argument*/> signal_removed;
 
 static bool is_default_value_compatible(object const& t_default_value, cvr_type t_formal_argument_type)
 {
@@ -36,7 +40,7 @@ formal_argument_info::formal_argument_info(function t_function) :
 
 formal_argument_info::~formal_argument_info()
 {
-	signal_formal_argument_removed(this);
+	_formal_argument_info::signal_removed(this);
 }
 
 bool formal_argument_info::set_type(cvr_type t_type)
@@ -45,7 +49,7 @@ bool formal_argument_info::set_type(cvr_type t_type)
 	{
 		m_type = t_type;
 		// Invalidate default value if incompatible with the new type.
-		if (!detail_formal_argument_info::is_default_value_compatible(*m_default_value.data.get(), m_type))
+		if (!_formal_argument_info::is_default_value_compatible(*m_default_value.data.get(), m_type))
 		{
 			m_default_value.data->destroy();
 		}
@@ -63,7 +67,7 @@ bool formal_argument_info::set_name(const_string_view t_name) noexcept
 
 bool formal_argument_info::set_default_value(object&& t_default_value, extensions::token const* t_token)
 {
-	if (!t_default_value.is_empty() && !detail_formal_argument_info::is_default_value_compatible(t_default_value, m_type))
+	if (!t_default_value.is_empty() && !_formal_argument_info::is_default_value_compatible(t_default_value, m_type))
 	{
 		// The new default value is not compatible with the formal argument's type.
 		return false;
@@ -103,5 +107,13 @@ void formal_argument_info::on_token_removed(extensions::token const* t_token) no
 		clear_default_value();
 	}
 }
+
+}
+
+namespace km::rtti
+{
+
+KM_RTTI_API signal_sink<formal_argument> signal_formal_argument_removed =
+	info::_formal_argument_info::signal_removed.sink();
 
 }

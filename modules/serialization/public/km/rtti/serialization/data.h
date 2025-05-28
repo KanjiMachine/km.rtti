@@ -10,7 +10,6 @@
 #include <type_traits>
 
 // km.common
-#include <km/class_utils.h>
 #include <km/macro_utils.h>
 #include <km/uuid.h>
 
@@ -39,8 +38,10 @@ using namespace km::serialization;
 //! \brief Data definition that provides an unique ID for serialization of RTTI identifiers.
 //! \details A serialization ID is a random UUID (version 4, variant 1), unique in the scope of the same RTTI identifier type.
 //! Any RTTI identifier with a valid serialization ID attached to it becomes serializable.
-class KM_HINT_EBCO id : public data_definition, private no_copy
+class id : public data_definition
 {
+	KM_NO_COPY(id)
+
 public:
 	static constexpr uuid data_uuid = "4eb4d0df-7b88-4e6b-90b6-f1364f431643"_uuid;
 	using data_type = id;
@@ -118,8 +119,10 @@ static_assert(is_data_definition_v<proxy>);
 //! Attaching this data to any other type has no effect.
 //! \note The entire class is exported to circumvent what it seems to be a MSVC-specific issue: the delegating constructor looks for the 'vftable' symbol, which is not exported unless the API macro is applied to the class itself.
 //! This seems to happen only when the move constructor is deleted, but even if removing inheritance from 'no_copy_no_move', it's still looking for the symbols of the re-implemented virtual functions.
-class KM_RTTI_SERIALIZATION_API KM_HINT_EBCO use_enum_rtti_data : public data_definition, private enumerator_provider, private no_copy_no_move
+class KM_RTTI_SERIALIZATION_API KM_HINT_EBCO use_enum_rtti_data : public data_definition, private enumerator_provider
 {
+	KM_NO_COPY_NO_MOVE(use_enum_rtti_data)
+
 public:
 	static constexpr uuid data_uuid = "74b3d509-549f-4261-b8d1-06a4dc4b6dcc"_uuid;
 	using data_type = use_enum_rtti_data;

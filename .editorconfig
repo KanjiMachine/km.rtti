@@ -1,0 +1,8 @@
+root = true
+
+[{*.{cc,inl,h},CMakeLists.txt}]
+charset = utf-8
+indent_size = 2
+indent_style = tab
+insert_new_line = true
+guidelines = 100 2px solid 80FF0000

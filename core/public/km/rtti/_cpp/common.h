@@ -7,7 +7,7 @@
 #pragma once
 
 // km.common
-#include <km/class_utils.h>
+#include <km/macro_utils.h>
 #include <km/traits.h>
 
 namespace km::rtti
@@ -22,8 +22,10 @@ namespace km::rtti::_cpp
 //! \brief Base class for C++ RTTI nodes.
 //! \details RTTI nodes form a global list that is processed by the RTTI system on startup and shutdown.
 //! RTTI nodes can do various things, from registering info objects to extending them.
-class basic_node : no_copy_no_move
+class basic_node
 {
+	KM_NO_COPY_NO_MOVE(basic_node)
+
 public:
 	//! \brief Create an RTTI node.
 	//! \details The node is added automatically to the global list.

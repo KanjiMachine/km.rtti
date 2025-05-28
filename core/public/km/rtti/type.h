@@ -731,9 +731,9 @@ private:
 	traits m_traits;
 };
 
-//! \brief Signal triggered when a type is removed.
+//! \brief Sink for the signal triggered when a type is removed.
 //! \param t_type Identifier of the type being removed.
-KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_type_removed, (type /*t_type*/));
+KM_RTTI_API extern signal_sink<type /*t_type*/> signal_type_removed;
 
 template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>*>
 void type::hash(Hash& t_hash) const noexcept

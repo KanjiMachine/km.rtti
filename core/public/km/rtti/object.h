@@ -13,7 +13,7 @@
 
 // km.common
 #include <km/bit_mask.h>
-#include <km/class_utils.h>
+#include <km/macro_utils.h>
 #include <km/span.h>
 #include <km/string_view.h>
 #include <km/traits.h>
@@ -66,8 +66,10 @@ constexpr bool object_can_hold_value_v = object_can_hold_value<T>::value;
 //! RTTI object's const methods CANNOT modify the content's identity, and MAY change the content's state ONLY if it's NOT const-qualified.
 //! An RTTI object can hold volatile-qualified references, but it cannot hold volatile-qualified values.
 //! An RTTI object is not copyable in the C++ sense, because its content might not be copyable; however, it's still possible to "copy" an RTTI object with 'copy()'.
-class object : no_copy
+class object
 {
+	KM_NO_COPY(object)
+
 public:
 	//! \brief Size of object's local storage.
 	//! \details A bigger value allows to allocate bigger objects in place (if alignment requirements are met),
@@ -140,7 +142,6 @@ private:
 public:
 	//! \brief Create an empty object.
 	KM_RTTI_API object() noexcept;
-
 	KM_RTTI_API object(object&&) noexcept;
 
 	//! \brief Destroy this object and its content.

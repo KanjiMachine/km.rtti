@@ -25,8 +25,12 @@
 namespace km::rtti::info
 {
 
-namespace detail_type_info
+namespace _type_info
 {
+
+//! \brief Type removed signal.
+//! \param t_type Identifier of the type being removed.
+static signal<type /*t_type*/> signal_removed;
 
 //! \brief Check if the given category is an 'object' category (non-void and non-function type).
 //! \param t_category The type category to check.
@@ -70,24 +74,30 @@ type_info::type_info(type_category t_category) :
 	m_category_specific_info{ t_category }
 {
 	// Register this type with the global registry.
-	KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "type info object cannot be constructed if the RTTI system is not available.");
-	detail_rtti::global_registry->add_type({ this });
+	KM_RTTI_ASSERT(
+		detail_rtti::global_registry_instance != nullptr,
+		"type info object cannot be constructed if the RTTI system is not available."
+	);
+	detail_rtti::global_registry_instance->add_type(this);
 
 	extensions::signal_token_removed.connect(*this, &type_info::on_token_removed);
 }
 
 type_info::~type_info()
 {
-	signal_type_removed(this);
+	_type_info::signal_removed(this);
 
 	// Unregister this type from the global registry.
-	KM_RTTI_ASSERT_NOEXCEPT(detail_rtti::global_registry != nullptr, "type info object cannot be destroyed if the RTTI system is not available.");
-	detail_rtti::global_registry->remove_type({ this });
+	KM_RTTI_ASSERT_NOEXCEPT(
+		detail_rtti::global_registry_instance != nullptr,
+		"type info object cannot be destroyed if the RTTI system is not available."
+	);
+	detail_rtti::global_registry_instance->remove_type(this);
 }
 
 bool type_info::set_traits(type_traits t_traits)
 {
-	if (detail_type_info::is_object_category(m_category_specific_info.category))
+	if (_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_traits = t_traits;
 		_update_automatic_traits();
@@ -106,7 +116,7 @@ bool type_info::set_size(std::size_t t_size)
 {
 	if (
 		(m_size != t_size) &&
-		detail_type_info::is_object_category(m_category_specific_info.category)
+		_type_info::is_object_category(m_category_specific_info.category)
 	)
 	{
 		m_size = t_size;
@@ -120,7 +130,7 @@ bool type_info::set_alignment(std::size_t t_alignment)
 {
 	if (
 		(m_alignment != t_alignment) &&
-		detail_type_info::is_object_category(m_category_specific_info.category) &&
+		_type_info::is_object_category(m_category_specific_info.category) &&
 		((t_alignment == 0) || is_power_of_2(t_alignment))
 	)
 	{
@@ -134,7 +144,7 @@ bool type_info::set_alignment(std::size_t t_alignment)
 
 bool type_info::set_allocator(operations::allocator t_allocator)
 {
-	if (detail_type_info::is_object_category(m_category_specific_info.category))
+	if (_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_allocator = t_allocator;
 		return false;
@@ -144,7 +154,7 @@ bool type_info::set_allocator(operations::allocator t_allocator)
 
 bool type_info::set_deallocator(operations::deallocator t_deallocator)
 {
-	if (detail_type_info::is_object_category(m_category_specific_info.category))
+	if (_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_deallocator = t_deallocator;
 		return false;
@@ -154,7 +164,7 @@ bool type_info::set_deallocator(operations::deallocator t_deallocator)
 
 bool type_info::set_default_constructor(operations::default_constructor t_default_constructor)
 {
-	if (detail_type_info::is_object_category(m_category_specific_info.category))
+	if (_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_default_constructor = t_default_constructor;
 		if (m_default_constructor)
@@ -169,7 +179,7 @@ bool type_info::set_default_constructor(operations::default_constructor t_defaul
 
 bool type_info::set_copy_constructor(operations::copy_constructor t_copy_constructor)
 {
-	if (detail_type_info::is_object_category(m_category_specific_info.category))
+	if (_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_copy_constructor = t_copy_constructor;
 		if (m_copy_constructor)
@@ -184,7 +194,7 @@ bool type_info::set_copy_constructor(operations::copy_constructor t_copy_constru
 
 bool type_info::set_move_constructor(operations::move_constructor t_move_constructor)
 {
-	if (detail_type_info::is_object_category(m_category_specific_info.category))
+	if (_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_move_constructor = t_move_constructor;
 		if (m_move_constructor)
@@ -199,7 +209,7 @@ bool type_info::set_move_constructor(operations::move_constructor t_move_constru
 
 bool type_info::set_destructor(operations::destructor t_destructor)
 {
-	if (detail_type_info::is_object_category(m_category_specific_info.category))
+	if (_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_destructor = t_destructor;
 		if (m_destructor)
@@ -214,7 +224,7 @@ bool type_info::set_destructor(operations::destructor t_destructor)
 
 bool type_info::set_copy_assignment_operator(operations::copy_assignment_operator t_copy_assignment_operator)
 {
-	if (detail_type_info::is_object_category(m_category_specific_info.category))
+	if (_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_copy_assignment_operator = t_copy_assignment_operator;
 		if (m_copy_assignment_operator)
@@ -229,7 +239,7 @@ bool type_info::set_copy_assignment_operator(operations::copy_assignment_operato
 
 bool type_info::set_move_assignment_operator(operations::move_assignment_operator t_move_assignment_operator)
 {
-	if (detail_type_info::is_object_category(m_category_specific_info.category))
+	if (_type_info::is_object_category(m_category_specific_info.category))
 	{
 		m_move_assignment_operator = t_move_assignment_operator;
 		if (m_move_assignment_operator)
@@ -245,7 +255,7 @@ bool type_info::set_move_assignment_operator(operations::move_assignment_operato
 bool type_info::add_functions(span<std::unique_ptr<function_info>> t_functions, extensions::token const* t_token, std::size_t t_begin_index)
 {
 	// Non-object types cannot have member functions.
-	if (detail_type_info::is_object_category(m_category_specific_info.category))
+	if (_type_info::is_object_category(m_category_specific_info.category))
 	{
 		// Check that all the functions to add are valid member functions for this type.
 		for (std::unique_ptr<function_info> const& function_info : t_functions)
@@ -289,7 +299,7 @@ bool type_info::add_functions(span<std::unique_ptr<function_info>> t_functions, 
 bool type_info::remove_functions(std::size_t t_begin_index, std::size_t t_count)
 {
 	// Non-object types cannot have member functions.
-	if (detail_type_info::is_object_category(m_category_specific_info.category))
+	if (_type_info::is_object_category(m_category_specific_info.category))
 	{
 		std::size_t const begin_index = std::min(t_begin_index, m_functions.size());
 		std::size_t const end_index = std::min(sum_no_overflow(begin_index, t_count), m_functions.size());
@@ -524,23 +534,23 @@ type_info::_category_specific_info::_category_specific_info(type_category t_cate
 	switch (category)
 	{
 	case type_category::pointer_type:
-		detail_type_info::initialize(pointer_specific.pointee_type);
-		detail_type_info::initialize(pointer_specific.dereference_operator);
+		_type_info::initialize(pointer_specific.pointee_type);
+		_type_info::initialize(pointer_specific.dereference_operator);
 		break;
 
 	case type_category::enumeration_type:
-		detail_type_info::initialize(enumeration_specific.underlying_type);
-		detail_type_info::initialize(enumeration_specific.enumerator_properties);
+		_type_info::initialize(enumeration_specific.underlying_type);
+		_type_info::initialize(enumeration_specific.enumerator_properties);
 		break;
 
 	case type_category::class_type:
-		detail_type_info::initialize(class_specific.base_classes);
-		detail_type_info::initialize(class_specific.variables);
+		_type_info::initialize(class_specific.base_classes);
+		_type_info::initialize(class_specific.variables);
 		break;
 
 	case type_category::function_type:
-		detail_type_info::initialize(function_specific.return_type);
-		detail_type_info::initialize(function_specific.arguments_types);
+		_type_info::initialize(function_specific.return_type);
+		_type_info::initialize(function_specific.arguments_types);
 		break;
 
 	default:
@@ -554,28 +564,35 @@ type_info::_category_specific_info::~_category_specific_info()
 	switch (category)
 	{
 	case type_category::pointer_type:
-		detail_type_info::destroy(pointer_specific.dereference_operator);
-		detail_type_info::destroy(pointer_specific.pointee_type);
+		_type_info::destroy(pointer_specific.dereference_operator);
+		_type_info::destroy(pointer_specific.pointee_type);
 		break;
 
 	case type_category::enumeration_type:
-		detail_type_info::destroy(enumeration_specific.enumerator_properties);
-		detail_type_info::destroy(enumeration_specific.underlying_type);
+		_type_info::destroy(enumeration_specific.enumerator_properties);
+		_type_info::destroy(enumeration_specific.underlying_type);
 		break;
 
 	case type_category::class_type:
-		detail_type_info::destroy(class_specific.variables);
-		detail_type_info::destroy(class_specific.base_classes);
+		_type_info::destroy(class_specific.variables);
+		_type_info::destroy(class_specific.base_classes);
 		break;
 
 	case type_category::function_type:
-		detail_type_info::destroy(function_specific.return_type);
-		detail_type_info::destroy(function_specific.arguments_types);
+		_type_info::destroy(function_specific.return_type);
+		_type_info::destroy(function_specific.arguments_types);
 		break;
 
 	default:
 		break;
 	}
 }
+
+}
+
+namespace km::rtti
+{
+
+KM_RTTI_API signal_sink<type> signal_type_removed = info::_type_info::signal_removed.sink();
 
 }

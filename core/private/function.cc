@@ -24,8 +24,6 @@
 namespace km::rtti
 {
 
-KM_RTTI_API KM_GLOBAL_SIGNAL(signal_function_removed, (function /*t_function*/));
-
 function::function(info::function_info* t_info) noexcept :
 	m_info{ t_info }
 {

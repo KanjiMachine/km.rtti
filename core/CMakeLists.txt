@@ -142,6 +142,7 @@ list(TRANSFORM PRIVATE_SOURCES PREPEND "${PRIVATE_PREFIX}/")
 set(
 	OTHER_SOURCES
 	"km.rtti.natvis"
+	"${PROJECT_SOURCE_DIR}/.editorconfig"
 )
 
 target_sources(

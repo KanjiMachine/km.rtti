@@ -99,7 +99,7 @@ private:
 
 //! \brief Signal triggered when a formal argument is removed.
 //! \param t_formal_argument Identifier of the formal argument being removed.
-KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_formal_argument_removed, (formal_argument /*t_formal_argument*/));
+KM_RTTI_API extern signal_sink<formal_argument /*t_formal_argument*/> signal_formal_argument_removed;
 
 template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>*>
 void formal_argument::hash(Hash& t_hash) const noexcept

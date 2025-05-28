@@ -11,7 +11,7 @@
 
 // km.common
 #include <km/bit_mask.h>
-#include <km/class_utils.h>
+#include <km/macro_utils.h>
 #include <km/span.h>
 #include <km/traits.h>
 
@@ -56,8 +56,10 @@ constexpr bool vector_can_hold_value_v = vector_can_hold_value<T>::value;
 //! - In a vector of RTTI objects, the object themselves are contiguous, but their values might not (if their memory is dynamically allocated, then each value is allocated independently);
 //! - An RTTI vector holds values of the same actual type; a vector of RTTI objects can hold objects with different value types, or even empty objects.
 //! - An RTTI vector can only hold values; a vector of RTTI objects can also hold references.
-class vector : no_copy
+class vector
 {
+	KM_NO_COPY(vector)
+
 	//! \brief Values traits.
 	enum class values_trait
 	{

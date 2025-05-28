@@ -238,7 +238,7 @@ private:
 
 //! \brief Signal triggered when a function is removed.
 //! \param t_function Identifier of the function being removed.
-KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_function_removed, (function /*t_function*/));
+KM_RTTI_API extern signal_sink<function /*t_function*/> signal_function_removed;
 
 template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>*>
 void function::hash(Hash& t_hash) const noexcept

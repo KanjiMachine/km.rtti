@@ -32,8 +32,10 @@ namespace km::rtti
 {
 
 //! \brief Namespace class hosting RTTI implementation details specific to C++ variables.
-class _cpp_var : namespace_class
+class _cpp_var
 {
+	KM_NAMESPACE_CLASS(_cpp_var)
+
 	template<typename T>
 	friend class extensions::cpp_type_info_extender;
 	template<auto V>

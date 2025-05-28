@@ -32,8 +32,10 @@ constexpr auto to_char_array(const_string_view t_string, std::index_sequence<Ind
 }
 
 template<auto V>
-class _cpp_var::var_id::info : namespace_class
+class _cpp_var::var_id::info
 {
+	KM_NAMESPACE_CLASS(info)
+
 	static constexpr auto get_name()
 	{
 		constexpr std::size_t name_index = 0;

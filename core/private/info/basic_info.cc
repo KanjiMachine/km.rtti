@@ -26,7 +26,8 @@ basic_info::basic_info() :
 	m_data{}
 {
 	// Every info object requires the RTTI system in order to function.
-	KM_RTTI_ASSERT(detail_rtti::system != nullptr, "Info objects require the RTTI system to function.");
+	KM_RTTI_ASSERT(
+		detail_rtti::system_instance != nullptr, "Info objects require the RTTI system to function.");
 
 	signal_type_removed.connect(*this, &basic_info::on_type_removed);
 	extensions::signal_token_removed.connect(*this, &basic_info::on_token_removed);

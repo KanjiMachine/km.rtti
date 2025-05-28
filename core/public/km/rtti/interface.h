@@ -10,7 +10,7 @@
 #include "type.h"
 
 // km.common
-#include <km/class_utils.h>
+#include <km/macro_utils.h>
 
 namespace km::rtti
 {
@@ -20,8 +20,10 @@ namespace km::rtti
 //! RTTI interfaces store an RTTI object internally, which is then upcasted to the interface's type.
 //! RTTI interfaces are not copyable in the C++ sense, because they store and RTTI object.
 template<typename T>
-class interface : no_copy
+class interface
 {
+	KM_NO_COPY(interface)
+
 	static_assert(!std::is_reference_v<T> && object_can_hold_reference_v<T>, "T must be a (non-reference) object type.");
 
 public:

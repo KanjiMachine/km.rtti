@@ -1,17 +1,10 @@
 //!
 //! \file   registry.cc
 //! \author KanjiMachine
-//! \brief  RTTI registry.
+//! \brief  Dynamic collection of RTTI identifiers (types, variables and functions).
 //!
 
 #include "registry.h"
-
-// C++
-#include <algorithm>
-#include <vector>
-
-// km.common
-#include <km/span_utils.h>
 
 #include "assert.h"
 #include "function.h"
@@ -19,160 +12,107 @@
 #include "type.h"
 #include "variable.h"
 
+// km.common
+#include <km/span_utils.h>
+
+// C++
+#include <algorithm>
+#include <vector>
+
 namespace km::rtti
 {
 
-//! \brief Internal state of the registry class (pImpl idiom).
-class registry::state : public signal_receiver
+namespace _registry
+{
+
+//! \brief RTTI registry implementation for a single identifier type.
+template<typename Identifier>
+class impl
 {
 public:
-	state() :
-		m_types(),
-		m_variables(),
-		m_functions()
+	span<Identifier const> get() const
 	{
-		signal_type_removed.connect(*this, &state::on_type_removed);
-		signal_variable_removed.connect(*this, &state::on_variable_removed);
-		signal_function_removed.connect(*this, &state::on_function_removed);
+		return to_const_span(m_identifiers);
 	}
 
-	std::vector<type> const& get_types() const
+	bool has(Identifier t_identifier) const
 	{
-		return m_types;
+		auto const it = std::lower_bound(m_identifiers.cbegin(), m_identifiers.cend(), t_identifier);
+		return (it != m_identifiers.cend()) && (*it == t_identifier);
 	}
 
-	std::vector<variable> const& get_variables() const
+	bool add(Identifier t_identifier)
 	{
-		return m_variables;
-	}
-
-	std::vector<function> const& get_functions() const
-	{
-		return m_functions;
-	}
-
-	bool has_type(type t_type) const
-	{
-		auto const it = std::lower_bound(m_types.cbegin(), m_types.cend(), t_type);
-		return (it != m_types.cend()) && (*it == t_type);
-	}
-
-	bool has_variable(variable t_variable) const
-	{
-		auto const it = std::lower_bound(m_variables.cbegin(), m_variables.cend(), t_variable);
-		return (it != m_variables.cend()) && (*it == t_variable);
-	}
-
-	bool has_function(function t_function) const
-	{
-		auto const it = std::lower_bound(m_functions.cbegin(), m_functions.cend(), t_function);
-		return (it != m_functions.cend()) && (*it == t_function);
-	}
-
-	bool add_type(type t_type)
-	{
-		if (!t_type.is_valid())
+		if (!t_identifier.is_valid())
 		{
-			// Invalid types cannot be added.
+			// Invalid identifiers cannot be added.
 			return false;
 		}
-
-		auto const it = std::lower_bound(m_types.cbegin(), m_types.cend(), t_type);
-		if (it != m_types.cend() && (*it == t_type))
+		auto const it = std::lower_bound(m_identifiers.cbegin(), m_identifiers.cend(), t_identifier);
+		if (it != m_identifiers.cend() && (*it == t_identifier))
 		{
-			// The type is already in the registry.
+			// The identifier is already in the registry.
 			return false;
 		}
-
-		// Insert the type into the sorted vector.
-		m_types.insert(it, t_type);
+		// Insert the identifier into the sorted vector.
+		m_identifiers.insert(it, t_identifier);
 		return true;
 	}
 
-	bool remove_type(type t_type)
+	bool remove(Identifier t_identifier)
 	{
-		auto const it = std::lower_bound(m_types.cbegin(), m_types.cend(), t_type);
-		if ((it == m_types.cend()) || (*it != t_type))
+		auto const it = std::lower_bound(m_identifiers.cbegin(), m_identifiers.cend(), t_identifier);
+		if ((it == m_identifiers.cend()) || (*it != t_identifier))
 		{
-			// The type is not in the registry.
+			// The identifier is not in the registry.
 			return false;
 		}
-
-		m_types.erase(it);
-		return true;
-	}
-
-	bool add_variable(variable t_variable)
-	{
-		if (!t_variable.is_valid())
-		{
-			// Invalid variables cannot be added.
-			return false;
-		}
-
-		auto const it = std::lower_bound(m_variables.cbegin(), m_variables.cend(), t_variable);
-		if (it != m_variables.cend() && (*it == t_variable))
-		{
-			// The variable is already in the registry.
-			return false;
-		}
-
-		// Insert the variable into the sorted vector.
-		m_variables.insert(it, t_variable);
-		return true;
-	}
-
-	bool remove_variable(variable t_variable)
-	{
-		auto const it = std::lower_bound(m_variables.cbegin(), m_variables.cend(), t_variable);
-		if ((it == m_variables.cend()) || (*it != t_variable))
-		{
-			// The variable is not in the registry.
-			return false;
-		}
-
-		m_variables.erase(it);
-		return true;
-	}
-
-	bool add_function(function t_function)
-	{
-		if (!t_function.is_valid())
-		{
-			// Invalid functions cannot be added.
-			return false;
-		}
-
-		auto const it = std::lower_bound(m_functions.cbegin(), m_functions.cend(), t_function);
-		if (it != m_functions.cend() && (*it == t_function))
-		{
-			// The function is already in the registry.
-			return false;
-		}
-
-		// Insert the function into the sorted vector.
-		m_functions.insert(it, t_function);
-		return true;
-	}
-
-	bool remove_function(function t_function)
-	{
-		auto const it = std::lower_bound(m_functions.cbegin(), m_functions.cend(), t_function);
-		if ((it == m_functions.cend()) || (*it != t_function))
-		{
-			// The function is not in the registry.
-			return false;
-		}
-
-		m_functions.erase(it);
+		m_identifiers.erase(it);
 		return true;
 	}
 
 	void clear()
 	{
-		m_functions.clear();
-		m_variables.clear();
-		m_types.clear();
+		m_identifiers.clear();
+	}
+
+private:
+	std::vector<Identifier> m_identifiers;
+};
+
+}
+
+//! \brief RTTI registry internal state.
+class registry::_state :
+	public signal_receiver,
+	public _registry::impl<type>,
+	public _registry::impl<variable>,
+	public _registry::impl<function>
+{
+	using _types = _registry::impl<type>;
+	using _variables = _registry::impl<variable>;
+	using _functions = _registry::impl<function>;
+
+public:
+	explicit _state()
+	{
+		signal_type_removed.connect(*this, &_state::on_type_removed);
+		signal_variable_removed.connect(*this, &_state::on_variable_removed);
+		signal_function_removed.connect(*this, &_state::on_function_removed);
+	}
+
+	_types& types() noexcept { return *this; }
+	_types const& types() const noexcept { return *this; }
+	_variables& variables() noexcept { return *this; }
+	_variables const& variables() const noexcept { return *this; }
+	_functions& functions() noexcept { return *this; }
+	_functions const& functions() const noexcept { return *this; }
+
+	void clear()
+	{
+		types().clear();
+		variables().clear();
+		functions().clear();
 	}
 
 private:
@@ -180,14 +120,15 @@ private:
 	//! \return true if it's the global registry's state; false otherwise.
 	bool is_global_registry_state() const noexcept
 	{
-		return detail_rtti::global_registry && (this == detail_rtti::global_registry->m_state);
+		return detail_rtti::global_registry_instance &&
+			(this == detail_rtti::global_registry_instance->m_state.get());
 	}
 
 	void on_type_removed(type t_type)
 	{
 		if (!is_global_registry_state())
 		{
-			remove_type(t_type);
+			types().remove(t_type);
 		}
 	}
 
@@ -195,7 +136,7 @@ private:
 	{
 		if (!is_global_registry_state())
 		{
-			remove_variable(t_variable);
+			variables().remove(t_variable);
 		}
 	}
 
@@ -203,94 +144,153 @@ private:
 	{
 		if (!is_global_registry_state())
 		{
-			remove_function(t_function);
+			functions().remove(t_function);
 		}
 	}
-
-private:
-	std::vector<type> m_types;
-	std::vector<variable> m_variables;
-	std::vector<function> m_functions;
 };
 
 registry::registry() :
-	m_state{ new state }
+	m_state{ std::make_unique<_state>() }
 {
 }
 
-registry::~registry()
-{
-	delete m_state;
-}
+registry::registry(registry&&) noexcept = default;
+registry::~registry() = default;
 
 bool registry::is_global_registry() const
 {
-	return this == detail_rtti::global_registry;
+	return this == detail_rtti::global_registry_instance;
 }
 
 span<type const> registry::get_types() const
 {
-	return to_span(m_state->get_types());
+	return m_state->types().get();
 }
 
 span<variable const> registry::get_variables() const
 {
-	return to_span(m_state->get_variables());
+	return m_state->variables().get();
 }
 
 span<function const> registry::get_functions() const
 {
-	return to_span(m_state->get_functions());
+	return m_state->functions().get();
 }
 
 bool registry::has_type(type t_type) const
 {
-	return m_state->has_type(t_type);
+	return m_state->types().has(t_type);
 }
 
 bool registry::has_variable(variable t_variable) const
 {
-	return m_state->has_variable(t_variable);
+	return m_state->variables().has(t_variable);
 }
 
 bool registry::has_function(function t_function) const
 {
-	return m_state->has_function(t_function);
+	return m_state->functions().has(t_function);
 }
 
 bool registry::add_type(type t_type)
 {
-	return m_state->add_type(t_type);
+	return m_state->types().add(t_type);
 }
 
 bool registry::remove_type(type t_type)
 {
-	return m_state->remove_type(t_type);
+	return m_state->types().remove(t_type);
 }
 
 bool registry::add_variable(variable t_variable)
 {
-	return m_state->add_variable(t_variable);
+	return m_state->variables().add(t_variable);
 }
 
 bool registry::remove_variable(variable t_variable)
 {
-	return m_state->remove_variable(t_variable);
+	return m_state->variables().remove(t_variable);
 }
 
 bool registry::add_function(function t_function)
 {
-	return m_state->add_function(t_function);
+	return m_state->functions().add(t_function);
 }
 
 bool registry::remove_function(function t_function)
 {
-	return m_state->remove_function(t_function);
+	return m_state->functions().remove(t_function);
 }
 
 void registry::clear()
 {
-	m_state->clear();
+	if (m_state)
+	{
+		m_state->clear();
+	}
+	else
+	{
+		m_state = std::make_unique<_state>();
+	}
 }
+
+registry& registry::operator=(registry&&) noexcept = default;
+
+//! \brief RTTI type registry internal state.
+class type_registry::_state : public signal_receiver, public _registry::impl<type>
+{
+	KM_NO_COPY_NO_MOVE(_state)
+
+public:
+	explicit _state()
+	{
+		signal_type_removed.connect(*this, &_state::remove);
+	}
+
+	~_state() = default;
+};
+
+type_registry::type_registry() :
+	m_state{ std::make_unique<_state>() }
+{
+}
+
+type_registry::type_registry(type_registry&&) noexcept = default;
+type_registry::~type_registry() = default;
+
+span<type const> type_registry::get_types() const
+{
+	return m_state->get();
+}
+
+bool type_registry::has_type(type t_type) const
+{
+	return m_state->has(t_type);
+}
+
+bool type_registry::add_type(type t_type)
+{
+	return m_state->add(t_type);
+}
+
+bool type_registry::remove_type(type t_type)
+{
+	return m_state->remove(t_type);
+}
+
+void type_registry::clear()
+{
+	if (m_state)
+	{
+		m_state->clear();
+	}
+	else
+	{
+		// Re-create the missing internal state.
+		m_state = std::make_unique<_state>();
+	}
+}
+
+type_registry& type_registry::operator=(type_registry&&) noexcept = default;
 
 }

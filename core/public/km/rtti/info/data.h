@@ -7,7 +7,7 @@
 #pragma once
 
 // km.common
-#include <km/class_utils.h>
+#include <km/macro_utils.h>
 
 #include "../object.h"
 

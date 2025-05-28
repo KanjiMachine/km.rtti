@@ -22,6 +22,15 @@
 namespace km::rtti::info
 {
 
+namespace _function_info
+{
+
+//! \brief Function removed signal.
+//! \param t_function Identifier of the function being removed.
+static signal<function /*t_function*/> signal_removed;
+
+}
+
 function_info::function_info() :
 	function_info{ type::invalid() }
 {
@@ -41,8 +50,11 @@ function_info::function_info(type t_object_type) :
 	if (!m_object_type.is_valid())
 	{
 		// This is a global function. Add it to the global registry.
-		KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "Function info object cannot be constructed if the RTTI system is not available.");
-		detail_rtti::global_registry->add_function({ this });
+		KM_RTTI_ASSERT(
+			detail_rtti::global_registry_instance != nullptr,
+			"Function info object cannot be constructed if the RTTI system is not available."
+		);
+		detail_rtti::global_registry_instance->add_function(this);
 	}
 
 	extensions::signal_token_removed.connect(*this, &function_info::on_token_removed);
@@ -51,13 +63,16 @@ function_info::function_info(type t_object_type) :
 
 function_info::~function_info()
 {
-	signal_function_removed(this);
+	_function_info::signal_removed(this);
 
 	if (!m_object_type.is_valid())
 	{
 		// This is a global function. Remove it from the global registry.
-		KM_RTTI_ASSERT_NOEXCEPT(detail_rtti::global_registry != nullptr, "Function info object cannot be destroyed if the RTTI system is not available.");
-		detail_rtti::global_registry->remove_function({ this });
+		KM_RTTI_ASSERT_NOEXCEPT(
+			detail_rtti::global_registry_instance != nullptr,
+			"Function info object cannot be destroyed if the RTTI system is not available."
+		);
+		detail_rtti::global_registry_instance->remove_function(this);
 	}
 }
 
@@ -233,5 +248,13 @@ void function_info::on_token_removed(extensions::token const* t_token)
 	m_formal_arguments.erase(it, m_formal_arguments.end());
 	_update_automatic_traits();
 }
+
+}
+
+namespace km::rtti
+{
+
+KM_RTTI_API signal_sink<function> signal_function_removed =
+	info::_function_info::signal_removed.sink();
 
 }

@@ -17,11 +17,13 @@ class system;
 namespace km::rtti::detail_rtti
 {
 
-//! \brief The RTTI system object.
-inline rtti::system* system = nullptr;
+//! \brief RTTI system instance opaque handle.
+//! \details This handle is used only to test the initialization of the RTTI system. There should
+//! NEVER be any attempt to dereference it.
+inline void const* system_instance = nullptr;
 
 //! \brief Pointer to the global registry (owned by the RTTI system instance).
-inline registry* global_registry = nullptr;
+inline registry* global_registry_instance = nullptr;
 
 using system_function = void(*)();
 

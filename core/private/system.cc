@@ -42,20 +42,22 @@ void inject_into_system_startup_shutdown(system_function t_startup_function, sys
 
 }
 
-struct system::state
+//! \brief RTTI system internal state.
+struct system::_state
 {
+	//! \brief The global RTTI registry.
 	registry global_registry;
 };
 
 system::system() :
-	m_state{ new state }
+	m_state{}
 {
 	// Only one system object can be used at a time.
-	if (detail_rtti::system == nullptr)
+	if (detail_rtti::system_instance == nullptr)
 	{
-		detail_rtti::system = this;
-		detail_rtti::global_registry = &m_state->global_registry;
-
+		m_state = std::make_unique<_state>();
+		detail_rtti::system_instance = m_state.get();
+		detail_rtti::global_registry_instance = &m_state->global_registry;
 		// Execute the injected startup functions.
 		for (auto [startup, shutdown] : detail_rtti::get_startup_shutdown_functions())
 		{
@@ -64,30 +66,30 @@ system::system() :
 	}
 }
 
+system::system(system&&) noexcept = default;
+
 system::~system()
 {
-	// Don't do anything if this wasn't the actual system object.
-	if (detail_rtti::system == this)
+	// Don't do anything if this is not the "real" RTTI system object.
+	if (detail_rtti::system_instance == m_state.get())
 	{
 		// Clear the global registry first.
 		m_state->global_registry.clear();
-
 		// Execute the injected shutdown functions.
 		for (auto [startup, shutdown] : detail_rtti::get_startup_shutdown_functions())
 		{
 			shutdown();
 		}
-
-		detail_rtti::global_registry = nullptr;
-		detail_rtti::system = nullptr;
+		detail_rtti::global_registry_instance = nullptr;
+		detail_rtti::system_instance = nullptr;
 	}
-
-	delete m_state;
 }
+
+system& system::operator=(system&&) noexcept = default;
 
 bool is_system_ready()
 {
-	return (detail_rtti::system != nullptr);
+	return (detail_rtti::system_instance != nullptr);
 }
 
 namespace global_registry
@@ -95,8 +97,9 @@ namespace global_registry
 
 registry const& get()
 {
-	KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "RTTI system not initialized yet!");
-	return *detail_rtti::global_registry;
+	KM_RTTI_ASSERT(
+		detail_rtti::global_registry_instance != nullptr, "RTTI system not initialized yet!");
+	return *detail_rtti::global_registry_instance;
 }
 
 span<type const> get_types()

@@ -32,8 +32,10 @@ namespace km::rtti
 {
 
 //! \brief Namespace class hosting RTTI implementation details specific to C++ types.
-class _cpp_type : namespace_class
+class _cpp_type
 {
+	KM_NAMESPACE_CLASS(_cpp_type)
+
 	template<typename T>
 	friend class extensions::cpp_type_info_extender;
 

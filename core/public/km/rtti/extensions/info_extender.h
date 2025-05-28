@@ -7,8 +7,7 @@
 #pragma once
 
 // km.common
-#include <km/class_utils.h>
-#include <km/signal.h>
+#include <km/macro_utils.h>
 #include <km/uuid.h>
 
 #include "../data.h"

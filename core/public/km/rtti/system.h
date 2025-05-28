@@ -6,14 +6,18 @@
 
 #pragma once
 
-// km.common
-#include <km/span.h>
-#include <km/traits.h>
-
 #include "function.h"
 #include "registry.h"
 #include "type.h"
 #include "variable.h"
+
+// km.common
+#include <km/macro_utils.h>
+#include <km/span.h>
+#include <km/traits.h>
+
+// C++
+#include <memory>
 
 namespace km::rtti
 {
@@ -26,17 +30,22 @@ namespace km::rtti
 //! (that is, between the creation and destruction of the system object).
 class system
 {
-	struct state;
+	KM_NO_COPY(system)
+
+	struct _state;
 
 public:
 	//! \brief Initialize the RTTI system.
 	KM_RTTI_API system();
+	KM_RTTI_API system(system&&) noexcept;
 
 	//! \brief Shutdown the RTTI system.
 	KM_RTTI_API ~system();
 
+	KM_RTTI_API system& operator=(system&&) noexcept;
+
 private:
-	state* m_state;
+	std::unique_ptr<_state> m_state;
 };
 
 //! \brief Check whether the RTTI system has been initialized (that is, a system object has been created and it's still alive).

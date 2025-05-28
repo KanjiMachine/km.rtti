@@ -136,7 +136,7 @@ protected:
 
 //! \brief Signal triggered when a variable is removed.
 //! \param t_variable Identifier of the variable being removed.
-KM_RTTI_API extern KM_GLOBAL_SIGNAL(signal_variable_removed, (variable /*t_variable*/));
+KM_RTTI_API extern signal_sink<variable /*t_variable*/> signal_variable_removed;
 
 template<typename Hash, std::enable_if_t<hashing::is_hash_v<Hash>>*>
 void variable::hash(Hash& t_hash) const noexcept

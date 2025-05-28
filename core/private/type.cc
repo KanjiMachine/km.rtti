@@ -29,8 +29,6 @@
 namespace km::rtti
 {
 
-KM_RTTI_API KM_GLOBAL_SIGNAL(signal_type_removed, (type /*t_type*/));
-
 type::type(info::type_info* t_info) noexcept :
 	m_info{ t_info }
 {

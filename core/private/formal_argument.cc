@@ -16,8 +16,6 @@
 namespace km::rtti
 {
 
-KM_RTTI_API KM_GLOBAL_SIGNAL(signal_formal_argument_removed, (formal_argument /*t_formal_argument*/));
-
 formal_argument::formal_argument(info::formal_argument_info* t_info) noexcept :
 	m_info{ t_info }
 {

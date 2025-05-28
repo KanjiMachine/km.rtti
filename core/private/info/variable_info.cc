@@ -14,6 +14,15 @@
 namespace km::rtti::info
 {
 
+namespace _variable_info
+{
+
+//! \brief Variable removed signal.
+//! \param t_variable Identifier of the variable being removed.
+static signal<variable /*t_variable*/> signal_removed;
+
+}
+
 variable_info::variable_info() :
 	variable_info{ type::invalid() }
 {
@@ -32,20 +41,26 @@ variable_info::variable_info(type t_object_type) :
 	if (!m_object_type.is_valid())
 	{
 		// This is a global variable. Add it to the global registry.
-		KM_RTTI_ASSERT(detail_rtti::global_registry != nullptr, "Variable info object cannot be constructed if the RTTI system is not available.");
-		detail_rtti::global_registry->add_variable({ this });
+		KM_RTTI_ASSERT(
+			detail_rtti::global_registry_instance != nullptr,
+			"Variable info object cannot be constructed if the RTTI system is not available."
+		);
+		detail_rtti::global_registry_instance->add_variable(this);
 	}
 }
 
 variable_info::~variable_info()
 {
-	signal_variable_removed(this);
+	_variable_info::signal_removed(this);
 
 	if (!m_object_type.is_valid())
 	{
 		// This is a global variable. Remove it from the global registry.
-		KM_RTTI_ASSERT_NOEXCEPT(detail_rtti::global_registry != nullptr, "variable info object cannot be destroyed if the RTTI system is not available.");
-		detail_rtti::global_registry->remove_variable({ this });
+		KM_RTTI_ASSERT_NOEXCEPT(
+			detail_rtti::global_registry_instance != nullptr,
+			"Variable info object cannot be destroyed if the RTTI system is not available."
+		);
+		detail_rtti::global_registry_instance->remove_variable(this);
 	}
 }
 
@@ -76,5 +91,13 @@ bool variable_info::set_access_proxy(operations::variable_access t_access_proxy)
 	m_access_proxy = t_access_proxy;
 	return true;
 }
+
+}
+
+namespace km::rtti
+{
+
+KM_RTTI_API signal_sink<variable> signal_variable_removed =
+	info::_variable_info::signal_removed.sink();
 
 }

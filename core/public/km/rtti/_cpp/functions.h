@@ -33,8 +33,10 @@ namespace km::rtti
 {
 
 //! \brief Namespace class hosting RTTI implementation details specific to C++ functions.
-class _cpp_fun : namespace_class
+class _cpp_fun
 {
+	KM_NAMESPACE_CLASS(_cpp_fun)
+
 	template<typename T>
 	friend class extensions::cpp_type_info_extender;
 	template<auto F>
