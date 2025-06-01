@@ -38,7 +38,7 @@ bool formal_argument_info_extender::set_name(const_string_view t_name)
 
 bool formal_argument_info_extender::set_default_value(object&& t_default_value)
 {
-	if (is_valid())
+	if (is_valid() && !t_default_value.is_empty())
 	{
 		return get_info().set_default_value(std::move(t_default_value), &get_token());
 	}

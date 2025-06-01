@@ -56,15 +56,15 @@ KM_TEST("km/rtti/object/default_initialization")
 
 	// The following should fail:
 	// - Invalid type.
-	KM_TEST_REQUIRED(!object{}.create(default_initialization, type{}));
+	KM_TEST_REQUIRED(!object{}.create(type{}, default_initialization));
 	// - Non default-constructible type.
-	KM_TEST_REQUIRED(!object{}.create(default_initialization, query_type<non_default_constructible>()));
+	KM_TEST_REQUIRED(!object{}.create(query_type<non_default_constructible>(), default_initialization));
 	// - Non destructible type.
-	KM_TEST_REQUIRED(!object{}.create(default_initialization, query_type<non_destructible>()));
+	KM_TEST_REQUIRED(!object{}.create(query_type<non_destructible>(), default_initialization));
 	// - Abstract type (which is non-destructible in RTTI).
-	KM_TEST_REQUIRED(!object{}.create(default_initialization, query_type<abstract>()));
+	KM_TEST_REQUIRED(!object{}.create(query_type<abstract>(), default_initialization));
 	// - Already created.
-	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(default_initialization, query_type<int>()));
+	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(query_type<int>(), default_initialization));
 }
 
 // Test that an object created with value initialization of type T holds
@@ -89,15 +89,15 @@ KM_TEST("km/rtti/object/value_initialization")
 
 	// The following should fail:
 	// - Invalid type.
-	KM_TEST_REQUIRED(!object{}.create(value_initialization, type{}));
+	KM_TEST_REQUIRED(!object{}.create(type{}, value_initialization));
 	// - Non default-constructible type.
-	KM_TEST_REQUIRED(!object{}.create(value_initialization, query_type<non_default_constructible>()));
+	KM_TEST_REQUIRED(!object{}.create(query_type<non_default_constructible>(), value_initialization));
 	// - Non destructible type.
-	KM_TEST_REQUIRED(!object{}.create(value_initialization, query_type<non_destructible>()));
+	KM_TEST_REQUIRED(!object{}.create(query_type<non_destructible>(), value_initialization));
 	// - Abstract type (which is non-destructible in RTTI).
-	KM_TEST_REQUIRED(!object{}.create(value_initialization, query_type<abstract>()));
+	KM_TEST_REQUIRED(!object{}.create(query_type<abstract>(), value_initialization));
 	// - Already created.
-	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(value_initialization, query_type<int>()));
+	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(query_type<int>(), value_initialization));
 }
 
 // Test that an object created with copy initialization of type T holds
@@ -123,20 +123,20 @@ KM_TEST("km/rtti/object/copy_initialization")
 
 	// The following should fail:
 	// - invalid type.
-	KM_TEST_REQUIRED(!object{}.create(copy_initialization, type{}, &source));
+	KM_TEST_REQUIRED(!object{}.create(type{}, copy_initialization, &source));
 	// - invalid pointer.
-	KM_TEST_REQUIRED(!object{}.create(copy_initialization, query_type<int>(), nullptr));
+	KM_TEST_REQUIRED(!object{}.create(query_type<int>(), copy_initialization, nullptr));
 	// - Non copy-constructible type.
-	KM_TEST_REQUIRED(!object{}.create(copy_initialization, query_type<non_copy_constructible>(), &source));
+	KM_TEST_REQUIRED(!object{}.create(query_type<non_copy_constructible>(), copy_initialization, &source));
 	// - Non destructible type.
 	{
 		auto const non_destructible_value = non_destructible::create();
-		KM_TEST_REQUIRED(!object{}.create(copy_initialization, query_type<non_destructible>(), non_destructible_value.get()));
+		KM_TEST_REQUIRED(!object{}.create(query_type<non_destructible>(), copy_initialization, non_destructible_value.get()));
 	}
 	// - Abstract type (which is non-destructible in RTTI).
 	{
 		auto const abstract_value = abstract::create();
-		KM_TEST_REQUIRED(!object{}.create(copy_initialization, query_type<abstract>(), abstract_value.get()));
+		KM_TEST_REQUIRED(!object{}.create(query_type<abstract>(), copy_initialization, abstract_value.get()));
 	}
 	// - Already created.
 	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(copy_initialization, source));
@@ -167,26 +167,117 @@ KM_TEST("km/rtti/object/move_initialization")
 	// The following should fail:
 	char another_source = 'N';
 	// - Invalid type.
-	KM_TEST_REQUIRED(!object{}.create(move_initialization, type{}, &another_source));
+	KM_TEST_REQUIRED(!object{}.create(type{}, move_initialization, &another_source));
 	// - Invalid pointer.
-	KM_TEST_REQUIRED(!object{}.create(move_initialization, query_type<int>(), nullptr));
+	KM_TEST_REQUIRED(!object{}.create(query_type<int>(), move_initialization, nullptr));
 	// - Non move-constructible type.
-	KM_TEST_REQUIRED(!object{}.create(move_initialization, query_type<non_move_constructible>(), &another_source));
+	KM_TEST_REQUIRED(!object{}.create(query_type<non_move_constructible>(), move_initialization, &another_source));
 	// - Non destructible type.
 	{
 		auto const non_destructible_value = non_destructible::create();
-		KM_TEST_REQUIRED(!object{}.create(move_initialization, query_type<non_destructible>(), non_destructible_value.get()));
+		KM_TEST_REQUIRED(!object{}.create(query_type<non_destructible>(), move_initialization, non_destructible_value.get()));
 	}
 	// - Abstract type (which is non-destructible in RTTI).
 	{
 		auto const abstract_value = abstract::create();
-		KM_TEST_REQUIRED(!object{}.create(move_initialization, query_type<abstract>(), abstract_value.get()));
+		KM_TEST_REQUIRED(!object{}.create(query_type<abstract>(), move_initialization, abstract_value.get()));
 	}
 	// - Already created.
 	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(move_initialization, std::move(another_source)));
 }
 
-// \todo Tests for custom_construct.
+// Test that an object created with native initialization of type T holds a value of such type.
+// The resulting object MUST NOT be a reference, while constness should apply.
+KM_TEST("km/rtti/object/native_initialization")
+{
+	scoped_assert_handler const use_assert_handler;
+	system const rtti_system;
+
+	{
+		// Primitive type.
+		char const check_value = 'W';
+		object const object = object::make<char>(native_initialization, check_value);
+		KM_TEST_REQUIRED(!object.is_empty());
+		KM_TEST_REQUIRED(object.get_type() == query_type<char>());
+		KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<char>());
+		KM_TEST_REQUIRED(!object.is_const());
+		KM_TEST_REQUIRED(!object.is_reference());
+		KM_TEST_REQUIRED(object.get_raw_pointer() != nullptr);
+		// Initialization check.
+		KM_TEST_REQUIRED(*static_cast<char*>(object.get_raw_pointer()) == check_value);
+	}
+	{
+		// Class type with user-defined constructor.
+		custom_constructor_class const check_value(2, 'c');
+		object const object = object::make<custom_constructor_class>(native_initialization, 2, 'c');
+		KM_TEST_REQUIRED(!object.is_empty());
+		KM_TEST_REQUIRED(object.get_type() == query_type<custom_constructor_class>());
+		KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<custom_constructor_class>());
+		KM_TEST_REQUIRED(!object.is_const());
+		KM_TEST_REQUIRED(!object.is_reference());
+		KM_TEST_REQUIRED(object.get_raw_pointer() != nullptr);
+		// Initialization check.
+		KM_TEST_REQUIRED(
+			static_cast<custom_constructor_class*>(object.get_raw_pointer())->get_b() == check_value.get_b());
+		KM_TEST_REQUIRED(
+			static_cast<custom_constructor_class*>(object.get_raw_pointer())->get_c() == check_value.get_c());
+	}
+	{
+		// Aggregate type, with all the members.
+		aggregate const check_value{ 2.f, true, 42 };
+		object const object = object::make<aggregate>(native_initialization, 2.f, true, 42);
+		KM_TEST_REQUIRED(!object.is_empty());
+		KM_TEST_REQUIRED(object.get_type() == query_type<aggregate>());
+		KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<aggregate>());
+		KM_TEST_REQUIRED(!object.is_const());
+		KM_TEST_REQUIRED(!object.is_reference());
+		KM_TEST_REQUIRED(object.get_raw_pointer() != nullptr);
+		// Initialization check.
+		KM_TEST_REQUIRED(static_cast<aggregate*>(object.get_raw_pointer())->f == check_value.f);
+		KM_TEST_REQUIRED(static_cast<aggregate*>(object.get_raw_pointer())->c == check_value.c);
+		KM_TEST_REQUIRED(static_cast<aggregate*>(object.get_raw_pointer())->i == check_value.i);
+	}
+	{
+		// Aggregate type, with only a few members.
+		aggregate const check_value{ 3.14f, false };
+		object const object = object::make<aggregate>(native_initialization, 3.14f, false);
+		KM_TEST_REQUIRED(!object.is_empty());
+		KM_TEST_REQUIRED(object.get_type() == query_type<aggregate>());
+		KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<aggregate>());
+		KM_TEST_REQUIRED(!object.is_const());
+		KM_TEST_REQUIRED(!object.is_reference());
+		KM_TEST_REQUIRED(object.get_raw_pointer() != nullptr);
+		// Initialization check.
+		KM_TEST_REQUIRED(static_cast<aggregate*>(object.get_raw_pointer())->f == check_value.f);
+		KM_TEST_REQUIRED(static_cast<aggregate*>(object.get_raw_pointer())->c == check_value.c);
+		KM_TEST_REQUIRED(static_cast<aggregate*>(object.get_raw_pointer())->i == check_value.i);
+	}
+	{
+		// Constness must apply.
+		custom_constructor_class const check_value(8, 'g');
+		object const object =
+			object::make<custom_constructor_class const>(native_initialization, 8, 'g');
+		KM_TEST_REQUIRED(!object.is_empty());
+		KM_TEST_REQUIRED(object.get_type() == query_type<custom_constructor_class>());
+		KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<custom_constructor_class const>());
+		KM_TEST_REQUIRED(object.is_const());
+		KM_TEST_REQUIRED(!object.is_reference());
+		KM_TEST_REQUIRED(object.get_raw_pointer() == nullptr);
+		KM_TEST_REQUIRED(object.get_raw_const_pointer() != nullptr);
+		// Initialization check.
+		KM_TEST_REQUIRED(
+			static_cast<custom_constructor_class const*>(object.get_raw_const_pointer())->get_b() == check_value.get_b());
+		KM_TEST_REQUIRED(
+			static_cast<custom_constructor_class const*>(object.get_raw_const_pointer())->get_c() == check_value.get_c());
+	}
+
+	// The following should fail:
+	// - Already created.
+	KM_TEST_REQUIRED(
+		!object::make<float>(default_initialization).create<float>(native_initialization, 3.14f));
+}
+
+// \todo Tests for 'custom_initialization'.
 
 // Test that an object created as a reference to an existing value of
 // type T holds a reference of type T to that value, with the same constness
@@ -225,7 +316,7 @@ KM_TEST("km/rtti/object/reference")
 	{
 		auto const non_destructible_value = non_destructible::create();
 		object non_destructible_object;
-		KM_TEST_REQUIRED(non_destructible_object.create(reference_initialization, query_type<non_destructible>(), non_destructible_value.get()));
+		KM_TEST_REQUIRED(non_destructible_object.create(query_type<non_destructible>(), reference_initialization, non_destructible_value.get()));
 		KM_TEST_REQUIRED(!non_destructible_object.is_empty());
 		KM_TEST_REQUIRED(non_destructible_object.get_type() == query_type<non_destructible>());
 		KM_TEST_REQUIRED(non_destructible_object.get_cvr_type() == query_cvr_type<non_destructible&>());
@@ -238,7 +329,7 @@ KM_TEST("km/rtti/object/reference")
 	{
 		auto const abstract_value = abstract::create();
 		object abstract_object;
-		KM_TEST_REQUIRED(abstract_object.create(reference_initialization, query_type<abstract>(), abstract_value.get()));
+		KM_TEST_REQUIRED(abstract_object.create(query_type<abstract>(), reference_initialization, abstract_value.get()));
 		KM_TEST_REQUIRED(!abstract_object.is_empty());
 		KM_TEST_REQUIRED(abstract_object.get_type() == query_type<abstract>());
 		KM_TEST_REQUIRED(abstract_object.get_cvr_type() == query_cvr_type<abstract&>());
@@ -249,9 +340,9 @@ KM_TEST("km/rtti/object/reference")
 
 	// The following should fail:
 	// - Invalid type.
-	KM_TEST_REQUIRED(!object{}.create(reference_initialization, type{}, &source));
+	KM_TEST_REQUIRED(!object{}.create(type{}, reference_initialization, &source));
 	// - Invalid pointer.
-	KM_TEST_REQUIRED(!object{}.create(reference_initialization, query_type<int>(), nullptr));
+	KM_TEST_REQUIRED(!object{}.create(query_type<int>(), reference_initialization, nullptr));
 	// - Already created.
 	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(reference_initialization, source));
 }
@@ -280,7 +371,7 @@ KM_TEST("km/rtti/object/const_reference")
 	{
 		auto const non_destructible_value = non_destructible::create();
 		object non_destructible_object;
-		KM_TEST_REQUIRED(non_destructible_object.create(const_reference_initialization, query_type<non_destructible>(), non_destructible_value.get()));
+		KM_TEST_REQUIRED(non_destructible_object.create(query_type<non_destructible>(), const_reference_initialization, non_destructible_value.get()));
 		KM_TEST_REQUIRED(!non_destructible_object.is_empty());
 		KM_TEST_REQUIRED(non_destructible_object.get_type() == query_type<non_destructible>());
 		KM_TEST_REQUIRED(non_destructible_object.get_cvr_type() == query_cvr_type<non_destructible const&>());
@@ -294,7 +385,7 @@ KM_TEST("km/rtti/object/const_reference")
 	{
 		auto const abstract_value = abstract::create();
 		object abstract_object;
-		KM_TEST_REQUIRED(abstract_object.create(const_reference_initialization, query_type<abstract>(), abstract_value.get()));
+		KM_TEST_REQUIRED(abstract_object.create(query_type<abstract>(), const_reference_initialization, abstract_value.get()));
 		KM_TEST_REQUIRED(!abstract_object.is_empty());
 		KM_TEST_REQUIRED(abstract_object.get_type() == query_type<abstract>());
 		KM_TEST_REQUIRED(abstract_object.get_cvr_type() == query_cvr_type<abstract const&>());
@@ -306,9 +397,9 @@ KM_TEST("km/rtti/object/const_reference")
 
 	// The following should fail:
 	// - Invalid type.
-	KM_TEST_REQUIRED(!object{}.create(const_reference_initialization, type{}, &source));
+	KM_TEST_REQUIRED(!object{}.create(type{}, const_reference_initialization, &source));
 	// - Invalid pointer.
-	KM_TEST_REQUIRED(!object{}.create(const_reference_initialization, query_type<int>(), nullptr));
+	KM_TEST_REQUIRED(!object{}.create(query_type<int>(), const_reference_initialization, nullptr));
 	// - Already created.
 	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(const_reference_initialization, source));
 }
@@ -322,7 +413,7 @@ KM_TEST("km/rtti/object/no_initialization")
 
 	{
 		object object;
-		KM_TEST_REQUIRED(object.create(no_initialization, query_type<double>()));
+		KM_TEST_REQUIRED(object.create(query_type<double>(), no_initialization));
 		KM_TEST_REQUIRED(!object.is_empty());
 		KM_TEST_REQUIRED(object.get_type() == query_type<double>());
 		KM_TEST_REQUIRED(object.get_cvr_type() == query_cvr_type<double>());
@@ -333,13 +424,13 @@ KM_TEST("km/rtti/object/no_initialization")
 
 	// The following should fail:
 	// - Invalid type.
-	KM_TEST_REQUIRED(!object{}.create(no_initialization, type{}));
+	KM_TEST_REQUIRED(!object{}.create(type{}, no_initialization));
 	// - Non-destructible type.
-	KM_TEST_REQUIRED(!object{}.create(no_initialization, query_type<non_destructible>()));
+	KM_TEST_REQUIRED(!object{}.create(query_type<non_destructible>(), no_initialization));
 	// - Abstract type (which is non-destructible in RTTI).
-	KM_TEST_REQUIRED(!object{}.create(no_initialization, query_type<abstract>()));
+	KM_TEST_REQUIRED(!object{}.create(query_type<abstract>(), no_initialization));
 	// - Already created.
-	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(no_initialization, query_type<int>()));
+	KM_TEST_REQUIRED(!object::make<float>(default_initialization).create(query_type<int>(), no_initialization));
 }
 
 static bool custom_operations_default_constructor_invoked = false;
@@ -471,7 +562,7 @@ KM_TEST("km/rtti/object/custom_destructor_initialized")
 	custom_operations_destructor_invoked = false;
 	{
 		object object;
-		object.create(no_initialization, query_type<custom_operations>());
+		object.create(query_type<custom_operations>(), no_initialization);
 
 		// Initialize the object by manually invoking its default constructor.
 		void* const object_value = object.get_raw_pointer();
@@ -493,7 +584,7 @@ KM_TEST("km/rtti/object/custom_destructor_uninitialized")
 	custom_operations_destructor_invoked = false;
 	{
 		object object;
-		object.create(no_initialization, query_type<custom_operations>());
+		object.create(query_type<custom_operations>(), no_initialization);
 	}
 	KM_TEST_REQUIRED(!custom_operations_destructor_invoked);
 }

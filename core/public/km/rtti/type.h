@@ -6,9 +6,7 @@
 
 #pragma once
 
-// C++
-#include <functional>
-#include <vector>
+#include "tags.h"
 
 // km.common
 #include <km/bit_mask.h>
@@ -20,24 +18,23 @@
 #include <km/traits.h>
 #include <km/uuid.h>
 
-#include "tags.h"
+// C++
+#include <functional>
+#include <vector>
 
 namespace km::rtti
 {
+
 class cvr_type;
 class function;
 class object;
 class registry;
 class variable;
-}
 
-namespace km::rtti::info
+namespace info
 {
 class type_info;
 }
-
-namespace km::rtti
-{
 
 //! \brief Flags that affect the lookup process for member functions within the 'type::find...()' family of functions.
 enum class lookup_option

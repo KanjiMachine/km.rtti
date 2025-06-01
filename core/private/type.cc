@@ -476,7 +476,7 @@ object type::get_enumerator_value(std::size_t t_index) const
 	if (is_enum() && m_info->get_enumerator_properties_function())
 	{
 		object value;
-		if (value.create(default_initialization, *this))
+		if (value.create(*this, default_initialization))
 		{
 			void* const value_data = value.get_raw_pointer();
 			if (value_data && m_info->get_enumerator_properties_function()(*m_info, operations::enum_property::value, t_index, value_data))

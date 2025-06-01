@@ -269,6 +269,36 @@ private:
 	bool m_c{};
 };
 
+//! \brief Class with user-defined constructors.
+class custom_constructor_class
+{
+public:
+	//! \brief Non-reflected user-defined constructor.
+	//! \param t_b First argument.
+	//! \param t_c Second argument.
+	explicit custom_constructor_class(int t_b, char t_c) noexcept :
+		m_b{ t_b },
+		m_c{ t_c }
+	{
+	}
+
+	int get_b() const noexcept { return m_b; }
+	char get_c() const noexcept { return m_c; }
+
+private:
+	int m_b;
+	char m_c;
+};
+
+//! \brief Aggregate struct type.
+struct aggregate
+{
+	float f;
+	char c;
+	int i;
+};
+static_assert(std::is_aggregate_v<aggregate>);
+
 //! \brief Class with custom non-default constructors and converters for RTTI unit tests.
 class constructors_converters
 {

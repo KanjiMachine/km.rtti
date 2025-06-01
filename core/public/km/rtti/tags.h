@@ -1,10 +1,13 @@
 //!
 //! \file   km/rtti/tags.h
 //! \author KanjiMachine
-//! \brief  Special tag types used in some overloaded methods to distinguish the operation they perform.
+//! \brief  Tag types used by certain overloaded methods to distinguish the operation they perform.
 //!
 
 #pragma once
+
+// km.common
+#include <km/traits.h>
 
 namespace km::rtti
 {
@@ -12,6 +15,8 @@ namespace km::rtti
 //! \brief Inline namespace containing RTTI tag types and constants.
 inline namespace tags
 {
+
+// Tag types
 
 //! \brief Tag type that selects default initialization.
 struct default_initialization_tag {};
@@ -27,6 +32,10 @@ struct move_initialization_tag {};
 
 //! \brief Tag type that selects initialization through a reflected custom constructor.
 struct custom_initialization_tag {};
+
+//! \brief Tag type that selects initialization through a native C++ constructor or aggregate
+//! initialization.
+struct native_initialization_tag {};
 
 //! \brief Tag type that selects the creation of a non-const non-volatile reference.
 struct reference_initialization_tag {};
@@ -60,6 +69,9 @@ inline constexpr move_initialization_tag move_initialization;
 //! \brief Tag constant for custom initialization.
 inline constexpr custom_initialization_tag custom_initialization;
 
+//! \brief Tag constant for native initialization.
+inline constexpr native_initialization_tag native_initialization;
+
 //! \brief Tag constant for non-const non-volatile reference initialization.
 inline constexpr reference_initialization_tag reference_initialization;
 
@@ -74,6 +86,34 @@ inline constexpr const_volatile_reference_initialization_tag const_volatile_refe
 
 //! \brief Tag constant for no initialization.
 inline constexpr no_initialization_tag no_initialization;
+
+}
+
+inline namespace traits
+{
+
+//! \brief Trait class that determines if the type is a RTTI initialization tag type or not.
+//! \tparam T The type to check.
+template<typename T>
+struct is_tag : is_any_of<
+	T,
+	default_initialization_tag,
+	value_initialization_tag,
+	copy_initialization_tag,
+	move_initialization_tag,
+	custom_initialization_tag,
+	native_initialization_tag,
+	reference_initialization_tag,
+	const_reference_initialization_tag,
+	volatile_reference_initialization_tag,
+	const_volatile_reference_initialization_tag,
+	no_initialization_tag
+> {};
+
+//! \brief Compile-time constant equal to true iff the type is a RTTI initialization tag type.
+//! \tparam T The type to check.
+template<typename T>
+static constexpr bool is_tag_v = is_tag<T>::value;
 
 }
 

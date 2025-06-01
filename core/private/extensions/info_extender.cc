@@ -39,7 +39,7 @@ bool info_extender::is_valid() const
 
 bool info_extender::add_custom_data(uuid t_uuid, object&& t_data)
 {
-	if (is_valid())
+	if (is_valid() && !t_data.is_empty())
 	{
 		return m_info->add_data(t_uuid, std::move(t_data), m_token);
 	}

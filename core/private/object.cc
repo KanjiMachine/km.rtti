@@ -6,19 +6,19 @@
 
 #include "object.h"
 
-// C++
-#include <algorithm>
-#include <cstring>
-#include <vector>
+#include "assert.h"
+#include "variable.h"
+#include "details/allocation.h"
+#include "info/type_info.h"
 
 // km.common
 #include <km/format_string.h>
 #include <km/span_utils.h>
 
-#include "assert.h"
-#include "variable.h"
-#include "details/allocation.h"
-#include "info/type_info.h"
+// C++
+#include <algorithm>
+#include <cstring>
+#include <vector>
 
 namespace km::rtti
 {
@@ -52,7 +52,7 @@ object& object::operator=(object&& t_other) noexcept
 	return *this;
 }
 
-bool object::create(default_initialization_tag, type t_type)
+bool object::create(type t_type, default_initialization_tag)
 {
 	if (is_empty() && t_type.is_destructible() && t_type.is_default_constructible())
 	{
@@ -61,7 +61,7 @@ bool object::create(default_initialization_tag, type t_type)
 	return false;
 }
 
-bool object::create(value_initialization_tag, type t_type)
+bool object::create(type t_type, value_initialization_tag)
 {
 	if (is_empty() && t_type.is_destructible() && t_type.is_default_constructible())
 	{
@@ -70,7 +70,7 @@ bool object::create(value_initialization_tag, type t_type)
 	return false;
 }
 
-bool object::create(copy_initialization_tag, type t_type, object const& t_object)
+bool object::create(type t_type, copy_initialization_tag, object const& t_object)
 {
 	if (is_empty() && t_type.is_destructible() && t_type.is_copy_constructible())
 	{
@@ -84,7 +84,7 @@ bool object::create(copy_initialization_tag, type t_type, object const& t_object
 	return false;
 }
 
-bool object::create(copy_initialization_tag, type t_type, void const* t_value)
+bool object::create(type t_type, copy_initialization_tag, void const* t_value)
 {
 	if (is_empty() && t_value && t_type.is_destructible() && t_type.is_copy_constructible())
 	{
@@ -93,7 +93,7 @@ bool object::create(copy_initialization_tag, type t_type, void const* t_value)
 	return false;
 }
 
-bool object::create(move_initialization_tag, type t_type, object const& t_object)
+bool object::create(type t_type, move_initialization_tag, object const& t_object)
 {
 	if (is_empty() && t_type.is_destructible() && t_type.is_move_constructible())
 	{
@@ -107,7 +107,7 @@ bool object::create(move_initialization_tag, type t_type, object const& t_object
 	return false;
 }
 
-bool object::create(move_initialization_tag, type t_type, void* t_value)
+bool object::create(type t_type, move_initialization_tag, void* t_value)
 {
 	if (is_empty() && t_value && t_type.is_destructible() && t_type.is_move_constructible())
 	{
@@ -116,7 +116,7 @@ bool object::create(move_initialization_tag, type t_type, void* t_value)
 	return false;
 }
 
-bool object::create(custom_initialization_tag, type t_type, span<object const> t_arguments)
+bool object::create(type t_type, custom_initialization_tag, span<object const> t_arguments)
 {
 	if (is_empty() && t_type.is_destructible())
 	{
@@ -130,7 +130,8 @@ bool object::create(custom_initialization_tag, type t_type, span<object const> t
 			[](object const& t_object) { return t_object.get_cvr_type(); }
 		);
 
-		lookup_options constexpr options = lookup_option::actual_arguments | lookup_option::default_arguments;
+		constexpr lookup_options options =
+			lookup_option::actual_arguments | lookup_option::default_arguments;
 		function const constructor = t_type.find_constructor(to_span(arguments_types), options);
 		if (constructor.is_invocable())
 		{
@@ -140,12 +141,12 @@ bool object::create(custom_initialization_tag, type t_type, span<object const> t
 	return false;
 }
 
-bool object::create(reference_initialization_tag, type t_type, void* t_value) noexcept
+bool object::create(type t_type, reference_initialization_tag, void* t_value) noexcept
 {
 	return _create_reference(t_type, value_trait::none, t_value);
 }
 
-bool object::create(reference_initialization_tag, cvr_type t_type, void* t_value) noexcept
+bool object::create(cvr_type t_type, reference_initialization_tag, void* t_value) noexcept
 {
 	return _create_reference(
 		t_type.get_unqualified_type(),
@@ -154,12 +155,13 @@ bool object::create(reference_initialization_tag, cvr_type t_type, void* t_value
 	);
 }
 
-bool object::create(const_reference_initialization_tag, type t_type, void const* t_value) noexcept
+bool object::create(type t_type, const_reference_initialization_tag, void const* t_value) noexcept
 {
 	return _create_reference(t_type, value_trait::is_const, const_cast<void*>(t_value));
 }
 
-bool object::create(const_reference_initialization_tag, cvr_type t_type, void const* t_value) noexcept
+bool object::create(
+	cvr_type t_type, const_reference_initialization_tag, void const* t_value) noexcept
 {
 	return _create_reference(
 		t_type.get_unqualified_type(),
@@ -168,12 +170,14 @@ bool object::create(const_reference_initialization_tag, cvr_type t_type, void co
 	);
 }
 
-bool object::create(volatile_reference_initialization_tag, type t_type, void volatile* t_value) noexcept
+bool object::create(
+	type t_type, volatile_reference_initialization_tag, void volatile* t_value) noexcept
 {
 	return _create_reference(t_type, value_trait::is_volatile, const_cast<void*>(t_value));
 }
 
-bool object::create(volatile_reference_initialization_tag, cvr_type t_type, void volatile* t_value) noexcept
+bool object::create(
+	cvr_type t_type, volatile_reference_initialization_tag, void volatile* t_value) noexcept
 {
 	return _create_reference(
 		t_type.get_unqualified_type(),
@@ -182,12 +186,17 @@ bool object::create(volatile_reference_initialization_tag, cvr_type t_type, void
 	);
 }
 
-bool object::create(const_volatile_reference_initialization_tag, type t_type, void const volatile* t_value) noexcept
+bool object::create(
+	type t_type, const_volatile_reference_initialization_tag, void const volatile* t_value) noexcept
 {
-	return _create_reference(t_type, value_trait::is_const | value_trait::is_volatile, const_cast<void*>(t_value));
+	return _create_reference(
+		t_type, value_trait::is_const | value_trait::is_volatile, const_cast<void*>(t_value));
 }
 
-bool object::create(const_volatile_reference_initialization_tag, cvr_type t_type, void const volatile* t_value) noexcept
+bool object::create(
+	cvr_type t_type,
+	const_volatile_reference_initialization_tag,
+	void const volatile* t_value) noexcept
 {
 	return _create_reference(
 		t_type.get_unqualified_type(),
@@ -196,7 +205,7 @@ bool object::create(const_volatile_reference_initialization_tag, cvr_type t_type
 	);
 }
 
-bool object::create(no_initialization_tag, type t_type)
+bool object::create(type t_type, no_initialization_tag)
 {
 	if (is_empty() && t_type.is_destructible())
 	{
@@ -300,7 +309,7 @@ object object::copy() const
 	object result;
 	if (!is_volatile())
 	{
-		result.create(copy_initialization, m_type, _get_data());
+		result.create(m_type, copy_initialization, _get_data());
 	}
 	return result;
 }
@@ -310,7 +319,7 @@ object object::move() const
 	object result;
 	if (!is_const() && !is_volatile())
 	{
-		result.create(move_initialization, m_type, _get_data());
+		result.create(m_type, move_initialization, _get_data());
 	}
 	return result;
 }
@@ -319,8 +328,8 @@ object object::reference() const noexcept
 {
 	object reference;
 	reference.create(
-		reference_initialization,
 		cvr_type{ m_type, is_const(), is_volatile() },
+		reference_initialization,
 		_get_data()
 	);
 	return reference;
@@ -330,8 +339,8 @@ object object::const_reference() const noexcept
 {
 	object reference;
 	reference.create(
-		const_reference_initialization,
 		cvr_type{ m_type, true, is_volatile() },
+		const_reference_initialization,
 		_get_data()
 	);
 	return reference;
@@ -341,8 +350,8 @@ object object::volatile_reference() const noexcept
 {
 	object reference;
 	reference.create(
-		volatile_reference_initialization,
 		cvr_type{ m_type, is_const(), true },
+		volatile_reference_initialization,
 		_get_data()
 	);
 	return reference;
@@ -351,7 +360,7 @@ object object::volatile_reference() const noexcept
 object object::const_volatile_reference() const noexcept
 {
 	object reference;
-	reference.create(const_volatile_reference_initialization, m_type, _get_data());
+	reference.create(m_type, const_volatile_reference_initialization, _get_data());
 	return reference;
 }
 
@@ -413,7 +422,8 @@ object object::cast(cvr_type t_type) const
 
 //! \brief Cast this object to its own type, but with potentially different cvr-qualifiers.
 //! \details If the target type is non-reference, then a copy or a move will be performed.
-//! \note Precondition: The object is non-empty, the target type is not volatile non-reference, and the unqualified target type is the same as the object type.
+//! \note Precondition: The object is non-empty, the target type is not volatile non-reference, and
+//! the unqualified target type is the same as the object type.
 //! \param t_qualifiers The target type.
 //! \param t_dont_move If true, then copy will be attempted even when a move should be preferred.
 //! \return A (potentially cvr-qualified) object on success; an empty object otherwise.
@@ -425,18 +435,18 @@ object object::_self_cast(cvr_type t_qualifiers, bool t_dont_move) const
 	{
 		if ((t_qualifiers.is_const() || !is_const()) && (t_qualifiers.is_volatile() || !is_volatile()))
 		{
-			result.create(reference_initialization, t_qualifiers, _get_data());
+			result.create(t_qualifiers, reference_initialization, _get_data());
 		}
 	}
 	else if (!is_volatile())
 	{
 		if (t_dont_move || m_type.is_copy_constructible())
 		{
-			result.create(copy_initialization, m_type, _get_data());
+			result.create(m_type, copy_initialization, _get_data());
 		}
 		else if (!is_const())
 		{
-			result.create(move_initialization, m_type, _get_data());
+			result.create(m_type, move_initialization, _get_data());
 		}
 
 		if (t_qualifiers.is_const())
@@ -462,22 +472,24 @@ object object::_upcast(cvr_type t_type) const
 		{
 			if (t_type.is_const() || !is_const())
 			{
-				void const* const data = m_type.upcast(t_type.get_unqualified_type(), const_cast<void const*>(_get_data()));
+				void const* const data = m_type.upcast(
+					t_type.get_unqualified_type(), const_cast<void const*>(_get_data()));
 				if (data)
 				{
-					result.create(reference_initialization, t_type, const_cast<void*>(data));
+					result.create(t_type, reference_initialization, const_cast<void*>(data));
 				}
 			}
 		}
 		else
 		{
 			type const unqualified_type = t_type.get_unqualified_type();
-			void const* const data = m_type.upcast(unqualified_type, const_cast<void const*>(_get_data()));
+			void const* const data = m_type.upcast(
+				unqualified_type, const_cast<void const*>(_get_data()));
 			if (data)
 			{
-				// This is called "object slicing" (because we are copying a sub-object and not the entire actual object).
-				// In general it should be avoided, but it's not "illegal".
-				result.create(copy_initialization, unqualified_type, data);
+				// This is called "object slicing" (because we are copying a sub-object and not the entire
+				// actual object). In general it should be avoided, but it's not "illegal".
+				result.create(unqualified_type, copy_initialization, data);
 				if (t_type.is_const())
 				{
 					result.set_const();
@@ -488,10 +500,13 @@ object object::_upcast(cvr_type t_type) const
 	return result;
 }
 
-//! \brief Perform conversion of this object's value by invoking either a suitable converting constructor or a suitable conversion operator.
-//! \details If the target type is reference, then the conversion might return either a reference or a value, depending on the chosen conversion function.
-//! If the target type is non-reference, then the conversion ensures that a value is returned; if a conversion operator that yields a reference is used, then a copy is performed to produce the result.
-//! \note Precondition: The object is non-empty, and the target type is not volatile non-reference.
+//! \brief Perform conversion of this object's value by invoking either a suitable converting
+//! constructor or a suitable conversion operator.
+//! \details If the target type is reference, then the conversion might return either a reference or
+//! a value, depending on the chosen conversion function. If the target type is non-reference, then
+//! the conversion ensures that a value is returned; if a conversion operator that yields a
+//! reference is used, then a copy is performed to produce the result.
+//! Precondition: The object is non-empty, and the target type is not volatile non-reference.
 //! \param t_type The target type.
 //! \return A (potentially cvr-qualified) object on success; an empty object otherwise.
 object object::_convert(cvr_type t_type) const
@@ -500,8 +515,10 @@ object object::_convert(cvr_type t_type) const
 	object result;
 	if (t_type.is_const() || !t_type.is_lvalue_reference())
 	{
-		// Non-const lvalue reference target type doesn't allow values to be materialized, so we can't use a converting constructor.
-		function const converter = t_type.get_unqualified_type().find_converting_constructor(get_cvr_type());
+		// Non-const lvalue reference target type doesn't allow values to be materialized, so we can't
+		// use a converting constructor.
+		function const converter =
+			t_type.get_unqualified_type().find_converting_constructor(get_cvr_type());
 		if (converter.is_valid())
 		{
 			if (!converter.invoke({ this, 1 }, result))
@@ -562,7 +579,8 @@ object object::dereference() const
 		void const volatile* const pointee = m_type.dereference_const_volatile(_get_data());
 		if (pointee)
 		{
-			result.create(reference_initialization, m_type.get_pointee_type(), const_cast<void*>(pointee));
+			result.create(
+				m_type.get_pointee_type(), reference_initialization, const_cast<void*>(pointee));
 		}
 	}
 	return result;
@@ -579,7 +597,8 @@ object object::access(const_string_view t_member_variable_name) const
 	return {};
 }
 
-std::optional<object> object::invoke(const_string_view t_member_function_name, span<object const> t_arguments) const
+std::optional<object> object::invoke(
+	const_string_view t_member_function_name, span<object const> t_arguments) const
 {
 	auto result = std::make_optional<object>();
 	if (invoke(t_member_function_name, t_arguments, result.value()))
@@ -590,7 +609,10 @@ std::optional<object> object::invoke(const_string_view t_member_function_name, s
 	return std::nullopt;
 }
 
-bool object::invoke(const_string_view t_member_function_name, span<object const> t_arguments, object& t_return_value) const
+bool object::invoke(
+	const_string_view t_member_function_name,
+	span<object const> t_arguments,
+	object& t_return_value) const
 {
 	if (!is_empty())
 	{
@@ -689,7 +711,10 @@ bool object::_allocate(type t_type)
 {
 	if constexpr (has_local_storage())
 	{
-		if ((t_type.m_info->get_traits() & (info::type_trait::can_use_object_local_storage | info::type_trait::dont_use_object_local_storage)) == info::type_trait::can_use_object_local_storage)
+		if ((t_type.m_info->get_traits() & (
+			info::type_trait::can_use_object_local_storage |
+			info::type_trait::dont_use_object_local_storage
+		)) == info::type_trait::can_use_object_local_storage)
 		{
 			m_traits.add(value_trait::local);
 			m_type = t_type;
@@ -750,13 +775,15 @@ bool object::_create_reference(type t_type, value_traits t_reference_traits, voi
 
 void object::_move_from(object&& t_other) noexcept
 {
-	// If the object is not stored in local storage, then we "steal" the pointer instead of invoking the move constructor, even if the object's value is not a reference.
+	// If the object is not stored in local storage, then we "steal" the pointer instead of invoking
+	// the move constructor, even if the object's value is not a reference.
 	if (t_other._is_local())
 	{
 		if (!t_other._is_uninitialized())
 		{
 			// Move construct this object.
-			[[maybe_unused]] bool const move_succeeded = t_other.m_type.create(&m_storage.local_data, move_initialization, &t_other.m_storage.local_data);
+			[[maybe_unused]] bool const move_succeeded = t_other.m_type.create(
+				&m_storage.local_data, move_initialization, &t_other.m_storage.local_data);
 			KM_RTTI_ASSERT_NOEXCEPT(
 				move_succeeded,
 				"Failed to move km::rtti::object with local value of type '" KM_FMT_STRING_VIEW "'!",
@@ -764,7 +791,8 @@ void object::_move_from(object&& t_other) noexcept
 			);
 
 			// Destroy the other object.
-			[[maybe_unused]] bool const destroy_succeeded = t_other.m_type.destroy(&t_other.m_storage.local_data);
+			[[maybe_unused]] bool const destroy_succeeded = t_other.m_type.destroy(
+				&t_other.m_storage.local_data);
 			KM_RTTI_ASSERT_NOEXCEPT(
 				destroy_succeeded,
 				"Failed to destroy km::rtti::object with local value of type '" KM_FMT_STRING_VIEW "'!",

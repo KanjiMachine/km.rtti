@@ -173,7 +173,7 @@ static constexpr registry_info get_global_registry_expected_info() noexcept
 	// These numbers must be updated every time the number of types, variables and/or function registered with RTTI changes.
 	// The numbers outside the ifdef block are the types, variables and functions defined in the unit test module itself.
 	// The numbers inside the ifdef block are the types, variables and functions defined in the external shared library (which might not be available, it depends on the build configuration).
-	info.types_count = 60;
+	info.types_count = 62;
 	info.variables_count = 3;
 	info.functions_count = 4;
 #if KM_RTTI_UNIT_TESTS_WITH_EXTERNAL_LIBRARY

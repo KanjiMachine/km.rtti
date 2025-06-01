@@ -143,7 +143,7 @@ inline void* object_return_value::get_pointer() const
 
 inline bool object_return_value::init_as_reference(void* t_value)
 {
-	m_destroy_on_destructor = !m_object.create(reference_initialization, m_type, t_value);
+	m_destroy_on_destructor = !m_object.create(m_type, reference_initialization, t_value);
 	return !m_destroy_on_destructor;
 }
 
@@ -155,7 +155,7 @@ inline bool object_return_value::init_as_value()
 	}
 
 	m_destroy_on_destructor = true;
-	return m_object.create(no_initialization, m_type.get_unqualified_type());
+	return m_object.create(m_type.get_unqualified_type(), no_initialization);
 }
 
 inline void object_return_value::finalize_value()

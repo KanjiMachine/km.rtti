@@ -439,7 +439,7 @@ object vector::access_element(std::size_t t_index) const noexcept
 	{
 		KM_RTTI_ASSERT_NOEXCEPT(m_type.is_valid() && m_data);
 		void* const element_value = _get_element(t_index);
-		result.create(reference_initialization, cvr_type{ m_type, is_const() }, element_value);
+		result.create(cvr_type{ m_type, is_const() }, reference_initialization, element_value);
 	}
 	return result;
 }
@@ -451,7 +451,7 @@ object vector::get_front() const noexcept
 	{
 		KM_RTTI_ASSERT_NOEXCEPT(m_type.is_valid() && m_data);
 		void* const element_value = _get_first_element();
-		result.create(reference_initialization, cvr_type{ m_type, is_const() }, element_value);
+		result.create(cvr_type{ m_type, is_const() }, reference_initialization, element_value);
 	}
 	return result;
 }
@@ -468,7 +468,7 @@ object vector::get_back() const noexcept
 	{
 		KM_RTTI_ASSERT_NOEXCEPT(m_type.is_valid() && m_data);
 		void* const element_value = _get_element(m_size - 1);
-		result.create(reference_initialization, cvr_type{ m_type, is_const() }, element_value);
+		result.create(cvr_type{ m_type, is_const() }, reference_initialization, element_value);
 	}
 	return result;
 }

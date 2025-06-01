@@ -128,7 +128,7 @@ object variable::access() const
 		if (member_value)
 		{
 			object result;
-			KM_RTTI_ASSERT(result.create(reference_initialization, m_info->get_type(), const_cast<void*>(member_value)));
+			KM_RTTI_ASSERT(result.create(m_info->get_type(), reference_initialization, const_cast<void*>(member_value)));
 			return result;
 		}
 	}
@@ -159,7 +159,7 @@ object variable::access(object const& t_object) const
 				}
 
 				object result;
-				KM_RTTI_ASSERT(result.create(reference_initialization, member_type, const_cast<void*>(member_value)));
+				KM_RTTI_ASSERT(result.create(member_type, reference_initialization, const_cast<void*>(member_value)));
 				return result;
 			}
 		}
